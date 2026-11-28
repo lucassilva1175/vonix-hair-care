@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type MouseEvent,
+} from "react";
 import { ArrowRight, CheckCircle2, MapPin, Send, ShieldCheck, Instagram } from "lucide-react";
 import {
   affiliateReceiptTicketSchema,
@@ -475,7 +482,9 @@ export function AffiliateSimpleForm({
 
   // Only focus outcomes of an explicit local submit, not a recovered visit or
   // a response received while the applicant is in another part of the page.
-  useEffect(() => {
+  // Commit focus before paint, together with the outcome DOM. A passive effect
+  // can leave keyboard users on the old submit button for a rendered frame.
+  useLayoutEffect(() => {
     if (sending || !focusAfterSubmission.current) return;
     focusAfterSubmission.current = false;
     if (receiptTabHidden()) return;

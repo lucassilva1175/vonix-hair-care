@@ -108,6 +108,34 @@ describe("Vonix short single-page application form", () => {
     expect(server.submit).toHaveBeenCalledTimes(2);
   });
 
+  it("does not steal focus when an uncertain receipt arrives after the applicant moves elsewhere", async () => {
+    let reject!: (error: Error) => void;
+    server.submit.mockReturnValueOnce(
+      new Promise((_, fail) => {
+        reject = fail;
+      }),
+    );
+    render(
+      <>
+        <button type="button">Outra seção</button>
+        <AffiliateSimpleForm />
+      </>,
+    );
+    fill();
+    const action = screen.getByRole("button", { name: "Enviar minha inscrição" });
+    action.focus();
+    fireEvent.click(action);
+    await waitFor(() => expect(server.submit).toHaveBeenCalledOnce());
+    const other = screen.getByRole("button", { name: "Outra seção" });
+    other.focus();
+    await act(async () => reject(new Error("Synthetic response lost")));
+    expect(screen.getByLabelText("Código privado da tentativa não confirmada")).toHaveAttribute(
+      "type",
+      "password",
+    );
+    expect(other).toHaveFocus();
+    expect(confirmedSignUpCalls()).toHaveLength(0);
+  });
   it("does not steal focus from another section when a delayed receipt arrives", async () => {
     let resolve!: (value: { ok: true; trackingCode: string }) => void;
     server.submit.mockReturnValueOnce(
