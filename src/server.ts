@@ -4,6 +4,7 @@ import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { blockedResponse, isBlockedCountry } from "./lib/bot-block";
 import { applyAffiliatePrivatePageHeaders } from "./lib/affiliate-private-page-headers";
+import { isPrivateAffiliateDocumentPath } from "./lib/affiliate-document-privacy";
 import {
   applyAffiliateMailWorkerHeaders,
   isAffiliateMailWorkerRequest,
@@ -66,10 +67,26 @@ function withSecurityHeaders(response: Response): Response {
   return out;
 }
 
+// Keep the existing public storefront behavior for early errors, while
+// protecting affiliate documents and worker responses even before SSR dispatch.
+function protectAffiliateEarlyResponse(request: Request, response: Response): Response {
+  const protectedSurface =
+    isAffiliateMailWorkerRequest(request) ||
+    (["GET", "HEAD"].includes(request.method) &&
+      isPrivateAffiliateDocumentPath(new URL(request.url).pathname));
+  return applyAffiliatePrivatePageHeaders(
+    request,
+    applyAffiliateMailWorkerHeaders(
+      request,
+      protectedSurface ? withSecurityHeaders(response) : response,
+    ),
+  );
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     if (isBlockedCountry(request.headers.get("cf-ipcountry")))
-      return applyAffiliateMailWorkerHeaders(request, blockedResponse());
+      return protectAffiliateEarlyResponse(request, blockedResponse());
     // Do not allow a missing framework method handler to fall through to
     // the public storefront. No unsupported request reaches mail processing.
     if (isAffiliateMailWorkerRequest(request)) {
@@ -88,15 +105,12 @@ export default {
       );
     } catch (error) {
       console.error(error);
-      return applyAffiliatePrivatePageHeaders(
+      return protectAffiliateEarlyResponse(
         request,
-        applyAffiliateMailWorkerHeaders(
-          request,
-          new Response(renderErrorPage(), {
-            status: 500,
-            headers: { "content-type": "text/html; charset=utf-8" },
-          }),
-        ),
+        new Response(renderErrorPage(), {
+          status: 500,
+          headers: { "content-type": "text/html; charset=utf-8" },
+        }),
       );
     }
   },
