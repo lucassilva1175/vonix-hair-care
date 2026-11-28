@@ -29,7 +29,6 @@ import {
   useCart,
   useHydrated,
 } from "@/lib/store";
-import { OrderBump } from "@/components/order-bump";
 import { couponCheck, couponPercent, findCoupon, getPrize, isAffiliateCouponCode, type Coupon } from "@/lib/coupons";
 
 export const Route = createFileRoute("/checkout")({
@@ -1435,8 +1434,6 @@ function Checkout() {
               </div>
             )}
           </div>
-
-          {step === 1 && <OrderBump />}
           {step === 1 && totalsCard}
           <details hidden={step !== 1} data-testid="checkout-review" className="rounded-xl border border-border px-3 py-2.5">
             <summary className="cursor-pointer text-body font-medium">Ver itens do pedido ({c.lines.length})</summary>
@@ -1476,14 +1473,6 @@ function Checkout() {
                           <span className="min-w-8 text-center text-body font-semibold" aria-live="polite">
                             {l.qty}
                           </span>
-                          <button
-                            type="button"
-                            aria-label="Aumentar quantidade"
-                            onClick={() => c.setQty(l.slug, l.variant, l.qty + 1, l.offer)}
-                            className="grid h-9 w-9 place-items-center text-name"
-                          >
-                            +
-                          </button>
                         </div>
                         <span className="money whitespace-nowrap text-name font-bold">{brl(l.net)}</span>
                       </div>
