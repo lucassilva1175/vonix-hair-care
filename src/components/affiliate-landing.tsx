@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import type { EditorialSuggestion } from "@/lib/affiliate-editorial-plan";
+import { toggleEditorialReference } from "@/lib/affiliate-editorial-references";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -520,7 +522,11 @@ export function AffiliateLandingDiscovery({
   recruitmentStatus,
   onSafePreview,
   sourceLinked = false,
+  editorialSuggestion,
+  onDismissSuggestion,
 }: {
+  editorialSuggestion?: EditorialSuggestion | null;
+  onDismissSuggestion?: () => void;
   recruitmentStatus: RecruitmentStatus;
   sourceLinked?: boolean;
   onSafePreview?: (() => void) | undefined;
@@ -637,6 +643,13 @@ export function AffiliateLandingDiscovery({
           recruitmentOpen={isOpen}
           onSafePreview={onSafePreview}
           referenceSlugs={referenceSelection[0]}
+          suggestion={editorialSuggestion}
+          onDismissSuggestion={onDismissSuggestion}
+          onAddSuggestedReference={(slug) =>
+            referenceSelection[1]((previous) =>
+              previous.includes(slug) ? previous : toggleEditorialReference(previous, slug),
+            )
+          }
           onRestoreReferences={referenceSelection[1]}
           onRemoveReference={(slug) =>
             referenceSelection[1]((previous) => previous.filter((item) => item !== slug))

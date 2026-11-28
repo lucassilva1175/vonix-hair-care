@@ -5,6 +5,7 @@ export const editorialProfiles = [
   { id: "informacao", label: "Conteúdo informativo", focus: "Clareza e conferência de fontes" },
 ] as const;
 export type EditorialProfile = (typeof editorialProfiles)[number]["id"];
+export type EditorialSuggestion = { profile: EditorialProfile; slug: string };
 export type EditorialCadence = 2 | 3 | 5;
 export type EditorialFormat = "video" | "foto" | "misto";
 type Idea = { title: string; opening: string; video: string; photo: string; verify: string };

@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ClipboardList, Download } from "lucide-react";
 
 import {
   acceptanceGates,
+  acceptancePreparationLabels,
+  summarizeAcceptancePreparation,
+  type AcceptancePreparation,
   buildAffiliateAcceptanceWorksheet,
   validReadinessTime,
   type AffiliateReadiness,
@@ -22,7 +25,13 @@ const nextAction: Record<string, string> = {
 };
 export function AffiliateReadinessActions({ readiness }: { readiness: AffiliateReadiness }) {
   const [downloadFailed, setDownloadFailed] = useState(false);
-  const worksheet = buildAffiliateAcceptanceWorksheet(readiness);
+  const [preparation, setPreparation] = useState<AcceptancePreparation[]>([]);
+  useEffect(() => {
+    setPreparation([]);
+    setDownloadFailed(false);
+  }, [readiness]);
+  const review = summarizeAcceptancePreparation(preparation);
+  const worksheet = buildAffiliateAcceptanceWorksheet(readiness, preparation);
   function downloadWorksheet() {
     if (document.visibilityState === "hidden") return;
     setDownloadFailed(false);
@@ -114,6 +123,22 @@ export function AffiliateReadinessActions({ readiness }: { readiness: AffiliateR
             Diagnóstico desta consulta: {new Date(readiness.checkedAt).toLocaleString("pt-BR")}
           </p>
         )}
+        <div className="mt-4 rounded-xl border border-[#e8dcd8] bg-[#fffaf7] p-3">
+          <p className="text-xs font-bold text-[#623b45]" aria-live="polite">
+            {review.ready} de {acceptanceGates.length} itens prontos para testar · {review.blocked}{" "}
+            com bloqueio
+          </p>
+          <progress
+            aria-label="Preparação para homologação"
+            value={review.ready}
+            max={acceptanceGates.length}
+            className="mt-2 block h-2 w-full accent-[#784254]"
+          />
+          <p className="mt-2 text-xs leading-relaxed text-[#806a6c]">
+            Organize os próximos testes. As escolhas ficam nesta tela e no roteiro exportado, não
+            certificam resultados, não são salvas no servidor e não abrem inscrições.
+          </p>
+        </div>
         <ol className="mt-4 grid gap-2 sm:grid-cols-2">
           {acceptanceGates.map((gate, index) => (
             <li key={gate.title} className="min-w-0 rounded-lg border border-[#eee3e0] p-3">
@@ -121,9 +146,42 @@ export function AffiliateReadinessActions({ readiness }: { readiness: AffiliateR
                 {index + 1}. {gate.title}
               </p>
               <p className="mt-1 text-xs leading-relaxed text-[#806a6c]">{gate.evidence}</p>
+              <label className="mt-3 block text-xs font-semibold text-[#623b45]">
+                Preparação: {gate.title}
+                <select
+                  value={review.values[index]}
+                  onChange={(event) => {
+                    const value = event.currentTarget.value as AcceptancePreparation;
+                    setPreparation((previous) =>
+                      summarizeAcceptancePreparation(previous).values.map((item, position) =>
+                        position === index ? value : item,
+                      ),
+                    );
+                  }}
+                  className="mt-1 block min-h-11 w-full rounded-lg border border-[#d6b6be] bg-white px-2 text-sm focus-visible:outline-2"
+                >
+                  {Object.entries(acceptancePreparationLabels).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </li>
           ))}
         </ol>
+        {review.ready + review.blocked > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setPreparation([]);
+              setDownloadFailed(false);
+            }}
+            className="mt-4 mr-3 min-h-11 text-xs font-bold text-[#733e4a] underline underline-offset-4 focus-visible:outline-2"
+          >
+            Reiniciar preparação
+          </button>
+        )}
         <button
           type="button"
           onClick={downloadWorksheet}

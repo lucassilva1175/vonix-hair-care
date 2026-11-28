@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -35,6 +35,25 @@ describe("C132 — só catálogo próprio, sem duplicar terceiros", () => {
         `/produto/${selected[i]}`,
       );
     }
+  });
+  it("recupera fotos individuais sem substituir por outro produto", () => {
+    render(<AffiliateProductDiscoveryStrip />);
+    const cards = screen.getAllByTestId("affiliate-c132-product-card");
+    const photo = within(cards[0]!).getByRole("img");
+    fireEvent.error(photo);
+    expect(photo).toHaveAttribute("src", "/images/products/sos-reconstrutor-capilar.webp");
+    fireEvent.error(photo);
+    expect(photo).toHaveAttribute("src", "/images/products/sos-reconstrutor-capilar.jpg");
+    fireEvent.error(photo);
+    expect(within(cards[0]!).getByRole("img", { name: /Foto indisponível/ })).toBeInTheDocument();
+    expect(within(cards[1]!).getByRole("img")).toHaveAttribute(
+      "src",
+      "/images/products/kit-desmaia-480.webp",
+    );
+    expect(within(cards[0]!).getByRole("link", { name: /ver produto/i })).toHaveAttribute(
+      "href",
+      "/produto/sos-reconstrutor-capilar",
+    );
   });
   it("é transparente sobre o conteúdo editorial e não finge afiliadas ou resultados", () => {
     const html = renderToStaticMarkup(<AffiliateProductDiscoveryStrip />);

@@ -43,8 +43,29 @@ export function validReadinessTime(value: number | undefined): value is number {
   return typeof value === "number" && Number.isFinite(value) && value > 0 && value <= 8.64e15;
 }
 
+export type AcceptancePreparation = "pending" | "ready" | "blocked";
+export const acceptancePreparationLabels: Record<AcceptancePreparation, string> = {
+  pending: "A organizar",
+  ready: "Pronto para testar",
+  blocked: "Bloqueio a resolver",
+};
+export function summarizeAcceptancePreparation(values: readonly AcceptancePreparation[]) {
+  const normalized = acceptanceGates.map((_, index) =>
+    values[index] === "ready" || values[index] === "blocked" ? values[index] : "pending",
+  );
+  return {
+    values: normalized,
+    ready: normalized.filter((value) => value === "ready").length,
+    blocked: normalized.filter((value) => value === "blocked").length,
+  };
+}
+
 /** A worksheet, not an attestation. No personal data, tokens or live mutations. */
-export function buildAffiliateAcceptanceWorksheet(readiness: AffiliateReadiness): string {
+export function buildAffiliateAcceptanceWorksheet(
+  readiness: AffiliateReadiness,
+  preparation: readonly AcceptancePreparation[] = [],
+): string {
+  const review = summarizeAcceptancePreparation(preparation);
   const checkedAt = readiness.checkedAt;
   return [
     "VONIX HAIR — ROTEIRO DE HOMOLOGAÇÃO CONTROLADA",
@@ -61,10 +82,18 @@ export function buildAffiliateAcceptanceWorksheet(readiness: AffiliateReadiness)
       " verificações positivas",
     "",
     "Todos os itens abaixo exigem evidência própria. Não constituem testes já aprovados.",
+    "Organização local: " +
+      review.ready +
+      " de " +
+      acceptanceGates.length +
+      " itens prontos para testar; " +
+      review.blocked +
+      " com bloqueio.",
     ...acceptanceGates.flatMap((gate, index) => [
       "",
       index + 1 + ". " + gate.title,
       gate.evidence,
+      "Preparação declarada localmente: " + acceptancePreparationLabels[review.values[index]!],
       "Resultado: PENDENTE DE VERIFICAÇÃO",
       "Referência de evidência: __________________",
     ]),

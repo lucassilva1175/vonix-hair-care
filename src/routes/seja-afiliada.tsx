@@ -23,6 +23,7 @@ import {
 } from "@/components/affiliate-landing";
 import { Button } from "@/components/ui/button";
 import { SITE_URL } from "@/lib/store";
+import type { EditorialSuggestion } from "@/lib/affiliate-editorial-plan";
 
 export const Route = createFileRoute("/seja-afiliada")({
   head: () => ({
@@ -74,6 +75,7 @@ export function AffiliateApplicationPage({ sourceLinked = true }: { sourceLinked
     setRetryAvailability((attempt) => attempt + 1);
   }
   const [preview, setPreview] = useState(false);
+  const [editorialSuggestion, setEditorialSuggestion] = useState<EditorialSuggestion | null>(null);
   const [backendDiagnostics, setBackendDiagnostics] = useState({
     storage: false,
     storageDiagnostic: "checking",
@@ -293,7 +295,11 @@ export function AffiliateApplicationPage({ sourceLinked = true }: { sourceLinked
             onSafePreview={openSafePreview}
           />
         )}
-        <AffiliateApplicationBridge status={recruitment} onSafePreview={openSafePreview} />
+        <AffiliateApplicationBridge
+          status={recruitment}
+          onSafePreview={openSafePreview}
+          plannerAvailable={sourceLinked}
+        />
 
         <div className="bg-card px-5 pt-8 sm:pt-10">
           <details
@@ -573,6 +579,8 @@ export function AffiliateApplicationPage({ sourceLinked = true }: { sourceLinked
         <AffiliateCreatorSpotlight
           recruitmentStatus={recruitment}
           onSafePreview={openSafePreview}
+          plannerAvailable={sourceLinked}
+          onRecommend={(profile, slug) => setEditorialSuggestion({ profile, slug })}
         />
         <AffiliateLandingFAQ recruitmentStatus={recruitment} onSafePreview={openSafePreview} />
         <AffiliateLandingOffer
@@ -626,6 +634,8 @@ export function AffiliateApplicationPage({ sourceLinked = true }: { sourceLinked
           <AffiliateLandingDiscovery
             recruitmentStatus={recruitment}
             sourceLinked={sourceLinked}
+            editorialSuggestion={editorialSuggestion}
+            onDismissSuggestion={() => setEditorialSuggestion(null)}
             onSafePreview={openSafePreview}
           />
         </AffiliateDiscoveryGate>

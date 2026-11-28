@@ -64,6 +64,9 @@ test("read-only audit covers 36 requests and accepts exact canonical alias redir
   assert.equal(r.strictPublicChecksPassed, true);
   assert.equal(r.candidateEntryMatched, true);
   assert.equal(r.productionAcceptanceVerified, false);
+  assert.equal(r.releaseGate.status, "READY_FOR_AUTHORIZED_ACCEPTANCE");
+  assert.equal(r.releaseGate.realAcceptanceStillRequired, true);
+  assert.deepEqual(r.releaseGate.findings, []);
   assert.equal(r.domains.length, 3);
   assert.equal(r.deployedEntry, entry);
   assert.equal(r.results.filter((x) => x.canonicalRedirect).length, 24);
@@ -100,6 +103,14 @@ test("treats hosting header divergence as warning or strict failure", async () =
   });
   assert.equal(strict.ok, false);
   assert.equal(strict.warningCount, 0);
+  assert.equal(strict.releaseGate.status, "BLOCKED");
+  const group = strict.releaseGate.findings.find((x) => x.code === "edge_referrer_policy_mismatch");
+  assert.equal(group.domain, official);
+  assert.equal(group.count, 10);
+  assert.equal(group.routes.length, 5);
+  assert.equal(group.severity, "blocker");
+  assert.match(group.action, /hospedagem/);
+  assert.equal(r.releaseGate.status, "UNVERIFIED");
 });
 test("requires private cache directives and no anonymous worker marker", async () => {
   const f = fixture({
@@ -205,4 +216,22 @@ test("rejects contradictory shared-cache and robot directives even when protecti
   assert.ok(row.issues.includes("private_cache_missing"));
   assert.ok(row.issues.includes("robots_privacy_incomplete"));
   assert.equal(r.strictPublicChecksPassed, false);
+});
+
+test("read-only green diagnostics cannot certify a candidate without an expected entry and strict checks", async () => {
+  const f = fixture();
+  const diagnostic = await checkAffiliatePublicRelease({ fetchImpl: f.fetchImpl });
+  assert.equal(diagnostic.ok, true);
+  assert.equal(diagnostic.releaseGate.status, "UNVERIFIED");
+  assert.deepEqual(diagnostic.releaseGate.missing, [
+    "strict_public_audit_not_requested",
+    "candidate_entry_not_provided",
+  ]);
+  const strict = await checkAffiliatePublicRelease({
+    fetchImpl: f.fetchImpl,
+    strictReferrer: true,
+  });
+  assert.equal(strict.releaseGate.status, "UNVERIFIED");
+  assert.deepEqual(strict.releaseGate.missing, ["candidate_entry_not_provided"]);
+  assert.equal(strict.productionAcceptanceVerified, false);
 });

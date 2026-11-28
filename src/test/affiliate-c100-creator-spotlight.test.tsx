@@ -60,6 +60,7 @@ describe("C100 — descoberta criativa compacta antes da inscrição", () => {
       "#inscricao",
       "#perfis",
       "/produto/mascara-reparacao-nutri-repair",
+      "#planejamento-criativo",
     ]);
     expect(
       screen.getByRole("group", { name: "Escolha seu estilo de conteúdo" }),
@@ -70,8 +71,44 @@ describe("C100 — descoberta criativa compacta antes da inscrição", () => {
         .every((button) => button.getAttribute("type") === "button"),
     ).toBe(true);
     expect(container.querySelectorAll("[aria-live='polite']")).toHaveLength(1);
+    const productLink = screen.getByTestId("affiliate-c113-official-product-link");
+    expect(productLink).toHaveAttribute("target", "_blank");
+    expect(productLink).toHaveAttribute("rel", "noopener noreferrer");
   });
 
+  it("recupera a foto e permite copiar o roteiro com a fonte oficial", async () => {
+    const writeText = vi.fn().mockRejectedValue(new Error("clipboard blocked"));
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    try {
+      render(<AffiliateCreatorSpotlight />);
+      const buttons = screen.getAllByTestId("affiliate-c100-path-button");
+      fireEvent.click(buttons[0]!);
+      const photo = screen.getByTestId("affiliate-c113-official-product-image");
+      fireEvent.error(photo);
+      expect(photo).toHaveAttribute("src", "/images/products/kit-banana-e-mel.jpg");
+      fireEvent.error(photo);
+      expect(
+        screen.getByRole("img", { name: "Foto indisponível de Kit Banana e Mel" }),
+      ).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Copiar roteiro com fonte" }));
+      const fallback = await screen.findByRole("textbox", {
+        name: "Roteiro com fonte para copiar",
+      });
+      expect((fallback as HTMLTextAreaElement).value).toContain(
+        "https://vonixhair.com/produto/kit-banana-e-mel",
+      );
+      fireEvent.click(buttons[1]!);
+      expect(
+        screen.queryByRole("textbox", { name: "Roteiro com fonte para copiar" }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByTestId("affiliate-c113-official-product-image")).toHaveAttribute(
+        "src",
+        "/images/products/mascara-reparacao-nutri-repair.webp",
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
   it("SSR estável e exploração complementar após o formulário único na rota", () => {
     const markup = renderToStaticMarkup(<AffiliateCreatorSpotlight />);
     expect(markup).toContain("affiliate-c100-creator-spotlight");

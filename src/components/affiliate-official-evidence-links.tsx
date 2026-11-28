@@ -92,6 +92,7 @@ export function AffiliateOfficialEvidenceLinks({
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
+  const [currentOnly, setCurrentOnly] = useState(false);
   const [packagingView, setPackagingView] = useState(false);
   const [failedPackaging, setFailedPackaging] = useState<string[]>([]);
   const [photoAttempts, setPhotoAttempts] = useState<Record<string, number>>({});
@@ -116,6 +117,7 @@ export function AffiliateOfficialEvidenceLinks({
               name: product.name,
               category: product.categoryLabel,
               count,
+              current: vitrine.some((item) => item.slug === slug),
               idea,
               // The official Kit Monovonix bag shows different label colors than the
               // current product photo. Keep the catalog photo until the brand confirms it.
@@ -134,10 +136,12 @@ export function AffiliateOfficialEvidenceLinks({
     a.localeCompare(b, "pt-BR"),
   );
   const searchRef = useRef<HTMLInputElement>(null);
-  const searching = Boolean(affiliateSearchTerms(query).length || category);
+  const currentCount = allProducts.filter((product) => product.current).length;
+  const searching = Boolean(affiliateSearchTerms(query).length || category || currentOnly);
   const visibleProducts = searching
     ? allProducts.filter(
         (product) =>
+          (!currentOnly || product.current) &&
           (!category || product.category === category) &&
           matchesAffiliateSearch(product.name + " " + product.category + " " + product.slug, query),
       )
@@ -234,6 +238,14 @@ export function AffiliateOfficialEvidenceLinks({
                 </select>
               </div>
               <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+                <button
+                  type="button"
+                  aria-pressed={currentOnly}
+                  onClick={() => setCurrentOnly((value) => !value)}
+                  className="min-h-11 rounded-full border border-[#d8bfc5] bg-white px-3 text-xs font-bold text-[#724155] aria-pressed:border-[#784254] aria-pressed:bg-[#784254] aria-pressed:text-white focus-visible:outline-2 focus-visible:outline-offset-2"
+                >
+                  Somente vitrine atual ({currentCount})
+                </button>
                 <span className="text-xs font-semibold text-[#795e69]">Ideias para começar:</span>
                 {[
                   { label: "Rotina de cachos", term: "cachos" },
@@ -260,6 +272,7 @@ export function AffiliateOfficialEvidenceLinks({
                   onClick={() => {
                     setQuery("");
                     setCategory("");
+                    setCurrentOnly(false);
                     searchRef.current?.focus();
                   }}
                   className="min-h-11 justify-self-start text-sm font-bold text-[#724155] underline underline-offset-4 focus-visible:outline-2"
@@ -275,7 +288,9 @@ export function AffiliateOfficialEvidenceLinks({
             >
               {visibleProducts.length} linhas ·{" "}
               {visibleProducts.reduce((total, product) => total + product.count, 0)} vínculos de
-              vídeos no acervo oficial. Abra a loja em outra aba para manter sua candidatura aqui.
+              vídeos no acervo oficial ·{" "}
+              {visibleProducts.filter((product) => product.current).length} na vitrine atual. Abra a
+              loja em outra aba para manter sua candidatura aqui.
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e5d2d4] bg-[#fff9f6] p-3 sm:p-4">
               <div className="min-w-0 flex-1">
@@ -308,7 +323,7 @@ export function AffiliateOfficialEvidenceLinks({
               id="affiliate-c158-catalog-grid"
               className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
             >
-              {visibleProducts.map(({ slug, name, category, count, idea, packaging }) => {
+              {visibleProducts.map(({ slug, name, category, count, current, idea, packaging }) => {
                 const selectable = Boolean(
                   referenceSelection && resolveEditorialReferences([slug]).length,
                 );
@@ -374,6 +389,9 @@ export function AffiliateOfficialEvidenceLinks({
                           {category}
                         </span>
                         <span className="mt-1 block leading-tight sm:text-base">{name}</span>
+                        <span className="mt-1 inline-block rounded-md border border-[#e5d2d4] bg-[#fff9f6] px-2 py-1 text-[10px] font-semibold text-[#724155]">
+                          {current ? "Vitrine atual" : "Referência de linha anterior"}
+                        </span>
                         <span className="mt-1 block text-[11px] font-semibold text-[#89586a]">
                           {count} {count === 1 ? "vídeo associado" : "vídeos associados"}
                         </span>
@@ -576,6 +594,15 @@ export function AffiliateOfficialEvidenceLinks({
                   </article>
                 )}
               </div>
+            )}
+            {compact && marketEvidence.length > 0 && (
+              <a
+                href="#avaliacoes-produtos"
+                className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-[#e5d2d4] bg-[#fff9f6] px-4 py-3 text-sm font-bold text-[#724155] hover:bg-[#f7e8e7] focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                <span>Veja os dados de vendas dos produtos e as avaliações do catálogo</span>
+                <ArrowUpRight aria-hidden="true" className="size-5 shrink-0" />
+              </a>
             )}
             {variant === "reviews" && marketEvidence.length > 0 && (
               <section

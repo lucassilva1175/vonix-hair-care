@@ -18,6 +18,73 @@ const entryPattern = /^index-[A-Za-z0-9_-]+\.js$/;
 const directives = (value) => (value ?? "").split(",").map((x) => x.trim().toLowerCase());
 const header = (response, name) => response.headers.get(name);
 const isRedirect = (status) => [301, 302, 307, 308].includes(status);
+
+const remediation = {
+  edge_referrer_policy_mismatch:
+    "Verificar a política de referenciador da hospedagem e comparar com a resposta do servidor compilado.",
+  private_cache_missing:
+    "Corrigir a política de cache privado no servidor e na hospedagem; nunca permitir cache compartilhado.",
+  noindex_missing: "Restaurar o cabeçalho de não indexação nas rotas protegidas.",
+  robots_privacy_incomplete: "Revisar as diretivas de robôs e remover diretivas contraditórias.",
+  alias_not_canonical:
+    "Configurar redirecionamento canônico do domínio alternativo preservando a rota.",
+  unexpected_alias_redirect:
+    "Corrigir o destino do redirecionamento sem encaminhar para outro domínio.",
+  release_entry_mismatch:
+    "Conferir a revisão publicada contra o identificador da compilação candidata.",
+  domain_entry_mismatch: "Eliminar divergência de revisões entre os domínios.",
+  release_marker_missing: "Conferir se a página publicada contém os marcadores da versão esperada.",
+  worker_allow_missing: "Conferir o contrato HTTP de leitura do worker sem executar POST.",
+  anonymous_probe_marker:
+    "Revisar o isolamento da sonda autenticada; não utilizar credenciais nesta auditoria.",
+  unexpected_status: "Conferir o roteamento e a resposta HTTP da rota indicada.",
+  unexpected_followed_redirect:
+    "Revisar o transporte da auditoria para impedir seguimento automático de redirecionamentos.",
+  request_or_validation_failed:
+    "Repetir a consulta de leitura e verificar disponibilidade e conectividade.",
+};
+
+function summarizeReleaseGate(results, expectedEntry, deployedEntry, strictReferrer) {
+  const blockers = new Map();
+  for (const row of results) {
+    for (const [severity, codes] of [
+      ["blocker", row.issues],
+      ["warning", row.warnings],
+    ]) {
+      for (const code of codes) {
+        const key = row.domain + "|" + code + "|" + severity;
+        const issue = blockers.get(key) ?? {
+          domain: row.domain,
+          code,
+          severity,
+          count: 0,
+          routes: [],
+          action: remediation[code] ?? "Revisar a evidência de leitura com o responsável.",
+        };
+        issue.count++;
+        if (!issue.routes.includes(row.route)) issue.routes.push(row.route);
+        blockers.set(key, issue);
+      }
+    }
+  }
+  const findings = [...blockers.values()];
+  const missing = [];
+  if (!strictReferrer) missing.push("strict_public_audit_not_requested");
+  if (expectedEntry === undefined) missing.push("candidate_entry_not_provided");
+  else if (expectedEntry !== deployedEntry) missing.push("candidate_entry_not_matched");
+  const failed = results.some((row) => !row.ok);
+  return {
+    status:
+      failed || missing.includes("candidate_entry_not_matched")
+        ? "BLOCKED"
+        : missing.length
+          ? "UNVERIFIED"
+          : "READY_FOR_AUTHORIZED_ACCEPTANCE",
+    missing,
+    findings,
+    realAcceptanceStillRequired: true,
+  };
+}
 async function readLandingMarker(response) {
   const reader = response.body?.getReader();
   if (!reader) return null;
@@ -144,6 +211,7 @@ export async function checkAffiliatePublicRelease({
     strictReferrer,
     strictPublicChecksPassed: strictReferrer && results.every((row) => row.ok),
     candidateEntryMatched: expectedEntry !== undefined && expectedEntry === deployedEntry,
+    releaseGate: summarizeReleaseGate(results, expectedEntry, deployedEntry, strictReferrer),
     productionAcceptanceVerified: false,
     deployedEntry,
     warningCount: results.reduce((n, row) => n + row.warnings.length, 0),

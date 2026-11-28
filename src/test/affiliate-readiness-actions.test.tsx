@@ -81,6 +81,35 @@ describe("Read-only readiness actions", () => {
       else Reflect.deleteProperty(URL, "createObjectURL");
     }
   });
+  it("organizes real acceptance without certifying or sending anything", () => {
+    const readiness = {
+      checks: [],
+      databaseResponding: true,
+      governanceResponding: true,
+      recruitmentOpen: false,
+    };
+    const { rerender } = render(<AffiliateReadinessActions readiness={readiness} />);
+    fireEvent.click(screen.getByText("Roteiro de aceite real"));
+    fireEvent.change(screen.getByLabelText("Preparação: Inscrição controlada"), {
+      target: { value: "ready" },
+    });
+    fireEvent.change(screen.getByLabelText("Preparação: Consulta privada"), {
+      target: { value: "blocked" },
+    });
+    expect(
+      screen.getByText("1 de 6 itens prontos para testar · 1 com bloqueio"),
+    ).toBeInTheDocument();
+    const exported = buildAffiliateAcceptanceWorksheet(readiness, ["ready", "blocked"]);
+    expect(exported).toContain("Preparação declarada localmente: Pronto para testar");
+    expect(exported).toContain("Preparação declarada localmente: Bloqueio a resolver");
+    expect(exported.match(/Resultado: PENDENTE DE VERIFICAÇÃO/g)).toHaveLength(6);
+    rerender(
+      <AffiliateReadinessActions readiness={{ ...readiness, checkedAt: Date.UTC(2026, 10, 28) }} />,
+    );
+    expect(
+      screen.getByText("0 de 6 itens prontos para testar · 0 com bloqueio"),
+    ).toBeInTheDocument();
+  });
   it("never turns all green configuration into operational acceptance", () => {
     render(
       <AffiliateReadinessActions

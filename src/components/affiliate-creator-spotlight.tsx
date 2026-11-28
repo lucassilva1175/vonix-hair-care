@@ -5,14 +5,19 @@ import { affiliateCreatorProductStories } from "@/data/affiliate-creator-product
 import { AffiliateCreatorProductStory } from "@/components/affiliate-creator-product-story";
 import { AffiliateApplyLink } from "@/components/affiliate-apply-link";
 import type { RecruitmentStatus } from "@/components/affiliate-editorial-hero";
+import type { EditorialProfile } from "@/lib/affiliate-editorial-plan";
 
 /** Editorial exploration only: not an eligibility test or a signup form. */
 export function AffiliateCreatorSpotlight({
   recruitmentStatus = "loading",
   onSafePreview,
+  plannerAvailable = true,
+  onRecommend,
 }: {
   recruitmentStatus?: RecruitmentStatus;
   onSafePreview?: (() => void) | undefined;
+  plannerAvailable?: boolean;
+  onRecommend?: (profile: EditorialProfile, slug: string) => void;
 } = {}) {
   const isOpen = recruitmentStatus === "open";
   const [selected, setSelected] = useState<number | null>(null);
@@ -165,6 +170,7 @@ export function AffiliateCreatorSpotlight({
         {current && currentStory && (
           <>
             <div
+              id="affiliate-c100-selected-path"
               data-testid="affiliate-c100-selected-path"
               className="mt-3 grid min-w-0 overflow-hidden rounded-[1.4rem] border border-[#e3d0d1] bg-[#f8efeb] sm:grid-cols-[minmax(10rem,.6fr)_minmax(0,1.4fr)]"
             >
@@ -216,7 +222,12 @@ export function AffiliateCreatorSpotlight({
                 </div>
               </div>
             </div>
-            <AffiliateCreatorProductStory story={currentStory} />
+            <AffiliateCreatorProductStory
+              key={currentStory.profileId}
+              story={currentStory}
+              plannerAvailable={plannerAvailable}
+              onRecommend={onRecommend}
+            />
             <p className="mt-3 text-xs leading-[1.7] text-[#7c606b]">
               As imagens são editoriais do catálogo oficial Vonix Hair, não retratos ou depoimentos
               de afiliadas. A candidatura é gratuita e a análise é individual.

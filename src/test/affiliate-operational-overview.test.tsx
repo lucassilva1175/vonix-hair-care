@@ -110,6 +110,58 @@ describe("Affiliate aggregate operational overview", () => {
     expect(screen.queryByText("Baixar resumo interno (.txt)")).toBeNull();
     expect(screen.getByText("Atualizando panorama…")).toBeInTheDocument();
   });
+  it("provides only fresh aggregate text when the download fails", () => {
+    vi.stubGlobal(
+      "URL",
+      Object.assign(class extends URL {}, {
+        createObjectURL: vi.fn(() => {
+          throw new Error("blocked");
+        }),
+      }),
+    );
+    const actions = callbacks();
+    const { rerender } = render(
+      <AffiliateOperationalOverview
+        stats={stats}
+        mail={mail}
+        fresh
+        checkedAt={checkedAt}
+        loading={false}
+        {...actions}
+      />,
+    );
+    fireEvent.click(screen.getByText("Panorama da operação"));
+    fireEvent.click(screen.getByRole("button", { name: "Baixar resumo interno (.txt)" }));
+    expect(
+      (
+        screen.getByRole("textbox", {
+          name: "Resumo interno para cópia manual",
+        }) as HTMLTextAreaElement
+      ).value,
+    ).toContain("Inscrições existentes: 10");
+    rerender(
+      <AffiliateOperationalOverview
+        stats={stats}
+        mail={mail}
+        fresh={false}
+        checkedAt={null}
+        loading
+        {...actions}
+      />,
+    );
+    expect(screen.queryByRole("textbox")).toBeNull();
+    rerender(
+      <AffiliateOperationalOverview
+        stats={stats}
+        mail={mail}
+        fresh
+        checkedAt={checkedAt}
+        loading={false}
+        {...actions}
+      />,
+    );
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
   it("requests a local text download and suppresses downloads while backgrounded", () => {
     let blob: Blob | undefined;
     const create = vi.fn((b: Blob) => {

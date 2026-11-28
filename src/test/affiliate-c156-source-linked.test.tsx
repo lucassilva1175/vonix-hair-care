@@ -96,6 +96,11 @@ describe("C156 public source-linked media release", () => {
     ])
       expect(container.querySelectorAll("#" + id)).toHaveLength(1);
     const gate = screen.getByTestId("affiliate-c96-discovery-gate") as HTMLDetailsElement;
+    const marketLink = within(proof).getByRole("link", { name: /Veja os dados de vendas/ });
+    expect(marketLink).toHaveAttribute("href", "#avaliacoes-produtos");
+    fireEvent.click(marketLink);
+    expect(gate.open).toBe(true);
+    gate.open = false;
     const brandEvidence = within(proof).getByTestId("affiliate-c170-early-brand-evidence");
     expect(brandEvidence).toHaveTextContent("480+");
     const storefront = screen.getByTestId("affiliate-c161-combos");
@@ -132,6 +137,18 @@ describe("C156 public source-linked media release", () => {
       expect(image.getAttribute("src")).toMatch(/^\/images\/products\/[a-z0-9-]+-480\.webp$/);
     for (const link of within(videos).getAllByRole("link"))
       expect(link.getAttribute("href")).toMatch(/^\/produto\/[a-z0-9-]+$/);
+    const currentFilter = within(videos).getByRole("button", { name: /Somente vitrine atual/ });
+    expect(currentFilter).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(currentFilter);
+    expect(currentFilter).toHaveAttribute("aria-pressed", "true");
+    const currentCards = within(videos).getAllByRole("article");
+    expect(currentCards.length).toBeGreaterThan(0);
+    for (const card of currentCards) {
+      expect(card).toHaveTextContent("Vitrine atual");
+      expect(card).not.toHaveTextContent("Referência de linha anterior");
+    }
+    fireEvent.click(within(videos).getByRole("button", { name: "Limpar filtros do acervo" }));
+    expect(currentFilter).toHaveAttribute("aria-pressed", "false");
     const quickFilter = within(videos).getByRole("button", { name: "Rotina de cachos" });
     expect(quickFilter).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(quickFilter);
@@ -200,6 +217,32 @@ describe("C156 public source-linked media release", () => {
     expect(more).toHaveAttribute("aria-expanded", "false");
     expect(container.innerHTML).not.toMatch(forbidden);
     expect(container.querySelectorAll("video,iframe,blockquote")).toHaveLength(0);
+    expect(server.submit).not.toHaveBeenCalled();
+  });
+  it("connects creator inspiration with the planner without changing an existing project automatically", async () => {
+    render(<AffiliateApplicationPage />);
+    await screen.findByText("Inscrições em preparação");
+    const planner = screen.getByTestId("affiliate-editorial-planner");
+    const checkbox = within(planner).getAllByRole("checkbox", { hidden: true })[0]!;
+    fireEvent.click(checkbox);
+    const options = screen.getAllByTestId("affiliate-c100-path-button");
+    fireEvent.click(options[1]!);
+    const story = screen.getByTestId("affiliate-c113-product-story");
+    fireEvent.click(within(story).getByRole("link", { name: /Montar minha semana criativa/ }));
+    const suggestion = within(planner).getByRole("complementary", {
+      name: "Sugestão para meu planejamento",
+    });
+    expect(suggestion).toHaveTextContent("UGC e criação");
+    expect(within(planner).getByText("1 de 3 ideias preparadas")).toBeInTheDocument();
+    fireEvent.click(
+      within(suggestion).getByRole("button", { name: "Trocar estilo e reiniciar marcações" }),
+    );
+    expect(within(planner).getByLabelText("Meu estilo")).toHaveValue("ugc");
+    expect(within(planner).getByText("0 de 3 ideias preparadas")).toBeInTheDocument();
+    fireEvent.click(within(suggestion).getByRole("button", { name: "Dispensar sugestão" }));
+    expect(
+      within(planner).queryByRole("complementary", { name: "Sugestão para meu planejamento" }),
+    ).toBeNull();
     expect(server.submit).not.toHaveBeenCalled();
   });
   it("recovers official product photos without borrowing another product image or removing the source link", async () => {

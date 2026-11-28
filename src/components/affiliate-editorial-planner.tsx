@@ -4,6 +4,7 @@ import {
   buildEditorialPlan,
   editorialProfiles,
   type EditorialProfile,
+  type EditorialSuggestion,
   type EditorialCadence,
   type EditorialFormat,
 } from "@/lib/affiliate-editorial-plan";
@@ -12,6 +13,7 @@ import { AffiliateEditorialProjectActions } from "@/components/affiliate-editori
 import type { EditorialProject } from "@/lib/affiliate-editorial-project";
 import {
   appendEditorialReferences,
+  EDITORIAL_REFERENCE_LIMIT,
   resolveEditorialReferences,
 } from "@/lib/affiliate-editorial-references";
 
@@ -21,12 +23,18 @@ export function AffiliateEditorialPlanner({
   referenceSlugs = [],
   onRemoveReference,
   onRestoreReferences,
+  suggestion,
+  onDismissSuggestion,
+  onAddSuggestedReference,
 }: {
   recruitmentOpen?: boolean;
   onSafePreview?: (() => void) | undefined;
   referenceSlugs?: readonly string[];
   onRemoveReference?: (slug: string) => void;
   onRestoreReferences?: (slugs: string[]) => void;
+  suggestion?: EditorialSuggestion | null | undefined;
+  onDismissSuggestion?: (() => void) | undefined;
+  onAddSuggestedReference?: (slug: string) => void;
 }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -39,6 +47,11 @@ export function AffiliateEditorialPlanner({
   const copying = useRef(false);
   const plan = buildEditorialPlan(profile, cadence, format);
   const references = resolveEditorialReferences(referenceSlugs);
+  const suggestedProfile = editorialProfiles.find((item) => item.id === suggestion?.profile);
+  const suggestedReference = suggestion
+    ? resolveEditorialReferences([suggestion.slug])[0]
+    : undefined;
+  const suggestedAlreadySaved = references.some((item) => item.slug === suggestedReference?.slug);
   const checklist = plan.entries.map(
     (item) => (done.includes(item.day) ? "[x] " : "[ ] ") + item.day + ": " + item.title,
   );
@@ -147,6 +160,69 @@ export function AffiliateEditorialPlanner({
           </span>
         </div>
         <div className="p-5 sm:p-8">
+          {suggestedProfile && suggestion && (
+            <aside
+              aria-label="Sugestão para meu planejamento"
+              className="mb-5 rounded-2xl border border-[#d9bec5] bg-[#fff9f6] p-4 sm:p-5"
+            >
+              <p className="text-xs font-bold uppercase tracking-wider text-[#89586a]">
+                Da sua inspiração para a prática
+              </p>
+              <h3 className="mt-1 font-display text-xl text-[#633847]">
+                Começar com {suggestedProfile.label}
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[#755d66]">
+                Nada foi alterado automaticamente. Escolha se deseja usar este estilo ou guardar o
+                produto como referência.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={!ready || profile === suggestedProfile.id}
+                  onClick={() => change(() => setProfile(suggestedProfile.id))}
+                  className="min-h-11 rounded-xl bg-[#784254] px-4 text-xs font-bold text-white disabled:opacity-60 focus-visible:outline-2"
+                >
+                  {profile === suggestedProfile.id
+                    ? "Estilo já selecionado"
+                    : done.length
+                      ? "Trocar estilo e reiniciar marcações"
+                      : "Usar este estilo"}
+                </button>
+                {suggestedReference && onAddSuggestedReference && (
+                  <button
+                    type="button"
+                    disabled={
+                      !ready ||
+                      suggestedAlreadySaved ||
+                      references.length >= EDITORIAL_REFERENCE_LIMIT
+                    }
+                    onClick={() => onAddSuggestedReference(suggestedReference.slug)}
+                    className="min-h-11 rounded-xl border border-[#d9bec5] bg-white px-4 text-xs font-bold text-[#633847] disabled:opacity-60 focus-visible:outline-2"
+                  >
+                    {suggestedAlreadySaved
+                      ? "Produto já nas referências"
+                      : references.length >= EDITORIAL_REFERENCE_LIMIT
+                        ? "Lista de referências cheia"
+                        : "Salvar " + suggestedReference.name + " como referência"}
+                  </button>
+                )}
+                {onDismissSuggestion && (
+                  <button
+                    type="button"
+                    onClick={onDismissSuggestion}
+                    className="min-h-11 px-3 text-xs font-bold text-[#633847] underline underline-offset-4 focus-visible:outline-2"
+                  >
+                    Dispensar sugestão
+                  </button>
+                )}
+              </div>
+              {!suggestedReference && (
+                <p className="mt-2 text-xs text-[#755d66]">
+                  A referência visual não faz parte da vitrine atual. O estilo continua disponível.
+                </p>
+              )}
+            </aside>
+          )}
           <div className="grid gap-4 sm:grid-cols-3">
             <label className="text-xs font-bold text-[#633847]">
               Meu estilo
