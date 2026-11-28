@@ -1,7 +1,10 @@
 import { pathToFileURL } from "node:url";
 
 const official = "https://vonixhair.com";
-const alias = "https://vonix-haircare-showcase.lovable.app";
+const aliases = [
+  "https://vonix-haircare-showcase.lovable.app",
+  "https://vonixhaircosmeticos.com.br",
+];
 const worker = "/api/internal/affiliate-mail-worker";
 const landing = "/seja-afiliada";
 const privatePages = [
@@ -15,6 +18,73 @@ const entryPattern = /^index-[A-Za-z0-9_-]+\.js$/;
 const directives = (value) => (value ?? "").split(",").map((x) => x.trim().toLowerCase());
 const header = (response, name) => response.headers.get(name);
 const isRedirect = (status) => [301, 302, 307, 308].includes(status);
+
+const remediation = {
+  edge_referrer_policy_mismatch:
+    "Verificar a política de referenciador da hospedagem e comparar com a resposta do servidor compilado.",
+  private_cache_missing:
+    "Corrigir a política de cache privado no servidor e na hospedagem; nunca permitir cache compartilhado.",
+  noindex_missing: "Restaurar o cabeçalho de não indexação nas rotas protegidas.",
+  robots_privacy_incomplete: "Revisar as diretivas de robôs e remover diretivas contraditórias.",
+  alias_not_canonical:
+    "Configurar redirecionamento canônico do domínio alternativo preservando a rota.",
+  unexpected_alias_redirect:
+    "Corrigir o destino do redirecionamento sem encaminhar para outro domínio.",
+  release_entry_mismatch:
+    "Conferir a revisão publicada contra o identificador da compilação candidata.",
+  domain_entry_mismatch: "Eliminar divergência de revisões entre os domínios.",
+  release_marker_missing: "Conferir se a página publicada contém os marcadores da versão esperada.",
+  worker_allow_missing: "Conferir o contrato HTTP de leitura do worker sem executar POST.",
+  anonymous_probe_marker:
+    "Revisar o isolamento da sonda autenticada; não utilizar credenciais nesta auditoria.",
+  unexpected_status: "Conferir o roteamento e a resposta HTTP da rota indicada.",
+  unexpected_followed_redirect:
+    "Revisar o transporte da auditoria para impedir seguimento automático de redirecionamentos.",
+  request_or_validation_failed:
+    "Repetir a consulta de leitura e verificar disponibilidade e conectividade.",
+};
+
+function summarizeReleaseGate(results, expectedEntry, deployedEntry, strictReferrer) {
+  const blockers = new Map();
+  for (const row of results) {
+    for (const [severity, codes] of [
+      ["blocker", row.issues],
+      ["warning", row.warnings],
+    ]) {
+      for (const code of codes) {
+        const key = row.domain + "|" + code + "|" + severity;
+        const issue = blockers.get(key) ?? {
+          domain: row.domain,
+          code,
+          severity,
+          count: 0,
+          routes: [],
+          action: remediation[code] ?? "Revisar a evidência de leitura com o responsável.",
+        };
+        issue.count++;
+        if (!issue.routes.includes(row.route)) issue.routes.push(row.route);
+        blockers.set(key, issue);
+      }
+    }
+  }
+  const findings = [...blockers.values()];
+  const missing = [];
+  if (!strictReferrer) missing.push("strict_public_audit_not_requested");
+  if (expectedEntry === undefined) missing.push("candidate_entry_not_provided");
+  else if (expectedEntry !== deployedEntry) missing.push("candidate_entry_not_matched");
+  const failed = results.some((row) => !row.ok);
+  return {
+    status:
+      failed || missing.includes("candidate_entry_not_matched")
+        ? "BLOCKED"
+        : missing.length
+          ? "UNVERIFIED"
+          : "READY_FOR_AUTHORIZED_ACCEPTANCE",
+    missing,
+    findings,
+    realAcceptanceStillRequired: true,
+  };
+}
 async function readLandingMarker(response) {
   const reader = response.body?.getReader();
   if (!reader) return null;
@@ -54,7 +124,7 @@ export async function checkAffiliatePublicRelease({
     throw new Error("invalid_expected_entry");
   const results = [];
   let deployedEntry = null;
-  for (const domain of [official, alias]) {
+  for (const domain of [official, ...aliases]) {
     for (const route of routes) {
       for (const method of ["GET", "HEAD"]) {
         const row = { domain, route, method, ok: false, issues: [], warnings: [] };
@@ -69,20 +139,36 @@ export async function checkAffiliatePublicRelease({
           });
           row.status = response.status;
           if (response.redirected) row.issues.push("unexpected_followed_redirect");
-          if (domain === alias && isRedirect(response.status)) {
+          if (domain !== official && isRedirect(response.status)) {
             const location = header(response, "location");
             if (!location || new URL(location, domain).href !== official + route)
               row.issues.push("unexpected_alias_redirect");
             else row.canonicalRedirect = true;
           } else {
+            // A separate direct-serving alias can create a second authentication realm.
+            if (domain !== official)
+              (strictReferrer ? row.issues : row.warnings).push("alias_not_canonical");
             const expected = route === worker ? (method === "GET" ? 405 : 401) : 200;
             if (response.status !== expected) row.issues.push("unexpected_status");
             if (route !== landing) {
               const cache = directives(header(response, "cache-control"));
-              if (!cache.includes("no-store") || !cache.includes("private"))
+              if (
+                !cache.includes("no-store") ||
+                !cache.includes("private") ||
+                cache.includes("public") ||
+                cache.some((x) => /^s-maxage\s*=/.test(x))
+              )
                 row.issues.push("private_cache_missing");
-              if (!directives(header(response, "x-robots-tag")).includes("noindex"))
-                row.issues.push("noindex_missing");
+              const robots = directives(header(response, "x-robots-tag"));
+              if (!robots.includes("noindex")) row.issues.push("noindex_missing");
+              if (
+                !robots.includes("nofollow") ||
+                !robots.includes("noarchive") ||
+                robots.includes("index") ||
+                robots.includes("follow") ||
+                robots.includes("archive")
+              )
+                row.issues.push("robots_privacy_incomplete");
               if (header(response, "referrer-policy")?.trim().toLowerCase() !== "no-referrer") {
                 (strictReferrer ? row.issues : row.warnings).push("edge_referrer_policy_mismatch");
               }
@@ -121,6 +207,12 @@ export async function checkAffiliatePublicRelease({
   return {
     ok: results.every((row) => row.ok),
     checked: results.length,
+    domains: [official, ...aliases],
+    strictReferrer,
+    strictPublicChecksPassed: strictReferrer && results.every((row) => row.ok),
+    candidateEntryMatched: expectedEntry !== undefined && expectedEntry === deployedEntry,
+    releaseGate: summarizeReleaseGate(results, expectedEntry, deployedEntry, strictReferrer),
+    productionAcceptanceVerified: false,
     deployedEntry,
     warningCount: results.reduce((n, row) => n + row.warnings.length, 0),
     readOnly: true,

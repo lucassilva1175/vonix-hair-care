@@ -72,7 +72,13 @@ describe("Vonix Afiliadas C54: escolha de estilo sem criar promessa comercial", 
     expect(guide).not.toHaveTextContent(
       /taxa de inscrição|aprovada automaticamente|receber produtos grátis/i,
     );
-    expect(within(guide).getAllByRole("checkbox")).toHaveLength(4);
+    const boxes = within(guide).getAllByRole("checkbox");
+    expect(boxes).toHaveLength(4);
+    for (const box of boxes) fireEvent.click(box);
+    expect(within(guide).getByText(/Sua lista de preparação está completa/)).toBeInTheDocument();
+    fireEvent.click(within(guide).getByRole("button", { name: "Limpar minha lista" }));
+    expect(boxes.every((box) => !(box as HTMLInputElement).checked)).toBe(true);
+    expect(within(guide).queryByText(/Sua lista de preparação está completa/)).toBeNull();
     expect(guide.querySelector('input:not([type="checkbox"])')).toBeNull();
     expect(within(guide).getByRole("link", { name: /Abrir prévia segura/i })).toHaveAttribute(
       "href",

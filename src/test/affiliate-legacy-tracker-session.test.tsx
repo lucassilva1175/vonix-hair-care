@@ -92,6 +92,21 @@ describe("Legacy affiliate applicant tracker session consistency", () => {
     expect(document.body.textContent).not.toContain("Invalid Date");
   });
 
+  it.each([null, {}, [null], [answer("pendente").data[0], answer("aprovada").data[0]]])(
+    "does not confuse malformed or oversized status results with verified emptiness: %j",
+    async (data) => {
+      service.getUser.mockResolvedValue(identity("verified@example.invalid"));
+      service.from.mockImplementation(() => ({
+        select: () => ({ order: () => ({ limit: async () => ({ data, error: null }) }) }),
+      }));
+      render(<AffiliateApplicationTracker />);
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Não foi possível validar os dados da candidatura",
+      );
+      expect(screen.queryByText(/Nenhuma candidatura antiga foi localizada/)).toBeNull();
+      expect(screen.queryByText("Candidatura aprovada")).toBeNull();
+    },
+  );
   it("conceals a verified email and decision when tab is hidden, then rechecks on resume", async () => {
     service.getUser.mockResolvedValue(identity("visible@example.invalid"));
     service.from.mockImplementation(() => ({
@@ -214,6 +229,51 @@ describe("Session logout and disposal", () => {
     expect(screen.getByText("Candidatura em análise")).toBeInTheDocument();
   });
 
+  it("conceals private data while logout is slow and does not duplicate the signout", async () => {
+    const pending = deferred<{ error: null }>();
+    service.signOut.mockReturnValue(pending.promise);
+    service.getUser
+      .mockResolvedValueOnce(identity("private@example.invalid"))
+      .mockResolvedValue({ data: { user: null }, error: null });
+    service.from.mockImplementation(() => ({
+      select: () => ({ order: () => ({ limit: async () => answer("aprovada") }) }),
+    }));
+    render(<AffiliateApplicationTracker />);
+    await screen.findByText("Candidatura aprovada");
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "Sair" }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(15000);
+      });
+      expect(screen.getByText(/O encerramento ainda não foi confirmado/)).toBeInTheDocument();
+      expect(screen.queryByText("private@example.invalid")).toBeNull();
+      expect(screen.queryByText("Candidatura aprovada")).toBeNull();
+      expect(service.signOut).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        pending.resolve({ error: null });
+        await Promise.resolve();
+      });
+      expect(screen.getByLabelText("E-mail utilizado na inscrição")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("does not recheck a private session after a delayed logout resolves on an unmounted page", async () => {
+    const pending = deferred<{ error: null }>();
+    service.signOut.mockReturnValue(pending.promise);
+    service.getUser.mockResolvedValue(identity("private@example.invalid"));
+    service.from.mockImplementation(() => ({
+      select: () => ({ order: () => ({ limit: async () => answer("pendente") }) }),
+    }));
+    const { unmount } = render(<AffiliateApplicationTracker />);
+    await screen.findByText("Candidatura em análise");
+    fireEvent.click(screen.getByRole("button", { name: "Sair" }));
+    unmount();
+    await act(async () => pending.resolve({ error: null }));
+    expect(service.getUser).toHaveBeenCalledTimes(1);
+    expect(service.signOut).toHaveBeenCalledTimes(1);
+  });
   it("does not start a new Auth request from a queued callback after unmount", async () => {
     const delayedUser = deferred<ReturnType<typeof identity>>();
     service.getUser.mockReturnValueOnce(delayedUser.promise);
@@ -256,6 +316,34 @@ describe("Legacy applicant access continuity", () => {
     fireEvent.change(email, { target: { value: "different@example.invalid" } });
     expect(screen.getByPlaceholderText("Código de verificação")).toHaveValue("");
     expect(screen.queryByText(/Se este e-mail corresponde/)).toBeNull();
+  });
+  it("keeps the existing access attempt locked and offers an alternative after a slow response", async () => {
+    const pending = deferred<{ status: string }>();
+    service.requestAffiliateAccessEmail.mockReturnValue(pending.promise);
+    render(<AffiliateApplicationTracker />);
+    const email = await screen.findByLabelText("E-mail utilizado na inscrição");
+    vi.useFakeTimers();
+    try {
+      fireEvent.change(email, { target: { value: "person@example.invalid" } });
+      const form = screen
+        .getByRole("button", { name: "Receber acesso por e-mail" })
+        .closest("form")!;
+      fireEvent.submit(form);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(15000);
+      });
+      expect(screen.getByText(/O resultado não foi confirmado/)).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Usar acompanhamento por código privado" }),
+      ).toHaveAttribute("href", "/consultar-candidatura");
+      fireEvent.submit(form);
+      expect(service.requestAffiliateAccessEmail).toHaveBeenCalledTimes(1);
+      await act(async () => pending.resolve({ status: "requested" }));
+      expect(screen.queryByText(/O resultado não foi confirmado/)).toBeNull();
+      expect(email).toBeEnabled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it("validates only once and rejects obsolete background feedback", async () => {
     const pending = deferred<{ error: unknown }>();

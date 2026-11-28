@@ -96,6 +96,11 @@ describe("C156 public source-linked media release", () => {
     ])
       expect(container.querySelectorAll("#" + id)).toHaveLength(1);
     const gate = screen.getByTestId("affiliate-c96-discovery-gate") as HTMLDetailsElement;
+    const marketLink = within(proof).getByRole("link", { name: /Veja os dados de vendas/ });
+    expect(marketLink).toHaveAttribute("href", "#avaliacoes-produtos");
+    fireEvent.click(marketLink);
+    expect(gate.open).toBe(true);
+    gate.open = false;
     const brandEvidence = within(proof).getByTestId("affiliate-c170-early-brand-evidence");
     expect(brandEvidence).toHaveTextContent("480+");
     const storefront = screen.getByTestId("affiliate-c161-combos");
@@ -132,6 +137,38 @@ describe("C156 public source-linked media release", () => {
       expect(image.getAttribute("src")).toMatch(/^\/images\/products\/[a-z0-9-]+-480\.webp$/);
     for (const link of within(videos).getAllByRole("link"))
       expect(link.getAttribute("href")).toMatch(/^\/produto\/[a-z0-9-]+$/);
+    const currentFilter = within(videos).getByRole("button", { name: /Somente vitrine atual/ });
+    expect(currentFilter).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(currentFilter);
+    expect(currentFilter).toHaveAttribute("aria-pressed", "true");
+    const currentCards = within(videos).getAllByRole("article");
+    expect(currentCards.length).toBeGreaterThan(0);
+    for (const card of currentCards) {
+      expect(card).toHaveTextContent("Vitrine atual");
+      expect(card).not.toHaveTextContent("Referência de linha anterior");
+    }
+    fireEvent.click(within(videos).getByRole("button", { name: "Limpar filtros do acervo" }));
+    expect(currentFilter).toHaveAttribute("aria-pressed", "false");
+    const quickFilter = within(videos).getByRole("button", { name: "Rotina de cachos" });
+    expect(quickFilter).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(quickFilter);
+    expect(quickFilter).toHaveAttribute("aria-pressed", "true");
+    expect(within(videos).getByRole("searchbox")).toHaveValue("cachos");
+    expect(
+      within(videos)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toContain("/produto/kit-cachos");
+    const professionalFilter = within(videos).getByRole("button", {
+      name: "Conteúdo profissional",
+    });
+    fireEvent.click(professionalFilter);
+    expect(quickFilter).toHaveAttribute("aria-pressed", "false");
+    expect(professionalFilter).toHaveAttribute("aria-pressed", "true");
+    expect(within(videos).getByRole("searchbox")).toHaveValue("progressiva");
+    fireEvent.click(professionalFilter);
+    expect(within(videos).getByRole("searchbox")).toHaveValue("");
+    expect(within(videos).getAllByRole("link")).toHaveLength(6);
     const more = within(videos).getByRole("button", { name: "Explorar mais 8 produtos do acervo" });
     expect(more).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(more);
@@ -180,6 +217,80 @@ describe("C156 public source-linked media release", () => {
     expect(more).toHaveAttribute("aria-expanded", "false");
     expect(container.innerHTML).not.toMatch(forbidden);
     expect(container.querySelectorAll("video,iframe,blockquote")).toHaveLength(0);
+    expect(server.submit).not.toHaveBeenCalled();
+  });
+  it("connects creator inspiration with the planner without changing an existing project automatically", async () => {
+    render(<AffiliateApplicationPage />);
+    await screen.findByText("Inscrições em preparação");
+    const planner = screen.getByTestId("affiliate-editorial-planner");
+    const checkbox = within(planner).getAllByRole("checkbox", { hidden: true })[0]!;
+    fireEvent.click(checkbox);
+    const options = screen.getAllByTestId("affiliate-c100-path-button");
+    fireEvent.click(options[1]!);
+    const story = screen.getByTestId("affiliate-c113-product-story");
+    fireEvent.click(within(story).getByRole("link", { name: /Montar minha semana criativa/ }));
+    const suggestion = within(planner).getByRole("complementary", {
+      name: "Sugestão para meu planejamento",
+    });
+    expect(suggestion).toHaveTextContent("UGC e criação");
+    expect(within(planner).getByText("1 de 3 ideias preparadas")).toBeInTheDocument();
+    fireEvent.click(
+      within(suggestion).getByRole("button", { name: "Trocar estilo e reiniciar marcações" }),
+    );
+    expect(within(planner).getByLabelText("Meu estilo")).toHaveValue("ugc");
+    expect(within(planner).getByText("0 de 3 ideias preparadas")).toBeInTheDocument();
+    fireEvent.click(within(suggestion).getByRole("button", { name: "Dispensar sugestão" }));
+    expect(
+      within(planner).queryByRole("complementary", { name: "Sugestão para meu planejamento" }),
+    ).toBeNull();
+    expect(server.submit).not.toHaveBeenCalled();
+  });
+  it("recovers official product photos without borrowing another product image or removing the source link", async () => {
+    render(<AffiliateApplicationPage />);
+    await screen.findByText("Inscrições em preparação");
+    fireEvent.click(screen.getByTestId("affiliate-c152-video-link"));
+    const videos = screen.getByTestId("affiliate-c156-source-videos");
+    const link = videos.querySelector('a[href="/produto/kit-banana-e-mel"]')!;
+    const other = videos.querySelector('a[href="/produto/botox-vonix"] img')!;
+    const image = link.querySelector("img")!;
+    expect(image).toHaveAttribute("src", "/images/products/kit-banana-e-mel-480.webp");
+    fireEvent.error(image);
+    expect(image).toHaveAttribute("src", "/images/products/kit-banana-e-mel.webp");
+    fireEvent.error(image);
+    expect(image).toHaveAttribute("src", "/images/products/kit-banana-e-mel.jpg");
+    fireEvent.error(image);
+    expect(link.querySelector("img")).toBeNull();
+    expect(link).toHaveTextContent("Ver demonstrações na loja");
+    expect(other).toHaveAttribute("src", "/images/products/botox-vonix-480.webp");
+    const packaging = within(videos).getByTestId("affiliate-c159-packaging");
+    fireEvent.click(packaging);
+    expect(link.querySelector("img")).toHaveAttribute(
+      "src",
+      "/images/sacolinhas/kit-banana-e-mel.webp",
+    );
+    fireEvent.click(packaging);
+    expect(link.querySelector("img")).toBeNull();
+    expect(server.submit).not.toHaveBeenCalled();
+  });
+  it("shows first-party product sales with direct sources, separate from affiliate earnings", async () => {
+    render(<AffiliateApplicationPage />);
+    await screen.findByText("Inscrições em preparação");
+    const section = screen.getByTestId("affiliate-market-evidence");
+    expect(section).toHaveTextContent("Não representam vendas, ganhos ou desempenho de afiliadas");
+    const items = within(section).getAllByRole("link", { hidden: true });
+    expect(items).toHaveLength(3);
+    for (const [slug, units] of [
+      ["progressiva-fio-de-luz", "128"],
+      ["shampoo-fio-de-luz-anti-residuo", "75"],
+      ["botox-vonix", "58"],
+    ] as const) {
+      const source = items.find((item) => item.getAttribute("href") === "/produto/" + slug);
+      expect(source).toHaveTextContent(units);
+      expect(source).toHaveAttribute("target", "_blank");
+      expect(source).toHaveAttribute("rel", "noopener noreferrer");
+    }
+    expect(section.querySelector('a[href="/produto/plex-vonix"]')).toBeNull();
+    expect(section.innerHTML).not.toMatch(forbidden);
     expect(server.submit).not.toHaveBeenCalled();
   });
   it("keeps safe preview fail-closed and does not submit or change intake", async () => {

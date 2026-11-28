@@ -80,7 +80,17 @@ describe("C160 catalog-only review summary", () => {
         .getAllByRole("link")
         .map((link) => link.getAttribute("href"))
         .sort(),
-    ).toEqual(["#catalogo-em-video", "#vitrine-afiliadas", "/produto/botox-vonix", "/sobre"]);
+    ).toEqual([
+      "#avaliacoes-produtos",
+      "#catalogo-em-video",
+      "#vitrine-afiliadas",
+      "/produto/botox-vonix",
+      "/sobre",
+    ]);
+    expect(screen.getByRole("link", { name: /Veja os dados de vendas/ })).toHaveAttribute(
+      "href",
+      "#avaliacoes-produtos",
+    );
     expect(evidence.querySelectorAll("video,iframe,blockquote")).toHaveLength(0);
   });
 });

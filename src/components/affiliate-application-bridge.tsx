@@ -40,9 +40,11 @@ const steps = [
 export function AffiliateApplicationBridge({
   status,
   onSafePreview,
+  plannerAvailable = true,
 }: {
   status: RecruitmentStatus;
   onSafePreview?: () => void;
+  plannerAvailable?: boolean;
 }) {
   const canApply = status === "open";
   const [stepsExpanded, setStepsExpanded] = useState(false);
@@ -99,6 +101,14 @@ export function AffiliateApplicationBridge({
             Ver vídeos dos produtos
             <ArrowRight aria-hidden="true" className="size-4" />
           </a>
+          {plannerAvailable && (
+            <a
+              href="#planejamento-criativo"
+              className="inline-flex min-h-11 items-center gap-1.5 text-xs font-bold text-[#724155] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              Montar um plano de conteúdo <ArrowRight aria-hidden="true" className="size-4" />
+            </a>
+          )}
           <p className="basis-full text-[11px] leading-snug text-[#846873]">
             Modelos educativos usando o catálogo Vonix. Não são posts de afiliadas.
           </p>

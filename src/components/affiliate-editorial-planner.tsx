@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, ClipboardCopy, Check, ArrowUpRight } from "lucide-react";
+import { CalendarDays, ClipboardCopy, Check, ArrowUpRight, Download } from "lucide-react";
 import {
   buildEditorialPlan,
   editorialProfiles,
   type EditorialProfile,
+  type EditorialSuggestion,
   type EditorialCadence,
   type EditorialFormat,
 } from "@/lib/affiliate-editorial-plan";
 import { AffiliateApplyLink } from "@/components/affiliate-apply-link";
+import { AffiliateEditorialProjectActions } from "@/components/affiliate-editorial-project-actions";
+import type { EditorialProject } from "@/lib/affiliate-editorial-project";
 import {
   appendEditorialReferences,
+  EDITORIAL_REFERENCE_LIMIT,
   resolveEditorialReferences,
 } from "@/lib/affiliate-editorial-references";
 
@@ -17,10 +21,20 @@ export function AffiliateEditorialPlanner({
   recruitmentOpen = false,
   onSafePreview,
   referenceSlugs = [],
+  onRemoveReference,
+  onRestoreReferences,
+  suggestion,
+  onDismissSuggestion,
+  onAddSuggestedReference,
 }: {
   recruitmentOpen?: boolean;
   onSafePreview?: (() => void) | undefined;
   referenceSlugs?: readonly string[];
+  onRemoveReference?: (slug: string) => void;
+  onRestoreReferences?: (slugs: string[]) => void;
+  suggestion?: EditorialSuggestion | null | undefined;
+  onDismissSuggestion?: (() => void) | undefined;
+  onAddSuggestedReference?: (slug: string) => void;
 }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -33,19 +47,42 @@ export function AffiliateEditorialPlanner({
   const copying = useRef(false);
   const plan = buildEditorialPlan(profile, cadence, format);
   const references = resolveEditorialReferences(referenceSlugs);
-  const copyText = appendEditorialReferences(plan.text, referenceSlugs);
+  const suggestedProfile = editorialProfiles.find((item) => item.id === suggestion?.profile);
+  const suggestedReference = suggestion
+    ? resolveEditorialReferences([suggestion.slug])[0]
+    : undefined;
+  const suggestedAlreadySaved = references.some((item) => item.slug === suggestedReference?.slug);
+  const checklist = plan.entries.map(
+    (item) => (done.includes(item.day) ? "[x] " : "[ ] ") + item.day + ": " + item.title,
+  );
+  const copyText =
+    appendEditorialReferences(plan.text, referenceSlugs) +
+    "\n\nMINHA LISTA DE PREPARAÇÃO\n" +
+    checklist.join("\n");
   // Changing catalog selections invalidates any previous clipboard feedback.
   const referenceKey = references.map((item) => item.slug).join("|");
+  const checklistKey = done.join("|");
   useEffect(() => {
     copyVersion.current++;
     if (!copying.current) setCopy("idle");
-  }, [referenceKey]);
+  }, [referenceKey, checklistKey]);
   function change(update: () => void) {
     if (!ready) return;
     update();
     setDone([]);
     copyVersion.current++;
     if (!copying.current) setCopy("idle");
+  }
+  function restoreProject(project: EditorialProject) {
+    if (!ready || !onRestoreReferences) return;
+    setProfile(project.profile);
+    setCadence(project.cadence);
+    setFormat(project.format);
+    setDone(project.done);
+    onRestoreReferences(project.references);
+    copyVersion.current++;
+    if (!copying.current) setCopy("idle");
+    setDownloadError(false);
   }
   async function copyPlan() {
     if (!ready || copying.current) return;
@@ -60,6 +97,35 @@ export function AffiliateEditorialPlanner({
     } finally {
       copying.current = false;
       if (version !== copyVersion.current) setCopy("idle");
+    }
+  }
+  const [downloadError, setDownloadError] = useState(false);
+  function downloadPlan() {
+    if (!ready) return;
+    setDownloadError(false);
+    let url: string | undefined;
+    let anchor: HTMLAnchorElement | undefined;
+    try {
+      url = URL.createObjectURL(new Blob([copyText], { type: "text/plain;charset=utf-8" }));
+      anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "meu-plano-editorial-vonix.txt";
+      document.body.appendChild(anchor);
+      anchor.click();
+    } catch {
+      setDownloadError(true);
+    } finally {
+      anchor?.remove();
+      if (url) {
+        const objectUrl = url;
+        window.setTimeout(() => {
+          try {
+            URL.revokeObjectURL?.(objectUrl);
+          } catch {
+            /* Restricted browsers may deny cleanup. */
+          }
+        }, 1000);
+      }
     }
   }
   const control =
@@ -94,6 +160,69 @@ export function AffiliateEditorialPlanner({
           </span>
         </div>
         <div className="p-5 sm:p-8">
+          {suggestedProfile && suggestion && (
+            <aside
+              aria-label="Sugestão para meu planejamento"
+              className="mb-5 rounded-2xl border border-[#d9bec5] bg-[#fff9f6] p-4 sm:p-5"
+            >
+              <p className="text-xs font-bold uppercase tracking-wider text-[#89586a]">
+                Da sua inspiração para a prática
+              </p>
+              <h3 className="mt-1 font-display text-xl text-[#633847]">
+                Começar com {suggestedProfile.label}
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[#755d66]">
+                Nada foi alterado automaticamente. Escolha se deseja usar este estilo ou guardar o
+                produto como referência.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={!ready || profile === suggestedProfile.id}
+                  onClick={() => change(() => setProfile(suggestedProfile.id))}
+                  className="min-h-11 rounded-xl bg-[#784254] px-4 text-xs font-bold text-white disabled:opacity-60 focus-visible:outline-2"
+                >
+                  {profile === suggestedProfile.id
+                    ? "Estilo já selecionado"
+                    : done.length
+                      ? "Trocar estilo e reiniciar marcações"
+                      : "Usar este estilo"}
+                </button>
+                {suggestedReference && onAddSuggestedReference && (
+                  <button
+                    type="button"
+                    disabled={
+                      !ready ||
+                      suggestedAlreadySaved ||
+                      references.length >= EDITORIAL_REFERENCE_LIMIT
+                    }
+                    onClick={() => onAddSuggestedReference(suggestedReference.slug)}
+                    className="min-h-11 rounded-xl border border-[#d9bec5] bg-white px-4 text-xs font-bold text-[#633847] disabled:opacity-60 focus-visible:outline-2"
+                  >
+                    {suggestedAlreadySaved
+                      ? "Produto já nas referências"
+                      : references.length >= EDITORIAL_REFERENCE_LIMIT
+                        ? "Lista de referências cheia"
+                        : "Salvar " + suggestedReference.name + " como referência"}
+                  </button>
+                )}
+                {onDismissSuggestion && (
+                  <button
+                    type="button"
+                    onClick={onDismissSuggestion}
+                    className="min-h-11 px-3 text-xs font-bold text-[#633847] underline underline-offset-4 focus-visible:outline-2"
+                  >
+                    Dispensar sugestão
+                  </button>
+                )}
+              </div>
+              {!suggestedReference && (
+                <p className="mt-2 text-xs text-[#755d66]">
+                  A referência visual não faz parte da vitrine atual. O estilo continua disponível.
+                </p>
+              )}
+            </aside>
+          )}
           <div className="grid gap-4 sm:grid-cols-3">
             <label className="text-xs font-bold text-[#633847]">
               Meu estilo
@@ -147,7 +276,7 @@ export function AffiliateEditorialPlanner({
             </p>
           )}
           <p className="mt-5 text-xs text-[#765c67]">
-            As escolhas e marcações ficam nesta página. Não são enviadas nem salvas após recarregar.
+            As escolhas e marcações ficam nesta página. Não são enviadas nem salvas automaticamente.
             Alterar o plano reinicia a lista de preparação.
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
@@ -229,6 +358,17 @@ export function AffiliateEditorialPlanner({
                       {item.category}
                       {item.professional ? " · Uso exclusivamente profissional" : ""}
                     </p>
+                    {onRemoveReference && (
+                      <button
+                        type="button"
+                        disabled={!ready}
+                        onClick={() => onRemoveReference(item.slug)}
+                        aria-label={"Remover " + item.name + " das referências"}
+                        className="mt-2 inline-flex min-h-11 items-center text-xs font-bold text-[#633847] underline underline-offset-4 focus-visible:outline-2"
+                      >
+                        Remover referência
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -250,6 +390,15 @@ export function AffiliateEditorialPlanner({
               <ClipboardCopy aria-hidden="true" className="size-4" />
               {copy === "copying" ? "Copiando plano..." : "Copiar meu plano editorial"}
             </button>
+            <button
+              type="button"
+              disabled={!ready}
+              onClick={downloadPlan}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#d9bec5] px-5 text-sm font-bold text-[#633847] disabled:opacity-50"
+            >
+              <Download aria-hidden="true" className="size-4" />
+              Baixar plano e checklist
+            </button>
             <a
               href="#vitrine-afiliadas"
               className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#d9bec5] px-5 text-sm font-bold text-[#633847]"
@@ -265,6 +414,26 @@ export function AffiliateEditorialPlanner({
               Limpar marcações
             </button>
           </div>
+          {onRestoreReferences && (
+            <AffiliateEditorialProjectActions
+              ready={ready}
+              project={{
+                version: 1,
+                profile,
+                cadence,
+                format,
+                done,
+                references: references.map((item) => item.slug),
+              }}
+              onRestore={restoreProject}
+            />
+          )}
+          {downloadError && (
+            <p role="status" className="mt-3 text-xs font-semibold text-[#633847]">
+              Não foi possível iniciar o download. Copie seu plano editorial com as marcações do
+              checklist.
+            </p>
+          )}
           {copy === "copied" && (
             <p
               role="status"
@@ -276,7 +445,7 @@ export function AffiliateEditorialPlanner({
           {copy === "failed" && (
             <div className="mt-3">
               <p role="status" className="text-xs font-semibold text-[#633847]">
-                Selecione o plano abaixo para copiar manualmente.
+                Selecione o plano e o checklist abaixo para copiar manualmente.
               </p>
               <textarea
                 readOnly

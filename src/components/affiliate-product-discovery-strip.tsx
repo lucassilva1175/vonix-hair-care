@@ -47,6 +47,7 @@ export function AffiliateProductDiscoveryStrip({
   const [activeIndex, setActiveIndex] = useState(0);
   const [packagingView, setPackagingView] = useState(false);
   const [unavailablePackaging, setUnavailablePackaging] = useState<string[]>([]);
+  const [photoAttempts, setPhotoAttempts] = useState<Record<string, number>>({});
   const listRef = useRef<HTMLUListElement>(null);
 
   function moveCatalog(index: number) {
@@ -200,70 +201,91 @@ export function AffiliateProductDiscoveryStrip({
             (catalogExpanded ? "flex" : "hidden")
           }
         >
-          {catalogCards.map(({ slug, product, image, packagingImage, idea, alt, Icon }) => (
-            <li
-              key={slug}
-              data-testid="affiliate-c132-product-card"
-              className="flex w-[84vw] max-w-[18.5rem] min-w-0 shrink-0 snap-start items-start gap-3 rounded-[1.35rem] border border-[#e5d0d0] bg-white p-3 shadow-[0_8px_25px_rgba(83,42,58,.06)] sm:w-auto sm:max-w-none sm:shrink sm:flex-col sm:gap-2"
-            >
-              <span className="grid size-28 shrink-0 place-items-center overflow-hidden rounded-xl border border-[#eddddc] bg-[#fbf1ee] sm:h-56 sm:w-full">
-                <img
-                  src={
-                    packagingView && !unavailablePackaging.includes(slug) ? packagingImage : image
-                  }
-                  alt={
-                    packagingView && !unavailablePackaging.includes(slug)
-                      ? "Imagem de apresentação da embalagem de " +
-                        product.name +
-                        " no catálogo Vonix Hair"
-                      : alt
-                  }
-                  onError={() => {
-                    if (packagingView && !unavailablePackaging.includes(slug)) {
-                      setUnavailablePackaging((previous) =>
-                        previous.includes(slug) ? previous : [...previous, slug],
-                      );
-                    }
-                  }}
-                  width={480}
-                  height={480}
-                  loading="lazy"
-                  decoding="async"
-                  className={
-                    "size-full object-contain " +
-                    (packagingView && !unavailablePackaging.includes(slug) ? "" : "p-1")
-                  }
-                />
-              </span>
-              <div className="flex min-w-0 flex-1 flex-col">
-                <p className="text-[10px] font-bold uppercase tracking-[.07em] text-[#88566a]">
-                  {product.categoryLabel}
-                </p>
-                <h3 className="mt-1 text-sm font-bold leading-tight text-[#573542]">
-                  {product.name}
-                </h3>
-                <p className="mt-1.5 text-xs leading-[1.5] text-[#765d68]">{product.short}</p>
-                <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-[#f8efeb] p-2 text-xs font-semibold leading-snug text-[#754457]">
-                  <Icon aria-hidden="true" className="size-4 shrink-0" />
-                  <span>
-                    <span className="block text-[10px] font-bold uppercase tracking-wide text-[#88566a]">
-                      Ideia de conteúdo
+          {catalogCards.map(({ slug, product, image, packagingImage, idea, alt, Icon }) => {
+            const showPackaging = packagingView && !unavailablePackaging.includes(slug);
+            const sources = [
+              image,
+              "/images/products/" + slug + ".webp",
+              "/images/products/" + slug + ".jpg",
+            ];
+            const attempt = photoAttempts[slug] ?? 0;
+            const source = showPackaging ? packagingImage : sources[attempt];
+            return (
+              <li
+                key={slug}
+                data-testid="affiliate-c132-product-card"
+                className="flex w-[84vw] max-w-[18.5rem] min-w-0 shrink-0 snap-start items-start gap-3 rounded-[1.35rem] border border-[#e5d0d0] bg-white p-3 shadow-[0_8px_25px_rgba(83,42,58,.06)] sm:w-auto sm:max-w-none sm:shrink sm:flex-col sm:gap-2"
+              >
+                <span className="grid size-28 shrink-0 place-items-center overflow-hidden rounded-xl border border-[#eddddc] bg-[#fbf1ee] sm:h-56 sm:w-full">
+                  {source ? (
+                    <img
+                      src={source}
+                      alt={
+                        showPackaging
+                          ? "Imagem de apresentação da embalagem de " +
+                            product.name +
+                            " no catálogo Vonix Hair"
+                          : alt
+                      }
+                      onError={() => {
+                        if (showPackaging) {
+                          setUnavailablePackaging((previous) =>
+                            previous.includes(slug) ? previous : [...previous, slug],
+                          );
+                        } else {
+                          setPhotoAttempts((previous) =>
+                            (previous[slug] ?? 0) === attempt
+                              ? { ...previous, [slug]: attempt + 1 }
+                              : previous,
+                          );
+                        }
+                      }}
+                      width={480}
+                      height={480}
+                      loading="lazy"
+                      decoding="async"
+                      className={"size-full object-contain " + (showPackaging ? "" : "p-1")}
+                    />
+                  ) : (
+                    <span
+                      role="img"
+                      aria-label={"Foto indisponível de " + product.name}
+                      className="grid size-full place-items-center text-[#89586a]"
+                    >
+                      <Images aria-hidden="true" className="size-8" />
                     </span>
-                    {idea}
-                  </span>
-                </p>
-                <a
-                  href={"/produto/" + slug}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-2 inline-flex min-h-11 items-center gap-1 self-start text-xs font-bold text-[#78485c] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
-                >
-                  Ver produto
-                  <ArrowUpRight aria-hidden="true" className="size-4" />
-                </a>
-              </div>
-            </li>
-          ))}
+                  )}
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <p className="text-[10px] font-bold uppercase tracking-[.07em] text-[#88566a]">
+                    {product.categoryLabel}
+                  </p>
+                  <h3 className="mt-1 text-sm font-bold leading-tight text-[#573542]">
+                    {product.name}
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-[1.5] text-[#765d68]">{product.short}</p>
+                  <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-[#f8efeb] p-2 text-xs font-semibold leading-snug text-[#754457]">
+                    <Icon aria-hidden="true" className="size-4 shrink-0" />
+                    <span>
+                      <span className="block text-[10px] font-bold uppercase tracking-wide text-[#88566a]">
+                        Ideia de conteúdo
+                      </span>
+                      {idea}
+                    </span>
+                  </p>
+                  <a
+                    href={"/produto/" + slug}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-flex min-h-11 items-center gap-1 self-start text-xs font-bold text-[#78485c] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
+                  >
+                    Ver produto
+                    <ArrowUpRight aria-hidden="true" className="size-4" />
+                  </a>
+                </div>
+              </li>
+            );
+          })}
         </ul>
         <p
           className={

@@ -1,4 +1,6 @@
-import { ArrowUpRight, BookOpenCheck, Clapperboard } from "lucide-react";
+import { useRef, useState } from "react";
+import { ArrowUpRight, BookOpenCheck, Clapperboard, ClipboardCopy, Images } from "lucide-react";
+import { buildCreativeBrief } from "@/lib/affiliate-creative-brief";
 import { affiliateCreatorProductStories } from "@/data/affiliate-creator-product-stories";
 
 type ProductStory = (typeof affiliateCreatorProductStories)[number];
@@ -7,7 +9,40 @@ type ProductStory = (typeof affiliateCreatorProductStories)[number];
  * Curated editorial idea, not a product-use testimonial or a promise that
  * applicants receive products. Everything in this component is local/read-only.
  */
-export function AffiliateCreatorProductStory({ story }: { story: ProductStory }) {
+export function AffiliateCreatorProductStory({
+  story,
+  plannerAvailable = true,
+  onRecommend,
+}: {
+  story: ProductStory;
+  plannerAvailable?: boolean;
+  onRecommend?: ((profile: ProductStory["profileId"], slug: string) => void) | undefined;
+}) {
+  const [imageAttempt, setImageAttempt] = useState(0);
+  const [copyState, setCopyState] = useState<"idle" | "copying" | "copied" | "failed">("idle");
+  const copying = useRef(false);
+  const photo = [story.image, story.fallback][imageAttempt];
+  const brief =
+    buildCreativeBrief({
+      name: story.name + " · " + story.eyebrow,
+      opening: story.intro,
+      takes: story.takes.map((take) => take.label + ": " + take.text),
+    }) +
+    "\n\nFonte oficial: https://vonixhair.com" +
+    story.href;
+  async function copyStory() {
+    if (copying.current) return;
+    copying.current = true;
+    setCopyState("copying");
+    try {
+      await navigator.clipboard.writeText(brief);
+      setCopyState("copied");
+    } catch {
+      setCopyState("failed");
+    } finally {
+      copying.current = false;
+    }
+  }
   return (
     <section
       data-testid="affiliate-c113-product-story"
@@ -20,19 +55,33 @@ export function AffiliateCreatorProductStory({ story }: { story: ProductStory })
             <BookOpenCheck aria-hidden="true" className="size-3.5" />
             Produto real · catálogo Vonix
           </span>
-          <picture className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <source srcSet={story.image} type="image/webp" />
-            <img
-              data-testid="affiliate-c113-official-product-image"
-              src={story.fallback}
-              alt={story.alt}
-              loading="lazy"
-              decoding="async"
-              width={600}
-              height={600}
-              className="h-full w-full object-contain px-12 pb-10 pt-12 drop-shadow-[0_15px_22px_rgba(74,40,47,.19)] sm:px-16"
-            />
-          </picture>
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            {photo ? (
+              <img
+                data-testid="affiliate-c113-official-product-image"
+                src={photo}
+                onError={() =>
+                  setImageAttempt((previous) =>
+                    previous === imageAttempt ? previous + 1 : previous,
+                  )
+                }
+                alt={story.alt}
+                loading="lazy"
+                decoding="async"
+                width={600}
+                height={600}
+                className="h-full w-full object-contain px-12 pb-10 pt-12 drop-shadow-[0_15px_22px_rgba(74,40,47,.19)] sm:px-16"
+              />
+            ) : (
+              <span
+                role="img"
+                aria-label={"Foto indisponível de " + story.name}
+                className="text-[#89586a]"
+              >
+                <Images aria-hidden="true" className="size-16" />
+              </span>
+            )}
+          </div>
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#f0e2e0]/95 to-transparent"
@@ -67,12 +116,62 @@ export function AffiliateCreatorProductStory({ story }: { story: ProductStory })
             <a
               data-testid="affiliate-c113-official-product-link"
               href={story.href}
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#b88f9d] bg-white px-4 py-2.5 text-sm font-bold text-[#784356] transition-colors hover:bg-[#f6ecea] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#784356]"
             >
               Conhecer {story.name} na loja
               <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
             </a>
+            <button
+              type="button"
+              onClick={() => void copyStory()}
+              disabled={copyState === "copying"}
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#784356] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4"
+            >
+              <ClipboardCopy aria-hidden="true" className="size-4" />
+              {copyState === "copying" ? "Copiando..." : "Copiar roteiro com fonte"}
+            </button>
+            {plannerAvailable && (
+              <a
+                href="#planejamento-criativo"
+                onClick={(event) => {
+                  if (
+                    !event.defaultPrevented &&
+                    event.button === 0 &&
+                    !event.ctrlKey &&
+                    !event.metaKey &&
+                    !event.shiftKey &&
+                    !event.altKey
+                  )
+                    onRecommend?.(story.profileId, story.href.slice("/produto/".length));
+                }}
+                className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#784356] underline underline-offset-4 focus-visible:outline-2"
+              >
+                Montar minha semana criativa <ArrowUpRight aria-hidden="true" className="size-4" />
+              </a>
+            )}
           </div>
+          {copyState === "copied" && (
+            <p role="status" className="mt-3 text-xs font-semibold text-[#58734f]">
+              Roteiro e link oficial copiados.
+            </p>
+          )}
+          {copyState === "failed" && (
+            <div className="mt-3">
+              <p role="status" className="text-xs font-semibold">
+                Cópia automática indisponível. Selecione o roteiro abaixo.
+              </p>
+              <textarea
+                readOnly
+                value={brief}
+                rows={6}
+                aria-label="Roteiro com fonte para copiar"
+                onFocus={(event) => event.currentTarget.select()}
+                className="mt-2 w-full rounded-lg border border-[#d8bfc5] p-3 text-sm focus-visible:outline-2"
+              />
+            </div>
+          )}
         </div>
       </div>
       <p className="border-t border-[#e7d4d7] bg-[#fff9f7] px-5 py-3 text-[11px] leading-[1.6] text-[#795f68] sm:px-7">

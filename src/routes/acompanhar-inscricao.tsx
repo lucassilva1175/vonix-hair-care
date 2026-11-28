@@ -11,6 +11,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { AffiliateShell } from "@/components/affiliate-shell";
+import { AffiliateStatusGuidance } from "@/components/affiliate-status-guidance";
 import { affiliateRejectionLabel, affiliateRejectionGuidance } from "@/lib/affiliate-rejection";
 import { requestAffiliateAccessEmail } from "@/lib/affiliate-functions";
 import { vonixAffiliateAuth } from "@/lib/vonix-affiliate-auth";
@@ -71,6 +72,8 @@ const statusUi = {
 } as const;
 
 export const LEGACY_TRACKER_READ_WAIT_MS = 15000;
+export const LEGACY_TRACKER_ACTION_NOTICE_MS = 15000;
+const ownApplicationsSchema = z.array(ownApplicationSchema).max(1);
 async function waitForTrackerRead<T>(request: PromiseLike<T>): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -98,12 +101,16 @@ export function AffiliateApplicationTracker() {
   const [code, setCode] = useState("");
   const [checking, setChecking] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [accessDelayed, setAccessDelayed] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [logoutDelayed, setLogoutDelayed] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [application, setApplication] = useState<OwnApplication | null>(null);
   const [statusChecked, setStatusChecked] = useState(false);
   const [sessionUnavailable, setSessionUnavailable] = useState(false);
   const suspended = useRef(false);
+  const mounted = useRef(false);
   const signOutInFlight = useRef(false);
   // A response from an old account must never render under a newer session.
   const refreshVersion = useRef(0);
@@ -155,15 +162,12 @@ export function AffiliateApplicationTracker() {
         setError("Não foi possível consultar sua solicitação agora. Tente novamente.");
         return;
       }
-      const item: unknown = response.data?.[0];
-      if (item) {
-        const parsed = ownApplicationSchema.safeParse(item);
-        if (!parsed.success) {
-          setError("Não foi possível validar os dados da candidatura. Tente novamente mais tarde.");
-          return;
-        }
-        setApplication(parsed.data satisfies OwnApplication);
+      const parsed = ownApplicationsSchema.safeParse(response.data);
+      if (!parsed.success) {
+        setError("Não foi possível validar os dados da candidatura. Tente novamente mais tarde.");
+        return;
       }
+      setApplication(parsed.data[0] ?? null);
       setStatusChecked(true);
     } catch {
       if (refreshVersion.current === requestId && !trackerTabHidden() && !suspended.current) {
@@ -177,6 +181,7 @@ export function AffiliateApplicationTracker() {
 
   useEffect(() => {
     let active = true;
+    mounted.current = true;
     const versionRef = refreshVersion;
     const accessRef = accessVersion;
     void refresh();
@@ -225,6 +230,7 @@ export function AffiliateApplicationTracker() {
     window.addEventListener("pageshow", onPageShow);
     return () => {
       active = false;
+      mounted.current = false;
       ++versionRef.current;
       ++accessRef.current;
       document.removeEventListener("visibilitychange", onVisibilityChange);
@@ -233,6 +239,21 @@ export function AffiliateApplicationTracker() {
       subscription.unsubscribe();
     };
   }, [refresh]);
+
+  // A slow mutation may still complete on the server. Keep the original lock
+  // and provide a non-mutating alternative instead of encouraging a retry.
+  useEffect(() => {
+    setAccessDelayed(false);
+    if (!loading) return;
+    const timer = setTimeout(() => setAccessDelayed(true), LEGACY_TRACKER_ACTION_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [loading]);
+  useEffect(() => {
+    setLogoutDelayed(false);
+    if (!signingOut) return;
+    const timer = setTimeout(() => setLogoutDelayed(true), LEGACY_TRACKER_ACTION_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [signingOut]);
 
   async function requestLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -322,6 +343,8 @@ export function AffiliateApplicationTracker() {
     if (signOutInFlight.current || suspended.current || trackerTabHidden()) return;
     signOutInFlight.current = true;
     ++refreshVersion.current;
+    ++accessVersion.current;
+    setSigningOut(true);
     setChecking(true);
     setApplication(null);
     setSignedEmail("");
@@ -338,6 +361,8 @@ export function AffiliateApplicationTracker() {
     }
     // Recheck the Auth server rather than claiming logout before it succeeds.
     signOutInFlight.current = false;
+    if (!mounted.current) return;
+    setSigningOut(false);
     if (suspended.current || trackerTabHidden()) return;
     await refresh();
     if (signOutFailed && !suspended.current && !trackerTabHidden())
@@ -368,9 +393,29 @@ export function AffiliateApplicationTracker() {
           </div>
           <section className="rounded-[1.5rem] border border-[#e8d7d3] bg-white p-4 shadow-[0_18px_70px_rgba(72,31,43,.08)] sm:rounded-[2rem] sm:p-10">
             {checking ? (
-              <p role="status" className="flex items-center gap-3 text-sm text-[#73545e]">
-                <Clock3 className="h-5 w-5" /> Verificando sua sessão de maneira segura...
-              </p>
+              <div>
+                <p role="status" className="flex items-center gap-3 text-sm text-[#73545e]">
+                  <Clock3 className="h-5 w-5" aria-hidden="true" />{" "}
+                  {signingOut
+                    ? "Confirmando o encerramento da sessão..."
+                    : "Verificando sua sessão de maneira segura..."}
+                </p>
+                {signingOut && logoutDelayed && (
+                  <div className="mt-4 rounded-xl border border-[#eddad7] bg-[#fffaf8] p-4 text-sm text-[#73545e]">
+                    <p role="status">
+                      O encerramento ainda não foi confirmado. Os dados desta tela estão ocultos;
+                      não use este dispositivo compartilhado até confirmar a saída.
+                    </p>
+                    <a
+                      href="/consultar-candidatura"
+                      rel="noreferrer"
+                      className="mt-3 inline-flex min-h-11 items-center font-bold underline underline-offset-4"
+                    >
+                      Consultar pelo código privado
+                    </a>
+                  </div>
+                )}
+              </div>
             ) : sessionUnavailable ? (
               <div className="rounded-xl border border-[#eddad7] bg-[#fffaf8] p-5">
                 <h2 className="font-display text-2xl">Não foi possível confirmar sua sessão</h2>
@@ -429,6 +474,7 @@ export function AffiliateApplicationTracker() {
                             </p>
                             <a
                               href="/seja-afiliada"
+                              rel="noreferrer"
                               className="mt-4 inline-block font-bold underline"
                             >
                               Fazer nova inscrição
@@ -453,6 +499,9 @@ export function AffiliateApplicationTracker() {
                         </div>
                       )}
                     </dl>
+                    {application && (
+                      <AffiliateStatusGuidance status={application.status} mode="email" />
+                    )}
                   </div>
                 ) : statusChecked ? (
                   <div className="mt-7 rounded-xl border border-[#eddad7] bg-[#fffaf8] p-5 text-sm text-[#73545e]">
@@ -532,6 +581,21 @@ export function AffiliateApplicationTracker() {
                     {loading ? "Enviando..." : "Receber acesso por e-mail"}
                   </button>
                 </form>
+                {loading && accessDelayed && (
+                  <div className="mt-5 rounded-xl border border-[#eddad7] bg-[#fffaf8] p-4 text-sm text-[#73545e]">
+                    <p role="status">
+                      A solicitação ainda está em andamento. O resultado não foi confirmado; não
+                      solicite outro envio enquanto esta tentativa estiver pendente.
+                    </p>
+                    <a
+                      href="/consultar-candidatura"
+                      rel="noreferrer"
+                      className="mt-3 inline-flex min-h-11 items-center font-bold underline underline-offset-4"
+                    >
+                      Usar acompanhamento por código privado
+                    </a>
+                  </div>
+                )}
                 {notice && (
                   <p
                     role="status"

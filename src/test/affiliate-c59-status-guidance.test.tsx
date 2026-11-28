@@ -11,6 +11,15 @@ describe("C59 private tracking result guidance", () => {
     expect(screen.getByText(/não precisa enviar outro cadastro/)).toBeInTheDocument();
     expect(screen.getByText(/Não há prazo de resposta garantido/)).toBeInTheDocument();
   });
+  it("uses the verified account for pending historical applications without implying a private code exists", () => {
+    render(<AffiliateStatusGuidance status="pendente" mode="email" />);
+    expect(screen.getByText(/pela sua conta verificada/)).toBeInTheDocument();
+    expect(screen.queryByText(/Guarde seu código privado/)).toBeNull();
+    expect(screen.getByRole("link", { name: /Conhecer os canais oficiais/ })).toHaveAttribute(
+      "rel",
+      "noreferrer",
+    );
+  });
   it("does not promise an activated link, coupon or payment on approval", () => {
     render(<AffiliateStatusGuidance status="aprovada" />);
     expect(

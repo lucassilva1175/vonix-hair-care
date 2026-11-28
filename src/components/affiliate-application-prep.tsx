@@ -186,6 +186,26 @@ export function AffiliateApplicationPrep({
           {recruitmentOpen ? "Conferir disponibilidade da inscrição" : "Abrir prévia segura"}
           <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
         </AffiliateApplyLink>
+        {preparedCount === 4 && (
+          <p
+            role="status"
+            className="w-full rounded-xl border border-[#c6d4bf] bg-white px-4 py-3 text-sm font-semibold text-[#45603f]"
+          >
+            Sua lista de preparação está completa. Você pode seguir para o formulário quando estiver
+            disponível.
+          </p>
+        )}
+        {preparedCount > 0 && (
+          <button
+            type="button"
+            onClick={() =>
+              setPrepared({ age: false, contact: false, address: false, instagram: false })
+            }
+            className="min-h-11 text-xs font-bold text-[#78485c] underline underline-offset-4 focus-visible:outline-2"
+          >
+            Limpar minha lista
+          </button>
+        )}
         <p className="w-full text-xs leading-relaxed text-[#765b65]">
           Marcar os itens só organiza suas informações; não valida idade, não realiza candidatura
           nem garante aprovação. Os marcadores não são salvos.

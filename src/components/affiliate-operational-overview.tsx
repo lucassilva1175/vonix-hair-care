@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowDownToLine, BarChart3, ChevronDown } from "lucide-react";
 import type { AffiliateStatus } from "@/lib/affiliate-application";
 import type { AffiliateMailCounters } from "@/lib/affiliate-applications.server";
@@ -31,7 +31,14 @@ export function AffiliateOperationalOverview({
   onUncertain: () => void;
   onFailed: () => void;
 }) {
-  const [exportNotice, setExportNotice] = useState<{ at: number; text: string } | null>(null);
+  const [exportNotice, setExportNotice] = useState<{
+    at: number;
+    text: string;
+    failed?: boolean;
+  } | null>(null);
+  useEffect(() => {
+    setExportNotice(null);
+  }, [fresh, checkedAt, loading]);
   const summary = fresh && checkedAt !== null ? summarizeAffiliateOperations(stats, mail) : null;
   const report =
     summary && checkedAt !== null ? affiliateOperationsReport(summary, checkedAt) : null;
@@ -56,13 +63,19 @@ export function AffiliateOperationalOverview({
     } catch {
       setExportNotice({
         at: checkedAt,
-        text: "Não foi possível iniciar o download. Consulte os indicadores nesta tela.",
+        text: "Não foi possível iniciar o download. Copie o resumo agregado abaixo.",
+        failed: true,
       });
     } finally {
       if (url) {
         const current = url;
-        const revoke = URL.revokeObjectURL.bind(URL);
-        window.setTimeout(() => revoke(current), 1000);
+        window.setTimeout(() => {
+          try {
+            URL.revokeObjectURL?.(current);
+          } catch {
+            /* Browser restriction. */
+          }
+        }, 1000);
       }
     }
   }
@@ -198,10 +211,24 @@ export function AffiliateOperationalOverview({
                 Baixar resumo interno (.txt)
               </button>
             </div>
-            {exportNotice?.at === checkedAt && (
-              <p role="status" className="mt-2 text-xs text-[#693440]">
-                {exportNotice.text}
-              </p>
+            {!loading && exportNotice?.at === checkedAt && (
+              <div className="mt-2">
+                <p role="status" className="text-xs text-[#693440]">
+                  {exportNotice.text}
+                </p>
+                {exportNotice.failed && (
+                  <label className="mt-2 block text-xs font-semibold text-[#623b45]">
+                    Resumo interno para cópia manual
+                    <textarea
+                      readOnly
+                      value={report}
+                      rows={8}
+                      onFocus={(event) => event.currentTarget.select()}
+                      className="mt-2 block w-full rounded-lg border border-[#d6b6be] p-3"
+                    />
+                  </label>
+                )}
+              </div>
             )}
           </>
         )}

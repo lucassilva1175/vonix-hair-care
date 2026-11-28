@@ -2,6 +2,7 @@ import type { AffiliateMailStatus, AffiliateStatus } from "@/lib/affiliate-appli
 import type { AffiliateMailCounters } from "@/lib/affiliate-applications.server";
 
 import { summarizeNotificationCoverage } from "@/lib/affiliate-notification-coverage";
+import { validReadinessTime } from "@/lib/affiliate-readiness-worksheet";
 
 export function AffiliateNotificationOperations({
   decisions,
@@ -37,10 +38,10 @@ export function AffiliateNotificationOperations({
             Totais gerais da última consulta concluída, independentemente da página ou filtro.
             Registro na fila não comprova entrega.
           </p>
-          {fresh && checkedAt != null && (
+          {fresh && validReadinessTime(checkedAt ?? undefined) && (
             <p className="mt-1 text-xs font-semibold text-[#72515f]">
               Consulta concluída às{" "}
-              {new Date(checkedAt).toLocaleTimeString("pt-BR", {
+              {new Date(checkedAt!).toLocaleTimeString("pt-BR", {
                 hour: "2-digit",
                 minute: "2-digit",
               })}{" "}
