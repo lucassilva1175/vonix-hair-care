@@ -531,6 +531,7 @@ export function AffiliateTrackingCodePage() {
                     ) : (
                       <a
                         href="/seja-afiliada"
+                        rel="noreferrer"
                         className="mt-5 inline-block rounded-full bg-[#633847] px-5 py-3 text-sm font-bold text-white"
                       >
                         Quero me candidatar novamente

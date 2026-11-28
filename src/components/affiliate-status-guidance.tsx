@@ -24,8 +24,18 @@ const guidance = {
   },
 } as const;
 
-export function AffiliateStatusGuidance({ status }: { status: Status }) {
+export function AffiliateStatusGuidance({
+  status,
+  mode = "code",
+}: {
+  status: Status;
+  mode?: "code" | "email";
+}) {
   const info = guidance[status];
+  const next =
+    status === "pendente" && mode === "email"
+      ? "Consulte novamente pela sua conta verificada quando desejar. Não há prazo de resposta garantido."
+      : info.next;
   return (
     <aside
       aria-labelledby="affiliate-status-next-title"
@@ -39,9 +49,10 @@ export function AffiliateStatusGuidance({ status }: { status: Status }) {
         {info.title}
       </h3>
       <p className="mt-2 text-sm leading-relaxed text-[#70525c]">{info.explanation}</p>
-      <p className="mt-2 text-sm leading-relaxed text-[#70525c]">{info.next}</p>
+      <p className="mt-2 text-sm leading-relaxed text-[#70525c]">{next}</p>
       <a
         href="/sobre"
+        rel="noreferrer"
         className="mt-4 inline-flex min-h-11 items-center gap-2 font-semibold
         text-[#633847] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
       >
