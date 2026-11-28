@@ -1,10 +1,8 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Minus, Plus, Trash2, X } from "lucide-react";
-import { toItem, track } from "@/lib/analytics";
-import { thumb, webp } from "@/lib/images";
+import { Minus, Trash2, X } from "lucide-react";
+import { thumb } from "@/lib/images";
 import { FREE_SHIPPING_ABOVE, brl, hasFreeShipping, useCart } from "@/lib/store";
-import { upsellPlan } from "@/lib/upsell";
 
 /** Gaveta da sacola: abre do lado direito quando a pessoa adiciona um produto. */
 let isOpen = false;
@@ -48,8 +46,6 @@ export function CartDrawer() {
   }, [open]);
 
   if (!open) return null;
-  const slugs = c.lines.map((l) => l.slug);
-  const extras = upsellPlan(slugs, 6);
   const items = c.lines.reduce((s, l) => s + l.qty, 0);
   const checkout = () => {
     closeCartDrawer();
@@ -99,9 +95,6 @@ export function CartDrawer() {
                           {l.qty <= 1 ? <Trash2 className="h-4 w-4" /> : <Minus className="h-4 w-4" />}
                         </button>
                         <span className="min-w-6 text-center text-body font-semibold">{l.qty}</span>
-                        <button type="button" aria-label="Aumentar quantidade" onClick={() => c.setQty(l.slug, l.variant, l.qty + 1, l.offer)} className="grid h-8 w-8 place-items-center">
-                          <Plus className="h-4 w-4" />
-                        </button>
                       </div>
                     </div>
                   </div>
@@ -110,38 +103,6 @@ export function CartDrawer() {
             </ul>
           )}
 
-          {extras.items.length > 0 && (
-            <section aria-label={extras.title}>
-              <h3 className="mb-2 text-name font-semibold">{extras.title}</h3>
-              <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {extras.items.map(({ product: p }) => {
-                  const v = p.variants[0]!;
-                  return (
-                    <div key={p.slug} className="flex w-[260px] shrink-0 items-center gap-2 rounded-xl border border-border p-2">
-                      <img src={webp(p.images[0]!)} alt="" width={56} height={56} loading="lazy" className="h-14 w-14 shrink-0 rounded-lg bg-white object-contain p-1" />
-                      <div className="min-w-0 flex-1 leading-tight">
-                        <Link to="/produto/$slug" params={{ slug: p.slug }} onClick={closeCartDrawer} className="line-clamp-2 text-small font-semibold">
-                          {p.name}
-                        </Link>
-                        <span className="money mt-0.5 block text-small font-bold">{brl(v.price)}</span>
-                      </div>
-                      <button
-                        type="button"
-                        aria-label={`Adicionar ${p.name}`}
-                        onClick={() => {
-                          c.add(p.slug, v.label, 1);
-                          track("add_to_cart", { value: v.price, items: [toItem(p, v.label, v.price)] });
-                        }}
-                        className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border hover:bg-muted"
-                      >
-                        <Plus className="h-4 w-4" />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          )}
 
           <dl className="space-y-2 rounded-xl bg-muted p-4 text-body">
             <div className="flex justify-between gap-3">

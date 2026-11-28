@@ -2,15 +2,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toItem, track } from "@/lib/analytics";
-import { Minus, Plus, Trash2, Truck } from "lucide-react";
+import { Minus, Trash2, Truck } from "lucide-react";
 import { Shell } from "@/components/site";
 import { thumb } from "@/lib/images";
 import {
   OFFER_LABEL,
   brl,
-  complementPrice,
-  complementsFor,
-  fillersForFreeShipping,
   getSavedCep,
   maskCep,
   saveCep,
@@ -20,7 +17,6 @@ import {
 } from "@/lib/store";
 import { quoteShipping } from "@/lib/checkout.functions";
 import { Summary } from "@/components/cart-summary";
-import { OrderBump } from "@/components/order-bump";
 import { ProvaSocial } from "@/components/prova-social";
 
 export const Route = createFileRoute("/carrinho")({
@@ -126,97 +122,6 @@ function CartShipping({
 }
 
 /** "Complete seu pedido": unidades avulsas dos kits para chegar ao frete grátis (acima de R$ 150 em produtos). */
-function FreeShippingFillers() {
-  const c = useCart();
-  const list = fillersForFreeShipping(c.lines.map((l) => l.slug), c.subtotal);
-  if (!list.length) return null;
-  return (
-    <section className="rounded-2xl border border-border bg-card p-4" aria-label="Complete seu pedido para ter frete grátis" data-testid="free-shipping-fillers">
-      <h2 className="text-body font-semibold">Complete para ganhar frete grátis</h2>
-      <p className="mt-0.5 text-small text-muted-foreground">Unidades avulsas dos kits, para você levar só o que falta.</p>
-      <ul className="mt-3 space-y-2">
-        {list.map(({ product: p, variant: v }) => (
-          <li key={p.slug} className="flex items-center gap-3 rounded-lg border border-border bg-background p-2">
-            <img src={thumb(p.images[0]!)} alt="" width={56} height={56} loading="lazy" decoding="async" className="h-14 w-14 shrink-0 rounded-md bg-card-image object-contain" />
-            <div className="min-w-0 flex-1 leading-tight">
-              <Link to="/produto/$slug" params={{ slug: p.slug }} className="block truncate text-small font-medium hover:underline">
-                {p.name}
-              </Link>
-              <span className="text-small text-muted-foreground">
-                {v.label === "Unidade" ? "Unidade" : v.label} · <b className="money text-foreground">{brl(v.price)}</b>
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => c.add(p.slug, v.label, 1)}
-              className="shrink-0 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-small font-semibold text-emerald-700 transition hover:bg-emerald-100"
-            >
-              Adicionar
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function Suggestions() {
-  const c = useCart();
-  const items = complementsFor(c.lines.map((l) => l.slug));
-  if (!items.length) return null;
-  return (
-    <section className="mt-8" aria-label="Complete seu tratamento">
-      <h2 className="font-display text-h2">Complete seu tratamento</h2>
-      <p className="mt-1 text-body text-muted-foreground">
-        Escolha o cuidado que falta na sua rotina e aproveite a condição deste item.
-      </p>
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        {items.map((p) => {
-          const v = p.variants[0];
-          const offer = complementPrice(v.price);
-          return (
-            <div
-              key={p.slug}
-              className="relative flex min-w-0 cursor-pointer flex-col rounded-xl border border-border bg-card p-3 text-body"
-            >
-              <Link to="/produto/$slug" params={{ slug: p.slug }} className="block">
-                <img
-                  src={p.images[0]}
-                  alt=""
-                  className="h-24 w-full rounded-lg bg-white object-contain"
-                />
-              </Link>
-              <Link
-                to="/produto/$slug"
-                params={{ slug: p.slug }}
-                className="mt-2 font-medium after:absolute after:inset-0 after:z-[1] after:rounded-xl after:content-[''] hover:underline"
-              >
-                {p.name}
-              </Link>
-              <p className="mt-0.5 line-clamp-2 text-small text-muted-foreground">{p.short}</p>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-small text-muted-foreground line-through">
-                  {brl(v.price)}
-                </span>
-                <b>{brl(offer)}</b>
-              </div>
-              <div className="mb-3 text-small text-muted-foreground">
-                Economia de {brl(v.price - offer)} neste item
-              </div>
-              <button
-                onClick={() => c.add(p.slug, v.label, 1, "comp5")}
-                className="relative z-10 mt-auto rounded-md border border-neutral-700 bg-neutral-700 px-4 py-2 text-small font-semibold text-white transition hover:bg-neutral-800"
-              >
-                Adicionar
-              </button>
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
 function Cart() {
   const c = useCart();
   const hydrated = useHydrated();
@@ -289,13 +194,6 @@ function Cart() {
                         </button>
                         <span className="w-6 text-center">{l.qty}</span>
                         <button
-                          aria-label="Aumentar"
-                          onClick={() => c.setQty(l.slug, l.variant, l.qty + 1, l.offer)}
-                          className="grid h-10 w-10 place-items-center rounded-full border border-border"
-                        >
-                          <Plus className="h-4 w-4" />
-                        </button>
-                        <button
                           aria-label="Remover"
                           onClick={() => c.remove(l.slug, l.variant, l.offer)}
                           className="ml-3 text-muted-foreground"
@@ -315,12 +213,9 @@ function Cart() {
                   </li>
                 ))}
               </ul>
-              <div className="mt-6"><OrderBump /></div>
-              <Suggestions />
             </div>
             <aside className="space-y-4">
               {c.lines[0] && <ProvaSocial p={c.lines[0].product} compact />}
-              <FreeShippingFillers />
               <CartShipping
                 items={c.lines.map((l) => ({
                   slug: l.slug,
