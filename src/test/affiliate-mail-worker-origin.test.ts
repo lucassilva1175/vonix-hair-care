@@ -1,9 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ dispatch: vi.fn(), blocked: vi.fn(), errorPage: vi.fn() }));
+import { createHash } from "node:crypto";
+import { isPrivateAffiliateErrorContext } from "@/lib/affiliate-error-context.server";
+const mocks = vi.hoisted(() => ({
+  dispatch: vi.fn(),
+  blocked: vi.fn(),
+  errorPage: vi.fn(),
+  captured: vi.fn(),
+}));
 vi.mock("@tanstack/react-start/server-entry", () => ({
   default: { fetch: mocks.dispatch },
 }));
-vi.mock("@/lib/error-capture", () => ({ consumeLastCapturedError: () => undefined }));
+vi.mock("@/lib/error-capture", () => ({ consumeLastCapturedError: mocks.captured }));
 vi.mock("@/lib/error-page", () => ({ renderErrorPage: mocks.errorPage }));
 vi.mock("@/lib/bot-block", () => ({
   isBlockedCountry: mocks.blocked,
@@ -20,6 +27,7 @@ describe("Affiliate notification boundary through actual server entry", () => {
     mocks.dispatch.mockReset();
     mocks.blocked.mockReset().mockReturnValue(false);
     mocks.errorPage.mockReset().mockReturnValue("generic error page");
+    mocks.captured.mockReset().mockReturnValue(undefined);
   });
   it.each(["GET", "OPTIONS", "PUT", "PATCH", "DELETE"])(
     "rejects %s before framework dispatch",
@@ -105,6 +113,118 @@ describe("Affiliate notification boundary through actual server entry", () => {
       log.mockRestore();
     }
   });
+  it.each([
+    "/seja-afiliada",
+    "/consultar-candidatura",
+    "/acompanhar-inscricao",
+    "/acesso-equipe-afiliadas",
+    "/ADMIN%2Fafiliadas/",
+    path,
+  ])("logs only fixed error categories on %s", async (route) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const sensitive = new Error("SYNTHETIC_PRIVATE_MARKER", {
+      cause: new Error("SYNTHETIC_CAUSE"),
+    });
+    const method = route === path ? "POST" : "GET";
+    try {
+      mocks.dispatch.mockRejectedValueOnce(sensitive);
+      const failed = await server.fetch(req(method, route + "?opaque=SYNTHETIC_QUERY"), {}, {});
+      expect(failed.status).toBe(500);
+      expect(await failed.text()).toBe("generic error page");
+      expect(log.mock.calls).toEqual([["[vonix-affiliate] dispatch-exception"]]);
+      log.mockClear();
+      mocks.captured.mockReturnValueOnce(sensitive);
+      mocks.dispatch.mockResolvedValueOnce(
+        Response.json(
+          { unhandled: true, message: "HTTPError", detail: "SYNTHETIC_BODY" },
+          { status: 500 },
+        ),
+      );
+      const swallowed = await server.fetch(req(method, route), {}, {});
+      expect(swallowed.status).toBe(500);
+      expect(await swallowed.text()).toBe("generic error page");
+      expect(mocks.captured).toHaveBeenCalledOnce();
+      expect(log.mock.calls).toEqual([["[vonix-affiliate] catastrophic-ssr-error"]]);
+    } finally {
+      log.mockRestore();
+    }
+  });
+  it("keeps existing storefront diagnostic behavior outside the affiliate routes", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = new Error("synthetic storefront failure");
+    try {
+      mocks.dispatch.mockRejectedValueOnce(error);
+      expect((await server.fetch(req("GET", "/checkout"), {}, {})).status).toBe(500);
+      expect(log.mock.calls).toEqual([[error]]);
+      log.mockClear();
+      mocks.captured.mockReturnValueOnce(error);
+      mocks.dispatch.mockResolvedValueOnce(
+        Response.json({ unhandled: true, message: "HTTPError" }, { status: 500 }),
+      );
+      expect((await server.fetch(req("GET", "/checkout"), {}, {})).status).toBe(500);
+      expect(log.mock.calls).toEqual([[error]]);
+    } finally {
+      log.mockRestore();
+    }
+  });
+  it.each(["submitSimpleAffiliateApplication", "getAffiliateStatusByCode", "unknown"])(
+    "protects RPC %s before framework dispatch and on failures",
+    async (name) => {
+      const route =
+        "/_serverFn/" +
+        createHash("sha256")
+          .update("src/lib/affiliate-functions.ts--" + name + "_createServerFn_handler")
+          .digest("hex");
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        mocks.dispatch.mockImplementationOnce(async () => {
+          await Promise.resolve();
+          expect(isPrivateAffiliateErrorContext()).toBe(true);
+          return new Response("synthetic RPC response", {
+            status: 401,
+            headers: { "x-tss-serialized": "true" },
+          });
+        });
+        const success = await server.fetch(req("POST", route), {}, {});
+        expect(success.status).toBe(401);
+        expect(success.headers.get("referrer-policy")).toBe("no-referrer");
+        expect(success.headers.get("cache-control")).toContain("no-store");
+        expect(success.headers.get("x-tss-serialized")).toBe("true");
+        expect(await success.text()).toBe("synthetic RPC response");
+        expect(isPrivateAffiliateErrorContext()).toBe(false);
+        mocks.dispatch.mockRejectedValueOnce(new Error("SYNTHETIC_RPC_PRIVATE"));
+        const failure = await server.fetch(req("POST", route), {}, {});
+        expect(failure.status).toBe(500);
+        expect(failure.headers.get("referrer-policy")).toBe("no-referrer");
+        expect(log.mock.calls).toEqual([["[vonix-affiliate] dispatch-exception"]]);
+        mocks.blocked.mockReturnValue(true);
+        const denied = await server.fetch(req("POST", route), {}, {});
+        expect(denied.status).toBe(403);
+        expect(denied.headers.get("referrer-policy")).toBe("no-referrer");
+        expect(mocks.dispatch).toHaveBeenCalledTimes(2);
+      } finally {
+        log.mockRestore();
+      }
+    },
+  );
+  it("preserves known checkout RPC diagnostics and response semantics", async () => {
+    const route =
+      "/_serverFn/" +
+      createHash("sha256")
+        .update("src/lib/checkout.functions.ts--createPayment_createServerFn_handler")
+        .digest("hex");
+    mocks.dispatch.mockImplementationOnce(async () => {
+      await Promise.resolve();
+      expect(isPrivateAffiliateErrorContext()).toBe(false);
+      return new Response("synthetic checkout", { headers: { "cache-control": "no-store" } });
+    });
+    const response = await server.fetch(req("POST", route), {}, {});
+    expect(response.status).toBe(200);
+    expect(response.headers.get("referrer-policy")).toBeNull();
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.text()).toBe("synthetic checkout");
+  });
+
   it("preserves public storefront early errors without adding affiliate-specific policy", async () => {
     mocks.blocked.mockReturnValue(true);
     for (const route of ["/", "/checkout", "/seja-afiliada", "/admin/afiliadas-preview"]) {
