@@ -1,10 +1,18 @@
 import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
+import { withRequestErrorContext } from "./lib/affiliate-error-context.server";
+import {
+  applyPrivateServerFunctionHeaders,
+  isPrivateServerFunctionPath,
+} from "./lib/affiliate-rpc-privacy.server";
 import { renderErrorPage } from "./lib/error-page";
 import { blockedResponse, isBlockedCountry } from "./lib/bot-block";
 import { applyAffiliatePrivatePageHeaders } from "./lib/affiliate-private-page-headers";
-import { isPrivateAffiliateDocumentPath } from "./lib/affiliate-document-privacy";
+import {
+  isAffiliateDocumentPath,
+  isPrivateAffiliateDocumentPath,
+} from "./lib/affiliate-document-privacy";
 import {
   applyAffiliateMailWorkerHeaders,
   isAffiliateMailWorkerRequest,
@@ -28,7 +36,18 @@ async function getServerEntry(): Promise<ServerEntry> {
 
 // h3 swallows in-handler throws into a normal 500 Response with body
 // {"unhandled":true,"message":"HTTPError"} — try/catch alone never fires for those.
-async function normalizeCatastrophicSsrResponse(response: Response): Promise<Response> {
+function isAffiliateErrorSurface(request: Request): boolean {
+  return (
+    isAffiliateMailWorkerRequest(request) ||
+    isAffiliateDocumentPath(new URL(request.url).pathname) ||
+    isPrivateServerFunctionPath(new URL(request.url).pathname)
+  );
+}
+
+async function normalizeCatastrophicSsrResponse(
+  request: Request,
+  response: Response,
+): Promise<Response> {
   if (response.status < 500) return response;
   const contentType = response.headers.get("content-type") ?? "";
   if (!contentType.includes("application/json")) return response;
@@ -36,7 +55,13 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   const body = await response.clone().text();
   if (!isH3SwallowedErrorBody(body)) return response;
 
-  console.error(consumeLastCapturedError() ?? new Error(`h3 swallowed SSR error: ${body}`));
+  const captured = consumeLastCapturedError();
+  if (isAffiliateErrorSurface(request)) {
+    // Do not replay captured exceptions, provider payloads or request data.
+    console.error("[vonix-affiliate] catastrophic-ssr-error");
+  } else {
+    console.error(captured ?? new Error(`h3 swallowed SSR error: ${body}`));
+  }
   return new Response(renderErrorPage(), {
     status: 500,
     headers: { "content-type": "text/html; charset=utf-8" },
@@ -72,13 +97,17 @@ function withSecurityHeaders(response: Response): Response {
 function protectAffiliateEarlyResponse(request: Request, response: Response): Response {
   const protectedSurface =
     isAffiliateMailWorkerRequest(request) ||
+    isPrivateServerFunctionPath(new URL(request.url).pathname) ||
     (["GET", "HEAD"].includes(request.method) &&
       isPrivateAffiliateDocumentPath(new URL(request.url).pathname));
-  return applyAffiliatePrivatePageHeaders(
+  return applyPrivateServerFunctionHeaders(
     request,
-    applyAffiliateMailWorkerHeaders(
+    applyAffiliatePrivatePageHeaders(
       request,
-      protectedSurface ? withSecurityHeaders(response) : response,
+      applyAffiliateMailWorkerHeaders(
+        request,
+        protectedSurface ? withSecurityHeaders(response) : response,
+      ),
     ),
   );
 }
@@ -93,25 +122,38 @@ export default {
       const unsupported = unsupportedAffiliateMailWorkerMethod(request.method);
       if (unsupported) return withSecurityHeaders(unsupported);
     }
-    try {
-      const handler = await getServerEntry();
-      const response = await handler.fetch(request, env, ctx);
-      return applyAffiliatePrivatePageHeaders(
-        request,
-        applyAffiliateMailWorkerHeaders(
+    return withRequestErrorContext(isAffiliateErrorSurface(request), async () => {
+      try {
+        const handler = await getServerEntry();
+        const response = await handler.fetch(request, env, ctx);
+        return applyPrivateServerFunctionHeaders(
           request,
-          withSecurityHeaders(await normalizeCatastrophicSsrResponse(response)),
-        ),
-      );
-    } catch (error) {
-      console.error(error);
-      return protectAffiliateEarlyResponse(
-        request,
-        new Response(renderErrorPage(), {
-          status: 500,
-          headers: { "content-type": "text/html; charset=utf-8" },
-        }),
-      );
-    }
+          applyAffiliatePrivatePageHeaders(
+            request,
+            applyAffiliateMailWorkerHeaders(
+              request,
+              withSecurityHeaders(
+                isPrivateServerFunctionPath(new URL(request.url).pathname)
+                  ? response
+                  : await normalizeCatastrophicSsrResponse(request, response),
+              ),
+            ),
+          ),
+        );
+      } catch (error) {
+        if (isAffiliateErrorSurface(request)) {
+          console.error("[vonix-affiliate] dispatch-exception");
+        } else {
+          console.error(error);
+        }
+        return protectAffiliateEarlyResponse(
+          request,
+          new Response(renderErrorPage(), {
+            status: 500,
+            headers: { "content-type": "text/html; charset=utf-8" },
+          }),
+        );
+      }
+    });
   },
 };
