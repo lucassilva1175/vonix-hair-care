@@ -448,7 +448,7 @@ const SALAO_TEXT = new Set([
   "progressiva-fio-de-luz", "botox-vonix", "mascara-reparacao-nutri-repair", "plex-vonix", "kit-cauterizacao", "mascara-hidratacao-lanolina-karite",
   "botox-line-matizador", "mascara-efeito-teia-tomba-cabelo", "mascara-hidratante-argan-cartamo-coco", "mascara-efeito-teia-coco-nutri", "mascara-efeito-teia-anabolizante", "botox-vonix-matizador",
   "mascara-whey-protein", "mousse-flash", "progressiva-diamond", "shampoo-diamond-anti-residuo", "mascara-efeito-teia-desmaia-cabelo",
-  "kit-matizador-shampoo-e-mascara", "progressiva-lift-em-gel", "progressiva-vonix-special-matizadora", "kit-cachos", "defrizante", "serum-argan",
+  "kit-matizador-shampoo-e-mascara", "progressiva-lift-em-gel", "progressiva-vonix-special-matizadora", "kit-cachos", "defrizante", "serum-argan", "sos-reconstrutor-capilar",
 ]);
 export const USAGE: Record<string, (p: Product) => boolean> = {
   casa: (p) => !isProOnly(p.slug) && (p.category === "kits" || p.category === "avulsos" || p.category === "finalizadores" || CASA_TEXT.has(p.slug)),
