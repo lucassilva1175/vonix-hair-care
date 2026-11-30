@@ -29,7 +29,7 @@ jobs:
       - name: Install from committed lockfile
         run: bun install --frozen-lockfile
       - name: Test notification scheduler and release acceptance without network
-        run: node --test scripts/qa-affiliate-mail-scheduler.test.mjs scripts/qa-affiliate-public-release.test.mjs scripts/qa-affiliate-hosting-privacy.test.cjs scripts/qa-affiliate-launch.test.mjs
+        run: node --test scripts/qa-affiliate-mail-scheduler.test.mjs scripts/qa-affiliate-public-release.test.mjs scripts/qa-affiliate-hosting-privacy.test.cjs scripts/qa-affiliate-launch.test.mjs scripts/qa-affiliate-container-cleanup.test.cjs
       - name: Run all application tests
         run: bun run test
       - name: Integrated affiliate journey against networkless PostgreSQL

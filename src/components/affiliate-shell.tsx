@@ -25,6 +25,7 @@ export function AffiliateShell({
   showCatalogLink?: boolean;
 }) {
   const mobileMenuRef = useRef<HTMLDetailsElement | null>(null);
+  const mainRef = useRef<HTMLElement | null>(null);
   const closeMobileMenu = () => {
     if (mobileMenuRef.current) mobileMenuRef.current.open = false;
   };
@@ -51,6 +52,10 @@ export function AffiliateShell({
     >
       <a
         href="#conteudo-afiliadas"
+        onClick={() => {
+          closeMobileMenu();
+          mainRef.current?.focus({ preventScroll: true });
+        }}
         className="sr-only rounded-md bg-background px-4 py-2 text-muted-foreground focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[90]"
       >
         Pular para o conteúdo
@@ -248,6 +253,7 @@ export function AffiliateShell({
             </AffiliateApplyLink>
           ) : (
             <Link
+              reloadDocument
               to="/seja-afiliada"
               className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground sm:px-5 sm:text-sm"
             >
@@ -319,7 +325,7 @@ export function AffiliateShell({
         )}
       </header>
 
-      <main id="conteudo-afiliadas" tabIndex={-1} className="scroll-mt-36">
+      <main ref={mainRef} id="conteudo-afiliadas" tabIndex={-1} className="scroll-mt-36">
         {children}
       </main>
 
@@ -367,7 +373,7 @@ export function AffiliateShell({
               <ArrowLeft aria-hidden="true" className="h-4 w-4" /> Visitar a loja oficial
             </a>
             <Link
-              reloadDocument={mode === "landing"}
+              reloadDocument
               to="/consultar-candidatura"
               className="underline decoration-border underline-offset-4 hover:text-primary-foreground"
             >
@@ -382,7 +388,7 @@ export function AffiliateShell({
               </a>
             )}
             <Link
-              reloadDocument={mode === "landing"}
+              reloadDocument
               to="/acompanhar-inscricao"
               className="underline decoration-border underline-offset-4 hover:text-primary-foreground"
             >

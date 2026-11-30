@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { ArrowDownToLine, BarChart3, ChevronDown } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowDownToLine, BarChart3, ChevronDown, Copy } from "lucide-react";
 import type { AffiliateStatus } from "@/lib/affiliate-application";
 import type { AffiliateMailCounters } from "@/lib/affiliate-applications.server";
 import {
@@ -42,6 +42,50 @@ export function AffiliateOperationalOverview({
   const summary = fresh && checkedAt !== null ? summarizeAffiliateOperations(stats, mail) : null;
   const report =
     summary && checkedAt !== null ? affiliateOperationsReport(summary, checkedAt) : null;
+  const activeReport = useRef({ report, checkedAt, loading });
+  activeReport.current = { report, checkedAt, loading };
+  const copying = useRef(false);
+  const [copyBusy, setCopyBusy] = useState(false);
+  async function copySummary() {
+    if (
+      !report ||
+      checkedAt === null ||
+      loading ||
+      copying.current ||
+      document.visibilityState === "hidden"
+    )
+      return;
+    copying.current = true;
+    setCopyBusy(true);
+    const stillCurrent = () => {
+      const current = activeReport.current;
+      return (
+        current.report === report &&
+        current.checkedAt === checkedAt &&
+        !current.loading &&
+        document.visibilityState !== "hidden"
+      );
+    };
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
+      await navigator.clipboard.writeText(report);
+      if (stillCurrent())
+        setExportNotice({
+          at: checkedAt,
+          text: "Resumo agregado copiado. Compartilhe apenas com a equipe autorizada.",
+        });
+    } catch {
+      if (stillCurrent())
+        setExportNotice({
+          at: checkedAt,
+          text: "Não foi possível copiar automaticamente. Use o resumo agregado abaixo.",
+          failed: true,
+        });
+    } finally {
+      copying.current = false;
+      setCopyBusy(false);
+    }
+  }
   function exportSummary() {
     if (!report || checkedAt === null || loading || document.visibilityState === "hidden") return;
     let url: string | undefined;
@@ -165,7 +209,9 @@ export function AffiliateOperationalOverview({
                 </div>
               ))}
             </dl>
-            <h3 className="mt-5 text-sm font-bold text-[var(--vx-ink)]">Prioridades para a equipe</h3>
+            <h3 className="mt-5 text-sm font-bold text-[var(--vx-ink)]">
+              Prioridades para a equipe
+            </h3>
             <div className="mt-3 flex flex-wrap gap-2">
               {[
                 { count: summary.pending, label: "Inscrições pendentes", action: onPending },
@@ -201,6 +247,15 @@ export function AffiliateOperationalOverview({
                 O relatório contém apenas contagens agregadas e o horário da consulta. Não inclui
                 nomes, contatos, códigos ou identificadores.
               </p>
+              <button
+                type="button"
+                disabled={loading || copyBusy}
+                onClick={copySummary}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--vx-rule)] px-4 py-2 text-xs font-bold text-[var(--vx-ink)] disabled:opacity-50"
+              >
+                <Copy aria-hidden="true" className="size-4" />
+                {copyBusy ? "Copiando…" : "Copiar resumo interno"}
+              </button>
               <button
                 type="button"
                 disabled={loading}
