@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Camera, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -178,7 +179,7 @@ export function AffiliateCatalogInMotion({
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <a
-              href="/loja"
+              href={affiliateStorefrontHref("/loja")}
               aria-label="Explorar a loja oficial"
               className="inline-flex min-h-11 w-fit items-center gap-2 text-sm font-semibold text-[#754153] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
             >
@@ -289,7 +290,7 @@ export function AffiliateCatalogInMotion({
                 <h3 className="mt-2 font-display text-2xl leading-snug">{item.title}</h3>
                 <p className="mt-3 flex-1 text-sm leading-6 text-[#715962]">{item.description}</p>
                 <a
-                  href={"/produto/" + item.slug}
+                  href={affiliateStorefrontHref("/produto/" + item.slug)}
                   className="mt-5 inline-flex min-h-11 items-center gap-2 border-t border-[#eadcda] pt-3 text-sm font-semibold text-[#784254] underline-offset-4 hover:underline focus-visible:outline-2"
                 >
                   Ver produto no site

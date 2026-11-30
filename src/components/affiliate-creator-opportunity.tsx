@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -296,7 +297,7 @@ export function AffiliateCreatorOpportunity({
                     {item.detail}
                   </p>
                   <a
-                    href={item.href}
+                    href={affiliateStorefrontHref(item.href)}
                     target={item.href.startsWith("/produto/") ? "_blank" : undefined}
                     rel={item.href.startsWith("/produto/") ? "noopener noreferrer" : undefined}
                     className="mt-auto inline-flex min-h-11 items-center gap-1.5 pt-2 text-xs font-bold text-[#754258] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -352,7 +353,7 @@ export function AffiliateCreatorOpportunity({
           className="flex w-full flex-wrap items-center gap-3 lg:w-auto lg:max-w-[24rem] lg:justify-end"
         >
           <a
-            href="/loja"
+            href={affiliateStorefrontHref("/loja")}
             className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-[#d9bec3] bg-white px-5 py-3 text-sm font-bold text-[#754258] transition-colors hover:bg-[#f7e8eb] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#754258]"
           >
             Conhecer o catálogo na loja oficial

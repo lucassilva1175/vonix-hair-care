@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { useEffect, useRef, useState } from "react";
 import { CalendarDays, ClipboardCopy, Check, ArrowUpRight, Download } from "lucide-react";
 import {
@@ -347,7 +348,7 @@ export function AffiliateEditorialPlanner({
                 {references.map((item) => (
                   <li key={item.slug} className="rounded-lg border border-[#ead8d6] bg-white p-3">
                     <a
-                      href={item.href}
+                      href={affiliateStorefrontHref(item.href)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-[#633847] underline underline-offset-4"

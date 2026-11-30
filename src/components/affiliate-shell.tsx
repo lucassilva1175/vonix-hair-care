@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Instagram, Menu } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
@@ -82,9 +83,8 @@ export function AffiliateShell({
       <header className="sticky top-0 z-50 border-b border-border bg-background shadow-sm backdrop-blur-xl">
         <div className="mx-auto flex min-h-[4.5rem] max-w-7xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-4">
-            <Link
-              reloadDocument
-              to="/"
+            <a
+              href={affiliateStorefrontHref("/")}
               aria-label="Voltar à loja Vonix Hair"
               className="inline-flex shrink-0 items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
             >
@@ -95,7 +95,7 @@ export function AffiliateShell({
                 width={109}
                 height={43}
               />
-            </Link>
+            </a>
             <span aria-hidden="true" className="hidden h-6 w-px bg-background sm:block" />
             <span className="hidden text-[10px] font-bold uppercase tracking-normal text-muted-foreground sm:block">
               Universo de criadoras
@@ -343,9 +343,8 @@ export function AffiliateShell({
       >
         <div className="mx-auto grid max-w-7xl gap-8 md:grid-cols-[1fr_auto] md:items-center">
           <div>
-            <Link
-              reloadDocument
-              to="/"
+            <a
+              href={affiliateStorefrontHref("/")}
               aria-label="Ir para o e-commerce Vonix Hair"
               className="inline-block rounded-md focus-visible:outline-2 focus-visible:outline-offset-4"
             >
@@ -367,20 +366,19 @@ export function AffiliateShell({
                   maskPosition: "left center",
                 }}
               />
-            </Link>
+            </a>
             <p className="mt-4 max-w-lg text-sm leading-[1.8] text-muted-foreground">
               Inscrição e seleção de afiliadas Vonix Hair. A candidatura é gratuita, não garante
               aprovação ou benefícios comerciais e não constitui contrato.
             </p>
           </div>
           <div className="flex flex-col items-start gap-4 text-sm md:items-end">
-            <Link
-              reloadDocument
-              to="/"
+            <a
+              href={affiliateStorefrontHref("/")}
               className="inline-flex items-center gap-2 underline decoration-border underline-offset-4 hover:text-primary-foreground"
             >
               <ArrowLeft aria-hidden="true" className="h-4 w-4" /> Visitar a loja oficial
-            </Link>
+            </a>
             <Link
               reloadDocument={mode === "landing"}
               to="/consultar-candidatura"
@@ -404,7 +402,7 @@ export function AffiliateShell({
               Inscrições antigas por e-mail
             </Link>
             <a
-              href="/politica-de-privacidade"
+              href={affiliateStorefrontHref("/politica-de-privacidade")}
               className="underline decoration-border underline-offset-4 hover:text-primary-foreground"
             >
               Política de Privacidade

@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowDownRight,
@@ -113,7 +114,7 @@ const authenticReviewPosters = ["Mariana Andrade", "Ayla Muniz", "Ana Paula"]
 function CatalogCard({ item, featured = false }: { item: CatalogItem; featured?: boolean }) {
   return (
     <a
-      href={item.href}
+      href={affiliateStorefrontHref(item.href)}
       target="_blank"
       rel="noopener noreferrer"
       data-testid="affiliate-c61-catalog-link"
@@ -491,7 +492,7 @@ export function AffiliateEditorialHero({
                   : "Conheça produtos e inspirações Vonix"}
               </p>
               <a
-                href="/loja"
+                href={affiliateStorefrontHref("/loja")}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-[#764355] underline underline-offset-4 focus-visible:outline-2"

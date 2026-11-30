@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, PlayCircle } from "lucide-react";
 import reviews from "@/data/reviews.json";
@@ -227,7 +228,7 @@ export function AffiliateVerifiedReviewPreview({
             <ArrowUpRight aria-hidden="true" className="size-3.5" />
           </a>
           <a
-            href="/produto/botox-vonix"
+            href={affiliateStorefrontHref("/produto/botox-vonix")}
             className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-[#784254] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             Ver produto na loja

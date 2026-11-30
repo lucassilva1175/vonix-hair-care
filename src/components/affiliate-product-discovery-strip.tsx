@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, Film, Images } from "lucide-react";
 import { AffiliateApplyLink } from "@/components/affiliate-apply-link";
@@ -274,7 +275,7 @@ export function AffiliateProductDiscoveryStrip({
                     </span>
                   </p>
                   <a
-                    href={"/produto/" + slug}
+                    href={affiliateStorefrontHref("/produto/" + slug)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="mt-2 inline-flex min-h-11 items-center gap-1 self-start text-xs font-bold text-[#78485c] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"

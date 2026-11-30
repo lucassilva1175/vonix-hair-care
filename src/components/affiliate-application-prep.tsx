@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { useEffect, useState } from "react";
 import { AffiliateApplyLink } from "@/components/affiliate-apply-link";
 import {
@@ -170,7 +171,7 @@ export function AffiliateApplicationPrep({
         <p className="max-w-3xl text-xs leading-[1.85] text-[#745762]">
           O cadastro não garante aprovação. Antes de enviar, confira os dados e leia a{" "}
           <a
-            href="/politica-de-privacidade"
+            href={affiliateStorefrontHref("/politica-de-privacidade")}
             className="font-semibold underline decoration-[#b78593] underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
           >
             Política de Privacidade

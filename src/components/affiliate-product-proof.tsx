@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { ArrowUpRight, ChevronDown, MessageSquareQuote } from "lucide-react";
 import { useEffect, useRef } from "react";
 import storeReviews from "@/data/reviews.json";
@@ -149,7 +150,7 @@ export function AffiliateProductProof() {
             </p>
           </div>
           <a
-            href="/produto/botox-vonix"
+            href={affiliateStorefrontHref("/produto/botox-vonix")}
             className="inline-flex min-h-12 items-center gap-2 self-start font-semibold text-[#774050] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 lg:self-end"
           >
             Conferir avaliações na loja

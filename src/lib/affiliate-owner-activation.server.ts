@@ -1,3 +1,4 @@
+import { affiliatePortalUrls } from "./affiliate-portal-urls";
 import { z } from "zod";
 import { inspectAffiliateResendSenderDomain } from "./affiliate-resend-domain.server";
 import { affiliateAdminSameOrigin } from "./affiliate-admin-session.server";
@@ -200,7 +201,7 @@ export async function generatePendingAffiliateOwnerActivationLink(email: string)
       };
     }
 
-    const destination = "https://vonixhair.com/acesso-equipe-afiliadas";
+    const destination = affiliatePortalUrls.team;
     const response = await fetch(db.url + "/auth/v1/admin/generate_link", {
       method: "POST",
       headers: db.headers,
