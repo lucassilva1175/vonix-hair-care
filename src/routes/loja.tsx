@@ -17,7 +17,7 @@ export const Route = createFileRoute("/loja")({
       { title: "Loja — Vonix Hair" },
       { name: "description", content: "Todos os produtos Vonix Hair: progressivas, botox, máscaras, shampoos e kits." },
       { property: "og:title", content: "Loja — Vonix Hair" },
-      { property: "og:description", content: "Todos os produtos Vonix Hair em até 6x sem juros." },
+      { property: "og:description", content: "Todos os produtos Vonix Hair, com cartão parcelado." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { property: "og:url", content: `${SITE_URL}/loja` },

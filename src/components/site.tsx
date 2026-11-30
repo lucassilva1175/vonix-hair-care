@@ -65,7 +65,7 @@ const MARQUEE = [
   "SITE FEITO PARA CABELEIREIRAS E DONAS DE SALÃO · COMBOS: 5% OFF + 5% NO PIX",
   "LEVE 2 UNIDADES: 12% OFF · LEVE 3: 15% OFF",
   "FRETE GRÁTIS · ENTREGAMOS EM SÃO PAULO E MINAS GERAIS",
-  "PARCELAMENTO EM ATÉ 6X SEM JUROS",
+  "CARTÃO PARCELADO · CONDIÇÕES NO CHECKOUT",
   "PIX COM 5% OFF NOS ITENS SEM OUTRA OFERTA",
 ];
 
@@ -134,7 +134,7 @@ export function PaymentMethods({ dark = false }: { dark?: boolean }) {
         <span className="inline-flex items-center gap-1 rounded-full bg-[#dff1e8] px-2 text-small font-medium text-[#2c6e55]"><PixMark />Pix</span> pagamento à vista
       </li>
       <li className={pill}>
-        <CreditCard className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" /> Cartão de crédito · até 6x sem juros
+        <CreditCard className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" /> Cartão de crédito parcelado
       </li>
       <li className={pill}>
         <Barcode className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" /> Boleto bancário · à vista
@@ -162,7 +162,7 @@ export function SecuritySeal({ dark = false }: { dark?: boolean }) {
 export function Benefits() {
   const items = [
     { Icon: Truck, title: "Frete grátis", text: "entregamos em São Paulo e Minas Gerais" },
-    { Icon: CreditCard, title: "Até 6x sem juros", text: "no cartão de crédito" },
+    { Icon: CreditCard, title: "Cartão parcelado", text: "condições no checkout" },
     { Icon: QrCode, title: "Pix com 5% OFF", text: "nos itens sem outra oferta" },
     { Icon: ShieldCheck, title: "Compra segura", text: "seus dados protegidos" },
   ];
@@ -436,7 +436,7 @@ function Footer() {
       <div className="container-site grid gap-6 border-b border-marquee-foreground/15 py-6 text-center text-body sm:grid-cols-4">
         <span>Entregamos em São Paulo e Minas Gerais</span>
         <span>Compra 100% segura</span>
-        <span>Até 6x sem juros no cartão</span>
+        <span>Cartão de crédito parcelado</span>
         <span>Frete grátis · entrega de 3 a 5 dias úteis</span>
       </div>
       <div className="container-site grid gap-8 py-8 text-body sm:grid-cols-4">
@@ -508,7 +508,7 @@ export function PriceBlock({ price, compare, big }: { price: number; compare?: n
       </div>
       <div className={`flex items-center gap-1.5 font-medium ${big ? "text-body" : "text-small"}`}>
         <CreditCard className={big ? "h-5 w-5" : "h-4 w-4"} strokeWidth={1.6} aria-hidden="true" />
-        <span>{i.count}x de <b>{brl(i.value)}</b> sem juros no cartão</span>
+        <span>Parcele no cartão: condições no checkout</span>
       </div>
     </div>
   );
