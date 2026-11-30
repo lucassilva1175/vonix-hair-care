@@ -44,9 +44,11 @@ export function AffiliateShell({
   return (
     <div
       data-testid="vonix-affiliate-shell"
-      className={"vx-shell min-h-screen min-w-0 bg-background text-foreground " + (mode === "landing" ? "vx-commercial" : "vx-account")}
+      className={
+        "vx-shell min-h-screen min-w-0 bg-background text-foreground " +
+        (mode === "landing" ? "vx-commercial" : "vx-account")
+      }
     >
-
       <a
         href="#conteudo-afiliadas"
         className="sr-only rounded-md bg-background px-4 py-2 text-muted-foreground focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[90]"

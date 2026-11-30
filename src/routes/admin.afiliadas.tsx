@@ -1604,7 +1604,9 @@ export function AffiliateAdminPage() {
                           Inscrita em {new Date(app.created_at).toLocaleString("pt-BR")}
                         </p>
                         {waitAge && (
-                          <p className="mt-2 text-xs font-semibold text-[var(--vx-ink)]">{waitAge}</p>
+                          <p className="mt-2 text-xs font-semibold text-[var(--vx-ink)]">
+                            {waitAge}
+                          </p>
                         )}
                       </div>
                       <span
@@ -1748,7 +1750,9 @@ export function AffiliateAdminPage() {
                               ] as const)
                           ).map(([label, answer]) => (
                             <div key={label}>
-                              <dt className="text-xs font-semibold text-[var(--vx-muted)]">{label}</dt>
+                              <dt className="text-xs font-semibold text-[var(--vx-muted)]">
+                                {label}
+                              </dt>
                               <dd className="mt-1 break-words font-semibold text-[var(--vx-ink)]">
                                 {answer}
                               </dd>
@@ -1811,8 +1815,13 @@ export function AffiliateAdminPage() {
                               ? SIMPLE_PRIVATE_ANSWER_FIELDS
                               : PRIVATE_ANSWER_FIELDS
                             ).map(({ key, label }) => (
-                              <div key={key} className="min-w-0 border-b border-[var(--vx-rule)] pb-3">
-                                <dt className="text-xs font-semibold text-[var(--vx-muted)]">{label}</dt>
+                              <div
+                                key={key}
+                                className="min-w-0 border-b border-[var(--vx-rule)] pb-3"
+                              >
+                                <dt className="text-xs font-semibold text-[var(--vx-muted)]">
+                                  {label}
+                                </dt>
                                 <dd className="mt-1 whitespace-pre-wrap break-words font-medium text-[var(--vx-ink)]">
                                   {privateDetail.answers[key] || "Não informado"}
                                 </dd>
@@ -2153,7 +2162,9 @@ export function AffiliateAdminPage() {
               </div>
             )}
             <div id="ferramentas-afiliadas" className="mt-12 scroll-mt-6">
-              <h2 className="mb-4 font-display text-2xl text-[var(--vx-ink)]">Ferramentas de gestão</h2>
+              <h2 className="mb-4 font-display text-2xl text-[var(--vx-ink)]">
+                Ferramentas de gestão
+              </h2>
               <fieldset disabled={workingId !== null} className="min-w-0 border-0 p-0">
                 <legend className="sr-only">Cadastro e acessos da equipe</legend>
                 <AffiliateOwnerActivationPanel />
@@ -2326,13 +2337,17 @@ export function AffiliateAdminPage() {
                       {retentionResult.rejectedDays} dias.
                     </p>
                     <div className="rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4">
-                      <p className="text-xs text-[var(--vx-muted)]">Candidaturas pendentes para revisão</p>
+                      <p className="text-xs text-[var(--vx-muted)]">
+                        Candidaturas pendentes para revisão
+                      </p>
                       <p className="mt-2 font-display text-3xl text-[var(--vx-ink)]">
                         {retentionResult.pendingEligible}
                       </p>
                     </div>
                     <div className="rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4">
-                      <p className="text-xs text-[var(--vx-muted)]">Candidaturas recusadas para revisão</p>
+                      <p className="text-xs text-[var(--vx-muted)]">
+                        Candidaturas recusadas para revisão
+                      </p>
                       <p className="mt-2 font-display text-3xl text-[var(--vx-ink)]">
                         {retentionResult.rejectedEligible}
                       </p>

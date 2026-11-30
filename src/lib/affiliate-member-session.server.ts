@@ -1,7 +1,11 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { getCookie, getRequest, setCookie, deleteCookie } from "@tanstack/react-start/server";
 import { env } from "./env.server";
-import { affiliateRevocationProof, affiliateSessionNotRevoked, type AffiliateSessionRevocationProof } from "./affiliate-session-revocation.server";
+import {
+  affiliateRevocationProof,
+  affiliateSessionNotRevoked,
+  type AffiliateSessionRevocationProof,
+} from "./affiliate-session-revocation.server";
 
 const MAX_AGE = 60 * 60; // 1 hour, with durable logout revocation.
 const role = ["reviewer", "owner"] as const;
@@ -30,7 +34,9 @@ const validEmail = (email: string) =>
   email.length <= 180 &&
   email === email.toLowerCase();
 
-export async function createAffiliateMemberSession(identity: AffiliateMemberIdentity): Promise<boolean> {
+export async function createAffiliateMemberSession(
+  identity: AffiliateMemberIdentity,
+): Promise<boolean> {
   const signingKey = key();
   if (!signingKey || !validEmail(identity.email) || !role.includes(identity.role)) return false;
   const expires = Date.now() + MAX_AGE * 1000;
@@ -43,7 +49,8 @@ export async function createAffiliateMemberSession(identity: AffiliateMemberIden
   ].join(".");
   const signature = createHmac("sha256", signingKey).update(body).digest("base64url");
   const token = body + "." + signature;
-  if (!(await affiliateSessionNotRevoked(affiliateRevocationProof("member", token, expires)))) return false;
+  if (!(await affiliateSessionNotRevoked(affiliateRevocationProof("member", token, expires))))
+    return false;
   setCookie(cookieName(), token, {
     httpOnly: true,
     secure: !isLoopback(),
@@ -54,7 +61,10 @@ export async function createAffiliateMemberSession(identity: AffiliateMemberIden
   return true;
 }
 
-function readVerifiedMemberSession(): { identity: AffiliateMemberIdentity; proof: AffiliateSessionRevocationProof } | null {
+function readVerifiedMemberSession(): {
+  identity: AffiliateMemberIdentity;
+  proof: AffiliateSessionRevocationProof;
+} | null {
   const signingKey = key();
   const token = getCookie(cookieName());
   if (!signingKey || !token || token.length > 460) return null;
@@ -78,10 +88,12 @@ function readVerifiedMemberSession(): { identity: AffiliateMemberIdentity; proof
   const supplied = Buffer.from(signature!, "base64url");
   if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return null;
   const email = Buffer.from(email64, "base64url").toString("utf8");
-  return validEmail(email) ? {
-    identity: { email, role: memberRole as AffiliateMemberRole },
-    proof: affiliateRevocationProof("member", token, Number(expiresRaw)),
-  } : null;
+  return validEmail(email)
+    ? {
+        identity: { email, role: memberRole as AffiliateMemberRole },
+        proof: affiliateRevocationProof("member", token, Number(expiresRaw)),
+      }
+    : null;
 }
 
 export function affiliateMemberSession(): AffiliateMemberIdentity | null {

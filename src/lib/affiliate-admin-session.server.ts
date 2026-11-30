@@ -10,7 +10,12 @@ import {
   clearAffiliateMemberSession,
 } from "./affiliate-member-session.server";
 
-import { affiliateRevocationProof, affiliateSessionNotRevoked, revokeAffiliateSession, type AffiliateSessionRevocationProof } from "./affiliate-session-revocation.server";
+import {
+  affiliateRevocationProof,
+  affiliateSessionNotRevoked,
+  revokeAffiliateSession,
+  type AffiliateSessionRevocationProof,
+} from "./affiliate-session-revocation.server";
 
 const SESSION_TTL_MS = 2 * 60 * 60 * 1000;
 /**

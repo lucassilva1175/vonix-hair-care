@@ -525,7 +525,10 @@ export function AffiliateApplicationTracker() {
             ) : (
               <>
                 <div className="flex items-start gap-4">
-                  <LockKeyhole aria-hidden="true" className="h-9 w-9 shrink-0 text-[var(--vx-muted)]" />
+                  <LockKeyhole
+                    aria-hidden="true"
+                    className="h-9 w-9 shrink-0 text-[var(--vx-muted)]"
+                  />
                   <div>
                     <h2 className="font-display text-2xl">Entrar com o e-mail da candidatura</h2>
                     <p className="mt-2 text-sm leading-relaxed text-[var(--vx-muted)]">
@@ -639,13 +642,19 @@ export function AffiliateApplicationTracker() {
               </>
             )}
             {error && (
-              <p role="alert" className="mt-5 rounded-xl bg-[var(--vx-error-surface)] p-4 text-sm text-[var(--vx-error)]">
+              <p
+                role="alert"
+                className="mt-5 rounded-xl bg-[var(--vx-error-surface)] p-4 text-sm text-[var(--vx-error)]"
+              >
                 {error}
               </p>
             )}
           </section>
           <p className="mt-6 text-center text-sm text-[var(--vx-muted)]">
-            <Link to="/seja-afiliada" className="vx-return-link font-semibold underline underline-offset-4">
+            <Link
+              to="/seja-afiliada"
+              className="vx-return-link font-semibold underline underline-offset-4"
+            >
               Voltar ao programa de afiliadas
             </Link>
           </p>

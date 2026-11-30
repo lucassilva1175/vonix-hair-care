@@ -137,7 +137,11 @@ function Field({
         className={inputClass + (error ? " border-[var(--vx-error-rule)]" : "")}
       />
       {error && (
-        <p id={"wizard-error-" + id} role="alert" className="mt-1 text-xs font-medium text-[var(--vx-error)]">
+        <p
+          id={"wizard-error-" + id}
+          role="alert"
+          className="mt-1 text-xs font-medium text-[var(--vx-error)]"
+        >
           {error}
         </p>
       )}
@@ -189,7 +193,11 @@ function SelectField({
         ))}
       </select>
       {error && (
-        <p id={"wizard-error-" + id} role="alert" className="mt-1 text-xs font-medium text-[var(--vx-error)]">
+        <p
+          id={"wizard-error-" + id}
+          role="alert"
+          className="mt-1 text-xs font-medium text-[var(--vx-error)]"
+        >
           {error}
         </p>
       )}
@@ -634,7 +642,9 @@ export function AffiliateWizard({
             {WIZARD_STEPS[step]!.title}
           </h3>
           <p className="mt-2 text-sm text-[var(--vx-muted)]">{WIZARD_STEPS[step]!.subtitle}</p>
-          <p className="mt-2 text-xs text-[var(--vx-muted)]">Campos marcados com * são obrigatórios.</p>
+          <p className="mt-2 text-xs text-[var(--vx-muted)]">
+            Campos marcados com * são obrigatórios.
+          </p>
         </div>
 
         {step === 0 && (
@@ -832,7 +842,10 @@ export function AffiliateWizard({
               </p>
               <div className="mt-5 grid gap-4 sm:grid-cols-2">
                 {reviewGroups.map((group) => (
-                  <div key={group.step} className="rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4">
+                  <div
+                    key={group.step}
+                    className="rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4"
+                  >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <h5 className="text-sm font-bold text-[var(--vx-ink)]">{group.title}</h5>
                       <button
@@ -989,7 +1002,9 @@ export function AffiliateWizard({
               <ArrowLeft className="h-4 w-4" /> Voltar
             </button>
           ) : (
-            <span className="text-xs leading-relaxed text-[var(--vx-muted)]">O cadastro é gratuito.</span>
+            <span className="text-xs leading-relaxed text-[var(--vx-muted)]">
+              O cadastro é gratuito.
+            </span>
           )}
           <button type="submit" className={primary} disabled={sending || confirmDiscard}>
             {sending

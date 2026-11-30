@@ -1122,13 +1122,19 @@ export function AffiliateTeamAccess() {
               </p>
             )}
             {error && (
-              <p role="alert" className="mt-5 rounded-xl bg-[var(--vx-error-surface)] p-4 text-sm text-[var(--vx-error)]">
+              <p
+                role="alert"
+                className="mt-5 rounded-xl bg-[var(--vx-error-surface)] p-4 text-sm text-[var(--vx-error)]"
+              >
                 {error}
               </p>
             )}
           </section>
           <p className="mt-6 text-center text-sm text-[var(--vx-muted)]">
-            <a href={affiliateStorefrontHref("/")} className="vx-return-link underline underline-offset-4">
+            <a
+              href={affiliateStorefrontHref("/")}
+              className="vx-return-link underline underline-offset-4"
+            >
               Voltar à loja Vonix Hair
             </a>
           </p>

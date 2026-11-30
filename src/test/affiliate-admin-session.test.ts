@@ -8,7 +8,10 @@ const cookieApi = vi.hoisted(() => ({
   getRequest: vi.fn(),
 }));
 vi.mock("@tanstack/react-start/server", () => cookieApi);
-vi.mock("@/lib/affiliate-session-revocation.server", async (original) => ({ ...(await original<typeof import("@/lib/affiliate-session-revocation.server")>()), affiliateSessionNotRevoked: vi.fn(async () => true) }));
+vi.mock("@/lib/affiliate-session-revocation.server", async (original) => ({
+  ...(await original<typeof import("@/lib/affiliate-session-revocation.server")>()),
+  affiliateSessionNotRevoked: vi.fn(async () => true),
+}));
 
 import {
   affiliateAdminOriginAllowed,

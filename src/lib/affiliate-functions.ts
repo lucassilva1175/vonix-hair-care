@@ -472,7 +472,10 @@ export const eraseAffiliateApplicationAdmin = createServerFn({ method: "POST" })
     // outlive a role removal. Legacy TOTP owners retain their own distinct
     // signed-session authorization pathway.
     try {
-      if (!(await affiliateLegacyAdminSessionAuthorized()) && !(await affiliateActivatedOwnerStillAuthorized()))
+      if (
+        !(await affiliateLegacyAdminSessionAuthorized()) &&
+        !(await affiliateActivatedOwnerStillAuthorized())
+      )
         return denied;
     } catch {
       return denied;
