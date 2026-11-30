@@ -156,3 +156,13 @@ describe("Vonix private admin role login", () => {
     expect(request).not.toHaveBeenCalled();
   });
 });
+
+it("does not consume the failed-password quota when verified login cannot issue a durable session", async () => {
+  vi.stubGlobal("fetch",vi.fn()
+    .mockResolvedValueOnce(Response.json({access_token:"a".repeat(150),user:{email,email_confirmed_at:"2026-11-10T03:00:00Z"}}))
+    .mockResolvedValueOnce(Response.json([{email,role:"reviewer",password_set_at:"2026-11-10T03:10:00Z",ever_activated_at:"2026-11-10T03:10:00Z",must_rotate_password:false}])));
+  deps.createSession.mockResolvedValue(false);
+  expect((await loginAffiliateTeamWithPassword(email,password)).ok).toBe(false);
+  expect(deps.createSession).toHaveBeenCalledOnce();
+  expect(deps.consume).not.toHaveBeenCalled();
+});

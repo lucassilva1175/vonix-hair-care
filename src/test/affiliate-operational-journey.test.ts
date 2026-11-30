@@ -29,7 +29,7 @@ vi.mock("@/lib/affiliate-admin-session.server", () => ({
   affiliateMutationSameOrigin: () => boundary.origin,
   affiliateAdminSessionAuthorized: async () => boundary.session,
   affiliateAdminMayErase: () => false,
-  affiliateLegacyAdminSessionValid: () => false,
+  affiliateLegacyAdminSessionAuthorized: async () => false,
   destroyAffiliateAdminSession: vi.fn(),
 }));
 import {
@@ -38,6 +38,7 @@ import {
   createManualAffiliateAdmin,
   getAffiliateStatusByCode,
   getAffiliateApplicationPrivateDetail,
+  getAffiliateApplications,
   reviewAffiliateApplication,
 } from "@/lib/affiliate-functions";
 import { receiveAffiliateMailWorker } from "@/routes/api.internal.affiliate-mail-worker";
@@ -238,6 +239,64 @@ class Fixture {
       }
       return new Response(null, { status: 201 });
     }
+    if (
+      route === "vonix_affiliate_applications" &&
+      method === "GET" &&
+      url.searchParams.get("order") === "created_at.asc,id.asc"
+    ) {
+      expect(url.searchParams.get("status")).toBe("eq.pendente");
+      expect(headers.get("prefer")).toBe("count=exact");
+      expect(url.searchParams.get("limit")).toBe("40");
+      expect(url.searchParams.get("select")).toBe(
+        "id,full_name,age,city,state,hair_type,email,instagram_url,tiktok_url,motivation,status,rejection_reason,created_at,reviewed_at,questionnaire_encrypted,vonix_affiliate_mail_outbox(status,sent_at)",
+      );
+      expect([...url.searchParams.keys()].sort()).toEqual([
+        "limit",
+        "offset",
+        "order",
+        "select",
+        "status",
+      ]);
+      const offset = Number(url.searchParams.get("offset"));
+      if (!Number.isSafeInteger(offset) || offset < 0 || offset > 2000000)
+        throw Error("invalid offset");
+      const projection =
+        "id,full_name,age,city,state,hair_type,email,instagram_url,tiktok_url,motivation,status,rejection_reason,created_at,reviewed_at,questionnaire_encrypted";
+      const total = useSql
+        ? Number(
+            sql("SELECT count(*) FROM public.vonix_affiliate_applications WHERE status='pendente';")
+              .text,
+          )
+        : this.rows.filter((x) => x.status === "pendente").length;
+      if (offset >= total && offset > 0)
+        return Response.json(
+          { code: "PGRST103" },
+          { status: 416, headers: { "content-range": "*/" + total } },
+        );
+      const rows = useSql
+        ? jsonRows(
+            "SELECT " +
+              projection +
+              ", '[]'::jsonb AS vonix_affiliate_mail_outbox FROM public.vonix_affiliate_applications WHERE status='pendente' ORDER BY created_at ASC,id ASC OFFSET " +
+              offset +
+              " LIMIT 40",
+          )
+        : this.rows
+            .filter((x) => x.status === "pendente")
+            .sort(
+              (a, b) =>
+                Date.parse(a.created_at) - Date.parse(b.created_at) || a.id.localeCompare(b.id),
+            )
+            .slice(offset, offset + 40)
+            .map((x) => ({ ...x, vonix_affiliate_mail_outbox: [] }));
+      return Response.json(rows, {
+        status: rows.length < total ? 206 : 200,
+        headers: {
+          "content-range":
+            (rows.length ? offset + "-" + (offset + rows.length - 1) : "*") + "/" + total,
+        },
+      });
+    }
     if (route === "vonix_affiliate_applications" && method === "GET") {
       const columns = (url.searchParams.get("select") ?? "").split(",");
       const allowed = [
@@ -312,6 +371,22 @@ class Fixture {
           ).text === "t",
         );
       return Response.json(true);
+    }
+    if (rpc === "vonix_affiliate_stats") {
+      if (useSql)
+        return Response.json(JSON.parse(sql("SELECT public.vonix_affiliate_stats();").text));
+      const count = (status: string) => this.rows.filter((x) => x.status === status).length;
+      const mail = (status: string) => this.mail.filter((x) => x.status === status).length;
+      return Response.json({
+        pendente: count("pendente"),
+        aprovada: count("aprovada"),
+        recusada: count("recusada"),
+        email_pendente: mail("pendente"),
+        email_processando: mail("processando"),
+        email_enviado: mail("enviado"),
+        email_falhou: mail("falhou"),
+        email_incerto: mail("incerto"),
+      });
     }
     if (rpc === "vonix_affiliate_decide") {
       const id = String(data["p_id"]);
@@ -738,6 +813,90 @@ describe(
       ).toMatchObject({ ok: true, emailSent: false, notification: "review" });
       expect(fixture.outbox(row.id)[0]).toMatchObject({ status: "enviado", attempts: 1 });
       expect(fixture.provider).toHaveLength(1);
+    }, 90000);
+
+    it("paginates 41 synthetic pending applications in global oldest order, with authenticated read only", async () => {
+      const ids = Array.from(
+        { length: 41 },
+        (_, i) => "00000000-0000-4000-9000-" + String(i + 1).padStart(12, "0"),
+      );
+      const date = "2026-11-01T00:00:00.000Z";
+      if (useSql) {
+        sql(
+          "INSERT INTO public.vonix_affiliate_applications (id,status_token_hash,full_name,email,city,state,instagram_url,consent_at,created_at) SELECT ('00000000-0000-4000-9000-'||lpad(g::text,12,'0'))::uuid,md5('queue-a-'||g)||md5('queue-b-'||g),'QA queue '||g,'queue-'||g||'@example.invalid','Cidade QA','MG','https://instagram.com/qa.queue.'||g,'2026-11-01'::timestamptz,'2026-11-01'::timestamptz FROM generate_series(1,41) g;",
+        );
+      } else {
+        fixture.rows = ids.map((id, i) => ({
+          id,
+          status_token_hash: "synthetic-" + id,
+          full_name: "QA queue " + (i + 1),
+          age: null,
+          city: "Cidade QA",
+          state: "MG",
+          hair_type: null,
+          email: "queue-" + (i + 1) + "@example.invalid",
+          instagram_url: "https://instagram.com/qa.queue." + (i + 1),
+          tiktok_url: null,
+          motivation: null,
+          status: "pendente",
+          rejection_reason: null,
+          created_at: date,
+          reviewed_at: null,
+          questionnaire_encrypted: null,
+        }));
+      }
+      try {
+        boundary.session = false;
+        const before = fixture.requests.length;
+        expect(
+          (
+            await getAffiliateApplications({
+              data: { status: "pendente", page: 0, order: "oldest" },
+            })
+          ).ok,
+        ).toBe(false);
+        expect(fixture.requests).toHaveLength(before);
+        boundary.session = true;
+        boundary.origin = false;
+        expect(
+          (
+            await getAffiliateApplications({
+              data: { status: "pendente", page: 0, order: "oldest" },
+            })
+          ).ok,
+        ).toBe(false);
+        expect(fixture.requests).toHaveLength(before);
+        boundary.origin = true;
+        const first = await getAffiliateApplications({
+          data: { status: "pendente", page: 0, order: "oldest" },
+        });
+        const last = await getAffiliateApplications({
+          data: { status: "pendente", page: 1, order: "oldest" },
+        });
+        expect(first.ok).toBe(true);
+        expect(last.ok).toBe(true);
+        if (!first.ok || !last.ok) throw Error("queue read failed");
+        expect(first.total).toBe(41);
+        expect(last.total).toBe(41);
+        expect([...first.applications, ...last.applications].map((x) => x.id)).toEqual(ids);
+        expect(JSON.stringify(first)).not.toMatch(/status_token_hash|questionnaire_encrypted/);
+        expect(fixture.provider).toHaveLength(0);
+        if (useSql)
+          expect(
+            Number(
+              sql(
+                "SELECT count(*) FROM public.vonix_affiliate_applications WHERE status='pendente';",
+              ).text,
+            ),
+          ).toBe(41);
+      } finally {
+        if (useSql)
+          sql(
+            "DELETE FROM public.vonix_affiliate_applications WHERE id::text LIKE '00000000-0000-4000-9000-%';",
+            false,
+          );
+        else fixture.rows = [];
+      }
     }, 90000);
 
     it("distinguishes phone-only decisions from a missing notification row without false success", async () => {

@@ -82,7 +82,7 @@ export function AffiliateNextSteps({ recruitmentOpen }: { recruitmentOpen: boole
       <div className="mx-auto max-w-7xl">
         <div className="grid items-end gap-6 lg:grid-cols-[1.1fr_.9fr]">
           <div>
-            <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.12em] text-primary">
+            <p className="inline-flex items-center gap-2 text-xs font-bold normal-case tracking-normal text-primary">
               <ShieldCheck aria-hidden="true" className="size-4" />
               Transparência durante a seleção
             </p>
@@ -91,7 +91,7 @@ export function AffiliateNextSteps({ recruitmentOpen }: { recruitmentOpen: boole
               className="mt-3 max-w-3xl font-display text-3xl leading-tight text-foreground sm:text-4xl"
             >
               Sua candidatura tem{" "}
-              <span className="italic text-primary">próximos passos claros.</span>
+              <span className="not-italic text-foreground">próximos passos claros.</span>
             </h2>
           </div>
           <p className="max-w-lg text-sm leading-[1.85] text-muted-foreground sm:text-base">
@@ -104,7 +104,7 @@ export function AffiliateNextSteps({ recruitmentOpen }: { recruitmentOpen: boole
           {stages.map(({ number, title, description, Icon }) => (
             <li
               key={number}
-              className="flex min-w-0 flex-col rounded-[1.25rem] border border-border bg-card p-4 shadow-[0_12px_35px_rgba(72,36,50,.05)] sm:p-6"
+              className="flex min-w-0 flex-col rounded-[1.25rem] border border-border bg-card p-4 shadow-none sm:p-6"
             >
               <div className="flex items-center justify-between gap-3">
                 <span className="font-display text-2xl text-primary sm:text-3xl">{number}</span>
@@ -176,7 +176,7 @@ export function AffiliateNextSteps({ recruitmentOpen }: { recruitmentOpen: boole
             type="button"
             onClick={() => void copyPublicLink()}
             disabled={copying}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-primary px-6 py-3 text-sm font-bold text-primary transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+            className="vx-copy-program inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-primary px-6 py-3 text-sm font-bold text-primary transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
           >
             <Link2 aria-hidden="true" className="h-4 w-4" />
             Copiar link do programa

@@ -44,7 +44,7 @@ function answer(status: Status) {
         status,
         rejection_reason: status === "recusada" ? "seguidores_insuficientes" : null,
         submitted_at: "2026-11-11T12:00:00Z",
-        reviewed_at: null,
+        reviewed_at: status === "pendente" ? null : "2026-11-11T13:00:00Z",
       },
     ],
     error: null,
@@ -77,6 +77,20 @@ afterEach(() => {
 });
 
 describe("Legacy affiliate applicant tracker session consistency", () => {
+  it("refuses a decision with no review timestamp, rather than implying approval", async () => {
+    service.getUser.mockResolvedValue(identity("verified@example.invalid"));
+    const invalid = answer("aprovada");
+    invalid.data[0]!.reviewed_at = null;
+    service.from.mockImplementation(() => ({
+      select: () => ({ order: () => ({ limit: async () => invalid }) }),
+    }));
+    render(<AffiliateApplicationTracker />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível validar os dados da candidatura",
+    );
+    expect(screen.queryByText("Candidatura aprovada")).toBeNull();
+  });
+
   it("refuses malformed legacy status timestamps rather than showing Invalid Date", async () => {
     service.getUser.mockResolvedValue(identity("verified@example.invalid"));
     const malformed = answer("aprovada");

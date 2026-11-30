@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { useEffect, useRef, useState } from "react";
 import { CalendarDays, ClipboardCopy, Check, ArrowUpRight, Download } from "lucide-react";
 import {
@@ -10,7 +11,9 @@ import {
 } from "@/lib/affiliate-editorial-plan";
 import { AffiliateApplyLink } from "@/components/affiliate-apply-link";
 import { AffiliateEditorialProjectActions } from "@/components/affiliate-editorial-project-actions";
+import { AffiliateEditorialCalendar } from "@/components/affiliate-editorial-calendar";
 import type { EditorialProject } from "@/lib/affiliate-editorial-project";
+import { editorialWeekStart } from "@/lib/affiliate-editorial-calendar";
 import {
   appendEditorialReferences,
   EDITORIAL_REFERENCE_LIMIT,
@@ -42,6 +45,7 @@ export function AffiliateEditorialPlanner({
   const [cadence, setCadence] = useState<EditorialCadence>(3);
   const [format, setFormat] = useState<EditorialFormat>("misto");
   const [done, setDone] = useState<string[]>([]);
+  const [monday, setMonday] = useState("");
   const [copy, setCopy] = useState<"idle" | "copying" | "copied" | "failed">("idle");
   const copyVersion = useRef(0);
   const copying = useRef(false);
@@ -79,6 +83,7 @@ export function AffiliateEditorialPlanner({
     setCadence(project.cadence);
     setFormat(project.format);
     setDone(project.done);
+    setMonday(project.version === 2 ? project.weekStart : "");
     onRestoreReferences(project.references);
     copyVersion.current++;
     if (!copying.current) setCopy("idle");
@@ -129,19 +134,19 @@ export function AffiliateEditorialPlanner({
     }
   }
   const control =
-    "min-h-[44px] w-full rounded-xl border border-[#d9bec5] bg-white px-3 py-2 text-sm font-semibold text-[#633847] focus-visible:outline-2";
+    "min-h-[44px] w-full rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 py-2 text-sm font-semibold text-[var(--vx-ink)] focus-visible:outline-2";
   return (
     <section
       id="planejamento-criativo"
       aria-labelledby="editorial-planner-title"
       data-testid="affiliate-editorial-planner"
       data-interactive={ready ? "true" : "false"}
-      className="scroll-mt-28 bg-[#fbf5f1] px-5 py-10 sm:py-16"
+      className="scroll-mt-28 bg-[var(--vx-surface)] px-5 py-10 sm:py-16"
     >
-      <div className="mx-auto max-w-6xl overflow-hidden rounded-[1.8rem] border border-[#e0c9cc] bg-white shadow-[0_12px_36px_rgba(82,43,57,.08)]">
-        <div className="grid gap-5 bg-[#693c50] px-5 py-7 text-white sm:px-8 lg:grid-cols-[1fr_auto] lg:items-end">
+      <div className="mx-auto max-w-6xl overflow-hidden rounded-[1.8rem] border border-[var(--vx-rule)] bg-[var(--vx-surface)] shadow-none">
+        <div className="grid gap-5 bg-[var(--vx-accent)] px-5 py-7 text-[var(--vx-on-accent)] sm:px-8 lg:grid-cols-[1fr_auto] lg:items-end">
           <div>
-            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-white/90">
+            <p className="flex items-center gap-2 text-xs font-semibold normal-case tracking-normal text-[var(--vx-on-accent)]/90">
               <CalendarDays aria-hidden="true" className="size-4" /> Estúdio de inspiração
             </p>
             <h2
@@ -150,12 +155,12 @@ export function AffiliateEditorialPlanner({
             >
               Sua semana criativa, do seu jeito.
             </h2>
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/90">
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--vx-on-accent)]/90">
               Monte uma sequência de ideias de conteúdo com o ritmo que cabe na sua rotina. Não
               precisa comprar produtos nem ser afiliada aprovada para explorar.
             </p>
           </div>
-          <span className="self-start rounded-full border border-white/40 px-4 py-2 text-xs font-semibold">
+          <span className="self-start rounded-full border border-[var(--vx-rule)]/40 px-4 py-2 text-xs font-semibold">
             Ferramenta opcional · gratuita
           </span>
         </div>
@@ -163,15 +168,15 @@ export function AffiliateEditorialPlanner({
           {suggestedProfile && suggestion && (
             <aside
               aria-label="Sugestão para meu planejamento"
-              className="mb-5 rounded-2xl border border-[#d9bec5] bg-[#fff9f6] p-4 sm:p-5"
+              className="mb-5 rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4 sm:p-5"
             >
-              <p className="text-xs font-bold uppercase tracking-wider text-[#89586a]">
+              <p className="text-xs font-bold normal-case tracking-normal text-[var(--vx-muted)]">
                 Da sua inspiração para a prática
               </p>
-              <h3 className="mt-1 font-display text-xl text-[#633847]">
+              <h3 className="mt-1 font-display text-xl text-[var(--vx-ink)]">
                 Começar com {suggestedProfile.label}
               </h3>
-              <p className="mt-2 text-sm leading-relaxed text-[#755d66]">
+              <p className="mt-2 text-sm leading-relaxed text-[var(--vx-muted)]">
                 Nada foi alterado automaticamente. Escolha se deseja usar este estilo ou guardar o
                 produto como referência.
               </p>
@@ -180,7 +185,7 @@ export function AffiliateEditorialPlanner({
                   type="button"
                   disabled={!ready || profile === suggestedProfile.id}
                   onClick={() => change(() => setProfile(suggestedProfile.id))}
-                  className="min-h-11 rounded-xl bg-[#784254] px-4 text-xs font-bold text-white disabled:opacity-60 focus-visible:outline-2"
+                  className="min-h-11 rounded-xl bg-[var(--vx-accent)] px-4 text-xs font-bold text-[var(--vx-on-accent)] disabled:opacity-60 focus-visible:outline-2"
                 >
                   {profile === suggestedProfile.id
                     ? "Estilo já selecionado"
@@ -197,7 +202,7 @@ export function AffiliateEditorialPlanner({
                       references.length >= EDITORIAL_REFERENCE_LIMIT
                     }
                     onClick={() => onAddSuggestedReference(suggestedReference.slug)}
-                    className="min-h-11 rounded-xl border border-[#d9bec5] bg-white px-4 text-xs font-bold text-[#633847] disabled:opacity-60 focus-visible:outline-2"
+                    className="min-h-11 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 text-xs font-bold text-[var(--vx-ink)] disabled:opacity-60 focus-visible:outline-2"
                   >
                     {suggestedAlreadySaved
                       ? "Produto já nas referências"
@@ -210,21 +215,21 @@ export function AffiliateEditorialPlanner({
                   <button
                     type="button"
                     onClick={onDismissSuggestion}
-                    className="min-h-11 px-3 text-xs font-bold text-[#633847] underline underline-offset-4 focus-visible:outline-2"
+                    className="min-h-11 px-3 text-xs font-bold text-[var(--vx-ink)] underline underline-offset-4 focus-visible:outline-2"
                   >
                     Dispensar sugestão
                   </button>
                 )}
               </div>
               {!suggestedReference && (
-                <p className="mt-2 text-xs text-[#755d66]">
+                <p className="mt-2 text-xs text-[var(--vx-muted)]">
                   A referência visual não faz parte da vitrine atual. O estilo continua disponível.
                 </p>
               )}
             </aside>
           )}
           <div className="grid gap-4 sm:grid-cols-3">
-            <label className="text-xs font-bold text-[#633847]">
+            <label className="text-xs font-bold text-[var(--vx-ink)]">
               Meu estilo
               <select
                 disabled={!ready}
@@ -239,7 +244,7 @@ export function AffiliateEditorialPlanner({
                 ))}
               </select>
             </label>
-            <label className="text-xs font-bold text-[#633847]">
+            <label className="text-xs font-bold text-[var(--vx-ink)]">
               Ideias por semana
               <select
                 disabled={!ready}
@@ -256,7 +261,7 @@ export function AffiliateEditorialPlanner({
                 ))}
               </select>
             </label>
-            <label className="text-xs font-bold text-[#633847]">
+            <label className="text-xs font-bold text-[var(--vx-ink)]">
               Formato preferido
               <select
                 disabled={!ready}
@@ -271,17 +276,17 @@ export function AffiliateEditorialPlanner({
             </label>
           </div>
           {!ready && (
-            <p role="status" className="mt-4 text-xs font-semibold text-[#765c67]">
+            <p role="status" className="mt-4 text-xs font-semibold text-[var(--vx-muted)]">
               Preparando as opções interativas…
             </p>
           )}
-          <p className="mt-5 text-xs text-[#765c67]">
+          <p className="mt-5 text-xs text-[var(--vx-muted)]">
             As escolhas e marcações ficam nesta página. Não são enviadas nem salvas automaticamente.
             Alterar o plano reinicia a lista de preparação.
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-display text-xl text-[#633847]">Minha sequência de ideias</h3>
-            <span aria-live="polite" className="text-xs font-bold text-[#765c67]">
+            <h3 className="font-display text-xl text-[var(--vx-ink)]">Minha sequência de ideias</h3>
+            <span aria-live="polite" className="text-xs font-bold text-[var(--vx-muted)]">
               {done.length} de {plan.entries.length} ideias preparadas
             </span>
           </div>
@@ -289,31 +294,31 @@ export function AffiliateEditorialPlanner({
             value={done.length}
             max={plan.entries.length}
             aria-label="Ideias preparadas"
-            className="mt-3 block h-2 w-full accent-[#784254]"
+            className="mt-3 block h-2 w-full accent-[var(--vx-focus)]"
           />
           <ol className="mt-5 grid gap-3 lg:grid-cols-2">
             {plan.entries.map((item) => (
               <li
                 key={item.day}
-                className="min-w-0 rounded-xl border border-[#ead8d6] bg-[#fffaf7] p-4"
+                className="min-w-0 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#8a5367]">
+                  <span className="text-xs font-bold normal-case tracking-normal text-[var(--vx-muted)]">
                     {item.day}
                   </span>
-                  <span className="rounded-full bg-[#f0e2e4] px-3 py-1 text-xs font-semibold text-[#6c3b50]">
+                  <span className="rounded-full bg-[var(--vx-paper)] px-3 py-1 text-xs font-semibold text-[var(--vx-ink)]">
                     {item.format}
                   </span>
                 </div>
-                <h4 className="mt-3 font-display text-xl text-[#573443]">{item.title}</h4>
-                <p className="mt-2 text-sm font-semibold leading-relaxed text-[#633847]">
+                <h4 className="mt-3 font-display text-xl text-[var(--vx-ink)]">{item.title}</h4>
+                <p className="mt-2 text-sm font-semibold leading-relaxed text-[var(--vx-ink)]">
                   “{item.opening}”
                 </p>
-                <p className="mt-2 text-sm leading-relaxed text-[#755d66]">{item.task}</p>
-                <p className="mt-3 rounded-lg bg-white p-3 text-xs leading-relaxed text-[#755d66]">
+                <p className="mt-2 text-sm leading-relaxed text-[var(--vx-muted)]">{item.task}</p>
+                <p className="mt-3 rounded-lg bg-[var(--vx-surface)] p-3 text-xs leading-relaxed text-[var(--vx-muted)]">
                   <strong>Antes de publicar:</strong> {item.verify}
                 </p>
-                <label className="mt-3 flex min-h-[44px] cursor-pointer items-center gap-3 text-sm font-semibold text-[#633847]">
+                <label className="mt-3 flex min-h-[44px] cursor-pointer items-center gap-3 text-sm font-semibold text-[var(--vx-ink)]">
                   <input
                     type="checkbox"
                     disabled={!ready}
@@ -324,7 +329,7 @@ export function AffiliateEditorialPlanner({
                         e.target.checked ? [...prev, item.day] : prev.filter((x) => x !== item.day),
                       )
                     }
-                    className="size-5 shrink-0 accent-[#784254]"
+                    className="size-5 shrink-0 accent-[var(--vx-focus)]"
                   />{" "}
                   Preparei esta ideia
                 </label>
@@ -334,10 +339,10 @@ export function AffiliateEditorialPlanner({
           {references.length > 0 && (
             <aside
               aria-label="Referências do seu planejamento"
-              className="mt-6 rounded-xl border border-[#ead8d6] bg-[#fffaf7] p-4"
+              className="mt-6 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4"
             >
-              <h3 className="font-display text-xl text-[#633847]">Seus produtos de referência</h3>
-              <p className="mt-2 text-xs leading-relaxed text-[#755d66]">
+              <h3 className="font-display text-xl text-[var(--vx-ink)]">Seus produtos de referência</h3>
+              <p className="mt-2 text-xs leading-relaxed text-[var(--vx-muted)]">
                 {references.length}{" "}
                 {references.length === 1 ? "referência selecionada" : "referências selecionadas"} na
                 vitrine. Seus links oficiais também entram na cópia do plano; não são recomendações
@@ -345,16 +350,16 @@ export function AffiliateEditorialPlanner({
               </p>
               <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                 {references.map((item) => (
-                  <li key={item.slug} className="rounded-lg border border-[#ead8d6] bg-white p-3">
+                  <li key={item.slug} className="rounded-lg border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3">
                     <a
-                      href={item.href}
+                      href={affiliateStorefrontHref(item.href)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-[#633847] underline underline-offset-4"
+                      className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-[var(--vx-ink)] underline underline-offset-4"
                     >
                       {item.name} <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
                     </a>
-                    <p className="text-xs text-[#755d66]">
+                    <p className="text-xs text-[var(--vx-muted)]">
                       {item.category}
                       {item.professional ? " · Uso exclusivamente profissional" : ""}
                     </p>
@@ -364,7 +369,7 @@ export function AffiliateEditorialPlanner({
                         disabled={!ready}
                         onClick={() => onRemoveReference(item.slug)}
                         aria-label={"Remover " + item.name + " das referências"}
-                        className="mt-2 inline-flex min-h-11 items-center text-xs font-bold text-[#633847] underline underline-offset-4 focus-visible:outline-2"
+                        className="mt-2 inline-flex min-h-11 items-center text-xs font-bold text-[var(--vx-ink)] underline underline-offset-4 focus-visible:outline-2"
                       >
                         Remover referência
                       </button>
@@ -374,7 +379,7 @@ export function AffiliateEditorialPlanner({
               </ul>
               <a
                 href="#vitrine-afiliadas"
-                className="mt-3 inline-flex min-h-11 items-center text-xs font-bold text-[#633847] underline underline-offset-4"
+                className="mt-3 inline-flex min-h-11 items-center text-xs font-bold text-[var(--vx-ink)] underline underline-offset-4"
               >
                 Editar minhas referências na vitrine
               </a>
@@ -385,7 +390,7 @@ export function AffiliateEditorialPlanner({
               type="button"
               disabled={!ready || copy === "copying"}
               onClick={() => void copyPlan()}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#784254] px-5 text-sm font-bold text-white disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--vx-accent)] px-5 text-sm font-bold text-[var(--vx-on-accent)] disabled:opacity-50"
             >
               <ClipboardCopy aria-hidden="true" className="size-4" />
               {copy === "copying" ? "Copiando plano..." : "Copiar meu plano editorial"}
@@ -394,14 +399,14 @@ export function AffiliateEditorialPlanner({
               type="button"
               disabled={!ready}
               onClick={downloadPlan}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#d9bec5] px-5 text-sm font-bold text-[#633847] disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--vx-rule)] px-5 text-sm font-bold text-[var(--vx-ink)] disabled:opacity-50"
             >
               <Download aria-hidden="true" className="size-4" />
               Baixar plano e checklist
             </button>
             <a
               href="#vitrine-afiliadas"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#d9bec5] px-5 text-sm font-bold text-[#633847]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--vx-rule)] px-5 text-sm font-bold text-[var(--vx-ink)]"
             >
               Consultar produtos oficiais <ArrowUpRight aria-hidden="true" className="size-4" />
             </a>
@@ -409,16 +414,27 @@ export function AffiliateEditorialPlanner({
               type="button"
               disabled={!ready || !done.length}
               onClick={() => setDone([])}
-              className="min-h-[44px] px-3 text-sm font-semibold text-[#633847] underline disabled:opacity-50"
+              className="min-h-[44px] px-3 text-sm font-semibold text-[var(--vx-ink)] underline disabled:opacity-50"
             >
               Limpar marcações
             </button>
           </div>
+          <AffiliateEditorialCalendar
+            ready={ready}
+            profile={profile}
+            cadence={cadence}
+            format={format}
+            references={referenceSlugs}
+            monday={monday}
+            onMondayChange={setMonday}
+          />
           {onRestoreReferences && (
             <AffiliateEditorialProjectActions
               ready={ready}
               project={{
-                version: 1,
+                ...(editorialWeekStart(monday) !== null
+                  ? { version: 2 as const, weekStart: monday }
+                  : { version: 1 as const }),
                 profile,
                 cadence,
                 format,
@@ -429,7 +445,7 @@ export function AffiliateEditorialPlanner({
             />
           )}
           {downloadError && (
-            <p role="status" className="mt-3 text-xs font-semibold text-[#633847]">
+            <p role="status" className="mt-3 text-xs font-semibold text-[var(--vx-ink)]">
               Não foi possível iniciar o download. Copie seu plano editorial com as marcações do
               checklist.
             </p>
@@ -437,14 +453,14 @@ export function AffiliateEditorialPlanner({
           {copy === "copied" && (
             <p
               role="status"
-              className="mt-3 flex items-center gap-2 text-sm font-semibold text-[#4b6a46]"
+              className="mt-3 flex items-center gap-2 text-sm font-semibold text-[var(--vx-muted)]"
             >
               <Check aria-hidden="true" className="size-4" /> Plano copiado. Adapte ao seu estilo.
             </p>
           )}
           {copy === "failed" && (
             <div className="mt-3">
-              <p role="status" className="text-xs font-semibold text-[#633847]">
+              <p role="status" className="text-xs font-semibold text-[var(--vx-ink)]">
                 Selecione o plano e o checklist abaixo para copiar manualmente.
               </p>
               <textarea
@@ -453,12 +469,12 @@ export function AffiliateEditorialPlanner({
                 value={copyText}
                 aria-label="Plano editorial para copiar manualmente"
                 onFocus={(e) => e.currentTarget.select()}
-                className="mt-2 w-full rounded-xl border border-[#d9bec5] bg-white p-3 text-sm text-[#633847]"
+                className="mt-2 w-full rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3 text-sm text-[var(--vx-ink)]"
               />
             </div>
           )}
-          <div className="mt-7 border-t border-[#ead8d6] pt-5">
-            <p className="text-xs leading-relaxed text-[#755d66]">
+          <div className="mt-7 border-t border-[var(--vx-rule)] pt-5">
+            <p className="text-xs leading-relaxed text-[var(--vx-muted)]">
               Isto é inspiração editorial, não campanha contratada, condição de seleção ou promessa
               de ganhos. Use apenas materiais autorizados e experiências verdadeiras. Identifique
               publicidade quando houver parceria.
@@ -466,7 +482,7 @@ export function AffiliateEditorialPlanner({
             <AffiliateApplyLink
               recruitmentOpen={recruitmentOpen}
               onSafePreview={onSafePreview}
-              className="mt-3 inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-[#633847] underline underline-offset-4"
+              className="mt-3 inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-[var(--vx-ink)] underline underline-offset-4"
             >
               {recruitmentOpen ? "Apresentar meu perfil à Vonix" : "Conhecer a prévia sem envio"}{" "}
               <ArrowUpRight aria-hidden="true" className="size-4" />

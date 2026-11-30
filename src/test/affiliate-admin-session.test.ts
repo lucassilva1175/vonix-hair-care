@@ -8,6 +8,7 @@ const cookieApi = vi.hoisted(() => ({
   getRequest: vi.fn(),
 }));
 vi.mock("@tanstack/react-start/server", () => cookieApi);
+vi.mock("@/lib/affiliate-session-revocation.server", async (original) => ({ ...(await original<typeof import("@/lib/affiliate-session-revocation.server")>()), affiliateSessionNotRevoked: vi.fn(async () => true) }));
 
 import {
   affiliateAdminOriginAllowed,
@@ -38,7 +39,7 @@ beforeEach(() => {
   process.env["AFFILIATE_ADMIN_PASSWORD"] = "unit-long-admin-password";
   process.env["AFFILIATE_ADMIN_TOTP_SECRET"] = OTP_SECRET;
   process.env["NODE_ENV"] = "test";
-  vi.resetAllMocks();
+  for (const mock of Object.values(cookieApi)) mock.mockReset();
 });
 
 afterEach(() => {
@@ -64,9 +65,9 @@ describe("Vonix affiliate admin session", () => {
     expect(token).not.toContain("unit-long-admin-password");
   });
 
-  it("uses cookie flags and removes the token on logout", () => {
+  it("uses cookie flags and removes the token on logout", async () => {
     cookieApi.getRequest.mockReturnValue({ url: "http://localhost:43919/admin/afiliadas" });
-    expect(createAffiliateAdminSession()).toBe(true);
+    expect(await createAffiliateAdminSession()).toBe(true);
     const [name, token, options] = cookieApi.setCookie.mock.calls[0]!;
     expect(name).toBe("vonix-affiliates-admin-dev");
     expect(typeof token).toBe("string");
@@ -75,31 +76,31 @@ describe("Vonix affiliate admin session", () => {
     expect(affiliateAdminSessionValid()).toBe(true);
     process.env["AFFILIATE_ADMIN_PASSWORD"] = "rotated-unit-long-admin-password";
     expect(affiliateAdminSessionValid()).toBe(false);
-    destroyAffiliateAdminSession();
+    await destroyAffiliateAdminSession();
     expect(cookieApi.deleteCookie).toHaveBeenCalledWith(
       "vonix-affiliates-admin-dev",
       expect.objectContaining({ httpOnly: true, sameSite: "strict", path: "/" }),
     );
   });
 
-  it("never allows missing TOTP, even when NODE_ENV is unset or development", () => {
+  it("never allows missing TOTP, even when NODE_ENV is unset or development", async () => {
     delete process.env["AFFILIATE_ADMIN_TOTP_SECRET"];
     for (const mode of [undefined, "development", "production"]) {
       if (mode) process.env["NODE_ENV"] = mode;
       else delete process.env["NODE_ENV"];
       expect(affiliateAdminSecondFactorValid("")).toBe(false);
       expect(affiliateAdminSecondFactorValid("123456")).toBe(false);
-      expect(createAffiliateAdminSession()).toBe(false);
+      expect(await createAffiliateAdminSession()).toBe(false);
     }
     expect(cookieApi.setCookie).not.toHaveBeenCalled();
   });
 
-  it("forces secure __Host cookies on a hosted domain despite missing NODE_ENV", () => {
+  it("forces secure __Host cookies on a hosted domain despite missing NODE_ENV", async () => {
     cookieApi.getRequest.mockReturnValue({ url: "https://vonixhair.com/admin/afiliadas" });
     for (const mode of [undefined, "development", "production"]) {
       if (mode) process.env["NODE_ENV"] = mode;
       else delete process.env["NODE_ENV"];
-      expect(createAffiliateAdminSession()).toBe(true);
+      expect(await createAffiliateAdminSession()).toBe(true);
       const [name, token, attributes] = cookieApi.setCookie.mock.calls.at(-1)!;
       expect(name).toBe("__Host-vonix-affiliates-admin");
       expect(typeof token).toBe("string");
@@ -109,7 +110,7 @@ describe("Vonix affiliate admin session", () => {
         sameSite: "strict",
         path: "/",
       });
-      destroyAffiliateAdminSession();
+      await destroyAffiliateAdminSession();
       expect(cookieApi.deleteCookie).toHaveBeenLastCalledWith(
         "__Host-vonix-affiliates-admin",
         expect.objectContaining({ secure: true }),
@@ -117,9 +118,9 @@ describe("Vonix affiliate admin session", () => {
     }
   });
 
-  it("uses Secure host-only cookies without a trustworthy request context", () => {
+  it("uses Secure host-only cookies without a trustworthy request context", async () => {
     delete process.env["NODE_ENV"];
-    expect(createAffiliateAdminSession()).toBe(true);
+    expect(await createAffiliateAdminSession()).toBe(true);
     expect(cookieApi.setCookie).toHaveBeenLastCalledWith(
       "__Host-vonix-affiliates-admin",
       expect.any(String),
@@ -127,8 +128,8 @@ describe("Vonix affiliate admin session", () => {
     );
   });
 
-  it("invalidates an existing cookie immediately when the OTP factor is removed", () => {
-    expect(createAffiliateAdminSession()).toBe(true);
+  it("invalidates an existing cookie immediately when the OTP factor is removed", async () => {
+    expect(await createAffiliateAdminSession()).toBe(true);
     const token = cookieApi.setCookie.mock.calls[0]![1];
     cookieApi.getCookie.mockReturnValue(token);
     expect(affiliateAdminSessionValid()).toBe(true);
@@ -136,10 +137,10 @@ describe("Vonix affiliate admin session", () => {
     expect(affiliateAdminSessionValid()).toBe(false);
   });
 
-  it("permits a nonsecure development cookie only for localhost HTTP", () => {
+  it("permits a nonsecure development cookie only for localhost HTTP", async () => {
     process.env["NODE_ENV"] = "development";
     cookieApi.getRequest.mockReturnValue({ url: "http://127.0.0.1:43922/admin/afiliadas" });
-    expect(createAffiliateAdminSession()).toBe(true);
+    expect(await createAffiliateAdminSession()).toBe(true);
     expect(cookieApi.setCookie).toHaveBeenLastCalledWith(
       "vonix-affiliates-admin-dev",
       expect.any(String),
@@ -147,9 +148,9 @@ describe("Vonix affiliate admin session", () => {
     );
   });
 
-  it("does not mint a session without sufficiently strong configuration", () => {
+  it("does not mint a session without sufficiently strong configuration", async () => {
     process.env["AFFILIATE_ADMIN_SESSION_SECRET"] = "weak";
-    expect(createAffiliateAdminSession()).toBe(false);
+    expect(await createAffiliateAdminSession()).toBe(false);
     expect(cookieApi.setCookie).not.toHaveBeenCalled();
     expect(affiliateAdminSessionValid()).toBe(false);
   });

@@ -1656,6 +1656,73 @@ describe("Admin browser history privacy", () => {
 });
 
 describe("Pending queue navigation", () => {
+  it("keeps the ordering control during a failed consultation and retries without stale results", async () => {
+    render(<Page />);
+    await screen.findByText(candidate.full_name);
+    server.getAffiliateApplications.mockResolvedValueOnce({
+      ok: false,
+      reason: "Falha sintética da consulta",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Mais antigas primeiro" }));
+    await screen.findByText("Fila pendente indisponível");
+    expect(screen.queryByText(candidate.full_name)).toBeNull();
+    expect(screen.getByRole("button", { name: "Mais antigas primeiro" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Tentar consulta novamente" }));
+    await screen.findByText(candidate.full_name);
+    expect(server.getAffiliateApplications).toHaveBeenLastCalledWith({
+      data: { status: "pendente", page: 0, search: undefined, mailStatus: null, order: "oldest" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Mais recentes primeiro" }));
+    await screen.findByText(candidate.full_name);
+    expect(server.getAffiliateApplications).toHaveBeenLastCalledWith({
+      data: { status: "pendente", page: 0, search: undefined, mailStatus: null },
+    });
+  });
+  it("switches the whole queue to oldest-first, preserves ordering through pagination, and clears it on search", async () => {
+    server.getAffiliateApplications.mockImplementation(async ({ data }) => {
+      const rows = Array.from({ length: data.page === 1 ? 1 : 40 }, (_, i) => ({
+        ...candidate,
+        id: "synthetic-" + data.page + "-" + i,
+        full_name:
+          (data.order === "oldest" ? "Oldest" : "Recent") +
+          " page " +
+          data.page +
+          " candidate " +
+          i,
+      }));
+      return { ...list(rows), total: 41, stats: { pendente: 41, aprovada: 0, recusada: 0 } };
+    });
+    render(<Page />);
+    await screen.findByText("Recent page 0 candidate 0");
+    fireEvent.click(screen.getByRole("button", { name: "Mais antigas primeiro" }));
+    await screen.findByText("Oldest page 0 candidate 0");
+    expect(screen.getByRole("button", { name: "Mais antigas primeiro" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(server.getAffiliateApplications).toHaveBeenLastCalledWith({
+      data: { status: "pendente", page: 0, search: undefined, mailStatus: null, order: "oldest" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ir à página mais recente" }));
+    await screen.findByText("Oldest page 1 candidate 0");
+    expect(server.getAffiliateApplications).toHaveBeenLastCalledWith({
+      data: { status: "pendente", page: 1, search: undefined, mailStatus: null, order: "oldest" },
+    });
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Buscar por nome, Instagram, TikTok ou e-mail" }),
+      { target: { value: "QA" } },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Buscar" }));
+    await screen.findByText("Recent page 0 candidate 0");
+    expect(server.getAffiliateApplications).toHaveBeenLastCalledWith({
+      data: { status: "pendente", page: 0, search: "QA", mailStatus: null },
+    });
+    expect(screen.queryByRole("button", { name: "Mais antigas primeiro" })).toBeNull();
+    expect(server.reviewAffiliateApplication).not.toHaveBeenCalled();
+  }, 15000);
   it("jumps to the oldest page of the active pending query and returns to the first page", async () => {
     server.getAffiliateApplications.mockImplementation(async ({ data }) => {
       const rows = Array.from({ length: data.page === 2 ? 1 : 40 }, (_, i) => ({

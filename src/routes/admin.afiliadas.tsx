@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
@@ -70,16 +71,16 @@ const STATUS: { key: AffiliateListStatus; label: string }[] = [
 ];
 const PER_PAGE = 40;
 const MAIL_STATUS: { key: keyof AffiliateMailCounters; label: string; color: string }[] = [
-  { key: "pendente", label: "Aguardando", color: "text-[#a16b23]" },
-  { key: "processando", label: "Processando", color: "text-[#4b709f]" },
-  { key: "enviado", label: "Aceitos", color: "text-[#2c7859]" },
-  { key: "falhou", label: "Falhas", color: "text-[#b14a4a]" },
-  { key: "incerto", label: "Incertos", color: "text-[#995d78]" },
+  { key: "pendente", label: "Aguardando", color: "text-[var(--vx-muted)]" },
+  { key: "processando", label: "Processando", color: "text-[var(--vx-muted)]" },
+  { key: "enviado", label: "Aceitos", color: "text-[var(--vx-muted)]" },
+  { key: "falhou", label: "Falhas", color: "text-[var(--vx-muted)]" },
+  { key: "incerto", label: "Incertos", color: "text-[var(--vx-muted)]" },
 ];
 const statusStyle: Record<AffiliateStatus, string> = {
-  pendente: "bg-amber-50 text-amber-800",
-  aprovada: "bg-emerald-50 text-emerald-800",
-  recusada: "bg-slate-100 text-slate-700",
+  pendente: "bg-[var(--vx-warning-surface)] text-[var(--vx-warning)]",
+  aprovada: "bg-[var(--vx-success-surface)] text-[var(--vx-success)]",
+  recusada: "bg-[var(--vx-paper-2)] text-[var(--vx-muted)]",
 };
 const mailLabels: Record<AffiliateMailStatus, string> = {
   pendente: "E-mail aguardando envio",
@@ -205,6 +206,7 @@ export function AffiliateAdminPage() {
   const [status, setStatus] = useState<AffiliateListStatus>("pendente");
   const [mailFilter, setMailFilter] = useState<AffiliateQueueFilter | null>(null);
   const [page, setPage] = useState(0);
+  const [queueOrder, setQueueOrder] = useState<"recent" | "oldest">("recent");
   const [searchText, setSearchText] = useState("");
   const [search, setSearch] = useState("");
   const [applications, setApplications] = useState<AffiliateApplicationRecord[]>([]);
@@ -339,6 +341,7 @@ export function AffiliateAdminPage() {
     setPrivateDetailError(null);
     setApplications([]);
     setStatus("pendente");
+    setQueueOrder("recent");
     setPage(0);
     setMailFilter(null);
     setSearch("");
@@ -394,7 +397,12 @@ export function AffiliateAdminPage() {
     nextSearch = search,
     nextMailFilter: AffiliateQueueFilter | null = mailFilter,
     internalAfterMutation = false,
+    requestedOrder = queueOrder,
   ) {
+    const nextOrder =
+      nextStatus === "pendente" && !nextSearch.trim() && nextMailFilter === null
+        ? requestedOrder
+        : "recent";
     if (mutationInFlight.current && !internalAfterMutation) return;
     const requestId = ++loadVersion.current;
     const sessionId = sessionVersion.current;
@@ -413,6 +421,7 @@ export function AffiliateAdminPage() {
     setErasureId(null);
     setErasureEmail("");
     // Preserve the intended query even when the network fails, so retry targets the right view.
+    setQueueOrder(nextOrder);
     setStatus(nextStatus);
     setMailFilter(nextMailFilter);
     setPage(nextPage);
@@ -429,6 +438,7 @@ export function AffiliateAdminPage() {
             page: nextPage,
             search: nextSearch || undefined,
             mailStatus: nextMailFilter,
+            ...(nextOrder === "oldest" ? { order: "oldest" as const } : {}),
           },
         }),
       );
@@ -442,7 +452,14 @@ export function AffiliateAdminPage() {
       // stranding the reviewer on an empty page with no pagination controls.
       const lastPage = Math.max(0, Math.ceil(response.total / PER_PAGE) - 1);
       if (nextPage > lastPage) {
-        await load(nextStatus, lastPage, nextSearch, nextMailFilter, internalAfterMutation);
+        await load(
+          nextStatus,
+          lastPage,
+          nextSearch,
+          nextMailFilter,
+          internalAfterMutation,
+          nextOrder,
+        );
         return;
       }
       setAuthorized(true);
@@ -993,27 +1010,27 @@ export function AffiliateAdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f9f6f3] text-[#332428]">
+    <div className="vx-shell vx-admin min-h-screen bg-[var(--vx-surface)] text-[var(--vx-ink)]">
       <a
         href="#conteudo-admin-afiliadas"
-        className="sr-only rounded-md bg-white px-4 py-2 text-[#633847] focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[90]"
+        className="sr-only rounded-md bg-[var(--vx-surface)] px-4 py-2 text-[var(--vx-ink)] focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[90]"
       >
         Pular para o painel de afiliadas
       </a>
-      <header className="border-b border-[#e8dbd8] bg-white">
+      <header className="vx-masthead border-b border-[var(--vx-rule)] bg-[var(--vx-surface)]">
         <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-5">
-          <Link to="/" aria-label="Voltar para Vonix Hair">
+          <a href={affiliateStorefrontHref("/")} aria-label="Voltar para Vonix Hair">
             <img src={LOGO} alt="Vonix Hair" className="h-11 w-auto" />
-          </Link>
+          </a>
           <div className="flex items-center gap-3">
-            <span className="hidden text-xs font-bold uppercase tracking-widest text-[#9b777d] sm:block">
+            <span className="hidden text-xs font-bold normal-case tracking-normal text-[var(--vx-muted)] sm:block">
               Gestão de afiliadas
             </span>
             {authorized && (
               <button
                 onClick={() => void signOut()}
                 disabled={loading && !authorized}
-                className="rounded-full border border-[#dcc7c9] px-5 py-2 text-sm font-semibold hover:bg-[#faf2f2]"
+                className="rounded-full border border-[var(--vx-rule)] px-5 py-2 text-sm font-semibold hover:bg-[var(--vx-surface)]"
               >
                 Sair
               </button>
@@ -1025,14 +1042,14 @@ export function AffiliateAdminPage() {
       <main
         id="conteudo-admin-afiliadas"
         tabIndex={-1}
-        className="mx-auto max-w-7xl px-5 py-10 sm:py-14"
+        className="vx-admin-workspace mx-auto max-w-7xl px-5 py-10 sm:py-14"
       >
-        <div className="mb-9">
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-[#f0e2e1] px-4 py-2 text-xs font-semibold uppercase tracking-wider text-[#7e404a]">
+        <div className="vx-admin-intro mb-9">
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-[var(--vx-paper)] px-4 py-2 text-xs font-semibold normal-case tracking-normal text-[var(--vx-ink)]">
             <ShieldCheck className="h-4 w-4" /> Acesso restrito
           </div>
           <h1 className="font-display text-4xl sm:text-5xl">Seleção de afiliadas</h1>
-          <p className="mt-3 text-sm text-[#806a6c]">
+          <p className="mt-3 text-sm text-[var(--vx-muted)]">
             Analise inscrições, visite os perfis e acompanhe as decisões da equipe Vonix Hair.
           </p>
         </div>
@@ -1040,56 +1057,56 @@ export function AffiliateAdminPage() {
         {checkingSession ? (
           <div
             role="status"
-            className="rounded-2xl border border-[#eadbd7] bg-white px-6 py-12 text-sm text-[#806a6c]"
+            className="rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-6 py-12 text-sm text-[var(--vx-muted)]"
           >
             Verificando acesso da equipe...
           </div>
         ) : !authorized ? (
-          <div className="max-w-lg space-y-5">
+          <div className="vx-admin-login max-w-lg space-y-5">
             {error && (
               <p
                 role="alert"
-                className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+                className="rounded-xl border border-[var(--vx-error-surface)] bg-[var(--vx-error-surface)] p-4 text-sm text-[var(--vx-error)]"
               >
                 {error}
               </p>
             )}
-            <section className="rounded-[2rem] border border-[#e7cece] bg-white p-7 shadow-[0_12px_42px_rgba(88,40,54,.08)] sm:p-10">
-              <ShieldCheck className="mb-5 h-9 w-9 text-[#864a56]" />
+            <section className="rounded-[2rem] border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-7 shadow-none sm:p-10">
+              <ShieldCheck className="mb-5 h-9 w-9 text-[var(--vx-ink)]" />
               <h2 className="font-display text-3xl">Entrar com sua conta pessoal</h2>
-              <p className="mt-3 text-sm leading-relaxed text-[#806c6e]">
+              <p className="mt-3 text-sm leading-relaxed text-[var(--vx-muted)]">
                 Se você já ativou seu convite, entre usando seu próprio e-mail e sua senha pessoal.
                 Não é necessário receber outro código por e-mail. Não compartilhe a conta de outra
                 pessoa: cada membro da equipe deve usar o próprio convite.
               </p>
               <a
                 href="/acesso-equipe-afiliadas?login=senha"
-                className="mt-6 flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#693440] px-6 text-center text-sm font-bold text-white"
+                className="mt-6 flex min-h-12 items-center justify-center gap-2 rounded-full bg-[var(--vx-ink)] px-6 text-center text-sm font-bold text-[var(--vx-on-accent)]"
               >
                 Entrar com e-mail e senha pessoal <ArrowRight className="h-4 w-4" />
               </a>
-              <p className="mt-4 text-sm text-[#806c6e]">
+              <p className="mt-4 text-sm text-[var(--vx-muted)]">
                 Ainda não criou sua senha?{" "}
                 <Link
                   to="/acesso-equipe-afiliadas"
-                  className="font-semibold text-[#693440] underline underline-offset-4"
+                  className="font-semibold text-[var(--vx-ink)] underline underline-offset-4"
                 >
                   Ativar convite ou recuperar acesso
                 </Link>
                 .
               </p>
             </section>
-            <details className="rounded-[1.5rem] border border-[#e8dcd8] bg-white">
-              <summary className="cursor-pointer px-7 py-5 text-sm font-semibold text-[#785960] sm:px-10">
+            <details className="vx-legacy-disclosure rounded-[1.5rem] border border-[var(--vx-rule)] bg-[var(--vx-surface)]">
+              <summary className="cursor-pointer px-7 py-5 text-sm font-semibold text-[var(--vx-muted)] sm:px-10">
                 Acesso antigo com aplicativo autenticador (uso restrito)
               </summary>
               <form
                 onSubmit={(e) => void login(e)}
-                className="border-t border-[#e8dcd8] p-7 pt-6 sm:p-10"
+                className="border-t border-[var(--vx-rule)] p-7 pt-6 sm:p-10"
               >
-                <LockKeyhole className="mb-5 h-9 w-9 text-[#864a56]" />
+                <LockKeyhole className="mb-5 h-9 w-9 text-[var(--vx-ink)]" />
                 <h2 className="font-display text-3xl">Acesso da equipe</h2>
-                <p className="mt-2 text-sm leading-relaxed text-[#806c6e]">
+                <p className="mt-2 text-sm leading-relaxed text-[var(--vx-muted)]">
                   Este acesso legado exige a senha administrativa e um código TOTP do aplicativo
                   autenticador previamente configurado. Os seis dígitos NÃO são enviados por e-mail.
                   Se você possui uma conta individual, use a opção principal acima.
@@ -1104,7 +1121,7 @@ export function AffiliateAdminPage() {
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="mt-2 min-h-12 w-full rounded-xl border border-[#e3d1ce] px-4 outline-none focus:ring-2 focus:ring-[#e8c9c5]"
+                  className="mt-2 min-h-12 w-full rounded-xl border border-[var(--vx-rule)] px-4 outline-none focus:ring-2 focus:ring-[var(--vx-focus)]"
                 />
                 <label className="mt-5 block text-sm font-semibold" htmlFor="admin-otp">
                   Código do autenticador
@@ -1120,17 +1137,17 @@ export function AffiliateAdminPage() {
                   placeholder="6 dígitos obrigatórios"
                   value={otp}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                  className="mt-2 min-h-12 w-full rounded-xl border border-[#e3d1ce] px-4 tracking-[.3em] outline-none focus:ring-2 focus:ring-[#e8c9c5]"
+                  className="mt-2 min-h-12 w-full rounded-xl border border-[var(--vx-rule)] px-4 tracking-[.3em] outline-none focus:ring-2 focus:ring-[var(--vx-focus)]"
                 />
                 <button
                   type="submit"
                   disabled={loading || !password || otp.length !== 6}
-                  className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#693440] px-6 font-semibold text-white disabled:opacity-50"
+                  className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--vx-ink)] px-6 font-semibold text-[var(--vx-on-accent)] disabled:opacity-50"
                 >
                   {loading ? "Verificando acesso..." : "Acessar inscrições"}{" "}
                   {!loading && <ArrowRight className="h-4 w-4" />}
                 </button>
-                <p className="mt-6 text-center text-sm text-[#785960]">
+                <p className="mt-6 text-center text-sm text-[var(--vx-muted)]">
                   Foi convidado para a equipe?{" "}
                   <Link
                     to="/acesso-equipe-afiliadas"
@@ -1146,11 +1163,11 @@ export function AffiliateAdminPage() {
           <section
             role="status"
             aria-live="polite"
-            className="max-w-xl rounded-[2rem] border border-[#e8dcd8] bg-white px-7 py-10 shadow-sm"
+            className="max-w-xl rounded-[2rem] border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-7 py-10 shadow-none"
           >
-            <LockKeyhole aria-hidden="true" className="mb-4 h-8 w-8 text-[#864a56]" />
+            <LockKeyhole aria-hidden="true" className="mb-4 h-8 w-8 text-[var(--vx-ink)]" />
             <h2 className="font-display text-2xl">Protegendo dados das candidatas</h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#806c6e]">
+            <p className="mt-3 text-sm leading-relaxed text-[var(--vx-muted)]">
               {sessionRecheckFailed
                 ? "Não foi possível confirmar sua sessão. Os dados continuam ocultos até uma nova verificação."
                 : "Confirmando a validade do acesso antes de mostrar dados pessoais."}
@@ -1158,7 +1175,7 @@ export function AffiliateAdminPage() {
             {sessionRecheckFailed && (
               <button
                 type="button"
-                className="mt-5 min-h-11 rounded-full bg-[#693440] px-6 text-sm font-semibold text-white"
+                className="mt-5 min-h-11 rounded-full bg-[var(--vx-ink)] px-6 text-sm font-semibold text-[var(--vx-on-accent)]"
                 onClick={() => setSessionRecheckRetry((previous) => previous + 1)}
               >
                 Tentar verificar novamente
@@ -1169,11 +1186,11 @@ export function AffiliateAdminPage() {
           <>
             <nav
               aria-label="Atalhos da operação"
-              className="mb-6 flex flex-wrap gap-2 rounded-2xl border border-[#e8dcd8] bg-white p-4"
+              className="mb-6 flex flex-wrap gap-2 rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4"
             >
               <a
                 href="#lista-afiliadas"
-                className="inline-flex min-h-11 items-center rounded-full bg-[#693440] px-5 text-sm font-bold text-white"
+                className="inline-flex min-h-11 items-center rounded-full bg-[var(--vx-ink)] px-5 text-sm font-bold text-[var(--vx-on-accent)]"
               >
                 Consultar inscrições
               </a>
@@ -1183,31 +1200,31 @@ export function AffiliateAdminPage() {
                   const panel = document.getElementById("indicadores-afiliadas");
                   if (panel instanceof HTMLDetailsElement) panel.open = true;
                 }}
-                className="inline-flex min-h-11 items-center rounded-full border border-[#e8dcd8] px-4 text-sm font-semibold text-[#693440]"
+                className="inline-flex min-h-11 items-center rounded-full border border-[var(--vx-rule)] px-4 text-sm font-semibold text-[var(--vx-ink)]"
               >
                 Indicadores
               </a>
               <a
                 href="#notificacoes-afiliadas"
-                className="inline-flex min-h-11 items-center rounded-full border border-[#e8dcd8] px-4 text-sm font-semibold text-[#693440]"
+                className="inline-flex min-h-11 items-center rounded-full border border-[var(--vx-rule)] px-4 text-sm font-semibold text-[var(--vx-ink)]"
               >
                 Notificações
               </a>
               <a
                 href="#ferramentas-afiliadas"
-                className="inline-flex min-h-11 items-center rounded-full border border-[#e8dcd8] px-4 text-sm font-semibold text-[#693440]"
+                className="inline-flex min-h-11 items-center rounded-full border border-[var(--vx-rule)] px-4 text-sm font-semibold text-[var(--vx-ink)]"
               >
                 Cadastro manual e equipe
               </a>
               <a
                 href="#preparacao-afiliadas"
-                className="inline-flex min-h-11 items-center rounded-full border border-[#e8dcd8] px-4 text-sm font-semibold text-[#693440]"
+                className="inline-flex min-h-11 items-center rounded-full border border-[var(--vx-rule)] px-4 text-sm font-semibold text-[var(--vx-ink)]"
               >
                 Preparação
               </a>
               <a
                 href="#retencao-afiliadas"
-                className="inline-flex min-h-11 items-center rounded-full border border-[#e8dcd8] px-4 text-sm font-semibold text-[#693440]"
+                className="inline-flex min-h-11 items-center rounded-full border border-[var(--vx-rule)] px-4 text-sm font-semibold text-[var(--vx-ink)]"
               >
                 Retenção LGPD
               </a>
@@ -1229,12 +1246,12 @@ export function AffiliateAdminPage() {
                   className={
                     "flex items-center justify-between rounded-2xl border p-5 text-left transition " +
                     (status === item.key
-                      ? "border-[#8c4d59] bg-[#fff7f5] shadow-md"
-                      : "border-[#e8dcd8] bg-white hover:border-[#c59ca2]")
+                      ? "border-[var(--vx-rule-strong)] bg-[var(--vx-surface)] shadow-none"
+                      : "border-[var(--vx-rule)] bg-[var(--vx-surface)] hover:border-[var(--vx-rule)]")
                   }
                 >
                   <div>
-                    <div className="text-xs font-semibold uppercase tracking-wider text-[#8b7375]">
+                    <div className="text-xs font-semibold normal-case tracking-normal text-[var(--vx-muted)]">
                       {item.label}
                     </div>
                     <div className="mt-2 font-display text-4xl">
@@ -1246,13 +1263,13 @@ export function AffiliateAdminPage() {
                     </div>
                   </div>
                   {item.key === "pendente" ? (
-                    <Clock3 className="h-6 w-6 text-amber-700" />
+                    <Clock3 className="h-6 w-6 text-[var(--vx-warning)]" />
                   ) : item.key === "aprovada" ? (
-                    <CheckCircle2 className="h-6 w-6 text-emerald-700" />
+                    <CheckCircle2 className="h-6 w-6 text-[var(--vx-success)]" />
                   ) : item.key === "todas" ? (
-                    <Mail className="h-6 w-6 text-[#8f5361]" />
+                    <Mail className="h-6 w-6 text-[var(--vx-muted)]" />
                   ) : (
-                    <XCircle className="h-6 w-6 text-slate-500" />
+                    <XCircle className="h-6 w-6 text-[var(--vx-muted)]" />
                   )}
                 </button>
               ))}
@@ -1273,15 +1290,15 @@ export function AffiliateAdminPage() {
             <section
               id="notificacoes-afiliadas"
               aria-labelledby="affiliate-mail-summary"
-              className="scroll-mt-6 mt-6 rounded-[1.5rem] border border-[#e8dcd8] bg-white p-5 sm:p-6"
+              className="scroll-mt-6 mt-6 rounded-[1.5rem] border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-5 sm:p-6"
             >
               <div className="flex items-start gap-3">
-                <Mail className="mt-1 h-5 w-5 shrink-0 text-[#8f5361]" aria-hidden="true" />
+                <Mail className="mt-1 h-5 w-5 shrink-0 text-[var(--vx-muted)]" aria-hidden="true" />
                 <div>
                   <h2 id="affiliate-mail-summary" className="font-display text-xl">
                     Notificações das candidatas
                   </h2>
-                  <p className="mt-1 text-xs leading-relaxed text-[#856f73]">
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--vx-muted)]">
                     Os e-mails aceitos pelo provedor não são necessariamente entregues. Em caso de
                     envio incerto, confira o provedor antes de tentar novamente. Clique em um status
                     abaixo para localizar notificações que precisam de atenção.
@@ -1309,11 +1326,11 @@ export function AffiliateAdminPage() {
                     className={
                       "rounded-xl border px-4 py-3 text-left transition disabled:opacity-50 " +
                       (status === "todas" && mailFilter === item.key
-                        ? "border-[#8c4d59] bg-[#fff0ec] shadow-sm"
-                        : "border-[#f0e6e2] bg-[#fcf9f7] hover:border-[#c9a6aa] hover:bg-[#fffaf8]")
+                        ? "border-[var(--vx-rule-strong)] bg-[var(--vx-surface)] shadow-none"
+                        : "border-[var(--vx-rule)] bg-[var(--vx-surface)] hover:border-[var(--vx-rule)] hover:bg-[var(--vx-surface)]")
                     }
                   >
-                    <p className="text-xs font-medium text-[#786467]">{item.label}</p>
+                    <p className="text-xs font-medium text-[var(--vx-muted)]">{item.label}</p>
                     <p className={"mt-1 font-display text-3xl " + item.color}>
                       {notificationStatsFresh ? mailStats[item.key] : "—"}
                     </p>
@@ -1355,7 +1372,7 @@ export function AffiliateAdminPage() {
                         ? "Sem registro"
                         : MAIL_STATUS.find((item) => item.key === mailFilter)?.label)}
                 </h2>
-                <p className="mt-1 text-xs text-[#8c7778]">
+                <p className="mt-1 text-xs text-[var(--vx-muted)]">
                   {loading
                     ? "Consultando inscrições…"
                     : listError
@@ -1370,7 +1387,7 @@ export function AffiliateAdminPage() {
                   type="button"
                   disabled={loading || workingId !== null}
                   onClick={() => void load(status, page, search, mailFilter)}
-                  className="min-h-11 rounded-full border border-[#d6b6be] bg-white px-4 text-sm font-semibold text-[#733e4a] disabled:opacity-50"
+                  className="min-h-11 rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 text-sm font-semibold text-[var(--vx-ink)] disabled:opacity-50"
                 >
                   Atualizar inscrições
                 </button>
@@ -1383,14 +1400,14 @@ export function AffiliateAdminPage() {
                       setNotice("");
                       void load(status, 0, "", null);
                     }}
-                    className="min-h-11 rounded-full px-3 text-sm font-semibold text-[#733e4a] underline underline-offset-4"
+                    className="min-h-11 rounded-full px-3 text-sm font-semibold text-[var(--vx-ink)] underline underline-offset-4"
                   >
                     Limpar filtros
                   </button>
                 )}
               </div>
               {mailFilter === "sem_registro" ? (
-                <p className="max-w-sm text-xs leading-relaxed text-[#806a6c]">
+                <p className="max-w-sm text-xs leading-relaxed text-[var(--vx-muted)]">
                   Fila global paginada, sem busca textual. Para buscar uma candidata pelo nome ou
                   perfil, use todas as decisões analisadas.
                 </p>
@@ -1406,13 +1423,13 @@ export function AffiliateAdminPage() {
                     onChange={(e) => setSearchText(e.target.value)}
                     placeholder="Nome, Instagram, TikTok ou e-mail"
                     maxLength={70}
-                    className="min-h-11 min-w-0 flex-1 rounded-xl border border-[#e8d7d4] bg-white px-4 text-sm outline-none focus:ring-2 focus:ring-[#e8c9c5]"
+                    className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 text-sm outline-none focus:ring-2 focus:ring-[var(--vx-focus)]"
                   />
                   <button
                     aria-label="Buscar"
                     type="submit"
                     disabled={loading || workingId !== null}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#693440] text-white"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--vx-ink)] text-[var(--vx-on-accent)]"
                   >
                     <Search className="h-4 w-4" />
                   </button>
@@ -1420,28 +1437,63 @@ export function AffiliateAdminPage() {
               )}
             </div>
 
-            {visiblePage && status === "pendente" && (
+            {status === "pendente" && (
               <aside
                 aria-label="Organização da fila pendente"
-                className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#e8d7d4] bg-white p-4"
+                className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4"
               >
                 <div>
-                  <p className="text-sm font-bold text-[#633847]">
-                    Inscrições {visiblePage.first}–{visiblePage.last} de {total}
+                  <p className="text-sm font-bold text-[var(--vx-ink)]">
+                    {visiblePage
+                      ? `Inscrições ${visiblePage.first}–${visiblePage.last} de ${total}`
+                      : loading
+                        ? "Atualizando fila pendente…"
+                        : listError
+                          ? "Fila pendente indisponível"
+                          : notificationStatsFresh && total === 0
+                            ? "Nenhuma inscrição pendente neste filtro"
+                            : "Aguardando consulta da fila pendente"}
                   </p>
-                  <p className="mt-1 max-w-xl text-xs leading-relaxed text-[#806a6c]">
-                    A consulta mostra as mais recentes primeiro. Use a última página para localizar
-                    as mais antigas neste filtro. O tempo de espera é calculado na última consulta,
-                    sem prazo de análise presumido.
+                  <p className="mt-1 max-w-xl text-xs leading-relaxed text-[var(--vx-muted)]">
+                    {queueOrder === "oldest"
+                      ? "As inscrições mais antigas aparecem primeiro em toda a fila."
+                      : search || mailFilter
+                        ? "A busca usa a ordem das mais recentes. Limpe os filtros para ordenar toda a fila pelas mais antigas."
+                        : "A consulta mostra as mais recentes primeiro. Alterne a ordenação para priorizar as mais antigas."}{" "}
+                    O tempo de espera é calculado na última consulta, sem prazo de análise
+                    presumido.
                   </p>
                 </div>
-                {visiblePage.pages > 1 && (
+                {!search && !mailFilter && (
+                  <div
+                    role="group"
+                    aria-label="Ordenação da fila pendente"
+                    className="flex flex-wrap gap-2"
+                  >
+                    {(["recent", "oldest"] as const).map((order) => (
+                      <button
+                        key={order}
+                        type="button"
+                        disabled={workingId !== null || loading}
+                        aria-pressed={queueOrder === order}
+                        onClick={() => {
+                          if (queueOrder !== order)
+                            void load("pendente", 0, "", null, false, order);
+                        }}
+                        className="min-h-11 rounded-lg border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 text-xs font-bold text-[var(--vx-ink)] aria-pressed:bg-[var(--vx-ink)] aria-pressed:text-[var(--vx-on-accent)] disabled:opacity-50 focus-visible:outline-2"
+                      >
+                        {order === "recent" ? "Mais recentes primeiro" : "Mais antigas primeiro"}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {visiblePage && visiblePage.pages > 1 && (
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       disabled={workingId !== null || page === 0}
                       onClick={() => void load(status, 0, search, mailFilter)}
-                      className="min-h-11 rounded-lg border border-[#d6b6be] bg-white px-4 text-xs font-bold text-[#733e4a] disabled:opacity-50"
+                      className="min-h-11 rounded-lg border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 text-xs font-bold text-[var(--vx-ink)] disabled:opacity-50"
                     >
                       Voltar à primeira página
                     </button>
@@ -1449,9 +1501,11 @@ export function AffiliateAdminPage() {
                       type="button"
                       disabled={workingId !== null || page === visiblePage.pages - 1}
                       onClick={() => void load(status, visiblePage.pages - 1, search, mailFilter)}
-                      className="min-h-11 rounded-lg bg-[#693440] px-4 text-xs font-bold text-white disabled:opacity-50"
+                      className="min-h-11 rounded-lg bg-[var(--vx-ink)] px-4 text-xs font-bold text-[var(--vx-on-accent)] disabled:opacity-50"
                     >
-                      Ir à página mais antiga
+                      {queueOrder === "oldest"
+                        ? "Ir à página mais recente"
+                        : "Ir à página mais antiga"}
                     </button>
                   </div>
                 )}
@@ -1461,7 +1515,7 @@ export function AffiliateAdminPage() {
             {Object.keys(uncertainActions).length > 0 && (
               <div
                 role="status"
-                className="mt-5 rounded-xl border border-[#e4cbb2] bg-[#fff5e9] p-4 text-sm text-[#744d30]"
+                className="mt-5 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4 text-sm text-[var(--vx-ink)]"
               >
                 <p className="font-bold">
                   Operações com resultado pendente de confirmação:{" "}
@@ -1477,7 +1531,7 @@ export function AffiliateAdminPage() {
             {notice && (
               <div
                 role="status"
-                className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-900"
+                className="mt-5 rounded-xl border border-[var(--vx-success-surface)] bg-[var(--vx-success-surface)] p-4 text-sm font-medium text-[var(--vx-success)]"
               >
                 {notice}
               </div>
@@ -1485,20 +1539,20 @@ export function AffiliateAdminPage() {
             {error && (
               <div
                 role="alert"
-                className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+                className="mt-5 rounded-xl border border-[var(--vx-error-surface)] bg-[var(--vx-error-surface)] p-4 text-sm text-[var(--vx-error)]"
               >
                 {error}
               </div>
             )}
             {loading && (
-              <p role="status" className="mt-8 text-sm text-[#806a6c]">
+              <p role="status" className="mt-8 text-sm text-[var(--vx-muted)]">
                 Carregando inscrições...
               </p>
             )}
             {!loading && listError && (
               <section
                 role="alert"
-                className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-950"
+                className="mt-6 rounded-2xl border border-[var(--vx-warning-surface)] bg-[var(--vx-warning-surface)] p-6 text-[var(--vx-warning)]"
               >
                 <h3 className="font-display text-xl">Não foi possível consultar as inscrições</h3>
                 <p className="mt-2 text-sm">
@@ -1507,16 +1561,16 @@ export function AffiliateAdminPage() {
                 <button
                   type="button"
                   onClick={() => void load(status, page, search, mailFilter)}
-                  className="mt-4 min-h-11 rounded-full bg-[#693440] px-5 text-sm font-semibold text-white"
+                  className="mt-4 min-h-11 rounded-full bg-[var(--vx-ink)] px-5 text-sm font-semibold text-[var(--vx-on-accent)]"
                 >
                   Tentar consulta novamente
                 </button>
               </section>
             )}
             {!loading && !listError && notificationStatsFresh && applications.length === 0 && (
-              <div className="mt-6 rounded-2xl border border-dashed border-[#d9c4c4] bg-white px-6 py-16 text-center">
+              <div className="mt-6 rounded-2xl border border-dashed border-[var(--vx-rule)] bg-[var(--vx-surface)] px-6 py-16 text-center">
                 <p className="font-display text-2xl">Nenhuma inscrição encontrada</p>
-                <p className="mt-2 text-sm text-[#907b7c]">
+                <p className="mt-2 text-sm text-[var(--vx-muted)]">
                   Tente outro status ou ajuste sua busca.
                 </p>
               </div>
@@ -1541,21 +1595,21 @@ export function AffiliateAdminPage() {
                 return (
                   <article
                     key={app.id}
-                    className="overflow-hidden rounded-[1.75rem] border border-[#eadbd7] bg-white shadow-[0_6px_24px_rgba(65,25,37,.04)]"
+                    className="overflow-hidden rounded-[1.75rem] border border-[var(--vx-rule)] bg-[var(--vx-surface)] shadow-none"
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#f3e7e3] px-6 py-6">
+                    <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--vx-rule)] px-6 py-6">
                       <div>
                         <h3 className="font-display text-2xl">{app.full_name}</h3>
-                        <p className="mt-1 text-xs text-[#897375]">
+                        <p className="mt-1 text-xs text-[var(--vx-muted)]">
                           Inscrita em {new Date(app.created_at).toLocaleString("pt-BR")}
                         </p>
                         {waitAge && (
-                          <p className="mt-2 text-xs font-semibold text-[#7e505d]">{waitAge}</p>
+                          <p className="mt-2 text-xs font-semibold text-[var(--vx-ink)]">{waitAge}</p>
                         )}
                       </div>
                       <span
                         className={
-                          "rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wide " +
+                          "rounded-full px-4 py-2 text-xs font-bold normal-case tracking-wide " +
                           statusStyle[app.status]
                         }
                       >
@@ -1565,7 +1619,7 @@ export function AffiliateAdminPage() {
                     {uncertainAction && (
                       <p
                         role="status"
-                        className="border-b border-[#eadbd7] bg-[#fff5e9] px-6 py-4 text-xs leading-relaxed text-[#744d30]"
+                        className="border-b border-[var(--vx-rule)] bg-[var(--vx-surface)] px-6 py-4 text-xs leading-relaxed text-[var(--vx-ink)]"
                       >
                         Resultado da{" "}
                         {uncertainAction === "decision"
@@ -1582,24 +1636,24 @@ export function AffiliateAdminPage() {
                       <dl className="grid grid-cols-2 gap-x-3 gap-y-5 text-sm">
                         {app.age !== null && (
                           <div>
-                            <dt className="text-xs text-[#927b7d]">Idade</dt>
+                            <dt className="text-xs text-[var(--vx-muted)]">Idade</dt>
                             <dd className="mt-1 font-semibold">{app.age} anos</dd>
                           </div>
                         )}
                         {app.hair_type && (
                           <div>
-                            <dt className="text-xs text-[#927b7d]">Tipo de cabelo</dt>
+                            <dt className="text-xs text-[var(--vx-muted)]">Tipo de cabelo</dt>
                             <dd className="mt-1 font-semibold">{app.hair_type}</dd>
                           </div>
                         )}
                         <div className="col-span-2">
-                          <dt className="text-xs text-[#927b7d]">Localização</dt>
+                          <dt className="text-xs text-[var(--vx-muted)]">Localização</dt>
                           <dd className="mt-1 font-semibold">
                             {app.city} / {app.state}
                           </dd>
                         </div>
                         <div className="col-span-2">
-                          <dt className="text-xs text-[#927b7d]">E-mail</dt>
+                          <dt className="text-xs text-[var(--vx-muted)]">E-mail</dt>
                           <dd className="mt-1 break-all font-semibold">
                             {app.email ||
                               (app.questionnaireSummary?.kind === "simple"
@@ -1607,7 +1661,7 @@ export function AffiliateAdminPage() {
                                 : "Não informado nesta candidatura")}
                           </dd>
                           {app.status === "aprovada" && (
-                            <p className="mt-1 text-xs leading-relaxed text-[#806a6c]">
+                            <p className="mt-1 text-xs leading-relaxed text-[var(--vx-muted)]">
                               Telefone e endereço ficam em “Ver contatos e respostas” abaixo,
                               acessíveis somente à equipe administrativa autenticada.
                             </p>
@@ -1619,7 +1673,7 @@ export function AffiliateAdminPage() {
                               target="_blank"
                               rel="noopener noreferrer"
                               href={instagram}
-                              className="inline-flex items-center gap-2 rounded-full border border-[#d6b9be] px-4 py-2 text-xs font-semibold text-[#6d3c45] hover:bg-[#fff4f3]"
+                              className="inline-flex items-center gap-2 rounded-full border border-[var(--vx-rule)] px-4 py-2 text-xs font-semibold text-[var(--vx-ink)] hover:bg-[var(--vx-surface)]"
                             >
                               Instagram <ExternalLink className="h-3 w-3" />
                             </a>
@@ -1629,7 +1683,7 @@ export function AffiliateAdminPage() {
                               target="_blank"
                               rel="noopener noreferrer"
                               href={tiktok}
-                              className="inline-flex items-center gap-2 rounded-full border border-[#d6b9be] px-4 py-2 text-xs font-semibold text-[#6d3c45] hover:bg-[#fff4f3]"
+                              className="inline-flex items-center gap-2 rounded-full border border-[var(--vx-rule)] px-4 py-2 text-xs font-semibold text-[var(--vx-ink)] hover:bg-[var(--vx-surface)]"
                             >
                               TikTok <ExternalLink className="h-3 w-3" />
                             </a>
@@ -1637,11 +1691,11 @@ export function AffiliateAdminPage() {
                         </div>
                       </dl>
                       {app.motivation && (
-                        <div className="rounded-2xl bg-[#fcf7f4] p-5">
-                          <h4 className="text-xs font-bold uppercase tracking-wider text-[#9a686b]">
+                        <div className="rounded-2xl bg-[var(--vx-surface)] p-5">
+                          <h4 className="text-xs font-bold normal-case tracking-normal text-[var(--vx-muted)]">
                             Motivação
                           </h4>
-                          <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-[#5a4246]">
+                          <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-[var(--vx-ink)]">
                             {app.motivation}
                           </p>
                         </div>
@@ -1650,12 +1704,12 @@ export function AffiliateAdminPage() {
                     {app.questionnaireSummary && (
                       <section
                         aria-label="Respostas do questionário"
-                        className="border-t border-[#f3e7e3] bg-[#fffdfb] px-6 py-6"
+                        className="border-t border-[var(--vx-rule)] bg-[var(--vx-surface)] px-6 py-6"
                       >
-                        <h4 className="font-display text-2xl text-[#5b343b]">
+                        <h4 className="font-display text-2xl text-[var(--vx-ink)]">
                           Perfil da candidatura
                         </h4>
-                        <p className="mt-1 text-xs text-[#92797e]">
+                        <p className="mt-1 text-xs text-[var(--vx-muted)]">
                           Resumo para triagem. Documentos pessoais e endereço completo permanecem
                           criptografados e não são exibidos aqui.
                         </p>
@@ -1694,8 +1748,8 @@ export function AffiliateAdminPage() {
                               ] as const)
                           ).map(([label, answer]) => (
                             <div key={label}>
-                              <dt className="text-xs font-semibold text-[#96777c]">{label}</dt>
-                              <dd className="mt-1 break-words font-semibold text-[#5b4148]">
+                              <dt className="text-xs font-semibold text-[var(--vx-muted)]">{label}</dt>
+                              <dd className="mt-1 break-words font-semibold text-[var(--vx-ink)]">
                                 {answer}
                               </dd>
                             </div>
@@ -1705,16 +1759,16 @@ export function AffiliateAdminPage() {
                     )}
                     <section
                       aria-label={"Consulta protegida de " + app.full_name}
-                      className="border-t border-[#f3e7e3] bg-[#fcf8f5] px-6 py-5"
+                      className="border-t border-[var(--vx-rule)] bg-[var(--vx-surface)] px-6 py-5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
-                          <h4 className="text-sm font-bold text-[#623b45]">
+                          <h4 className="text-sm font-bold text-[var(--vx-ink)]">
                             {app.status === "aprovada"
                               ? "Dados e contatos da afiliada aprovada"
                               : "Questionário completo"}
                           </h4>
-                          <p className="mt-1 max-w-xl text-xs leading-relaxed text-[#806a6c]">
+                          <p className="mt-1 max-w-xl text-xs leading-relaxed text-[var(--vx-muted)]">
                             {app.questionnaireSummary?.kind === "simple"
                               ? "Contato e endereço são carregados apenas sob demanda. O cadastro simplificado não coleta CPF ou CNPJ."
                               : "Dados do questionário histórico, incluindo documentos quando informados, são carregados apenas sob demanda."}{" "}
@@ -1727,7 +1781,7 @@ export function AffiliateAdminPage() {
                           aria-expanded={privateDetail?.id === app.id}
                           disabled={privateDetailLoading !== null || loading || workingId !== null}
                           onClick={() => void inspectPrivateAnswers(app)}
-                          className="min-h-11 rounded-full border border-[#cfaeb4] bg-white px-5 text-sm font-semibold text-[#693440] hover:bg-[#f8ebed] disabled:opacity-50"
+                          className="min-h-11 rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-5 text-sm font-semibold text-[var(--vx-ink)] hover:bg-[var(--vx-paper)] disabled:opacity-50"
                         >
                           {privateDetailLoading === app.id
                             ? "Carregando respostas..."
@@ -1739,16 +1793,16 @@ export function AffiliateAdminPage() {
                         </button>
                       </div>
                       {privateDetailError?.id === app.id && (
-                        <p role="alert" className="mt-4 text-sm text-red-700">
+                        <p role="alert" className="mt-4 text-sm text-[var(--vx-error)]">
                           {privateDetailError.message}
                         </p>
                       )}
                       {privateDetail?.id === app.id && (
                         <div
-                          className="mt-5 rounded-2xl border border-[#dfc7ca] bg-white p-5"
+                          className="mt-5 rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-5"
                           aria-label={"Respostas confidenciais de " + app.full_name}
                         >
-                          <p className="mb-4 text-xs font-bold uppercase tracking-wide text-[#905e69]">
+                          <p className="mb-4 text-xs font-bold normal-case tracking-wide text-[var(--vx-muted)]">
                             Informações confidenciais · Inscrição enviada em{" "}
                             {new Date(privateDetail.acceptedAt).toLocaleString("pt-BR")}
                           </p>
@@ -1757,27 +1811,27 @@ export function AffiliateAdminPage() {
                               ? SIMPLE_PRIVATE_ANSWER_FIELDS
                               : PRIVATE_ANSWER_FIELDS
                             ).map(({ key, label }) => (
-                              <div key={key} className="min-w-0 border-b border-[#f2e6e5] pb-3">
-                                <dt className="text-xs font-semibold text-[#98757b]">{label}</dt>
-                                <dd className="mt-1 whitespace-pre-wrap break-words font-medium text-[#392930]">
+                              <div key={key} className="min-w-0 border-b border-[var(--vx-rule)] pb-3">
+                                <dt className="text-xs font-semibold text-[var(--vx-muted)]">{label}</dt>
+                                <dd className="mt-1 whitespace-pre-wrap break-words font-medium text-[var(--vx-ink)]">
                                   {privateDetail.answers[key] || "Não informado"}
                                 </dd>
                               </div>
                             ))}
                           </dl>
                           {manualWhatsApp && (
-                            <div className="mt-5 border-t border-[#f0e2df] pt-4">
+                            <div className="mt-5 border-t border-[var(--vx-rule)] pt-4">
                               <a
                                 href={manualWhatsApp}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 referrerPolicy="no-referrer"
-                                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#83b69c] bg-[#eef9f2] px-5 text-sm font-bold text-[#286344] hover:bg-[#e4f4e9]"
+                                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-5 text-sm font-bold text-[var(--vx-ink)] hover:bg-[var(--vx-paper)]"
                               >
                                 Contatar pelo WhatsApp{" "}
                                 <ExternalLink aria-hidden="true" className="h-4 w-4" />
                               </a>
-                              <p className="mt-2 text-xs leading-relaxed text-[#806a6c]">
+                              <p className="mt-2 text-xs leading-relaxed text-[var(--vx-muted)]">
                                 Abre uma conversa externa com mensagem pronta, sem enviá-la. Revise
                                 o destinatário e só envie após confirmar que se trata da candidata.
                               </p>
@@ -1789,14 +1843,14 @@ export function AffiliateAdminPage() {
                     {app.email && (
                       <section
                         aria-label={"Acesso de acompanhamento de " + app.full_name}
-                        className="border-t border-[#f3e7e3] bg-white px-6 py-5"
+                        className="border-t border-[var(--vx-rule)] bg-[var(--vx-surface)] px-6 py-5"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-3">
                           <div>
-                            <h4 className="text-sm font-bold text-[#623b45]">
+                            <h4 className="text-sm font-bold text-[var(--vx-ink)]">
                               Acesso à candidatura
                             </h4>
-                            <p className="mt-1 max-w-xl text-xs leading-relaxed text-[#806a6c]">
+                            <p className="mt-1 max-w-xl text-xs leading-relaxed text-[var(--vx-muted)]">
                               O acompanhamento continua disponível mesmo após aprovação ou recusa.
                               Se um convite falhou, solicite um novo envio após verificar o e-mail.
                             </p>
@@ -1815,7 +1869,7 @@ export function AffiliateAdminPage() {
                                 pendingAccessInviteId === app.id ? null : app.id,
                               )
                             }
-                            className="min-h-11 rounded-full border border-[#cfaeb4] px-5 text-sm font-semibold text-[#693440] hover:bg-[#fff5f3] disabled:opacity-50"
+                            className="min-h-11 rounded-full border border-[var(--vx-rule)] px-5 text-sm font-semibold text-[var(--vx-ink)] hover:bg-[var(--vx-surface)] disabled:opacity-50"
                           >
                             {workingId === app.id
                               ? "Processando..."
@@ -1828,12 +1882,12 @@ export function AffiliateAdminPage() {
                           <div
                             role="group"
                             aria-label="Confirmar tentativa de convite da candidata"
-                            className="mt-4 rounded-xl border border-[#e1c8cc] bg-[#fffaf8] p-5"
+                            className="mt-4 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-5"
                           >
-                            <p className="text-sm font-semibold text-[#5b343b]">
+                            <p className="text-sm font-semibold text-[var(--vx-ink)]">
                               Solicitar novo convite para {app.email}?
                             </p>
-                            <p className="mt-2 text-xs leading-relaxed text-[#806a6c]">
+                            <p className="mt-2 text-xs leading-relaxed text-[var(--vx-muted)]">
                               O envio usa exclusivamente o e-mail já armazenado nesta inscrição. A
                               resposta do provedor não comprova a entrega. Se a candidata já possuir
                               conta, ela pode pedir um código diretamente no portal.
@@ -1843,14 +1897,14 @@ export function AffiliateAdminPage() {
                                 type="button"
                                 disabled={workingId !== null || loading || Boolean(uncertainAction)}
                                 onClick={() => void retryApplicantAccess(app)}
-                                className="min-h-11 rounded-full bg-[#693440] px-5 text-sm font-bold text-white disabled:opacity-50"
+                                className="min-h-11 rounded-full bg-[var(--vx-ink)] px-5 text-sm font-bold text-[var(--vx-on-accent)] disabled:opacity-50"
                               >
                                 Confirmar tentativa de convite
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setPendingAccessInviteId(null)}
-                                className="min-h-11 rounded-full border border-[#dcc8c6] px-5 text-sm font-semibold text-[#68464e]"
+                                className="min-h-11 rounded-full border border-[var(--vx-rule)] px-5 text-sm font-semibold text-[var(--vx-ink)]"
                               >
                                 Cancelar
                               </button>
@@ -1860,12 +1914,12 @@ export function AffiliateAdminPage() {
                       </section>
                     )}
                     {app.status === "pendente" ? (
-                      <div className="flex flex-wrap gap-3 border-t border-[#f3e7e3] bg-[#fffaf7] px-6 py-5">
+                      <div className="flex flex-wrap gap-3 border-t border-[var(--vx-rule)] bg-[var(--vx-surface)] px-6 py-5">
                         <button
                           type="button"
                           disabled={workingId !== null || loading || Boolean(uncertainAction)}
                           onClick={() => setPendingDecision({ id: app.id, decision: "aprovada" })}
-                          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#315f50] px-6 text-sm font-bold text-white hover:bg-[#204d3e] disabled:opacity-50"
+                          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[var(--vx-accent)] px-6 text-sm font-bold text-[var(--vx-on-accent)] hover:bg-[var(--vx-ink)] disabled:opacity-50"
                         >
                           <CheckCircle2 className="h-4 w-4" />{" "}
                           {workingId === app.id ? "Processando..." : "APROVAR"}
@@ -1877,7 +1931,7 @@ export function AffiliateAdminPage() {
                             setRejectionReason("seguidores_insuficientes");
                             setPendingDecision({ id: app.id, decision: "recusada" });
                           }}
-                          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#ba8589] px-6 text-sm font-bold text-[#773c45] hover:bg-[#fff1f1] disabled:opacity-50"
+                          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[var(--vx-rule-strong)] px-6 text-sm font-bold text-[var(--vx-ink)] hover:bg-[var(--vx-surface)] disabled:opacity-50"
                         >
                           <XCircle className="h-4 w-4" /> RECUSAR
                         </button>
@@ -1885,15 +1939,15 @@ export function AffiliateAdminPage() {
                           <div
                             role="group"
                             aria-label="Confirmar decisão da candidatura"
-                            className="w-full rounded-xl border border-[#d6b6be] bg-white p-5"
+                            className="w-full rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-5"
                           >
-                            <p className="text-sm font-semibold text-[#5b343b]">
+                            <p className="text-sm font-semibold text-[var(--vx-ink)]">
                               {pendingDecision.decision === "aprovada"
                                 ? "Confirmar aprovação"
                                 : "Confirmar recusa"}{" "}
                               de {app.full_name}?
                             </p>
-                            <p className="mt-2 text-xs leading-relaxed text-[#806a6c]">
+                            <p className="mt-2 text-xs leading-relaxed text-[var(--vx-muted)]">
                               Esta decisão é definitiva no painel e poderá gerar uma notificação por
                               e-mail. Confira a candidatura antes de confirmar.
                             </p>
@@ -1901,7 +1955,7 @@ export function AffiliateAdminPage() {
                               <div className="mt-4">
                                 <label
                                   htmlFor={"rejection-reason-" + app.id}
-                                  className="block text-sm font-bold text-[#653a49]"
+                                  className="block text-sm font-bold text-[var(--vx-ink)]"
                                 >
                                   Motivo da recusa *
                                 </label>
@@ -1914,7 +1968,7 @@ export function AffiliateAdminPage() {
                                       event.target.value as AffiliateRejectionReason,
                                     )
                                   }
-                                  className="mt-2 min-h-12 w-full rounded-xl border border-[#d6b6be] bg-white px-4 text-sm"
+                                  className="mt-2 min-h-12 w-full rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 text-sm"
                                 >
                                   {affiliateRejectionReasons.map(({ value, label }) => (
                                     <option key={value} value={value}>
@@ -1922,7 +1976,7 @@ export function AffiliateAdminPage() {
                                     </option>
                                   ))}
                                 </select>
-                                <p className="mt-2 text-xs text-[#806a6c]">
+                                <p className="mt-2 text-xs text-[var(--vx-muted)]">
                                   A candidata poderá ver este motivo com o código privado e se
                                   inscrever novamente.
                                 </p>
@@ -1933,7 +1987,7 @@ export function AffiliateAdminPage() {
                                 type="button"
                                 disabled={workingId !== null || loading || Boolean(uncertainAction)}
                                 onClick={() => void decide(app, pendingDecision.decision)}
-                                className="min-h-11 rounded-full bg-[#673541] px-5 text-sm font-bold text-white disabled:opacity-50"
+                                className="min-h-11 rounded-full bg-[var(--vx-ink)] px-5 text-sm font-bold text-[var(--vx-on-accent)] disabled:opacity-50"
                               >
                                 {pendingDecision.decision === "aprovada"
                                   ? "Confirmar aprovação"
@@ -1942,7 +1996,7 @@ export function AffiliateAdminPage() {
                               <button
                                 type="button"
                                 onClick={() => setPendingDecision(null)}
-                                className="min-h-11 rounded-full border border-[#dcc8c6] px-5 text-sm font-semibold text-[#68464e]"
+                                className="min-h-11 rounded-full border border-[var(--vx-rule)] px-5 text-sm font-semibold text-[var(--vx-ink)]"
                               >
                                 Cancelar
                               </button>
@@ -1951,18 +2005,18 @@ export function AffiliateAdminPage() {
                         )}
                       </div>
                     ) : (
-                      <div className="border-t border-[#f3e7e3] bg-[#fffaf7] px-6 py-4 text-sm">
+                      <div className="border-t border-[var(--vx-rule)] bg-[var(--vx-surface)] px-6 py-4 text-sm">
                         {app.status === "recusada" && (
-                          <p className="mb-3 font-semibold text-[#633a43]">
+                          <p className="mb-3 font-semibold text-[var(--vx-ink)]">
                             Motivo: {affiliateRejectionLabel(app.rejection_reason)}
-                            <span className="mt-1 block text-xs font-normal text-[#806a6c]">
+                            <span className="mt-1 block text-xs font-normal text-[var(--vx-muted)]">
                               Nova candidatura permitida após a recusa. Não compartilhe dados da
                               candidata publicamente.
                             </span>
                           </p>
                         )}
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-semibold text-[#6a5559]">
+                          <span className="font-semibold text-[var(--vx-ink)]">
                             {app.reviewed_at
                               ? "Analisada em " + new Date(app.reviewed_at).toLocaleString("pt-BR")
                               : "Inscrição analisada"}
@@ -1971,8 +2025,8 @@ export function AffiliateAdminPage() {
                             className={
                               "rounded-lg px-3 py-2 text-xs font-semibold " +
                               (mail?.status === "enviado"
-                                ? "bg-emerald-100 text-emerald-800"
-                                : "bg-amber-100 text-amber-900")
+                                ? "bg-[var(--vx-success-surface)] text-[var(--vx-success)]"
+                                : "bg-[var(--vx-warning-surface)] text-[var(--vx-warning)]")
                             }
                           >
                             {mail ? mailLabels[mail.status] : "Sem registro de e-mail"}
@@ -1984,7 +2038,7 @@ export function AffiliateAdminPage() {
                         />
                       </div>
                     )}
-                    <div className="border-t border-[#f3e7e3] px-6 py-4">
+                    <div className="border-t border-[var(--vx-rule)] px-6 py-4">
                       <button
                         type="button"
                         disabled={workingId !== null || loading || Boolean(uncertainAction)}
@@ -1994,7 +2048,7 @@ export function AffiliateAdminPage() {
                           setErasureReason("solicitacao_titular");
                         }}
                         aria-expanded={erasureId === app.id}
-                        className="text-xs font-semibold text-[#8e5761] underline disabled:opacity-50"
+                        className="text-xs font-semibold text-[var(--vx-muted)] underline disabled:opacity-50"
                       >
                         {erasureId === app.id
                           ? "Cancelar solicitação de exclusão"
@@ -2006,12 +2060,12 @@ export function AffiliateAdminPage() {
                             event.preventDefault();
                             void eraseCandidate(app);
                           }}
-                          className="mt-4 rounded-xl border border-red-200 bg-red-50 p-5"
+                          className="mt-4 rounded-xl border border-[var(--vx-error-surface)] bg-[var(--vx-error-surface)] p-5"
                         >
-                          <h4 className="font-semibold text-red-900">
+                          <h4 className="font-semibold text-[var(--vx-error)]">
                             Exclusão irreversível da candidatura
                           </h4>
-                          <p className="mt-2 text-xs leading-relaxed text-red-800">
+                          <p className="mt-2 text-xs leading-relaxed text-[var(--vx-error)]">
                             Só execute após verificar a identidade da solicitante ou aprovar
                             formalmente a política de retenção. O banco apagará o questionário,
                             contatos e mensagens ainda não enviadas. E-mails já entregues a
@@ -2030,7 +2084,7 @@ export function AffiliateAdminPage() {
                             onChange={(event) =>
                               setErasureReason(event.target.value as typeof erasureReason)
                             }
-                            className="mt-2 min-h-11 w-full rounded-lg border border-red-200 bg-white px-3 text-sm"
+                            className="mt-2 min-h-11 w-full rounded-lg border border-[var(--vx-error-surface)] bg-[var(--vx-surface)] px-3 text-sm"
                           >
                             <option value="solicitacao_titular">
                               Solicitação da titular verificada
@@ -2054,7 +2108,7 @@ export function AffiliateAdminPage() {
                             autoComplete="off"
                             value={erasureEmail}
                             onChange={(event) => setErasureEmail(event.target.value)}
-                            className="mt-2 min-h-11 w-full rounded-lg border border-red-200 bg-white px-3 text-sm"
+                            className="mt-2 min-h-11 w-full rounded-lg border border-[var(--vx-error-surface)] bg-[var(--vx-surface)] px-3 text-sm"
                           />
                           <button
                             type="submit"
@@ -2064,7 +2118,7 @@ export function AffiliateAdminPage() {
                               erasureEmail.trim().toLowerCase() !==
                                 (app.email ?? app.full_name).toLowerCase()
                             }
-                            className="mt-4 min-h-11 rounded-full bg-red-800 px-6 text-sm font-bold text-white disabled:opacity-40"
+                            className="mt-4 min-h-11 rounded-full bg-[var(--vx-error)] px-6 text-sm font-bold text-[var(--vx-on-accent)] disabled:opacity-40"
                           >
                             Confirmar exclusão definitiva
                           </button>
@@ -2081,25 +2135,25 @@ export function AffiliateAdminPage() {
                   type="button"
                   disabled={loading || workingId !== null || page === 0}
                   onClick={() => void load(status, page - 1, search)}
-                  className="rounded-full border border-[#dfc9c7] bg-white px-5 py-3 text-sm font-semibold disabled:opacity-40"
+                  className="rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-5 py-3 text-sm font-semibold disabled:opacity-40"
                 >
                   Anterior
                 </button>
-                <span className="text-sm text-[#7b6267]">
+                <span className="text-sm text-[var(--vx-muted)]">
                   Página {page + 1} de {Math.ceil(total / PER_PAGE)}
                 </span>
                 <button
                   type="button"
                   disabled={loading || workingId !== null || (page + 1) * PER_PAGE >= total}
                   onClick={() => void load(status, page + 1, search)}
-                  className="rounded-full border border-[#dfc9c7] bg-white px-5 py-3 text-sm font-semibold disabled:opacity-40"
+                  className="rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-5 py-3 text-sm font-semibold disabled:opacity-40"
                 >
                   Próxima
                 </button>
               </div>
             )}
             <div id="ferramentas-afiliadas" className="mt-12 scroll-mt-6">
-              <h2 className="mb-4 font-display text-2xl text-[#633e49]">Ferramentas de gestão</h2>
+              <h2 className="mb-4 font-display text-2xl text-[var(--vx-ink)]">Ferramentas de gestão</h2>
               <fieldset disabled={workingId !== null} className="min-w-0 border-0 p-0">
                 <legend className="sr-only">Cadastro e acessos da equipe</legend>
                 <AffiliateOwnerActivationPanel />
@@ -2108,12 +2162,12 @@ export function AffiliateAdminPage() {
               <section
                 id="preparacao-afiliadas"
                 aria-label="Preparação do programa"
-                className="scroll-mt-6 mb-6 rounded-[1.5rem] border border-[#e8dcd8] bg-white p-5 sm:p-6"
+                className="scroll-mt-6 mb-6 rounded-[1.5rem] border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-5 sm:p-6"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <h2 className="font-display text-2xl">Preparação para abertura</h2>
-                    <p className="mt-2 max-w-2xl text-xs leading-relaxed text-[#806a6c]">
+                    <p className="mt-2 max-w-2xl text-xs leading-relaxed text-[var(--vx-muted)]">
                       Diagnóstico privado de configuração. A presença de uma chave não confirma que
                       o envio de e-mails, a migração ou os requisitos jurídicos estejam homologados.
                     </p>
@@ -2122,14 +2176,14 @@ export function AffiliateAdminPage() {
                     type="button"
                     onClick={() => void inspectReadiness()}
                     disabled={readinessBusy || loading}
-                    className="min-h-11 rounded-full border border-[#d6b6be] px-5 text-sm font-semibold text-[#733e4a] disabled:opacity-50"
+                    className="min-h-11 rounded-full border border-[var(--vx-rule)] px-5 text-sm font-semibold text-[var(--vx-ink)] disabled:opacity-50"
                   >
                     {readinessBusy ? "Verificando preparação..." : "Verificar preparação"}
                   </button>
                 </div>
                 {readiness && (
                   <div className="mt-5">
-                    <p role="status" className="text-sm font-semibold text-[#6c4b53]">
+                    <p role="status" className="text-sm font-semibold text-[var(--vx-ink)]">
                       {readiness.recruitmentOpen
                         ? "A configuração autoriza abertura; confira a homologação operacional."
                         : "As inscrições permanecem bloqueadas."}
@@ -2138,39 +2192,39 @@ export function AffiliateAdminPage() {
                       {readiness.checks.map((item) => (
                         <div
                           key={item.id}
-                          className="flex items-center justify-between gap-3 rounded-lg border border-[#f1e4e2] p-3 text-sm"
+                          className="flex items-center justify-between gap-3 rounded-lg border border-[var(--vx-rule)] p-3 text-sm"
                         >
                           <span>{item.label}</span>
                           <span
                             className={
                               item.ok
-                                ? "font-semibold text-emerald-700"
-                                : "font-semibold text-amber-700"
+                                ? "font-semibold text-[var(--vx-success)]"
+                                : "font-semibold text-[var(--vx-warning)]"
                             }
                           >
                             {item.ok ? "Configurado" : "Pendente"}
                           </span>
                         </div>
                       ))}
-                      <div className="flex items-center justify-between gap-3 rounded-lg border border-[#f1e4e2] p-3 text-sm">
+                      <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--vx-rule)] p-3 text-sm">
                         <span>Consulta de banco</span>
                         <span
                           className={
                             readiness.databaseResponding
-                              ? "font-semibold text-emerald-700"
-                              : "font-semibold text-amber-700"
+                              ? "font-semibold text-[var(--vx-success)]"
+                              : "font-semibold text-[var(--vx-warning)]"
                           }
                         >
                           {readiness.databaseResponding ? "Respondeu" : "Não confirmada"}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between gap-3 rounded-lg border border-[#f1e4e2] p-3 text-sm">
+                      <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--vx-rule)] p-3 text-sm">
                         <span>RPC de governança</span>
                         <span
                           className={
                             readiness.governanceResponding
-                              ? "font-semibold text-emerald-700"
-                              : "font-semibold text-amber-700"
+                              ? "font-semibold text-[var(--vx-success)]"
+                              : "font-semibold text-[var(--vx-warning)]"
                           }
                         >
                           {readiness.governanceResponding ? "Respondeu" : "Não confirmada"}
@@ -2178,7 +2232,7 @@ export function AffiliateAdminPage() {
                       </div>
                     </div>
                     <AffiliateReadinessActions readiness={readiness} />
-                    <p className="mt-4 rounded-xl border border-[#e8dcd8] bg-[#fcf9f7] p-3 text-xs leading-relaxed text-[#806a6c]">
+                    <p className="mt-4 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3 text-xs leading-relaxed text-[var(--vx-muted)]">
                       Este diagnóstico não envia mensagens nem confirma o agendamento do worker, a
                       entrega na caixa de entrada ou a homologação de uma conta pessoal. Confira
                       esses itens em ambiente de teste autorizado.
@@ -2189,18 +2243,18 @@ export function AffiliateAdminPage() {
               <section
                 id="retencao-afiliadas"
                 aria-labelledby="affiliate-retention-title"
-                className="scroll-mt-6 mb-6 rounded-[1.5rem] border border-[#e8dcd8] bg-white p-5 sm:p-6"
+                className="scroll-mt-6 mb-6 rounded-[1.5rem] border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-5 sm:p-6"
               >
                 <div className="flex items-start gap-3">
                   <ShieldCheck
-                    className="mt-1 h-5 w-5 shrink-0 text-[#8f5361]"
+                    className="mt-1 h-5 w-5 shrink-0 text-[var(--vx-muted)]"
                     aria-hidden="true"
                   />
                   <div>
                     <h2 id="affiliate-retention-title" className="font-display text-2xl">
                       Prévia de retenção LGPD
                     </h2>
-                    <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#806a6c]">
+                    <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--vx-muted)]">
                       Consulte apenas quantidades de inscrições antigas para revisão pela equipe.
                       Esta consulta não mostra CPF, endereço ou e-mail e não executa exclusões. Os
                       prazos são exemplos de planejamento, não uma política aprovada.
@@ -2213,7 +2267,7 @@ export function AffiliateAdminPage() {
                 >
                   <label
                     htmlFor="retention-pending"
-                    className="text-sm font-semibold text-[#654c52]"
+                    className="text-sm font-semibold text-[var(--vx-ink)]"
                   >
                     Pendentes há pelo menos (dias)
                     <input
@@ -2228,12 +2282,12 @@ export function AffiliateAdminPage() {
                         setRetentionPendingDays(Number(event.target.value));
                         invalidateRetentionPreview();
                       }}
-                      className="mt-2 min-h-11 w-full rounded-xl border border-[#dbc3c7] bg-white px-4 text-base"
+                      className="mt-2 min-h-11 w-full rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 text-base"
                     />
                   </label>
                   <label
                     htmlFor="retention-rejected"
-                    className="text-sm font-semibold text-[#654c52]"
+                    className="text-sm font-semibold text-[var(--vx-ink)]"
                   >
                     Recusadas há pelo menos (dias)
                     <input
@@ -2248,42 +2302,42 @@ export function AffiliateAdminPage() {
                         setRetentionRejectedDays(Number(event.target.value));
                         invalidateRetentionPreview();
                       }}
-                      className="mt-2 min-h-11 w-full rounded-xl border border-[#dbc3c7] bg-white px-4 text-base"
+                      className="mt-2 min-h-11 w-full rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 text-base"
                     />
                   </label>
                   <button
                     type="submit"
                     disabled={retentionBusy}
-                    className="min-h-11 rounded-full border border-[#d6b6be] px-5 text-sm font-semibold text-[#733e4a] disabled:opacity-50"
+                    className="min-h-11 rounded-full border border-[var(--vx-rule)] px-5 text-sm font-semibold text-[var(--vx-ink)] disabled:opacity-50"
                   >
                     {retentionBusy ? "Consultando..." : "Consultar prévia"}
                   </button>
                 </form>
                 {retentionError && (
-                  <p role="alert" className="mt-3 text-sm text-red-700">
+                  <p role="alert" className="mt-3 text-sm text-[var(--vx-error)]">
                     {retentionError}
                   </p>
                 )}
                 {retentionResult && (
                   <div role="status" className="mt-5 grid gap-3 sm:grid-cols-2">
-                    <p className="text-xs font-medium text-[#74545d] sm:col-span-2">
+                    <p className="text-xs font-medium text-[var(--vx-ink)] sm:col-span-2">
                       Critérios desta consulta: pendentes há pelo menos{" "}
                       {retentionResult.pendingDays} dias; recusadas há pelo menos{" "}
                       {retentionResult.rejectedDays} dias.
                     </p>
-                    <div className="rounded-xl border border-[#f0e3df] bg-[#fffaf8] p-4">
-                      <p className="text-xs text-[#806a6c]">Candidaturas pendentes para revisão</p>
-                      <p className="mt-2 font-display text-3xl text-[#633e49]">
+                    <div className="rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4">
+                      <p className="text-xs text-[var(--vx-muted)]">Candidaturas pendentes para revisão</p>
+                      <p className="mt-2 font-display text-3xl text-[var(--vx-ink)]">
                         {retentionResult.pendingEligible}
                       </p>
                     </div>
-                    <div className="rounded-xl border border-[#f0e3df] bg-[#fffaf8] p-4">
-                      <p className="text-xs text-[#806a6c]">Candidaturas recusadas para revisão</p>
-                      <p className="mt-2 font-display text-3xl text-[#633e49]">
+                    <div className="rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4">
+                      <p className="text-xs text-[var(--vx-muted)]">Candidaturas recusadas para revisão</p>
+                      <p className="mt-2 font-display text-3xl text-[var(--vx-ink)]">
                         {retentionResult.rejectedEligible}
                       </p>
                     </div>
-                    <p className="text-xs leading-relaxed text-[#806a6c] sm:col-span-2">
+                    <p className="text-xs leading-relaxed text-[var(--vx-muted)] sm:col-span-2">
                       Exclusões executadas por esta consulta: {retentionResult.executedDeletions}.
                       Nenhuma candidatura aprovada é incluída nesta prévia. Qualquer exclusão exige
                       análise jurídica, confirmação do titular e ação individual autorizada.

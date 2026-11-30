@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -35,7 +36,7 @@ export function AffiliateEarningsSimulator({ compact = false }: { compact?: bool
     >
       <div className="grid min-w-0 gap-8 lg:grid-cols-2 lg:gap-16">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase text-primary">Exemplo, não projeção</p>
+          <p className="text-xs font-semibold normal-case text-primary">Exemplo, não projeção</p>
           <h3 id="simulator-title" className="mt-3 font-display text-3xl">
             Simulador ilustrativo
           </h3>
@@ -81,7 +82,7 @@ export function AffiliateEarningsSimulator({ compact = false }: { compact?: bool
           >
             Ou informe um valor em reais (de 0 a 20 mil)
           </label>
-          <div className="mt-2 flex items-center gap-2 rounded-xl border border-[#dfccd0] bg-white px-3 text-sm text-primary">
+          <div className="mt-2 flex items-center gap-2 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 text-sm text-primary">
             <span aria-hidden="true" className="font-bold">
               R$
             </span>
@@ -141,7 +142,7 @@ export function AffiliateEarningsSimulator({ compact = false }: { compact?: bool
               </button>
             ))}
           </div>
-          <label className="mt-5 flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border border-[#dfccd0] bg-[#fff8f6] p-3 text-sm text-[#573443]">
+          <label className="mt-5 flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3 text-sm text-[var(--vx-ink)]">
             <input
               type="checkbox"
               disabled={!ready}
@@ -162,7 +163,7 @@ export function AffiliateEarningsSimulator({ compact = false }: { compact?: bool
           htmlFor="illustrative-sales"
           aria-live="polite"
           aria-atomic="true"
-          className="block min-w-0 self-center rounded-[1.5rem] border border-[#e5cfd2] bg-gradient-to-br from-[#fffaf7] to-[#f5e8e8] p-5 shadow-[0_12px_32px_rgba(73,39,52,.07)] sm:p-7"
+          className="block min-w-0 self-center rounded-[1.5rem] border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-5 shadow-none sm:p-7"
         >
           <dl className="space-y-5">
             <div className="flex flex-wrap justify-between gap-2">
@@ -238,23 +239,23 @@ export function AffiliateCreatorOpportunity({
       <section
         data-testid="affiliate-c90-creator-bridge"
         aria-labelledby="creator-stories-title"
-        className="border-y border-[#e7d8d3] bg-[#fcf7f3] px-5 py-9 sm:py-14"
+        className="border-y border-[var(--vx-rule)] bg-[var(--vx-surface)] px-5 py-9 sm:py-14"
       >
         <div className="mx-auto max-w-7xl">
           <div className="grid items-end gap-3 lg:grid-cols-[1fr_.8fr] lg:gap-10">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[.12em] text-[#875166]">
+              <p className="text-xs font-bold normal-case tracking-normal text-[var(--vx-ink)]">
                 Seu espaço no universo Vonix
               </p>
               <h2
                 id="creator-stories-title"
-                className="mt-2 font-display text-3xl leading-tight text-[#4d3040] sm:text-4xl"
+                className="mt-2 font-display text-3xl leading-tight text-[var(--vx-ink)] sm:text-4xl"
               >
                 Cabelo, criatividade e{" "}
-                <span className="italic text-[#874f62]">novas possibilidades.</span>
+                <span className="not-italic text-[var(--vx-ink)]">novas possibilidades.</span>
               </h2>
             </div>
-            <p className="max-w-lg text-sm leading-relaxed text-[#705b65]">
+            <p className="max-w-lg text-sm leading-relaxed text-[var(--vx-muted)]">
               Você não precisa de portfólio pronto para se candidatar. Conheça a marca e descubra
               como seu estilo de conteúdo pode se conectar ao cuidado com os fios.
             </p>
@@ -266,9 +267,9 @@ export function AffiliateCreatorOpportunity({
             {editorialBenefits.map((item, index) => (
               <article
                 key={item.title}
-                className="group grid min-w-0 grid-cols-[5.5rem_minmax(0,1fr)] overflow-hidden rounded-2xl border border-[#e2cfd0] bg-white shadow-[0_8px_24px_rgba(76,41,54,.06)] sm:grid-cols-1"
+                className="group grid min-w-0 grid-cols-[5.5rem_minmax(0,1fr)] overflow-hidden rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] shadow-none sm:grid-cols-1"
               >
-                <div className="relative min-h-28 overflow-hidden bg-[#f0e0df] sm:aspect-[16/10]">
+                <div className="relative min-h-28 overflow-hidden bg-[var(--vx-paper)] sm:aspect-[16/10]">
                   <img
                     src={item.image}
                     alt=""
@@ -283,23 +284,23 @@ export function AffiliateCreatorOpportunity({
                   />
                   <span
                     aria-hidden="true"
-                    className="absolute left-2 top-2 rounded-full bg-white/95 px-2 py-1 text-[10px] font-bold text-[#754258]"
+                    className="absolute left-2 top-2 rounded-full bg-[var(--vx-surface)]/95 px-2 py-1 text-xs font-bold text-[var(--vx-ink)]"
                   >
                     0{index + 1}
                   </span>
                 </div>
                 <div className="flex min-w-0 flex-col p-3 sm:p-5">
-                  <h3 className="font-display text-lg leading-tight text-[#523342] sm:text-xl">
+                  <h3 className="font-display text-lg leading-tight text-[var(--vx-ink)] sm:text-xl">
                     {item.title}
                   </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#705b65] sm:text-sm">
+                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--vx-muted)] sm:text-sm">
                     {item.detail}
                   </p>
                   <a
-                    href={item.href}
+                    href={affiliateStorefrontHref(item.href)}
                     target={item.href.startsWith("/produto/") ? "_blank" : undefined}
                     rel={item.href.startsWith("/produto/") ? "noopener noreferrer" : undefined}
-                    className="mt-auto inline-flex min-h-11 items-center gap-1.5 pt-2 text-xs font-bold text-[#754258] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                    className="mt-auto inline-flex min-h-11 items-center gap-1.5 pt-2 text-xs font-bold text-[var(--vx-ink)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                   >
                     {item.action} <ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0" />
                   </a>
@@ -307,8 +308,8 @@ export function AffiliateCreatorOpportunity({
               </article>
             ))}
           </div>
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#f2e5e4] p-4 sm:p-5">
-            <p className="max-w-xl text-xs leading-relaxed text-[#705b65] sm:text-sm">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[var(--vx-paper)] p-4 sm:p-5">
+            <p className="max-w-xl text-xs leading-relaxed text-[var(--vx-muted)] sm:text-sm">
               Imagens do catálogo oficial, não depoimentos de afiliadas. Candidatura gratuita e
               sujeita à análise individual, sem garantia de parceria ou remuneração.
             </p>
@@ -327,21 +328,21 @@ export function AffiliateCreatorOpportunity({
     <section
       data-testid="affiliate-c90-creator-bridge"
       aria-labelledby="creator-stories-title"
-      className="border-y border-[#e7d8d3] bg-[#fcf7f3] px-5 py-9 sm:py-12"
+      className="border-y border-[var(--vx-rule)] bg-[var(--vx-surface)] px-5 py-9 sm:py-12"
     >
       <div className="mx-auto grid max-w-7xl min-w-0 items-center gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-12">
         <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-[.12em] text-[#875166]">
+          <p className="text-xs font-bold normal-case tracking-normal text-[var(--vx-ink)]">
             Conheça antes de compartilhar
           </p>
           <h2
             id="creator-stories-title"
-            className="mt-3 max-w-3xl font-display text-3xl leading-tight text-[#4d3040] sm:text-4xl"
+            className="mt-3 max-w-3xl font-display text-3xl leading-tight text-[var(--vx-ink)] sm:text-4xl"
           >
             Explore a marca.{" "}
-            <span className="italic text-[#874f62]">Depois apresente seu perfil.</span>
+            <span className="not-italic text-[var(--vx-ink)]">Depois apresente seu perfil.</span>
           </h2>
-          <p className="mt-3 max-w-2xl text-sm leading-[1.75] text-[#705b65]">
+          <p className="mt-3 max-w-2xl text-sm leading-[1.75] text-[var(--vx-muted)]">
             Conheça os produtos no catálogo oficial e suas orientações de uso. Não é preciso criar
             um portfólio para se candidatar, mas o envio não garante aprovação, parceria, produtos
             gratuitos ou remuneração.
@@ -352,8 +353,8 @@ export function AffiliateCreatorOpportunity({
           className="flex w-full flex-wrap items-center gap-3 lg:w-auto lg:max-w-[24rem] lg:justify-end"
         >
           <a
-            href="/loja"
-            className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-[#d9bec3] bg-white px-5 py-3 text-sm font-bold text-[#754258] transition-colors hover:bg-[#f7e8eb] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#754258]"
+            href={affiliateStorefrontHref("/loja")}
+            className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-5 py-3 text-sm font-bold text-[var(--vx-ink)] transition-colors hover:bg-[var(--vx-paper)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--vx-focus)]"
           >
             Conhecer o catálogo na loja oficial
             <ArrowUpRight aria-hidden="true" className="size-4" />
