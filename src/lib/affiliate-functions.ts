@@ -34,7 +34,7 @@ import {
   affiliateMutationSameOrigin,
   affiliateAdminSessionAuthorized,
   affiliateAdminMayErase,
-  affiliateLegacyAdminSessionValid,
+  affiliateLegacyAdminSessionAuthorized,
   destroyAffiliateAdminSession,
 } from "./affiliate-admin-session.server";
 import { affiliateRateLimitAllowed, consumeAffiliateRateLimit } from "./affiliate-throttle.server";
@@ -370,8 +370,8 @@ export const getAffiliateAdminSession = createServerFn({ method: "GET" }).handle
 export const logoutAffiliateAdmin = createServerFn({ method: "POST" }).handler(async () => {
   privateAffiliateAuthResponse();
   if (!affiliateAdminSameOrigin()) return { ok: false as const };
-  destroyAffiliateAdminSession();
-  return { ok: true as const };
+  const revoked = await destroyAffiliateAdminSession();
+  return revoked ? { ok: true as const } : { ok: false as const };
 });
 
 /** On-demand confidential answers: authenticated/TOTP session and same-origin only. */
@@ -402,6 +402,7 @@ export const getAffiliateApplications = createServerFn({ method: "POST" })
     z.object({
       status: z.enum(["pendente", "aprovada", "recusada", "todas"]),
       page: z.number().int().min(0).max(50000),
+      order: z.literal("oldest").optional(),
       search: z.string().trim().max(70).optional(),
       mailStatus: z
         .enum(["pendente", "processando", "enviado", "falhou", "incerto", "sem_registro"])
@@ -471,7 +472,10 @@ export const eraseAffiliateApplicationAdmin = createServerFn({ method: "POST" })
     // outlive a role removal. Legacy TOTP owners retain their own distinct
     // signed-session authorization pathway.
     try {
-      if (!affiliateLegacyAdminSessionValid() && !(await affiliateActivatedOwnerStillAuthorized()))
+      if (
+        !(await affiliateLegacyAdminSessionAuthorized()) &&
+        !(await affiliateActivatedOwnerStillAuthorized())
+      )
         return denied;
     } catch {
       return denied;

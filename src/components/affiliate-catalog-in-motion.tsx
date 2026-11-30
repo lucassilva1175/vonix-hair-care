@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Camera, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -155,12 +156,12 @@ export function AffiliateCatalogInMotion({
       id="catalogo-em-video"
       data-testid="vonix-c63-catalog-motion"
       aria-labelledby="vonix-c63-title"
-      className="scroll-mt-40 overflow-hidden border-y border-[#e4d4d2] bg-[#faf3ef] px-5 py-16 text-[#4b2d3c] sm:py-24"
+      className="scroll-mt-40 overflow-hidden border-y border-[var(--vx-rule)] bg-[var(--vx-surface)] px-5 py-16 text-[var(--vx-ink)] sm:py-24"
     >
       <div className="mx-auto max-w-7xl">
         <div className="grid items-end gap-6 lg:grid-cols-[1fr_auto]">
           <div className="max-w-3xl">
-            <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.13em] text-[#835061]">
+            <p className="inline-flex items-center gap-2 text-xs font-bold normal-case tracking-normal text-[var(--vx-ink)]">
               <Camera aria-hidden="true" className="size-4" />
               Um olhar sobre a Vonix Hair
             </p>
@@ -168,9 +169,9 @@ export function AffiliateCatalogInMotion({
               id="vonix-c63-title"
               className="mt-4 font-display text-4xl leading-tight sm:text-5xl"
             >
-              Produtos reais. <span className="italic text-[#91596b]">Ideias que ganham vida.</span>
+              Produtos reais. <span className="not-italic text-[var(--vx-muted)]">Ideias que ganham vida.</span>
             </h2>
-            <p className="mt-5 text-sm leading-7 text-[#6c555e] sm:text-base">
+            <p className="mt-5 text-sm leading-7 text-[var(--vx-ink)] sm:text-base">
               {countLabel} do catálogo: deslize ou use as setas para explorar produtos e
               possibilidades de conteúdo. Eles não representam trabalho, ganhos ou participação de
               afiliadas.
@@ -178,9 +179,9 @@ export function AffiliateCatalogInMotion({
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <a
-              href="/loja"
+              href={affiliateStorefrontHref("/loja")}
               aria-label="Explorar a loja oficial"
-              className="inline-flex min-h-11 w-fit items-center gap-2 text-sm font-semibold text-[#754153] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
+              className="inline-flex min-h-11 w-fit items-center gap-2 text-sm font-semibold text-[var(--vx-ink)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
             >
               Ver catálogo
               <ArrowUpRight aria-hidden="true" className="size-4" />
@@ -191,7 +192,7 @@ export function AffiliateCatalogInMotion({
                 disabled={!canScrollBack}
                 onClick={() => moveCarousel(-1)}
                 aria-label="Ver vídeos anteriores"
-                className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-[#cdb8bf] bg-white text-[#633449] focus-visible:outline-2 focus-visible:outline-offset-4 disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] text-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-offset-4 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ArrowLeft aria-hidden="true" className="size-4" />
               </button>
@@ -200,7 +201,7 @@ export function AffiliateCatalogInMotion({
                 disabled={!canScrollNext}
                 onClick={() => moveCarousel(1)}
                 aria-label="Ver próximos vídeos"
-                className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-[#cdb8bf] bg-white text-[#633449] focus-visible:outline-2 focus-visible:outline-offset-4 disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] text-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-offset-4 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ArrowRight aria-hidden="true" className="size-4" />
               </button>
@@ -208,11 +209,11 @@ export function AffiliateCatalogInMotion({
           </div>
         </div>
         {expanded && (
-          <div className="mt-5 rounded-xl border border-[#dfcfce] bg-white p-4">
+          <div className="mt-5 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <label
                 htmlFor="affiliate-video-product-filter"
-                className="text-sm font-bold text-[#633449]"
+                className="text-sm font-bold text-[var(--vx-ink)]"
               >
                 Escolha uma linha para explorar
               </label>
@@ -225,7 +226,7 @@ export function AffiliateCatalogInMotion({
                   setProductFilter(event.target.value);
                 }}
                 aria-controls="affiliate-video-carousel"
-                className="min-h-11 w-full max-w-full rounded-lg border border-[#cdb8bf] bg-white px-3 text-sm text-[#633449] sm:w-auto"
+                className="min-h-11 w-full max-w-full rounded-lg border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 text-sm text-[var(--vx-ink)] sm:w-auto"
               >
                 <option value="all">Todas as linhas ({availableItems.length})</option>
                 {groups.map((group) => (
@@ -235,7 +236,7 @@ export function AffiliateCatalogInMotion({
                 ))}
               </select>
             </div>
-            <p role="status" aria-live="polite" className="mt-2 text-xs text-[#715962]">
+            <p role="status" aria-live="polite" className="mt-2 text-xs text-[var(--vx-ink)]">
               {items.length} de {availableItems.length} vídeos da seleção.
             </p>
           </div>
@@ -248,17 +249,17 @@ export function AffiliateCatalogInMotion({
           tabIndex={0}
           data-testid="vonix-c74-catalog-video-carousel"
           aria-label={countLabel + " de produtos Vonix Hair, deslize ou use as setas para explorar"}
-          className="-mx-5 mt-4 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain px-5 pb-5 scroll-px-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#754153] sm:mx-0 sm:px-0"
+          className="-mx-5 mt-4 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain px-5 pb-5 scroll-px-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--vx-focus)] sm:mx-0 sm:px-0"
         >
           {items.map((item, index) => (
             <article
               key={item.id}
               data-testid="vonix-c63-video-card"
-              className="flex w-[82vw] max-w-[20rem] shrink-0 snap-start flex-col overflow-hidden rounded-[1.4rem] border border-[#dfcfce] bg-white shadow-[0_14px_36px_rgba(74,35,55,.06)] sm:w-[44vw] sm:max-w-[22rem] lg:w-[30vw] lg:max-w-[24rem]"
+              className="flex w-[82vw] max-w-[20rem] shrink-0 snap-start flex-col overflow-hidden rounded-[1.4rem] border border-[var(--vx-rule)] bg-[var(--vx-surface)] shadow-none sm:w-[44vw] sm:max-w-[22rem] lg:w-[30vw] lg:max-w-[24rem]"
             >
-              <div className="relative bg-[#f0e5e0] p-3">
+              <div className="relative bg-[var(--vx-paper)] p-3">
                 <span
-                  className="absolute left-5 top-5 z-10 rounded-full bg-white/95 px-3 py-1 text-[10px] font-bold text-[#754153] shadow-sm"
+                  className="absolute left-5 top-5 z-10 rounded-full bg-[var(--vx-surface)]/95 px-3 py-1 text-xs font-bold text-[var(--vx-ink)] shadow-none"
                   aria-hidden="true"
                 >
                   {String(index + 1).padStart(2, "0")} / {String(items.length).padStart(2, "0")}
@@ -270,7 +271,7 @@ export function AffiliateCatalogInMotion({
                   playsInline
                   poster={item.poster}
                   aria-label={"Vídeo do catálogo oficial sobre " + item.title}
-                  className="aspect-[4/5] w-full rounded-xl bg-[#32252c] object-contain"
+                  className="aspect-[4/5] w-full rounded-xl bg-[var(--vx-ink)] object-contain"
                   onPlay={(event) => {
                     const player = event.currentTarget;
                     carouselRef.current?.querySelectorAll("video").forEach((video) => {
@@ -283,14 +284,14 @@ export function AffiliateCatalogInMotion({
                 </video>
               </div>
               <div className="flex flex-1 flex-col px-5 pb-6 pt-5 sm:px-6">
-                <p className="text-[11px] font-bold uppercase tracking-[.1em] text-[#8b5465]">
+                <p className="text-xs font-bold normal-case tracking-normal text-[var(--vx-muted)]">
                   {item.tag}
                 </p>
                 <h3 className="mt-2 font-display text-2xl leading-snug">{item.title}</h3>
-                <p className="mt-3 flex-1 text-sm leading-6 text-[#715962]">{item.description}</p>
+                <p className="mt-3 flex-1 text-sm leading-6 text-[var(--vx-ink)]">{item.description}</p>
                 <a
-                  href={"/produto/" + item.slug}
-                  className="mt-5 inline-flex min-h-11 items-center gap-2 border-t border-[#eadcda] pt-3 text-sm font-semibold text-[#784254] underline-offset-4 hover:underline focus-visible:outline-2"
+                  href={affiliateStorefrontHref("/produto/" + item.slug)}
+                  className="mt-5 inline-flex min-h-11 items-center gap-2 border-t border-[var(--vx-rule)] pt-3 text-sm font-semibold text-[var(--vx-ink)] underline-offset-4 hover:underline focus-visible:outline-2"
                 >
                   Ver produto no site
                   <ArrowUpRight aria-hidden="true" className="size-4" />
@@ -300,8 +301,8 @@ export function AffiliateCatalogInMotion({
           ))}
         </div>
         {alternateItems.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#dfcfce] bg-white px-4 py-3">
-            <p className="max-w-lg text-xs leading-relaxed text-[#715962]">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 py-3">
+            <p className="max-w-lg text-xs leading-relaxed text-[var(--vx-ink)]">
               {expanded
                 ? "Você está explorando a seleção ampliada de mídias de produtos."
                 : "Veja outros ângulos e vídeos das linhas que despertaram seu interesse."}
@@ -312,7 +313,7 @@ export function AffiliateCatalogInMotion({
               aria-controls="affiliate-video-carousel"
               data-testid="affiliate-c150-extra-videos"
               onClick={toggleExpanded}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#cdb8bf] px-4 py-2 text-xs font-bold text-[#633449] focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--vx-rule)] px-4 py-2 text-xs font-bold text-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               {expanded
                 ? "Voltar à seleção inicial"
@@ -321,20 +322,20 @@ export function AffiliateCatalogInMotion({
             </button>
           </div>
         )}
-        <div className="mt-8 flex flex-col items-start justify-between gap-5 rounded-[1.3rem] bg-[#633449] px-6 py-6 text-white sm:flex-row sm:items-center sm:px-8">
+        <div className="mt-8 flex flex-col items-start justify-between gap-5 rounded-[1.3rem] bg-[var(--vx-ink)] px-6 py-6 text-[var(--vx-on-accent)] sm:flex-row sm:items-center sm:px-8">
           <div>
             <p className="inline-flex items-center gap-2 text-xs font-semibold">
               <CheckCircle2 aria-hidden="true" className="size-4" />
               Inscrição sem compra obrigatória
             </p>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#fff1f3]">
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--vx-on-accent)]">
               Você pode apresentar seu perfil para análise. Vídeos ilustram o catálogo, não
               comprovam parcerias ou resultados de criadoras.
             </p>
           </div>
           <Button
             asChild
-            className="h-auto min-h-12 shrink-0 rounded-lg bg-white px-6 py-3 font-semibold text-[#633449] hover:bg-[#ffedf1]"
+            className="h-auto min-h-12 shrink-0 rounded-lg bg-[var(--vx-surface)] px-6 py-3 font-semibold text-[var(--vx-ink)] hover:bg-[var(--vx-paper)]"
           >
             <AffiliateApplyLink recruitmentOpen={recruitmentOpen} onSafePreview={onSafePreview}>
               {recruitmentOpen ? "Quero me candidatar" : "Abrir prévia segura"}

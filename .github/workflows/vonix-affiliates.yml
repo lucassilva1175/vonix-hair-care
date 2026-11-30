@@ -29,7 +29,7 @@ jobs:
       - name: Install from committed lockfile
         run: bun install --frozen-lockfile
       - name: Test notification scheduler and release acceptance without network
-        run: node --test scripts/qa-affiliate-mail-scheduler.test.mjs scripts/qa-affiliate-public-release.test.mjs
+        run: node --test scripts/qa-affiliate-mail-scheduler.test.mjs scripts/qa-affiliate-public-release.test.mjs scripts/qa-affiliate-hosting-privacy.test.cjs scripts/qa-affiliate-launch.test.mjs
       - name: Run all application tests
         run: bun run test
       - name: Integrated affiliate journey against networkless PostgreSQL
@@ -85,6 +85,14 @@ jobs:
             src/test/affiliate-wizard-ui.test.tsx
       - name: Build full storefront
         run: bun run build
+      - name: Node for compiled privacy contract
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify compiled affiliate privacy contract
+        run: |
+          node --test scripts/qa-affiliate-compiled-privacy.test.cjs
+          node scripts/qa-affiliate-compiled-privacy.cjs
 
   isolated-postgres:
     name: Isolated PostgreSQL RLS, migration and concurrency

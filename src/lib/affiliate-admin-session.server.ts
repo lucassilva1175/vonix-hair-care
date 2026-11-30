@@ -5,8 +5,17 @@ import { deleteCookie, getCookie, getRequest, setCookie } from "@tanstack/react-
 import { env } from "./env.server";
 import {
   affiliateMemberSession,
+  affiliateMemberSessionProof,
+  affiliateMemberSessionNotRevoked,
   clearAffiliateMemberSession,
 } from "./affiliate-member-session.server";
+
+import {
+  affiliateRevocationProof,
+  affiliateSessionNotRevoked,
+  revokeAffiliateSession,
+  type AffiliateSessionRevocationProof,
+} from "./affiliate-session-revocation.server";
 
 const SESSION_TTL_MS = 2 * 60 * 60 * 1000;
 /**
@@ -174,10 +183,13 @@ export function affiliateAdminSecondFactorValid(code: string): boolean {
   return verifyAffiliateTotp(code, configured);
 }
 
-export function createAffiliateAdminSession(): boolean {
+export async function createAffiliateAdminSession(): Promise<boolean> {
   const key = sessionSigningKey();
   if (!key) return false;
-  setCookie(cookieName(), createAffiliateSessionToken(key), {
+  const token = createAffiliateSessionToken(key);
+  const proof = affiliateRevocationProof("legacy", token, Number(token.split(".")[2]));
+  if (!(await affiliateSessionNotRevoked(proof))) return false;
+  setCookie(cookieName(), token, {
     httpOnly: true,
     secure: !localHttpDevelopmentRequest(),
     sameSite: "strict",
@@ -191,6 +203,17 @@ export function createAffiliateAdminSession(): boolean {
  * A member owner requires an additional current-roster check for erasure. */
 export function affiliateLegacyAdminSessionValid(): boolean {
   return verifyAffiliateSessionToken(getCookie(cookieName()), sessionSigningKey());
+}
+
+function legacySessionProof(): AffiliateSessionRevocationProof | null {
+  const token = getCookie(cookieName());
+  if (!token || !verifyAffiliateSessionToken(token, sessionSigningKey())) return null;
+  return affiliateRevocationProof("legacy", token, Number(token.split(".")[2]));
+}
+
+export async function affiliateLegacyAdminSessionAuthorized(): Promise<boolean> {
+  const proof = legacySessionProof();
+  return proof ? affiliateSessionNotRevoked(proof) : false;
 }
 
 /** Only checks the signed cookie. Never use this alone to authorize protected
@@ -214,11 +237,11 @@ const activeMemberRow = z
 /** Validate the current invited-team roster on EVERY protected request.
  * A revoked, downgraded or deactivated one-hour cookie must fail immediately;
  * network, malformed data and missing dedicated database all deny by default.
- * The separately authenticated legacy password+TOTP owner is unaffected. */
+ * Legacy password+TOTP owners also require the durable session check. */
 export async function affiliateAdminSessionAuthorized(): Promise<boolean> {
-  if (affiliateLegacyAdminSessionValid()) return true;
+  if (affiliateLegacyAdminSessionValid()) return affiliateLegacyAdminSessionAuthorized();
   const identity = affiliateMemberSession();
-  if (!identity) return false;
+  if (!identity || !(await affiliateMemberSessionNotRevoked())) return false;
   const db = affiliateDatabaseConfig();
   if (!db) return false;
   try {
@@ -258,7 +281,10 @@ export function affiliateAdminActor(): string {
   return affiliateMemberSession()?.email ?? "legacy-owner";
 }
 
-export function destroyAffiliateAdminSession(): void {
+export async function destroyAffiliateAdminSession(): Promise<boolean> {
+  const proofs = [legacySessionProof(), affiliateMemberSessionProof()].filter(
+    (proof): proof is AffiliateSessionRevocationProof => proof !== null,
+  );
   clearAffiliateMemberSession();
   deleteCookie(cookieName(), {
     secure: !localHttpDevelopmentRequest(),
@@ -266,6 +292,9 @@ export function destroyAffiliateAdminSession(): void {
     sameSite: "strict",
     httpOnly: true,
   });
+  // Clear the browser even on storage failure, but never claim durable logout succeeded.
+  const results = await Promise.all(proofs.map(revokeAffiliateSession));
+  return results.every((confirmed) => confirmed);
 }
 
 /** For diagnostics only: never expose tokens or signing material. */

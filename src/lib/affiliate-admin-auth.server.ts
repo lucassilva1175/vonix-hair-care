@@ -45,6 +45,6 @@ export async function attemptAffiliateAdminLogin(
     return { ok: false, reason: INVALID };
   }
 
-  if (!createAffiliateAdminSession()) return { ok: false, reason: UNAVAILABLE };
+  if (!(await createAffiliateAdminSession())) return { ok: false, reason: UNAVAILABLE };
   return { ok: true };
 }

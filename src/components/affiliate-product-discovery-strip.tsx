@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, Film, Images } from "lucide-react";
 import { AffiliateApplyLink } from "@/components/affiliate-apply-link";
@@ -86,12 +87,12 @@ export function AffiliateProductDiscoveryStrip({
     <section
       data-testid="affiliate-c132-catalog"
       aria-labelledby="affiliate-c132-title"
-      className="border-b border-[#e8d4d3] bg-[#fffaf7] px-4 py-5 text-[#4e3140] sm:px-5 sm:py-9"
+      className="border-b border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 py-5 text-[var(--vx-ink)] sm:px-5 sm:py-9"
     >
       <div className="mx-auto max-w-6xl">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="max-w-2xl">
-            <p className="text-[10px] font-bold uppercase tracking-[.12em] text-[#854f64]">
+            <p className="text-xs font-bold normal-case tracking-normal text-[var(--vx-ink)]">
               Vonix Hair · Acervo oficial
             </p>
             <h2
@@ -100,12 +101,12 @@ export function AffiliateProductDiscoveryStrip({
             >
               Ideias para apresentar o catálogo
             </h2>
-            <p className="mt-1.5 text-xs leading-[1.65] text-[#765c67] sm:text-sm">
+            <p className="mt-1.5 text-xs leading-[1.65] text-[var(--vx-muted)] sm:text-sm">
               Exploração opcional: produtos reais e ideias de conteúdo para inspirar seu perfil. A
               candidatura não depende de abrir estes cartões.
             </p>
           </div>
-          <span className="inline-flex min-h-8 items-center rounded-full border border-[#ddc4c9] bg-white px-3 text-[11px] font-bold text-[#814b60]">
+          <span className="inline-flex min-h-8 items-center rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 text-xs font-bold text-[var(--vx-ink)]">
             {catalogCards.length}{" "}
             {catalogCards.length === 1 ? "produto do catálogo" : "produtos do catálogo"}
           </span>
@@ -116,7 +117,7 @@ export function AffiliateProductDiscoveryStrip({
           aria-controls="affiliate-c132-products"
           aria-expanded={catalogExpanded}
           onClick={() => setCatalogExpanded((open) => !open)}
-          className="mt-4 flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-[#d8bfc5] bg-white px-4 py-2 text-left text-xs font-bold text-[#754457] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#754457] sm:hidden"
+          className="mt-4 flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 py-2 text-left text-xs font-bold text-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--vx-focus)] sm:hidden"
         >
           <span>
             {catalogExpanded ? "Ocultar produtos" : `Explorar os ${catalogCards.length} produtos`}
@@ -142,11 +143,11 @@ export function AffiliateProductDiscoveryStrip({
             aria-controls="affiliate-c132-products"
             disabled={activeIndex === 0}
             onClick={() => moveCatalog(activeIndex - 1)}
-            className="grid size-11 shrink-0 place-items-center rounded-full border border-[#d8bfc5] bg-white text-[#754457] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="grid size-11 shrink-0 place-items-center rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] text-[var(--vx-ink)] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             <ArrowLeft aria-hidden="true" className="size-4" />
           </button>
-          <p role="status" className="text-center text-xs font-bold text-[#754457]">
+          <p role="status" className="text-center text-xs font-bold text-[var(--vx-ink)]">
             {activeIndex + 1} de {catalogCards.length} produtos
           </p>
           <button
@@ -155,20 +156,20 @@ export function AffiliateProductDiscoveryStrip({
             aria-controls="affiliate-c132-products"
             disabled={activeIndex === catalogCards.length - 1}
             onClick={() => moveCatalog(activeIndex + 1)}
-            className="grid size-11 shrink-0 place-items-center rounded-full border border-[#d8bfc5] bg-white text-[#754457] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="grid size-11 shrink-0 place-items-center rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] text-[var(--vx-ink)] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             <ArrowRight aria-hidden="true" className="size-4" />
           </button>
         </div>
         <div
           className={
-            "mt-3 flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e5d0d0] bg-white px-3 py-2 sm:flex " +
+            "mt-3 flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 py-2 sm:flex " +
             (catalogExpanded ? "flex" : "hidden")
           }
         >
           <div className="min-w-0">
-            <p className="text-xs font-bold text-[#754457]">Visual do catálogo</p>
-            <p className="text-[11px] leading-snug text-[#806570]">
+            <p className="text-xs font-bold text-[var(--vx-ink)]">Visual do catálogo</p>
+            <p className="text-xs leading-snug text-[var(--vx-muted)]">
               Explore a foto do produto ou a apresentação da embalagem.
             </p>
           </div>
@@ -178,14 +179,14 @@ export function AffiliateProductDiscoveryStrip({
             aria-controls="affiliate-c132-products"
             data-testid="affiliate-c149-packaging-toggle"
             onClick={() => setPackagingView((value) => !value)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#d8bfc5] px-4 py-2 text-xs font-bold text-[#754457] focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--vx-rule)] px-4 py-2 text-xs font-bold text-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             <Images aria-hidden="true" className="size-4" />
             {packagingView ? "Ver fotos dos produtos" : "Ver apresentação das embalagens"}
           </button>
         </div>
         {packagingView && (
-          <p role="status" className="mt-2 text-[11px] leading-relaxed text-[#806570]">
+          <p role="status" className="mt-2 text-xs leading-relaxed text-[var(--vx-muted)]">
             Imagens de apresentação do catálogo oficial. Não representam brindes, kits de afiliadas
             ou garantia de recebimento de produtos.
           </p>
@@ -214,9 +215,9 @@ export function AffiliateProductDiscoveryStrip({
               <li
                 key={slug}
                 data-testid="affiliate-c132-product-card"
-                className="flex w-[84vw] max-w-[18.5rem] min-w-0 shrink-0 snap-start items-start gap-3 rounded-[1.35rem] border border-[#e5d0d0] bg-white p-3 shadow-[0_8px_25px_rgba(83,42,58,.06)] sm:w-auto sm:max-w-none sm:shrink sm:flex-col sm:gap-2"
+                className="flex w-[84vw] max-w-[18.5rem] min-w-0 shrink-0 snap-start items-start gap-3 rounded-[1.35rem] border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3 shadow-none sm:w-auto sm:max-w-none sm:shrink sm:flex-col sm:gap-2"
               >
-                <span className="grid size-28 shrink-0 place-items-center overflow-hidden rounded-xl border border-[#eddddc] bg-[#fbf1ee] sm:h-56 sm:w-full">
+                <span className="grid size-28 shrink-0 place-items-center overflow-hidden rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] sm:h-56 sm:w-full">
                   {source ? (
                     <img
                       src={source}
@@ -250,34 +251,34 @@ export function AffiliateProductDiscoveryStrip({
                     <span
                       role="img"
                       aria-label={"Foto indisponível de " + product.name}
-                      className="grid size-full place-items-center text-[#89586a]"
+                      className="grid size-full place-items-center text-[var(--vx-muted)]"
                     >
                       <Images aria-hidden="true" className="size-8" />
                     </span>
                   )}
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col">
-                  <p className="text-[10px] font-bold uppercase tracking-[.07em] text-[#88566a]">
+                  <p className="text-xs font-bold normal-case tracking-normal text-[var(--vx-muted)]">
                     {product.categoryLabel}
                   </p>
-                  <h3 className="mt-1 text-sm font-bold leading-tight text-[#573542]">
+                  <h3 className="mt-1 text-sm font-bold leading-tight text-[var(--vx-ink)]">
                     {product.name}
                   </h3>
-                  <p className="mt-1.5 text-xs leading-[1.5] text-[#765d68]">{product.short}</p>
-                  <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-[#f8efeb] p-2 text-xs font-semibold leading-snug text-[#754457]">
+                  <p className="mt-1.5 text-xs leading-[1.5] text-[var(--vx-muted)]">{product.short}</p>
+                  <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-[var(--vx-paper)] p-2 text-xs font-semibold leading-snug text-[var(--vx-ink)]">
                     <Icon aria-hidden="true" className="size-4 shrink-0" />
                     <span>
-                      <span className="block text-[10px] font-bold uppercase tracking-wide text-[#88566a]">
+                      <span className="block text-xs font-bold normal-case tracking-wide text-[var(--vx-muted)]">
                         Ideia de conteúdo
                       </span>
                       {idea}
                     </span>
                   </p>
                   <a
-                    href={"/produto/" + slug}
+                    href={affiliateStorefrontHref("/produto/" + slug)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-2 inline-flex min-h-11 items-center gap-1 self-start text-xs font-bold text-[#78485c] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
+                    className="mt-2 inline-flex min-h-11 items-center gap-1 self-start text-xs font-bold text-[var(--vx-ink)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
                   >
                     Ver produto
                     <ArrowUpRight aria-hidden="true" className="size-4" />
@@ -289,22 +290,22 @@ export function AffiliateProductDiscoveryStrip({
         </ul>
         <p
           className={
-            "mt-2 text-[11px] leading-[1.55] text-[#806570] sm:block " +
+            "mt-2 text-xs leading-[1.55] text-[var(--vx-muted)] sm:block " +
             (catalogExpanded ? "block" : "hidden")
           }
         >
           São exemplos editoriais do catálogo, não trabalhos de afiliadas, avaliações de clientes ou
           promessa de produtos gratuitos. A inscrição é gratuita e depende de análise.
         </p>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e5d0d0] bg-white px-4 py-3 sm:mt-5">
-          <p className="max-w-md text-xs leading-relaxed text-[#765c67]">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 py-3 sm:mt-5">
+          <p className="max-w-md text-xs leading-relaxed text-[var(--vx-muted)]">
             Já imaginou seu próximo conteúdo? Apresente seu perfil sem precisar comprar produtos.
           </p>
           <AffiliateApplyLink
             data-testid="affiliate-c142-catalog-apply"
             recruitmentOpen={recruitmentOpen}
             onSafePreview={onSafePreview}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#713f52] px-5 py-2 text-xs font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-4"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--vx-accent)] px-5 py-2 text-xs font-bold text-[var(--vx-on-accent)] focus-visible:outline-2 focus-visible:outline-offset-4"
           >
             {recruitmentOpen ? "Quero me candidatar" : "Ver prévia da inscrição"}
             <ArrowUpRight aria-hidden="true" className="size-4" />

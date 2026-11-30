@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+vi.mock("@/lib/affiliate-session-revocation.server", async (original) => ({ ...(await original<typeof import("@/lib/affiliate-session-revocation.server")>()), affiliateSessionNotRevoked: vi.fn(async () => true) }));
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const cookieApi = vi.hoisted(() => ({
@@ -11,6 +12,8 @@ const cookieApi = vi.hoisted(() => ({
 const member = vi.hoisted(() => ({
   affiliateMemberSession: vi.fn(),
   clearAffiliateMemberSession: vi.fn(),
+  affiliateMemberSessionProof: vi.fn(() => null),
+  affiliateMemberSessionNotRevoked: vi.fn(async () => true),
 }));
 const database = vi.hoisted(() => ({ affiliateDatabaseConfig: vi.fn() }));
 vi.mock("@tanstack/react-start/server", () => cookieApi);
@@ -182,7 +185,7 @@ describe("Affiliate admin current roster session revocation", () => {
   });
 
   it("keeps valid password + TOTP legacy owner session independent of invited owner roster", async () => {
-    expect(createAffiliateAdminSession()).toBe(true);
+    expect(await createAffiliateAdminSession()).toBe(true);
     cookieApi.getCookie.mockReturnValue(cookieApi.setCookie.mock.calls[0]![1]);
     member.affiliateMemberSession.mockReturnValue(null);
     database.affiliateDatabaseConfig.mockReturnValue(null);

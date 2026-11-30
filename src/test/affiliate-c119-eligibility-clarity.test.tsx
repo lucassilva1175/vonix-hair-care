@@ -37,6 +37,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  window.history.replaceState(null, "", window.location.pathname);
 });
 
 describe("C119 — requisitos acolhedores sem promessa de aprovação", () => {
@@ -83,6 +84,35 @@ describe("C119 — requisitos acolhedores sem promessa de aprovação", () => {
     );
     expect(document.querySelectorAll("#inscricao")).toHaveLength(1);
     expect(network).not.toHaveBeenCalled();
+  });
+
+  it("abre a preparação por atalho sem iniciar candidatura ou perder progresso", async () => {
+    render(<AffiliateApplicationPage />);
+    await screen.findByText("Inscrições em preparação");
+    const panel = screen.getByTestId("vonix-c64-preparation-details") as HTMLDetailsElement;
+    const link = screen.getByTestId("affiliate-preparation-shortcut");
+    expect(link).toHaveAttribute("href", "#preparar-candidatura");
+    fireEvent.click(link, { ctrlKey: true });
+    expect(panel.open).toBe(false);
+    fireEvent.click(link);
+    expect(panel.open).toBe(true);
+    expect(within(panel).getByTestId("affiliate-c119-clarity-summary")).toHaveFocus();
+    fireEvent.click(within(panel).getByRole("checkbox", { name: /Tenho 18 anos/ }));
+    expect(within(panel).getByText("1 de 4 itens organizados")).toBeInTheDocument();
+    fireEvent.click(within(panel).getByTestId("affiliate-c119-clarity-summary"));
+    fireEvent.click(link);
+    expect(within(panel).getByText("1 de 4 itens organizados")).toBeInTheDocument();
+    expect(document.querySelectorAll("#inscricao")).toHaveLength(1);
+  });
+
+  it("abre o guia em um link direto, sem alterar disponibilidade", async () => {
+    window.history.replaceState(null, "", "/seja-afiliada#preparar-candidatura");
+    render(<AffiliateApplicationPage />);
+    await screen.findByText("Inscrições em preparação");
+    expect(screen.getByTestId("vonix-c64-preparation-details")).toHaveAttribute("open");
+    expect(screen.getByTestId("affiliate-c94-intake-status")).toHaveTextContent(
+      "inscrições estão em preparação",
+    );
   });
 
   it("preserva avaliações de produto e a indisponibilidade real sem sugerir aceite", async () => {

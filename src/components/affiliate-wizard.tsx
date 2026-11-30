@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { useEffect, useRef, useState, type FormEvent, type HTMLInputTypeAttribute } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -33,12 +34,12 @@ import {
 } from "@/lib/affiliate-wizard";
 
 const inputClass =
-  "w-full min-h-12 rounded-xl border border-[#dfd0cb] bg-white px-4 py-3 text-base text-[#342428] outline-none transition focus:border-[#995e65] focus:ring-2 focus:ring-[#f0d9d9] disabled:opacity-60";
-const labelClass = "mb-2 block text-sm font-semibold leading-relaxed text-[#50393d]";
+  "w-full min-h-12 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 py-3 text-base text-[var(--vx-ink)] outline-none transition focus:border-[var(--vx-rule-strong)] focus:ring-2 focus:ring-[var(--vx-focus)] disabled:opacity-60";
+const labelClass = "mb-2 block text-sm font-semibold leading-relaxed text-[var(--vx-ink)]";
 const primary =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#673541] px-8 py-3 text-sm font-bold text-white transition hover:bg-[#844a55] disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[var(--vx-ink)] px-8 py-3 text-sm font-bold text-[var(--vx-on-accent)] transition hover:bg-[var(--vx-accent)] disabled:cursor-not-allowed disabled:opacity-50";
 const muted =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-[#dcc8c6] px-6 py-3 text-sm font-semibold text-[#68464e] transition hover:bg-[#fff6f3]";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-[var(--vx-rule)] px-6 py-3 text-sm font-semibold text-[var(--vx-ink)] transition hover:bg-[var(--vx-surface)]";
 
 const ZIP_ADDRESS_FIELDS = ["city", "state", "street", "district"] as const;
 type ZipAddressField = (typeof ZIP_ADDRESS_FIELDS)[number];
@@ -115,7 +116,7 @@ function Field({
       <label className={labelClass} htmlFor={"wizard-" + id}>
         {label}{" "}
         {required && (
-          <span className="text-[#a34e5c]" aria-label="obrigatório">
+          <span className="text-[var(--vx-muted)]" aria-label="obrigatório">
             *
           </span>
         )}
@@ -133,10 +134,14 @@ function Field({
         inputMode={inputMode}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? "wizard-error-" + id : undefined}
-        className={inputClass + (error ? " border-red-500" : "")}
+        className={inputClass + (error ? " border-[var(--vx-error-rule)]" : "")}
       />
       {error && (
-        <p id={"wizard-error-" + id} role="alert" className="mt-1 text-xs font-medium text-red-700">
+        <p
+          id={"wizard-error-" + id}
+          role="alert"
+          className="mt-1 text-xs font-medium text-[var(--vx-error)]"
+        >
           {error}
         </p>
       )}
@@ -166,7 +171,7 @@ function SelectField({
       <label className={labelClass} htmlFor={"wizard-" + id}>
         {label}{" "}
         {required && (
-          <span className="text-[#a34e5c]" aria-label="obrigatório">
+          <span className="text-[var(--vx-muted)]" aria-label="obrigatório">
             *
           </span>
         )}
@@ -188,7 +193,11 @@ function SelectField({
         ))}
       </select>
       {error && (
-        <p id={"wizard-error-" + id} role="alert" className="mt-1 text-xs font-medium text-red-700">
+        <p
+          id={"wizard-error-" + id}
+          role="alert"
+          className="mt-1 text-xs font-medium text-[var(--vx-error)]"
+        >
           {error}
         </p>
       )}
@@ -558,16 +567,16 @@ export function AffiliateWizard({
     return (
       <div
         role="status"
-        className="rounded-[2rem] border border-[#eadbd6] bg-white px-8 py-14 text-center shadow-xl"
+        className="rounded-[2rem] border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-8 py-14 text-center shadow-none"
       >
-        <CheckCircle2 className="mx-auto h-14 w-14 text-[#356b54]" />
+        <CheckCircle2 className="mx-auto h-14 w-14 text-[var(--vx-ink)]" />
         <h3 className="mt-5 font-display text-4xl">Candidatura recebida!</h3>
-        <p className="mx-auto mt-4 max-w-lg leading-relaxed text-[#745a61]">
+        <p className="mx-auto mt-4 max-w-lg leading-relaxed text-[var(--vx-muted)]">
           A equipe Vonix Hair analisará seu perfil. O envio não garante aprovação, cupom, comissão
           ou recebimento de produtos.
         </p>
         {accessNotice && (
-          <p className="mx-auto mt-5 max-w-lg rounded-xl border border-[#e5d1cc] bg-[#fff8f4] p-4 text-sm text-[#624b53]">
+          <p className="mx-auto mt-5 max-w-lg rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4 text-sm text-[var(--vx-ink)]">
             {accessNotice}
           </p>
         )}
@@ -575,21 +584,21 @@ export function AffiliateWizard({
           <Link to="/acompanhar-inscricao" className={primary}>
             Acompanhar minha candidatura <ArrowRight className="h-4 w-4" />
           </Link>
-          <Link to="/" className={muted}>
+          <a href={affiliateStorefrontHref("/")} className={muted}>
             Voltar à loja
-          </Link>
+          </a>
         </div>
       </div>
     );
 
   return (
-    <div className="overflow-hidden rounded-[2rem] border border-[#eadbd6] bg-white shadow-[0_15px_70px_rgba(80,32,39,.08)]">
-      <div className="border-b border-[#f1e6e1] bg-[#fdf9f7] px-5 py-7 sm:px-10">
+    <div className="overflow-hidden rounded-[2rem] border border-[var(--vx-rule)] bg-[var(--vx-surface)] shadow-none">
+      <div className="border-b border-[var(--vx-rule)] bg-[var(--vx-surface)] px-5 py-7 sm:px-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="inline-flex items-center gap-2 rounded-full bg-[#efe0dc] px-4 py-2 text-xs font-bold uppercase tracking-[.15em] text-[#763f49]">
+          <span className="inline-flex items-center gap-2 rounded-full bg-[var(--vx-paper)] px-4 py-2 text-xs font-bold normal-case tracking-normal text-[var(--vx-ink)]">
             <Sparkles className="h-4 w-4" /> Inscrição Vonix Hair
           </span>
-          <span className="text-sm font-bold text-[#79565c]">Passo {step + 1} de 5</span>
+          <span className="text-sm font-bold text-[var(--vx-ink)]">Passo {step + 1} de 5</span>
         </div>
         <div
           role="progressbar"
@@ -597,10 +606,10 @@ export function AffiliateWizard({
           aria-valuemax={5}
           aria-valuenow={step + 1}
           aria-label="Progresso do cadastro"
-          className="mt-5 h-2 overflow-hidden rounded-full bg-[#ecdeda]"
+          className="mt-5 h-2 overflow-hidden rounded-full bg-[var(--vx-paper)]"
         >
           <div
-            className="h-full rounded-full bg-[#8d5962] transition-all"
+            className="h-full rounded-full bg-[var(--vx-accent)] transition-colors"
             style={{ width: (step + 1) * 20 + "%" }}
           />
         </div>
@@ -614,7 +623,7 @@ export function AffiliateWizard({
               aria-current={index === step ? "step" : undefined}
               className={
                 "truncate text-left text-xs font-semibold " +
-                (index <= step ? "text-[#673541]" : "text-[#ad9396]")
+                (index <= step ? "text-[var(--vx-ink)]" : "text-[var(--vx-muted)]")
               }
             >
               {String(index + 1).padStart(2, "0")} · {item.title}
@@ -632,8 +641,10 @@ export function AffiliateWizard({
           <h3 ref={heading} tabIndex={-1} className="font-display text-3xl sm:text-4xl">
             {WIZARD_STEPS[step]!.title}
           </h3>
-          <p className="mt-2 text-sm text-[#80666b]">{WIZARD_STEPS[step]!.subtitle}</p>
-          <p className="mt-2 text-xs text-[#9a777d]">Campos marcados com * são obrigatórios.</p>
+          <p className="mt-2 text-sm text-[var(--vx-muted)]">{WIZARD_STEPS[step]!.subtitle}</p>
+          <p className="mt-2 text-xs text-[var(--vx-muted)]">
+            Campos marcados com * são obrigatórios.
+          </p>
         </div>
 
         {step === 0 && (
@@ -681,9 +692,9 @@ export function AffiliateWizard({
               {field("birthDate", "Data de nascimento", { type: "date", autoComplete: "bday" })}
               {field("birthCity", "Cidade de nascimento", { placeholder: "Onde você nasceu?" })}
             </div>
-            <div className="border-t border-[#f2e8e5] pt-7">
+            <div className="border-t border-[var(--vx-rule)] pt-7">
               <h4 className="mb-5 inline-flex items-center gap-2 font-display text-2xl">
-                <MapPin className="h-5 w-5 text-[#935969]" /> Endereço
+                <MapPin className="h-5 w-5 text-[var(--vx-muted)]" /> Endereço
               </h4>
               <div className="grid gap-5 sm:grid-cols-2">
                 {field("postalCode", "CEP", {
@@ -695,7 +706,7 @@ export function AffiliateWizard({
                 <div
                   role="status"
                   aria-live="polite"
-                  className="flex items-end text-xs text-[#92777b]"
+                  className="flex items-end text-xs text-[var(--vx-muted)]"
                 >
                   {zipLoading
                     ? "Consultando CEP..."
@@ -712,7 +723,7 @@ export function AffiliateWizard({
                 })}
               </div>
             </div>
-            <div className="border-t border-[#f2e8e5] pt-7">
+            <div className="border-t border-[var(--vx-rule)] pt-7">
               <h4 className="mb-5 font-display text-2xl">Perfis nas redes sociais</h4>
               <div className="grid gap-5 sm:grid-cols-2">
                 <div className="sm:col-span-2">
@@ -725,12 +736,12 @@ export function AffiliateWizard({
                       href={instagramProfileUrl(value("instagramUsername"))}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-[#8e4f5d] underline"
+                      className="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-[var(--vx-ink)] underline"
                     >
                       Conferir link do perfil <ExternalLink className="h-3.5 w-3.5" />
                     </a>
                   )}
-                  <p className="mt-2 text-xs text-[#96797d]">
+                  <p className="mt-2 text-xs text-[var(--vx-muted)]">
                     A conferência abre o perfil informado; não confirma automaticamente a
                     titularidade.
                   </p>
@@ -775,7 +786,7 @@ export function AffiliateWizard({
               "Qual é o seu número de seguidores no TikTok?",
               TIKTOK_FOLLOWERS,
             )}
-            <p className="rounded-xl bg-[#fbf5f2] p-4 text-xs leading-relaxed text-[#876b71]">
+            <p className="rounded-xl bg-[var(--vx-surface)] p-4 text-xs leading-relaxed text-[var(--vx-muted)]">
               As faixas são autodeclaradas. A análise da equipe também poderá considerar a qualidade
               e a originalidade dos conteúdos.
             </p>
@@ -806,7 +817,7 @@ export function AffiliateWizard({
               maxLength: 30,
               transform: (v) => v.toUpperCase().replace(/[^A-Z0-9]/g, ""),
             })}
-            <p className="rounded-xl bg-[#fbf5f2] p-4 text-xs leading-relaxed text-[#876b71]">
+            <p className="rounded-xl bg-[var(--vx-surface)] p-4 text-xs leading-relaxed text-[var(--vx-muted)]">
               Evite códigos comuns e finalize sua sugestão com <strong>10</strong>, como MARINA10. O
               nome é apenas uma preferência: não representa desconto ou comissão aprovada e será
               conferido pela equipe se sua inscrição avançar.
@@ -819,31 +830,34 @@ export function AffiliateWizard({
             {select("hairType", "Qual é o seu tipo de cabelo?", WIZARD_HAIR_TYPES)}
             <section
               aria-labelledby="wizard-review-title"
-              className="rounded-2xl border border-[#eadbd6] bg-[#fffaf7] p-5 sm:p-6"
+              className="rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-5 sm:p-6"
             >
               <h4 id="wizard-review-title" className="font-display text-2xl">
                 Revise sua candidatura
               </h4>
-              <p className="mt-2 text-xs leading-relaxed text-[#80666b]">
+              <p className="mt-2 text-xs leading-relaxed text-[var(--vx-muted)]">
                 Confira os dados antes de finalizar. Documentos, telefone, data de nascimento,
                 endereço completo e informações privadas não são repetidos neste resumo. Utilize
                 Editar para voltar à etapa correspondente.
               </p>
               <div className="mt-5 grid gap-4 sm:grid-cols-2">
                 {reviewGroups.map((group) => (
-                  <div key={group.step} className="rounded-xl border border-[#efdfd9] bg-white p-4">
+                  <div
+                    key={group.step}
+                    className="rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4"
+                  >
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <h5 className="text-sm font-bold text-[#563942]">{group.title}</h5>
+                      <h5 className="text-sm font-bold text-[var(--vx-ink)]">{group.title}</h5>
                       <button
                         type="button"
                         onClick={() => moveTo(group.step)}
-                        className="text-xs font-semibold text-[#8d505b] underline underline-offset-2"
+                        className="text-xs font-semibold text-[var(--vx-ink)] underline underline-offset-2"
                         aria-label={"Editar " + group.title.toLowerCase()}
                       >
                         Editar
                       </button>
                     </div>
-                    <ul className="mt-3 space-y-1.5 text-xs leading-relaxed text-[#755b5e]">
+                    <ul className="mt-3 space-y-1.5 text-xs leading-relaxed text-[var(--vx-muted)]">
                       {group.lines.map((line, index) => (
                         <li key={index} className="break-words">
                           {line}
@@ -854,30 +868,29 @@ export function AffiliateWizard({
                 ))}
               </div>
             </section>
-            <div className="rounded-2xl border border-[#e7d8d1] bg-[#fcf8f5] p-6">
+            <div className="rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-6">
               <div className="flex items-start gap-3">
-                <ShieldCheck className="mt-1 h-6 w-6 shrink-0 text-[#80505a]" />
+                <ShieldCheck className="mt-1 h-6 w-6 shrink-0 text-[var(--vx-ink)]" />
                 <div>
                   <h4 className="font-display text-2xl">Termos e aceite</h4>
-                  <p className="mt-3 text-sm leading-relaxed text-[#755e63]">
+                  <p className="mt-3 text-sm leading-relaxed text-[var(--vx-muted)]">
                     Confirmo que tenho 18 anos ou mais e que os dados informados são verdadeiros.
                     Autorizo a Vonix Hair a usar minhas informações exclusivamente para avaliar a
                     candidatura e comunicar uma decisão. A inscrição não garante aprovação, cupons,
                     recebimento de produtos ou comissões. Condições comerciais dependerão de
                     regulamento e eventual contratação posterior.
                   </p>
-                  <p className="mt-3 text-sm text-[#755e63]">
+                  <p className="mt-3 text-sm text-[var(--vx-muted)]">
                     Consulte a{" "}
-                    <Link
-                      to="/$page"
-                      params={{ page: "politica-de-privacidade" }}
+                    <a
+                      href={affiliateStorefrontHref("/politica-de-privacidade")}
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label="Política de Privacidade (abre em nova aba)"
                       className="font-semibold underline"
                     >
                       Política de Privacidade
-                    </Link>{" "}
+                    </a>{" "}
                     (abre em nova aba, sem perder o formulário).
                   </p>
                 </div>
@@ -893,18 +906,18 @@ export function AffiliateWizard({
                   aria-describedby={
                     errors["termsAccepted"] ? "wizard-error-termsAccepted" : undefined
                   }
-                  className="mt-1 h-5 w-5 accent-[#7a4350]"
+                  className="mt-1 h-5 w-5 accent-[var(--vx-focus)]"
                 />
                 <span>
                   Li e concordo com os termos de participação e com o tratamento de dados descrito
-                  na política de privacidade. <span className="text-[#9d4f5e]">*</span>
+                  na política de privacidade. <span className="text-[var(--vx-muted)]">*</span>
                 </span>
               </label>
               {errors["termsAccepted"] && (
                 <p
                   id="wizard-error-termsAccepted"
                   role="alert"
-                  className="mt-2 text-xs text-red-700"
+                  className="mt-2 text-xs text-[var(--vx-error)]"
                 >
                   {errors["termsAccepted"]}
                 </p>
@@ -928,7 +941,7 @@ export function AffiliateWizard({
         {message && (
           <p
             role="status"
-            className="mt-7 rounded-xl border border-[#eac5c2] bg-[#fff4f0] p-4 text-sm text-[#854b52]"
+            className="mt-7 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4 text-sm text-[var(--vx-ink)]"
           >
             {message}
           </p>
@@ -937,7 +950,7 @@ export function AffiliateWizard({
         {preview && (
           <p
             role="status"
-            className="mt-7 rounded-xl border border-[#e6d0aa] bg-[#fff8e9] p-4 text-sm font-medium text-[#82632d]"
+            className="mt-7 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4 text-sm font-medium text-[var(--vx-muted)]"
           >
             <LockKeyhole className="mr-2 inline-block h-4 w-4" />
             Prévia: inscrições fechadas. Nenhuma candidatura será enviada ou salva.
@@ -945,13 +958,13 @@ export function AffiliateWizard({
         )}
 
         {hasDraft && (
-          <div className="mt-7 rounded-2xl border border-[#eadbd6] bg-[#fdf9f7] p-4 sm:p-5">
+          <div className="mt-7 rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4 sm:p-5">
             {confirmDiscard ? (
               <div role="group" aria-label="Confirmar descarte do formulário">
-                <p className="text-sm font-semibold text-[#59343d]">
+                <p className="text-sm font-semibold text-[var(--vx-ink)]">
                   Descartar todos os dados digitados?
                 </p>
-                <p className="mt-1 text-sm text-[#805d65]">
+                <p className="mt-1 text-sm text-[var(--vx-muted)]">
                   O formulário voltará ao primeiro passo. Essa ação não envia uma candidatura.
                 </p>
                 <div className="mt-4 flex flex-wrap gap-3">
@@ -965,14 +978,14 @@ export function AffiliateWizard({
               </div>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="max-w-md text-xs leading-relaxed text-[#80666b]">
+                <p className="max-w-md text-xs leading-relaxed text-[var(--vx-muted)]">
                   Este formulário não salva rascunhos. Você pode apagar os dados digitados antes de
                   enviar sua candidatura.
                 </p>
                 <button
                   type="button"
                   disabled={sending}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-[#8a4c56] underline underline-offset-4 hover:text-[#5c303a] disabled:opacity-50"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-[var(--vx-ink)] underline underline-offset-4 hover:text-[var(--vx-ink)] disabled:opacity-50"
                   onClick={() => setConfirmDiscard(true)}
                 >
                   <Trash2 aria-hidden="true" className="h-4 w-4" />
@@ -983,13 +996,15 @@ export function AffiliateWizard({
           </div>
         )}
 
-        <div className="mt-9 flex flex-wrap items-center justify-between gap-3 border-t border-[#f0e6e0] pt-7">
+        <div className="mt-9 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--vx-rule)] pt-7">
           {step > 0 ? (
             <button type="button" className={muted} onClick={() => moveTo(step - 1)}>
               <ArrowLeft className="h-4 w-4" /> Voltar
             </button>
           ) : (
-            <span className="text-xs leading-relaxed text-[#977b80]">O cadastro é gratuito.</span>
+            <span className="text-xs leading-relaxed text-[var(--vx-muted)]">
+              O cadastro é gratuito.
+            </span>
           )}
           <button type="submit" className={primary} disabled={sending || confirmDiscard}>
             {sending

@@ -94,8 +94,10 @@ export async function loginAffiliateTeamWithPassword(email: string, password: st
         requiresPasswordChange: true as const,
         reason: "Troque sua senha provisória para continuar.",
       };
-    if (!createAffiliateMemberSession({ email: verifiedEmail, role: member.role }))
-      throw new Error("Secure session configuration unavailable.");
+    // An infrastructure failure after verified credentials is not a failed password attempt.
+    // Keep the response non-enumerating while avoiding an unwarranted lockout.
+    if (!(await createAffiliateMemberSession({ email: verifiedEmail, role: member.role })))
+      return { ok: false as const, reason: INVALID };
     return { ok: true as const };
   } catch {
     try {
