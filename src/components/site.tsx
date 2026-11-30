@@ -1,6 +1,6 @@
 import { thumb, webp } from "@/lib/images";
 import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
-import { ArrowLeft, Barcode, ChevronLeft, ChevronRight, CreditCard, Facebook, Heart, Star, House, Instagram, Menu, QrCode, Scissors, Search, ShieldCheck, ShoppingBag, ShoppingCart, Truck, User, X, Sparkles } from "lucide-react";
+import { ArrowLeft, Barcode, ChevronLeft, ChevronRight, CreditCard, Facebook, Heart, Star, House, Instagram, Menu, Scissors, Search, ShieldCheck, ShoppingBag, ShoppingCart, Truck, User, X, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -62,11 +62,10 @@ function GoldLogo({ className = "h-12" }: { className?: string }) {
 }
 
 const MARQUEE = [
-  "SITE FEITO PARA CABELEIREIRAS E DONAS DE SALÃO · COMBOS: 5% OFF + 5% NO PIX",
+  "SITE FEITO PARA CABELEIREIRAS E DONAS DE SALÃO · COMBOS COM 5% OFF",
   "LEVE 2 UNIDADES: 12% OFF · LEVE 3: 15% OFF",
   "FRETE GRÁTIS EM SP E MG · ENTREGAMOS PARA TODO O BRASIL",
   "CARTÃO PARCELADO · CONDIÇÕES NO CHECKOUT",
-  "PIX COM 5% OFF NOS ITENS SEM OUTRA OFERTA",
 ];
 
 /** Relógio do teste de preços: conta até o prazo real (TESTE_FIM) e some sozinho quando acaba; depois os preços voltam aos de sempre. */
@@ -163,7 +162,6 @@ export function Benefits() {
   const items = [
     { Icon: Truck, title: "Todo o Brasil", text: "frete grátis em SP e MG" },
     { Icon: CreditCard, title: "Cartão parcelado", text: "condições no checkout" },
-    { Icon: QrCode, title: "Pix com 5% OFF", text: "nos itens sem outra oferta" },
     { Icon: ShieldCheck, title: "Compra segura", text: "seus dados protegidos" },
   ];
   return (
@@ -622,7 +620,7 @@ export function ProductCard({ p }: { p: Product }) {
           )}
           {hasFreeShipping(pricing.price) && (
             <span className="inline-flex items-center gap-1 rounded bg-muted px-1 py-px text-[12px] font-semibold">
-              <Truck className="h-3 w-3" aria-hidden="true" /> Frete grátis
+              <Truck className="h-3 w-3" aria-hidden="true" /> Frete grátis SP/MG
             </span>
           )}
         </div>

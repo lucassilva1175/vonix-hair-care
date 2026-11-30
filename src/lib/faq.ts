@@ -15,7 +15,7 @@ export const FAQ_LOJA: FaqItem[] = [
   },
   {
     q: "Como funcionam os combos?",
-    a: "Cada combo já sai com 5% OFF no preço e, no Pix, você ganha mais 5% por cima. Na página \"Monte seu combo\" você escolhe os produtos do seu salão e o desconto também vale.",
+    a: "Cada combo já sai com 5% OFF no preço. Na página \"Monte seu combo\" você escolhe os produtos do seu salão e o desconto também vale.",
   },
   {
     q: "Para onde vocês entregam?",
@@ -23,7 +23,7 @@ export const FAQ_LOJA: FaqItem[] = [
   },
   {
     q: "Quais são as formas de pagamento?",
-    a: "Pix, com 5% a mais de desconto (inclusive nos combos), cartão de crédito parcelado (as condições aparecem no checkout) ou boleto bancário à vista. No boleto, o pedido é confirmado após a compensação. Os pagamentos são processados pela Appmax em ambiente seguro.",
+    a: "Pix, cartão de crédito parcelado (as condições aparecem no checkout) ou boleto bancário à vista. No boleto, o pedido é confirmado após a compensação. Os pagamentos são processados pela Appmax em ambiente seguro.",
   },
   {
     q: "Quanto ganho levando mais de um produto?",
