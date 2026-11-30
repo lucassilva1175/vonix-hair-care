@@ -245,11 +245,10 @@ export function ShippingCalc({
           </p>
           {hasFreeShipping(subtotal) ? (
             <p className="mt-1 font-medium">
-              Frete Grátis em todos os produtos, em qualquer pedido (vale mesmo após
-              o desconto do Pix).
+              Frete grátis em SP e MG. Nos demais estados, confira o valor no checkout.
             </p>
           ) : (
-            opts.some((o) => o.free) && <p className="mt-1 font-medium">Frete Grátis para o seu endereço, em qualquer pedido.</p>
+            opts.some((o) => o.free) && <p className="mt-1 font-medium">Frete grátis em SP e MG. Nos demais estados, confira o valor no checkout.</p>
           )}
           <ul className="mt-2 space-y-1">
             {opts.map((o) => (
@@ -339,7 +338,7 @@ function ComboDestaque({ slug }: { slug: string }) {
         <span className="block text-small font-bold">Leve junto o Shampoo Anti-Resíduo</span>
         <span className="block text-small text-muted-foreground">É o primeiro passo antes da progressiva.</span>
         <span className="mt-1 block text-body">
-          <s className="text-muted-foreground">{brl(variante.price)}</s> <b className="money">{brl(pixPrice(net))}</b> no Pix
+          <s className="text-muted-foreground">{brl(variante.price)}</s> <b className="money">{brl(net)}</b> no combo
         </span>
         <span className="block text-small font-semibold underline">Ver o combo</span>
       </span>
