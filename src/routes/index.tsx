@@ -14,7 +14,7 @@ export const Route = createFileRoute("/")({
       { title: "Vonix Hair — Cosméticos Capilares Profissionais" },
       { name: "description", content: "Site feito para cabeleireiras e donas de salão: progressivas, botox e combos profissionais. Fio de Luz, a mais vendida em São Paulo e Minas Gerais. Cartão parcelado e frete grátis." },
       { property: "og:title", content: "Vonix Hair — Cosméticos Capilares Profissionais" },
-      { property: "og:description", content: "Para donas de salão de São Paulo e Minas Gerais. Cartão parcelado e frete grátis." },
+      { property: "og:description", content: "Para donas de salão de todo o Brasil. Cartão parcelado e frete grátis." },
       { property: "og:url", content: SITE_URL },
       { property: "og:image", content: `${SITE_URL}/og-vonix.jpg` },
       { name: "twitter:image", content: `${SITE_URL}/og-vonix.jpg` },

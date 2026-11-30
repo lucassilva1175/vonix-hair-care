@@ -30,9 +30,9 @@ export function CepCheck({ className = "", compact = false }: { className?: stri
         }}
         className={`mt-2 w-full rounded-full border border-border bg-background px-4 text-body ${compact ? "h-10" : "h-11"}`}
       />
-      {ok === true && <p className="mt-2 text-small font-medium text-emerald-700" role="status">Entregamos no seu CEP. Frete grátis, direto da Vonix.</p>}
-      {ok === false && <p className="mt-2 text-small font-medium text-red-700" role="status">Por enquanto entregamos somente em São Paulo e Minas Gerais. Em breve chegamos ao seu estado.</p>}
-      {ok === null && <p className="mt-2 text-small text-muted-foreground">Entregamos em São Paulo e Minas Gerais.</p>}
+      {ok === true && <p className="mt-2 text-small font-medium text-emerald-700" role="status">Entregamos no seu CEP. O prazo aparece no checkout.</p>}
+      {ok === false && <p className="mt-2 text-small font-medium text-red-700" role="status">Confira o CEP: são 8 números.</p>}
+      {ok === null && <p className="mt-2 text-small text-muted-foreground">Entregamos para todo o Brasil.</p>}
     </div>
   );
 }

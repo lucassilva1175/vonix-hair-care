@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isFreeShippingCep } from "@/lib/free-shipping-region";
+import { cepAtendido, isFreeShippingCep } from "@/lib/free-shipping-region";
 
 describe("frete grátis para SP e MG", () => {
   it("São Paulo (01000-000 a 19999-999)", () => {
@@ -19,5 +19,12 @@ describe("frete grátis para SP e MG", () => {
     expect(isFreeShippingCep("00999-000")).toBe(false);
     expect(isFreeShippingCep("3014")).toBe(false);
     expect(isFreeShippingCep("")).toBe(false);
+  });
+});
+
+describe("entrega para todo o Brasil", () => {
+  it("aceita CEP das cinco regiões e recusa CEP incompleto", () => {
+    for (const cep of ["01001-000", "30140-071", "40010-000", "69005-040", "70040-010", "80010-000"]) expect(cepAtendido(cep)).toBe(true);
+    for (const cep of ["", "3014", "00999-000"]) expect(cepAtendido(cep)).toBe(false);
   });
 });

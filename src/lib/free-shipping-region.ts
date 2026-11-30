@@ -12,6 +12,9 @@ export function isFreeShippingCep(cep: string): boolean {
   return (n >= 1000 && n <= 19999) || (n >= 30000 && n <= 39999);
 }
 
-/** Entrega só em São Paulo e Minas Gerais (decisão do Lucas, 24/11/2026): CEP fora dessas faixas não finaliza compra. */
-export const ENTREGA_SOMENTE_MSG = "No momento entregamos somente em São Paulo e Minas Gerais. Use um CEP desses estados para continuar.";
-export const cepAtendido = isFreeShippingCep;
+/** Entrega para todo o Brasil (decisão do dono, 30/11/2026). */
+export const CEP_INVALIDO_MSG = "Confira o CEP: são 8 números.";
+export function cepAtendido(cep: string): boolean {
+  const d = cep.replace(/\D/g, "");
+  return d.length === 8 && Number(d.slice(0, 5)) >= 1000;
+}
