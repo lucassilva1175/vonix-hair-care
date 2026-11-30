@@ -1,5 +1,6 @@
 import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/react-start";
 
+import { protectAffiliateFunctionResult } from "./lib/affiliate-function-errors";
 import { renderErrorPage } from "./lib/error-page";
 
 const errorMiddleware = createMiddleware().server(async ({ next }) => {
@@ -24,6 +25,11 @@ const csrfMiddleware = createCsrfMiddleware({
   filter: (ctx) => ctx.handlerType === "serverFn",
 });
 
+const affiliateFunctionErrors = createMiddleware({ type: "function" }).server(
+  async ({ next, serverFnMeta }) => protectAffiliateFunctionResult(serverFnMeta?.filename, next),
+);
+
 export const startInstance = createStart(() => ({
+  functionMiddleware: [affiliateFunctionErrors],
   requestMiddleware: [errorMiddleware, csrfMiddleware],
 }));

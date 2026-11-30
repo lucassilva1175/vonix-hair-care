@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
@@ -1002,9 +1003,9 @@ export function AffiliateAdminPage() {
       </a>
       <header className="border-b border-[#e8dbd8] bg-white">
         <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-5">
-          <Link to="/" aria-label="Voltar para Vonix Hair">
+          <a href={affiliateStorefrontHref("/")} aria-label="Voltar para Vonix Hair">
             <img src={LOGO} alt="Vonix Hair" className="h-11 w-auto" />
-          </Link>
+          </a>
           <div className="flex items-center gap-3">
             <span className="hidden text-xs font-bold uppercase tracking-widest text-[#9b777d] sm:block">
               Gestão de afiliadas

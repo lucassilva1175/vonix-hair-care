@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
   EDITORIAL_REFERENCE_LIMIT,
@@ -264,7 +265,7 @@ export function AffiliateCurrentCombos({
                         >
                           <div className="min-w-0">
                             <a
-                              href={"/produto/" + p.slug}
+                              href={affiliateStorefrontHref("/produto/" + p.slug)}
                               target="_blank"
                               rel="noopener noreferrer"
                               onClick={() => trackAffiliateFunnel("affiliate_catalog_source_open")}
@@ -427,7 +428,7 @@ export function AffiliateCurrentCombos({
                 {visible.map((p) => (
                   <div key={p.slug} className="flex min-w-0 flex-col gap-1">
                     <a
-                      href={"/produto/" + p.slug}
+                      href={affiliateStorefrontHref("/produto/" + p.slug)}
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => trackAffiliateFunnel("affiliate_catalog_source_open")}

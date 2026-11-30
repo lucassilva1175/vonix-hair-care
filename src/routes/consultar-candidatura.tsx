@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
@@ -638,7 +639,7 @@ export function AffiliateTrackingCodePage() {
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <a
-                  href="/sobre"
+                  href={affiliateStorefrontHref("/sobre")}
                   rel="noreferrer"
                   className="inline-flex min-h-11 items-center rounded-xl border border-[#d9bfc7] bg-white px-3 text-xs font-bold text-[#633847] underline underline-offset-4"
                 >

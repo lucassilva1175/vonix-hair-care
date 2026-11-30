@@ -1,3 +1,4 @@
+import { affiliateAuthDestination } from "./affiliate-portal-urls";
 import { createHmac } from "node:crypto";
 import { z } from "zod";
 import { affiliateDatabaseConfig } from "./affiliate-database.server";
@@ -198,9 +199,7 @@ export async function sendAffiliateManagedAuthOtp(
   if (!(await reserveAffiliateAuthMailCooldown(parsed.data, config))) return false;
   return requestAffiliateSupabaseManagedOtp(
     parsed.data,
-    purpose === "owner"
-      ? "https://vonixhair.com/acesso-equipe-afiliadas"
-      : "https://vonixhair.com/acompanhar-inscricao",
+    affiliateAuthDestination(purpose),
     config.url,
   );
 }
@@ -221,10 +220,7 @@ export async function sendAffiliateAuthEmailWithResend(
   if (!address.success || !db || !affiliateCustomAuthEmailReady()) return false;
   // Atomic recipient cooldown shared by all invitation and OTP entry points.
   if (!(await reserveAffiliateAuthMailCooldown(address.data, db))) return false;
-  const redirectUrl =
-    purpose === "owner"
-      ? "https://vonixhair.com/acesso-equipe-afiliadas"
-      : "https://vonixhair.com/acompanhar-inscricao";
+  const redirectUrl = affiliateAuthDestination(purpose);
   let generation: Response;
   try {
     generation = await fetch(db.url + "/auth/v1/admin/generate_link", {

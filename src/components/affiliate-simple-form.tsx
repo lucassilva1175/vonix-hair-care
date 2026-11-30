@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import {
   useEffect,
   useLayoutEffect,
@@ -1464,7 +1465,7 @@ export function AffiliateSimpleForm({
           <p className="mt-2 text-xs text-[#806a6e]">
             Leia nossa{" "}
             <a
-              href="/politica-de-privacidade"
+              href={affiliateStorefrontHref("/politica-de-privacidade")}
               target="_blank"
               rel="noopener noreferrer"
               className="font-semibold underline underline-offset-2"

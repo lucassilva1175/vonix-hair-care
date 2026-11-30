@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { useRef, useState } from "react";
 import { ArrowUpRight, BookOpenCheck, Clapperboard, ClipboardCopy, Images } from "lucide-react";
 import { buildCreativeBrief } from "@/lib/affiliate-creative-brief";
@@ -115,7 +116,7 @@ export function AffiliateCreatorProductStory({
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
             <a
               data-testid="affiliate-c113-official-product-link"
-              href={story.href}
+              href={affiliateStorefrontHref(story.href)}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#b88f9d] bg-white px-4 py-2.5 text-sm font-bold text-[#784356] transition-colors hover:bg-[#f6ecea] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#784356]"

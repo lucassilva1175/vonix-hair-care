@@ -1,3 +1,4 @@
+import { affiliatePortalUrls } from "./affiliate-portal-urls";
 import { z } from "zod";
 import { affiliateDatabaseConfig } from "./affiliate-database.server";
 import {
@@ -33,9 +34,7 @@ export async function invitePersistedAffiliateApplicant(email: string): Promise<
   if (!(await reserveAffiliateAuthMailCooldown(validated.data, db))) return false;
   try {
     const response = await fetch(
-      db.url +
-        "/auth/v1/invite?redirect_to=" +
-        encodeURIComponent("https://vonixhair.com/acompanhar-inscricao"),
+      db.url + "/auth/v1/invite?redirect_to=" + encodeURIComponent(affiliatePortalUrls.status),
       {
         method: "POST",
         headers: db.headers,

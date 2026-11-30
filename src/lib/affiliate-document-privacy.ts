@@ -1,11 +1,12 @@
+import { affiliatePortalPaths } from "./affiliate-portal-urls";
 /** Recruitment and private team documents must not share a browsing realm
  * with commerce marketing or session-replay scripts. Match only our own paths. */
 export const affiliateDocumentPaths = [
-  "/seja-afiliada",
-  "/consultar-candidatura",
-  "/acompanhar-inscricao",
-  "/acesso-equipe-afiliadas",
-  "/admin/afiliadas",
+  affiliatePortalPaths.recruitment,
+  affiliatePortalPaths.receipt,
+  affiliatePortalPaths.status,
+  affiliatePortalPaths.team,
+  affiliatePortalPaths.admin,
 ] as const;
 
 function normalizeAffiliatePath(pathname: string): string | null {
@@ -26,7 +27,7 @@ export function isPrivateAffiliateDocumentPath(pathname: string): boolean {
   const normalized = normalizeAffiliatePath(pathname);
   return (
     normalized !== null &&
-    normalized !== "/seja-afiliada" &&
+    normalized !== affiliatePortalPaths.recruitment &&
     (affiliateDocumentPaths as readonly string[]).includes(normalized)
   );
 }

@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
+import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, KeyRound, LockKeyhole, Mail, ShieldCheck, UserRoundCheck } from "lucide-react";
 import { AffiliateShell } from "@/components/affiliate-shell";
@@ -1127,9 +1128,9 @@ export function AffiliateTeamAccess() {
             )}
           </section>
           <p className="mt-6 text-center text-sm text-[#82686f]">
-            <Link to="/" className="underline underline-offset-4">
+            <a href={affiliateStorefrontHref("/")} className="underline underline-offset-4">
               Voltar à loja Vonix Hair
-            </Link>
+            </a>
           </p>
         </div>
       </div>

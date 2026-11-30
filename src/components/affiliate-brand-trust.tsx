@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { ArrowUpRight, Headset, PackageCheck, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AffiliateApplyLink } from "@/components/affiliate-apply-link";
@@ -101,7 +102,7 @@ export function AffiliateBrandTrust({
                 afiliadas, vendas por criadoras ou ganhos do programa.
               </p>
               <a
-                href={affiliateInstitutionalEvidence.sourceHref}
+                href={affiliateStorefrontHref(affiliateInstitutionalEvidence.sourceHref)}
                 className="mt-1 inline-flex min-h-9 items-center gap-1.5 font-bold text-[#814759] underline underline-offset-4"
               >
                 Conferir a fonte oficial <ArrowUpRight aria-hidden="true" className="size-4" />
@@ -119,7 +120,7 @@ export function AffiliateBrandTrust({
                 <h3 className="mt-2 font-display text-lg leading-tight text-[#442b35]">{title}</h3>
                 <p className="mt-2 text-xs leading-[1.65] text-[#715c64]">{description}</p>
                 <a
-                  href={href}
+                  href={affiliateStorefrontHref(href)}
                   className="mt-2 inline-flex min-h-9 items-center gap-1.5 text-xs font-bold text-[#7e4152] underline underline-offset-4"
                 >
                   {link} <ArrowUpRight aria-hidden="true" className="size-3.5" />

@@ -1,3 +1,5 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
+import { affiliatePortalUrls } from "@/lib/affiliate-portal-urls";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import type { RecruitmentStatus } from "@/components/affiliate-editorial-hero";
@@ -60,7 +62,7 @@ export const Route = createFileRoute("/seja-afiliada")({
       { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "index,follow" },
     ],
-    links: [{ rel: "canonical", href: SITE_URL + "/seja-afiliada" }],
+    links: [{ rel: "canonical", href: affiliatePortalUrls.recruitment }],
   }),
   component: () => <AffiliateApplicationPage />,
 });
@@ -464,12 +466,12 @@ export function AffiliateApplicationPage({ sourceLinked = true }: { sourceLinked
                 Visualizar formulário (prévia) <ArrowRight className="h-4 w-4" />
               </Button>
               <div className="mt-5">
-                <Link
-                  to="/"
+                <a
+                  href={affiliateStorefrontHref("/")}
                   className="h-auto min-h-11 whitespace-normal text-sm font-semibold underline"
                 >
                   Voltar à loja
-                </Link>
+                </a>
               </div>
             </div>
           ) : (

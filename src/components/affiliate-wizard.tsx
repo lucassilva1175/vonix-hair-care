@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { useEffect, useRef, useState, type FormEvent, type HTMLInputTypeAttribute } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -575,9 +576,9 @@ export function AffiliateWizard({
           <Link to="/acompanhar-inscricao" className={primary}>
             Acompanhar minha candidatura <ArrowRight className="h-4 w-4" />
           </Link>
-          <Link to="/" className={muted}>
+          <a href={affiliateStorefrontHref("/")} className={muted}>
             Voltar à loja
-          </Link>
+          </a>
         </div>
       </div>
     );
@@ -868,16 +869,15 @@ export function AffiliateWizard({
                   </p>
                   <p className="mt-3 text-sm text-[#755e63]">
                     Consulte a{" "}
-                    <Link
-                      to="/$page"
-                      params={{ page: "politica-de-privacidade" }}
+                    <a
+                      href={affiliateStorefrontHref("/politica-de-privacidade")}
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label="Política de Privacidade (abre em nova aba)"
                       className="font-semibold underline"
                     >
                       Política de Privacidade
-                    </Link>{" "}
+                    </a>{" "}
                     (abre em nova aba, sem perder o formulário).
                   </p>
                 </div>

@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
   EDITORIAL_REFERENCE_LIMIT,
@@ -347,7 +348,7 @@ export function AffiliateOfficialEvidenceLinks({
                     className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#e5d2d4] bg-white shadow-[0_6px_20px_rgba(83,42,58,.05)]"
                   >
                     <a
-                      href={"/produto/" + slug}
+                      href={affiliateStorefrontHref("/produto/" + slug)}
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => trackAffiliateFunnel("affiliate_catalog_source_open")}
@@ -508,7 +509,7 @@ export function AffiliateOfficialEvidenceLinks({
               </span>
             </span>
             <a
-              href="/produto/botox-vonix"
+              href={affiliateStorefrontHref("/produto/botox-vonix")}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => trackAffiliateFunnel("affiliate_review_source_open")}
@@ -544,7 +545,7 @@ export function AffiliateOfficialEvidenceLinks({
                       afiliadas.
                     </p>
                     <a
-                      href={affiliateInstitutionalEvidence.sourceHref}
+                      href={affiliateStorefrontHref(affiliateInstitutionalEvidence.sourceHref)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs font-bold text-[#724155] underline underline-offset-4 focus-visible:outline-2"
@@ -627,7 +628,7 @@ export function AffiliateOfficialEvidenceLinks({
                   {marketEvidence.map(({ slug, name, units }) => (
                     <a
                       key={slug}
-                      href={"/produto/" + slug}
+                      href={affiliateStorefrontHref("/produto/" + slug)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex min-w-0 flex-col rounded-xl border border-[#e5d2d4] bg-white p-3 text-[#724155] hover:bg-[#fbf5f2] focus-visible:outline-2 focus-visible:outline-offset-2"

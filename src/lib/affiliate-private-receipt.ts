@@ -1,3 +1,4 @@
+import { affiliatePortalUrls } from "./affiliate-portal-urls";
 /** A voluntary local backup for the unique, private applicant status receipt.
  * No network requests, third-party share intent, PII or analytics.
  */
@@ -124,7 +125,7 @@ export function affiliatePrivateReceiptText(code: string, confirmed: boolean): s
     status,
     "",
     "Código privado: " + code,
-    "Consulte sua candidatura: https://vonixhair.com/consultar-candidatura",
+    "Consulte sua candidatura: " + affiliatePortalUrls.receipt,
     "",
     confirmed
       ? "Guarde este arquivo para consultar o resultado. Não compartilhe seu código."

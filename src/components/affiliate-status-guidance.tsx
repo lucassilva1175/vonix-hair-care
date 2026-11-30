@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
 
 type Status = "pendente" | "aprovada" | "recusada";
@@ -51,7 +52,7 @@ export function AffiliateStatusGuidance({
       <p className="mt-2 text-sm leading-relaxed text-[#70525c]">{info.explanation}</p>
       <p className="mt-2 text-sm leading-relaxed text-[#70525c]">{next}</p>
       <a
-        href="/sobre"
+        href={affiliateStorefrontHref("/sobre")}
         rel="noreferrer"
         className="mt-4 inline-flex min-h-11 items-center gap-2 font-semibold
         text-[#633847] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
