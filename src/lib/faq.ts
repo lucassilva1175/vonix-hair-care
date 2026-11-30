@@ -23,7 +23,7 @@ export const FAQ_LOJA: FaqItem[] = [
   },
   {
     q: "Quais são as formas de pagamento?",
-    a: "Pix, com 5% a mais de desconto (inclusive nos combos), cartão de crédito em até 6x sem juros ou boleto bancário à vista. No boleto, o pedido é confirmado após a compensação. Os pagamentos são processados pela Appmax em ambiente seguro.",
+    a: "Pix, com 5% a mais de desconto (inclusive nos combos), cartão de crédito parcelado (as condições aparecem no checkout) ou boleto bancário à vista. No boleto, o pedido é confirmado após a compensação. Os pagamentos são processados pela Appmax em ambiente seguro.",
   },
   {
     q: "Quanto ganho levando mais de um produto?",

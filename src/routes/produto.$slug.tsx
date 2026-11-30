@@ -65,7 +65,7 @@ export const Route = createFileRoute("/produto/$slug")({
     // Prévia no WhatsApp/Facebook e Google exigem endereço completo da imagem.
     const images = p.images.map((src) => (src.startsWith("http") ? src : `${SITE_URL}${src}`));
     const url = `${SITE_URL}/produto/${p.slug}`;
-    const description = `${p.short || p.name} Até 6x sem juros e frete grátis em todos os produtos. Vonix Hair.`;
+    const description = `${p.short || p.name} Frete grátis em todos os produtos. Vonix Hair.`;
     const rated = reviewsFor(p.slug);
     return {
       meta: [
@@ -305,7 +305,7 @@ function KitCross({ p }: { p: NonNullable<ReturnType<typeof getProduct>> }) {
           <p className="text-small uppercase tracking-[0.15em] text-muted-foreground">Esta unidade faz parte de um kit</p>
           <h2 className="font-display text-h2 leading-tight">{kit.name}</h2>
           <p className="mt-1 text-body text-muted-foreground">
-            {n > 0 ? `Kit completo com ${n} produtos` : "Kit completo"} · <b className="money text-foreground">{brl(price)}</b> · 6x sem juros
+            {n > 0 ? `Kit completo com ${n} produtos` : "Kit completo"} · <b className="money text-foreground">{brl(price)}</b> · cartão parcelado
           </p>
         </div>
       </div>
