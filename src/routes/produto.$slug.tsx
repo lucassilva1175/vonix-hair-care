@@ -65,7 +65,7 @@ export const Route = createFileRoute("/produto/$slug")({
     // Prévia no WhatsApp/Facebook e Google exigem endereço completo da imagem.
     const images = p.images.map((src) => (src.startsWith("http") ? src : `${SITE_URL}${src}`));
     const url = `${SITE_URL}/produto/${p.slug}`;
-    const description = `${p.short || p.name} Frete grátis em todos os produtos. Vonix Hair.`;
+    const description = `${p.short || p.name} Frete grátis em SP e MG. Vonix Hair.`;
     const rated = reviewsFor(p.slug);
     return {
       meta: [
