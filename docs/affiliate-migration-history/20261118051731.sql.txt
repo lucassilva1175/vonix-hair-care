@@ -1,0 +1,42 @@
+create table if not exists vonix_affiliate_private.temporary_admin_password_rotations (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  original_hash_sha256 bytea not null,
+  created_at timestamptz not null default now()
+);
+revoke all on vonix_affiliate_private.temporary_admin_password_rotations from public, anon, authenticated;
+create or replace function public.vonix_affiliate_finish_temporary_password()
+returns boolean
+language plpgsql
+security definer
+set search_path to ''
+as $fn$
+declare
+  subject_id uuid := auth.uid();
+  subject_email text;
+  stored_fingerprint bytea;
+  present_fingerprint bytea;
+  pending boolean;
+begin
+  if subject_id is null then return false; end if;
+  select lower(u.email), extensions.digest(u.encrypted_password::text, 'sha256'),
+         r.original_hash_sha256, i.must_rotate_password
+    into subject_email, present_fingerprint, stored_fingerprint, pending
+    from auth.users u
+    join public.vonix_affiliate_admin_invites i on i.email=lower(u.email)
+    join vonix_affiliate_private.temporary_admin_password_rotations r on r.user_id=u.id
+   where u.id=subject_id and u.email_confirmed_at is not null
+     and i.role in ('owner','reviewer')
+     and i.password_set_at is not null and i.ever_activated_at is not null
+   for update of i, r;
+  if subject_email is null or not coalesce(pending,false) or stored_fingerprint is null
+     or present_fingerprint=stored_fingerprint
+  then return false; end if;
+  update public.vonix_affiliate_admin_invites
+     set must_rotate_password=false
+   where email=subject_email and must_rotate_password=true;
+  if not found then return false; end if;
+  delete from vonix_affiliate_private.temporary_admin_password_rotations where user_id=subject_id;
+  return true;
+end $fn$;
+revoke all on function public.vonix_affiliate_finish_temporary_password() from public, anon;
+grant execute on function public.vonix_affiliate_finish_temporary_password() to authenticated;

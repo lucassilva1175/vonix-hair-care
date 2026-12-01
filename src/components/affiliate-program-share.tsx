@@ -69,7 +69,7 @@ export function AffiliateProgramShare() {
           onClick={() => void sharePublicProgram()}
           disabled={busy}
           aria-describedby="vonix-c67-share-disclaimer"
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold text-[#784254] underline-offset-4 transition hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#754153] disabled:opacity-60"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold text-[var(--vx-ink)] underline-offset-4 transition hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--vx-focus)] disabled:opacity-60"
         >
           <Share2 aria-hidden="true" className="size-4 shrink-0" />
           Compartilhar programa
@@ -81,25 +81,25 @@ export function AffiliateProgramShare() {
           rel="noopener noreferrer"
           aria-label="Compartilhar programa pelo WhatsApp"
           aria-describedby="vonix-c67-share-disclaimer"
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-[#784254] underline-offset-4 transition hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#754153]"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-[var(--vx-ink)] underline-offset-4 transition hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--vx-focus)]"
         >
           <MessageCircle aria-hidden="true" className="size-4 shrink-0" />
           WhatsApp
         </a>
       </div>
-      <p id="vonix-c67-share-disclaimer" className="max-w-xs text-[11px] leading-5 text-[#755d66]">
+      <p id="vonix-c67-share-disclaimer" className="max-w-xs text-xs leading-5 text-[var(--vx-muted)]">
         Convite à seleção pública, sem link de venda ou indicação remunerada.
       </p>
       <p
         aria-live="polite"
         data-testid="vonix-c67-share-feedback"
-        className="max-w-xs text-xs font-medium text-[#784254]"
+        className="max-w-xs text-xs font-medium text-[var(--vx-ink)]"
       >
         {feedback}
       </p>
       {manualShare && (
         <div className="w-full max-w-xs space-y-1">
-          <label htmlFor={manualId} className="block text-xs font-semibold text-[#784254]">
+          <label htmlFor={manualId} className="block text-xs font-semibold text-[var(--vx-ink)]">
             Convite público para copiar manualmente
           </label>
           <textarea
@@ -108,7 +108,7 @@ export function AffiliateProgramShare() {
             rows={4}
             value={PUBLIC_AFFILIATE_SHARE_MESSAGE}
             onFocus={(event) => event.currentTarget.select()}
-            className="w-full resize-y rounded-lg border border-[#e9d3d2] bg-white p-2 text-xs leading-relaxed text-[#693c4c] focus-visible:outline-2 focus-visible:outline-[#754153]"
+            className="w-full resize-y rounded-lg border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-2 text-xs leading-relaxed text-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-[var(--vx-focus)]"
           />
         </div>
       )}

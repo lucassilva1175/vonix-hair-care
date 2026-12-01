@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
+import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, KeyRound, LockKeyhole, Mail, ShieldCheck, UserRoundCheck } from "lucide-react";
 import { AffiliateShell } from "@/components/affiliate-shell";
@@ -734,25 +735,25 @@ export function AffiliateTeamAccess() {
 
   return (
     <AffiliateShell mode="account">
-      <div className="relative min-h-[75vh] bg-[#f8f1ed] px-5 py-16 text-[#392832] sm:py-24">
-        <div className="mx-auto max-w-xl">
-          <div className="mb-8 text-center">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#e7cece] bg-white px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#7b4a59]">
+      <div className="vx-account-page relative min-h-[75vh] bg-[var(--vx-surface)] px-5 py-16 text-[var(--vx-ink)] sm:py-24">
+        <div className="vx-account-grid mx-auto max-w-3xl">
+          <div className="vx-account-intro mb-8 text-center">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 py-2 text-xs font-bold normal-case tracking-normal text-[var(--vx-ink)]">
               <ShieldCheck className="h-4 w-4" /> Equipe autorizada
             </div>
             <h1 className="mt-4 font-display text-4xl sm:text-5xl">Gestão Vonix Hair</h1>
-            <p className="mt-4 text-sm leading-relaxed text-[#806970]">
+            <p className="mt-4 text-sm leading-relaxed text-[var(--vx-muted)]">
               Acesso restrito à seleção de candidaturas. Cada membro tem sua própria conta, e a
               senha pessoal é obrigatória antes de entrar no painel.
             </p>
           </div>
-          <section className="rounded-[2rem] border border-[#eadad6] bg-white p-6 shadow-[0_16px_65px_rgba(72,35,43,.08)] sm:p-10">
+          <section className="vx-account-form rounded-[2rem] border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-6 shadow-none sm:p-10">
             {stage === "checking" && (
               <p role="status">Verificando sua identidade e suas permissões...</p>
             )}
             {stage === "denied" && (
               <div role="alert">
-                <LockKeyhole className="h-8 w-8 text-[#864952]" />
+                <LockKeyhole className="h-8 w-8 text-[var(--vx-ink)]" />
                 <h2 className="mt-4 font-display text-2xl">Acesso não autorizado</h2>
                 <p className="mt-3 text-sm">
                   Esta conta não possui convite administrativo ativo da Vonix Hair.
@@ -769,9 +770,9 @@ export function AffiliateTeamAccess() {
             )}
             {stage === "manual-confirm" && (
               <div>
-                <ShieldCheck className="h-8 w-8 text-[#865766]" />
+                <ShieldCheck className="h-8 w-8 text-[var(--vx-muted)]" />
                 <h2 className="mt-4 font-display text-2xl">Confirmar ativação pessoal</h2>
-                <p className="mt-3 text-sm leading-relaxed text-[#806970]">
+                <p className="mt-3 text-sm leading-relaxed text-[var(--vx-muted)]">
                   Um proprietário da equipe compartilhou este convite individual com você. Confirme
                   apenas se reconhece o convite. O código não será usado até clicar abaixo. Após
                   validar, crie sua própria senha. Não encaminhe este link.
@@ -780,7 +781,7 @@ export function AffiliateTeamAccess() {
                   type="button"
                   disabled={busy}
                   onClick={() => void confirmManualInvitation()}
-                  className="mt-6 min-h-12 w-full rounded-full bg-[#633847] px-5 font-bold text-white disabled:opacity-60"
+                  className="mt-6 min-h-12 w-full rounded-full bg-[var(--vx-ink)] px-5 font-bold text-[var(--vx-on-accent)] disabled:opacity-60"
                 >
                   {busy ? "Confirmando no Supabase..." : "Confirmar ativação"}
                 </button>
@@ -788,9 +789,9 @@ export function AffiliateTeamAccess() {
             )}
             {stage === "email" && (
               <>
-                <Mail className="h-8 w-8 text-[#865766]" />
+                <Mail className="h-8 w-8 text-[var(--vx-muted)]" />
                 <h2 className="mt-4 font-display text-2xl">Confirmar e-mail da equipe</h2>
-                <p className="mt-2 text-sm text-[#806970]">
+                <p className="mt-2 text-sm text-[var(--vx-muted)]">
                   Use exclusivamente um e-mail convidado pela administração Vonix Hair. Se um link
                   anterior expirou, solicite novo acesso: use o código numérico, se estiver na
                   mensagem, ou abra somente o novo link.
@@ -823,24 +824,24 @@ export function AffiliateTeamAccess() {
                       setOtp("");
                       setNotice("");
                     }}
-                    className="min-h-12 w-full rounded-xl border border-[#decace] px-4"
+                    className="min-h-12 w-full rounded-xl border border-[var(--vx-rule)] px-4"
                   />
                   <button
                     type="submit"
                     disabled={busy}
-                    className="min-h-12 w-full rounded-full bg-[#633847] font-semibold text-white disabled:opacity-60"
+                    className="min-h-12 w-full rounded-full bg-[var(--vx-ink)] font-semibold text-[var(--vx-on-accent)] disabled:opacity-60"
                   >
                     {busy ? "Verificando..." : "Enviar acesso por e-mail"}
                   </button>
                 </form>
-                <div className="mt-5 border-t border-[#f1e5e2] pt-5">
-                  <p className="text-sm text-[#806970]">
+                <div className="mt-5 border-t border-[var(--vx-rule)] pt-5">
+                  <p className="text-sm text-[var(--vx-muted)]">
                     Já ativou sua conta e criou uma senha pessoal? Entre diretamente, sem solicitar
                     outro código por e-mail.
                   </p>
                   <button
                     type="button"
-                    className="mt-3 min-h-11 w-full rounded-full border border-[#c6a8ad] px-5 font-semibold text-[#6a3c4b]"
+                    className="mt-3 min-h-11 w-full rounded-full border border-[var(--vx-rule)] px-5 font-semibold text-[var(--vx-ink)]"
                     disabled={busy}
                     onClick={() => {
                       setStage("existing-password");
@@ -853,11 +854,11 @@ export function AffiliateTeamAccess() {
                   </button>
                 </div>
                 {notice && (
-                  <p role="status" className="mt-5 rounded-lg bg-[#faf1eb] p-3 text-sm">
+                  <p role="status" className="mt-5 rounded-lg bg-[var(--vx-surface)] p-3 text-sm">
                     {notice}
                   </p>
                 )}
-                <form onSubmit={verifyCode} className="mt-6 border-t border-[#f1e5e2] pt-5">
+                <form onSubmit={verifyCode} className="mt-6 border-t border-[var(--vx-rule)] pt-5">
                   <label htmlFor="team-otp" className="block text-sm font-semibold">
                     Código recebido, se disponível
                   </label>
@@ -870,12 +871,12 @@ export function AffiliateTeamAccess() {
                       pattern="[0-9]{6,8}"
                       value={otp}
                       onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 8))}
-                      className="min-h-11 min-w-0 flex-1 rounded-xl border border-[#decace] px-4"
+                      className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--vx-rule)] px-4"
                     />
                     <button
                       type="submit"
                       disabled={busy || !/^\d{6,8}$/.test(otp)}
-                      className="min-h-11 rounded-xl border border-[#c6a8ad] px-5 text-sm font-bold text-[#6a3c4b] disabled:opacity-50"
+                      className="min-h-11 rounded-xl border border-[var(--vx-rule)] px-5 text-sm font-bold text-[var(--vx-ink)] disabled:opacity-50"
                     >
                       Validar
                     </button>
@@ -885,9 +886,9 @@ export function AffiliateTeamAccess() {
             )}
             {stage === "existing-password" && (
               <>
-                <UserRoundCheck className="h-8 w-8 text-[#865766]" />
+                <UserRoundCheck className="h-8 w-8 text-[var(--vx-muted)]" />
                 <h2 className="mt-4 font-display text-2xl">Entrar com senha pessoal</h2>
-                <p className="mt-2 text-sm text-[#806970]">
+                <p className="mt-2 text-sm text-[var(--vx-muted)]">
                   Para membros que já confirmaram o convite e ativaram a senha. O servidor valida a
                   senha e a permissão individual antes de liberar o painel.
                 </p>
@@ -920,7 +921,7 @@ export function AffiliateTeamAccess() {
                       setOtp("");
                       setNotice("");
                     }}
-                    className="min-h-12 w-full rounded-xl border border-[#decace] px-4"
+                    className="min-h-12 w-full rounded-xl border border-[var(--vx-rule)] px-4"
                   />
                   <label htmlFor="team-existing-password" className="block text-sm font-semibold">
                     Senha pessoal
@@ -934,12 +935,12 @@ export function AffiliateTeamAccess() {
                     maxLength={128}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="min-h-12 w-full rounded-xl border border-[#decace] px-4"
+                    className="min-h-12 w-full rounded-xl border border-[var(--vx-rule)] px-4"
                   />
                   <button
                     type="submit"
                     disabled={busy}
-                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#633847] font-bold text-white disabled:opacity-60"
+                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--vx-ink)] font-bold text-[var(--vx-on-accent)] disabled:opacity-60"
                   >
                     {busy ? "Entrando..." : "Acessar candidaturas"}
                     <ArrowRight className="h-4 w-4" />
@@ -947,7 +948,7 @@ export function AffiliateTeamAccess() {
                 </form>
                 <button
                   type="button"
-                  className="mt-5 text-sm font-semibold text-[#79515d] underline"
+                  className="mt-5 text-sm font-semibold text-[var(--vx-ink)] underline"
                   disabled={busy}
                   onClick={() => {
                     setStage("email");
@@ -962,9 +963,9 @@ export function AffiliateTeamAccess() {
             )}
             {stage === "rotate-password" && (
               <>
-                <KeyRound className="h-8 w-8 text-[#865766]" />
+                <KeyRound className="h-8 w-8 text-[var(--vx-muted)]" />
                 <h2 className="mt-4 font-display text-2xl">Primeiro acesso: altere sua senha</h2>
-                <p className="mt-2 text-sm leading-relaxed text-[#806970]">
+                <p className="mt-2 text-sm leading-relaxed text-[var(--vx-muted)]">
                   A senha provisória foi validada. Para proteger as candidaturas, você precisa
                   escolher uma nova senha antes de entrar no painel administrativo.
                 </p>
@@ -981,7 +982,7 @@ export function AffiliateTeamAccess() {
                     maxLength={128}
                     value={nextPassword}
                     onChange={(e) => setNextPassword(e.target.value)}
-                    className="min-h-12 w-full rounded-xl border border-[#decace] px-4"
+                    className="min-h-12 w-full rounded-xl border border-[var(--vx-rule)] px-4"
                   />
                   <label htmlFor="team-rotation-repeat" className="block text-sm font-semibold">
                     Confirmar nova senha
@@ -995,12 +996,12 @@ export function AffiliateTeamAccess() {
                     maxLength={128}
                     value={repeatPassword}
                     onChange={(e) => setRepeatPassword(e.target.value)}
-                    className="min-h-12 w-full rounded-xl border border-[#decace] px-4"
+                    className="min-h-12 w-full rounded-xl border border-[var(--vx-rule)] px-4"
                   />
                   <button
                     type="submit"
                     disabled={busy}
-                    className="min-h-12 w-full rounded-full bg-[#633847] px-4 font-semibold text-white disabled:opacity-60"
+                    className="min-h-12 w-full rounded-full bg-[var(--vx-ink)] px-4 font-semibold text-[var(--vx-on-accent)] disabled:opacity-60"
                   >
                     {busy ? "Protegendo sua conta..." : "Trocar senha e liberar acesso"}
                   </button>
@@ -1023,13 +1024,13 @@ export function AffiliateTeamAccess() {
             )}
             {(stage === "first-password" || stage === "reset-password") && (
               <>
-                <KeyRound className="h-8 w-8 text-[#865766]" />
+                <KeyRound className="h-8 w-8 text-[var(--vx-muted)]" />
                 <h2 className="mt-4 font-display text-2xl">
                   {stage === "reset-password"
                     ? "Redefinir sua senha pessoal"
                     : "Crie sua senha pessoal"}
                 </h2>
-                <p className="mt-2 text-sm text-[#806970]">
+                <p className="mt-2 text-sm text-[var(--vx-muted)]">
                   {stage === "reset-password"
                     ? "Seu e-mail acaba de ser verificado pelo Supabase. Defina uma nova senha pessoal de pelo menos 12 caracteres. O painel exigirá login com a nova senha."
                     : "Seu e-mail foi verificado. Para ativar o convite, defina uma senha forte de pelo menos 12 caracteres. Não compartilhe esta senha."}
@@ -1050,7 +1051,7 @@ export function AffiliateTeamAccess() {
                     maxLength={128}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="min-h-12 w-full rounded-xl border border-[#decace] px-4"
+                    className="min-h-12 w-full rounded-xl border border-[var(--vx-rule)] px-4"
                   />
                   <label className="block text-sm font-semibold" htmlFor="team-password-confirm">
                     Confirme a senha
@@ -1063,12 +1064,12 @@ export function AffiliateTeamAccess() {
                     minLength={12}
                     value={repeatPassword}
                     onChange={(e) => setRepeatPassword(e.target.value)}
-                    className="min-h-12 w-full rounded-xl border border-[#decace] px-4"
+                    className="min-h-12 w-full rounded-xl border border-[var(--vx-rule)] px-4"
                   />
                   <button
                     type="submit"
                     disabled={busy}
-                    className="min-h-12 w-full rounded-full bg-[#633847] font-semibold text-white disabled:opacity-60"
+                    className="min-h-12 w-full rounded-full bg-[var(--vx-ink)] font-semibold text-[var(--vx-on-accent)] disabled:opacity-60"
                   >
                     {stage === "reset-password"
                       ? "Redefinir senha e acessar"
@@ -1079,9 +1080,9 @@ export function AffiliateTeamAccess() {
             )}
             {stage === "password" && (
               <>
-                <UserRoundCheck className="h-8 w-8 text-[#865766]" />
+                <UserRoundCheck className="h-8 w-8 text-[var(--vx-muted)]" />
                 <h2 className="mt-4 font-display text-2xl">Entrar na gestão</h2>
-                <p className="mt-2 break-all text-sm text-[#806970]">{email}</p>
+                <p className="mt-2 break-all text-sm text-[var(--vx-muted)]">{email}</p>
                 <form onSubmit={loginPassword} className="mt-6 space-y-4">
                   <label htmlFor="team-password" className="block text-sm font-semibold">
                     Senha pessoal
@@ -1094,12 +1095,12 @@ export function AffiliateTeamAccess() {
                     minLength={12}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="min-h-12 w-full rounded-xl border border-[#decace] px-4"
+                    className="min-h-12 w-full rounded-xl border border-[var(--vx-rule)] px-4"
                   />
                   <button
                     type="submit"
                     disabled={busy}
-                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#633847] font-bold text-white disabled:opacity-60"
+                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--vx-ink)] font-bold text-[var(--vx-on-accent)] disabled:opacity-60"
                   >
                     {busy ? "Entrando..." : "Acessar candidaturas"}{" "}
                     <ArrowRight className="h-4 w-4" />
@@ -1107,7 +1108,7 @@ export function AffiliateTeamAccess() {
                 </form>
                 <button
                   type="button"
-                  className="mt-5 text-sm font-semibold text-[#79515d] underline"
+                  className="mt-5 text-sm font-semibold text-[var(--vx-ink)] underline"
                   onClick={() => void leaveCurrentIdentity()}
                   disabled={busy}
                 >
@@ -1116,20 +1117,26 @@ export function AffiliateTeamAccess() {
               </>
             )}
             {notice && stage !== "email" && (
-              <p role="status" className="mt-5 rounded-xl bg-[#f1eee9] p-4 text-sm">
+              <p role="status" className="mt-5 rounded-xl bg-[var(--vx-paper)] p-4 text-sm">
                 {notice}
               </p>
             )}
             {error && (
-              <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-800">
+              <p
+                role="alert"
+                className="mt-5 rounded-xl bg-[var(--vx-error-surface)] p-4 text-sm text-[var(--vx-error)]"
+              >
                 {error}
               </p>
             )}
           </section>
-          <p className="mt-6 text-center text-sm text-[#82686f]">
-            <Link to="/" className="underline underline-offset-4">
+          <p className="mt-6 text-center text-sm text-[var(--vx-muted)]">
+            <a
+              href={affiliateStorefrontHref("/")}
+              className="vx-return-link underline underline-offset-4"
+            >
               Voltar à loja Vonix Hair
-            </Link>
+            </a>
           </p>
         </div>
       </div>

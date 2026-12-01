@@ -64,7 +64,7 @@ vi.mock("@/lib/affiliate-admin-session.server", () => ({
   affiliateAdminSessionAuthorized: gates.session,
   destroyAffiliateAdminSession: gates.destroy,
   affiliateAdminMayErase: gates.mayErase,
-  affiliateLegacyAdminSessionValid: gates.legacyOwner,
+  affiliateLegacyAdminSessionAuthorized: gates.legacyOwner,
 }));
 vi.mock("@/lib/affiliate-owner-activation.server", () => ({
   affiliateActivatedOwnerStillAuthorized: gates.activeOwner,
@@ -145,6 +145,7 @@ beforeEach(() => {
   gates.erase.mockResolvedValue(true);
   gates.memberLogin.mockResolvedValue({ ok: true });
   gates.legacyLogin.mockResolvedValue({ ok: true });
+  gates.destroy.mockResolvedValue(true);
 });
 
 describe("Server receipt issuance access boundary", () => {

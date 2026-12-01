@@ -2,6 +2,7 @@ import {
   affiliateAdminSameOrigin,
   affiliateAdminSecondFactorValid,
   createAffiliateAdminSession,
+  prepareAffiliateAdminSessionReplacement,
 } from "./affiliate-admin-session.server";
 import { affiliateAdminAuthorized } from "./affiliate-applications.server";
 import { affiliateRateLimitAllowed, consumeAffiliateRateLimit } from "./affiliate-throttle.server";
@@ -45,6 +46,8 @@ export async function attemptAffiliateAdminLogin(
     return { ok: false, reason: INVALID };
   }
 
-  if (!createAffiliateAdminSession()) return { ok: false, reason: UNAVAILABLE };
+  if (!(await prepareAffiliateAdminSessionReplacement("legacy")))
+    return { ok: false, reason: UNAVAILABLE };
+  if (!(await createAffiliateAdminSession())) return { ok: false, reason: UNAVAILABLE };
   return { ok: true };
 }
