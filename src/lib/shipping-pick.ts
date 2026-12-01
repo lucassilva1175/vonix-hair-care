@@ -63,3 +63,23 @@ export function pickThreeShipping<T extends Pick<ShippingQuote, "id" | "price" |
     [...rest].sort((a, b) => a.price - b.price || a.days - b.days)[0];
   return (third ? [...base, third] : base).sort((a, b) => a.days - b.days || a.price - b.price);
 }
+
+/**
+ * Opções do checkout (decisão do dono, 01/12/2026): a opção da loja (a mais barata, de entrega mais lenta) com o
+ * frete da loja (grátis ou o valor fixo) e, se a cliente quiser, até 2 opções mais caras e mais rápidas pelo preço real da cotação.
+ * Só entram as pagas que custam mais que a da loja; preços e prazos são sempre os reais da cotação.
+ */
+export function pickStoreAndPaidShipping<T extends Pick<ShippingQuote, "id" | "price" | "days"> & { company?: string; name?: string }>(
+  quotes: T[],
+  storePrice: number,
+  markup = 0,
+): (T & { free: boolean })[] {
+  const store = pickFreeShipping(quotes);
+  if (!store) return [];
+  const free = storePrice <= 0;
+  const paid = pickThreeShipping(quotes)
+    .filter((q) => q.id !== store.id && q.price + markup > storePrice && q.days < store.days)
+    .slice(0, 2)
+    .map((q) => ({ ...q, price: Math.round((q.price + markup) * 100) / 100, free: false }));
+  return [{ ...store, free, price: storePrice }, ...paid].sort((a, b) => a.days - b.days || a.price - b.price);
+}

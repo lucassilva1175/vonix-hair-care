@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Minus, Plus, Trash2, X } from "lucide-react";
 import { thumb } from "@/lib/images";
-import { FREE_SHIPPING_ABOVE, brl, hasFreeShipping, useCart } from "@/lib/store";
+import { brl, useCart } from "@/lib/store";
 import { useCartYouShopCheckout } from "@/lib/youshop";
 
 /** Gaveta da sacola: abre do lado direito quando a pessoa adiciona um produto. */
@@ -118,7 +118,7 @@ export function CartDrawer() {
             <div className="flex justify-between gap-3">
               <dt>Frete</dt>
               <dd className="text-right text-muted-foreground">
-                {youshop ? "Calculado na YouShop" : hasFreeShipping(c.subtotal) ? "Grátis" : `Grátis acima de ${brl(FREE_SHIPPING_ABOVE)}`}
+                {youshop ? "Calculado na YouShop" : "Grátis em SP e MG"}
               </dd>
             </div>
             <div className="flex justify-between">
@@ -126,7 +126,7 @@ export function CartDrawer() {
               <dd className="money">{brl(c.netSubtotal)}</dd>
             </div>
             <div className="flex justify-between border-t border-border pt-2 text-name font-bold">
-              <dt>Total</dt>
+              <dt>Total (sem frete)</dt>
               <dd className="money">{brl(c.netSubtotal)}</dd>
             </div>
           </dl>

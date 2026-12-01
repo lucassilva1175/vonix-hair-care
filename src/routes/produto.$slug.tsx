@@ -21,7 +21,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { lookupAddress } from "@/lib/address.functions";
 import { quoteShipping } from "@/lib/checkout.functions";
 import {
-  FREE_SHIPPING_ABOVE,
   WHATSAPP,
   brl,
   discountPct,
@@ -29,7 +28,6 @@ import {
   SITE_URL,
   forAudience,
   getSavedCep,
-  hasFreeShipping,
   installments,
   pixPrice,
   kitItems,
@@ -243,13 +241,9 @@ export function ShippingCalc({
               ? `Entrega para ${dest.city}/${dest.uf}`
               : `Estimativa de frete para o CEP ${cep}`}
           </p>
-          {hasFreeShipping(subtotal) ? (
-            <p className="mt-1 font-medium">
-              Frete grátis em SP e MG. Nos demais estados, confira o valor no checkout.
-            </p>
-          ) : (
-            opts.some((o) => o.free) && <p className="mt-1 font-medium">Frete grátis em SP e MG. Nos demais estados, confira o valor no checkout.</p>
-          )}
+          <p className="mt-1 font-medium">
+            {opts.some((o) => o.free) ? "Frete grátis para o seu CEP." : "Frete R$ 15 (grátis em SP, MG e a partir de R$ 200)."}
+          </p>
           <ul className="mt-2 space-y-1">
             {opts.map((o) => (
               <li key={o.id} className="flex justify-between gap-3">
@@ -338,7 +332,7 @@ function ComboDestaque({ slug }: { slug: string }) {
         <span className="block text-small font-bold">Leve junto o Shampoo Anti-Resíduo</span>
         <span className="block text-small text-muted-foreground">É o primeiro passo antes da progressiva.</span>
         <span className="mt-1 block text-body">
-          <s className="text-muted-foreground">{brl(variante.price)}</s> <b className="money">{brl(net)}</b> no combo
+          <s className="text-muted-foreground">{brl(variante.price)}</s> <b className="money">{brl(pixPrice(net))}</b> no Pix
         </span>
         <span className="block text-small font-semibold underline">Ver o combo</span>
       </span>
@@ -628,7 +622,7 @@ function ProductPage() {
             </div>
             {youshopCheckout && (
               <p className="mt-2 text-small text-muted-foreground">
-                Confira frete e condições de pagamento no checkout da YouShop.
+                No Pix você tem 5% OFF. Confira o frete e as parcelas no checkout da YouShop.
               </p>
             )}
             {!youshopCheckout && (

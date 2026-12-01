@@ -10,7 +10,7 @@ export function HomeGiftBanner() {
         <p className="gift-banner-brand font-display">SITE FEITO PARA CABELEIREIRAS</p>
         <h2 className="gift-banner-heading font-display">Combos do salão com <em>até 10% OFF</em></h2>
         <ul className="gift-banner-benefits" aria-label="Condições de pagamento e entrega" data-testid="home-banner-benefits">
-          <li><QrCode aria-hidden="true" /><strong>5% OFF no combo</strong></li>
+          <li><QrCode aria-hidden="true" /><strong>5% OFF no combo + 5% no Pix</strong></li>
           <li><CreditCard aria-hidden="true" /><span>Cartão <strong>parcelado</strong></span></li>
           <li><Truck aria-hidden="true" /><strong>Frete grátis em SP e MG</strong></li>
         </ul>
