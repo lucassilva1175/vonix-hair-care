@@ -1,0 +1,1 @@
+alter table public.vonix_affiliate_admin_invites add column if not exists must_rotate_password boolean not null default false; comment on column public.vonix_affiliate_admin_invites.must_rotate_password is 'Temporary credential must be changed before member admin session is issued';

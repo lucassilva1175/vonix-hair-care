@@ -62,27 +62,29 @@ vendas, cálculo ou pagamento de comissões já estejam implementados.
   resultados de requisições anteriores não voltam a aparecer após logout.
 - Testes sintéticos SQL/RLS, concorrência e CI sem rede externa de banco.
 
-## 2. Procedimento de preparação do banco
+## 2. Procedimento de preparação do banco (R27 — prevalece sobre o bootstrap histórico)
 
-1. Identificar a instância Supabase **dedicada** ao módulo de candidaturas.
-   O cadastro **nunca reutiliza** `SUPABASE_URL` ou
-   `SUPABASE_SERVICE_ROLE_KEY` do checkout. A ausência de
-   `AFFILIATE_SUPABASE_URL`, `AFFILIATE_SUPABASE_SERVICE_ROLE_KEY` e
-   `AFFILIATE_SUPABASE_PROJECT_REF` mantém tanto o formulário quanto a consulta administrativa indisponíveis.
-2. Fazer backup/restauração de teste, revisar permissões e responsável pela base.
-3. Aplicar, **nesta ordem**, em ambiente de homologação:
-   `supabase/vonix-affiliate-applications.sql`;
-   `supabase/vonix-affiliate-governance.sql`.
-4. Validar as tabelas com acesso apenas ao `service_role` e os RPCs:
-   `vonix_affiliate_stats`, `vonix_affiliate_search`,
-   `vonix_affiliate_decide`, `vonix_affiliate_erase` e
-   `vonix_affiliate_retention_preview`.
-5. Testar concorrência, rollback e exclusão em **dados fictícios** na homologação.
-   **Nunca executar** os arquivos `*-qa.sql` no banco de produção.
-6. Aplicar as migrações revisadas na base real apenas depois da autorização operacional,
-   backup e teste de restauração. Confirmar que a instância produtiva responde aos RPCs.
-7. Só então atestar no ambiente do servidor `AFFILIATE_GOVERNANCE_MIGRATED=true`.
-   A atestação é uma declaração de operação, não uma migração automática.
+**Não reaplicar o bootstrap, SQLs de QA ou migrações históricas em uma base existente.** A recuperação R24/R25/R26 usou apenas dados sintéticos e não é comprovação de backup da produção.
+
+### Atualização da base existente
+
+1. Confirmar a identidade da instância dedicada (não checkout) no painel Supabase e sua correspondência com o projeto fixado no servidor. Manter inscrições fechadas. Não exportar segredos ou registros pessoais para o repositório.
+2. Confirmar backup real recuperável, janela de manutenção, responsável e autorização explícita para a migração. A existência de CI verde, por si só, não autoriza alterações.
+3. Executar **somente leitura** `supabase/release/vonix-session-revocation-catalog.sql` no projeto dedicado. Se retornar `ABSENT_REQUIRES_APPROVAL_AND_BACKUP`, a migração R25 é candidata à aplicação depois dos requisitos anteriores. Se retornar `BLOCKED_*`, interromper e investigar. Se retornar `PRESENT_CATALOG_ONLY_VERIFY_EXACT_DEFINITIONS_AND_AUTH`, não reaplicar: conferir definições e permissões exatas.
+4. Conferir a revisão GitHub homologada e SHA-256 do arquivo `supabase/vonix-affiliate-session-revocation-20261201.sql`: `51c658e06ea4a356f4b4accaa138c0c65e20ef7702ed07174c1d4e118728814e`. Aplicar exclusivamente esse delta autorizado pelo mecanismo oficial de migração Supabase; nenhum SQL de QA ou histórico. A transação falha se os objetos já existirem.
+5. Reexecutar a consulta de catálogo, verificar o histórico registrado e as definições/ACL reais. Em ambiente autorizado e isolado, verificar login, logout, tentativa de reutilização da sessão revogada e nova sessão independente. A consulta de catálogo não testa o Data API nem substitui essa aceitação.
+6. Se falhar após a aplicação, manter inscrições fechadas, registrar diagnóstico e encaminhar recuperação ao responsável. Não apagar a tabela de revogações: isso poderia revalidar sessões encerradas. Não restaurar automaticamente a base de produção.
+7. Só atestar governança e liberar inscrições após privacidade do domínio, autenticação individual, notificações, aceite jurídico/comercial e autorização operacional específica.
+
+### Reconstrução de homologação independente
+
+A sequência utilizada pelo CI R26, **em PostgreSQL descartável**, inclui:
+
+- applications; governance; scaffold Auth exclusivamente QA; portal-status; admin-activation-guard; verified-email-rls; simple-form; phone-only-portal-fix; reapply-reasons; status-quota; admin-social-search; auth-mail-cooldown; operator-intake; session-revocation.
+- Os nomes completos e a ordem estão no job `Isolated PostgreSQL RLS, migration and concurrency` de `.github/workflows/vonix-affiliates.yml`. Não usar o scaffold ou fixtures no Supabase real.
+- A base real possui também as migrações administrativas recuperadas do histórico (ver `docs/affiliate-migration-history/README.md`). Três arquivos foram recuperados integralmente. A migração de provisionamento exclusivo de proprietários contém endereços pessoais e deve ser obtida pelo operador autorizado diretamente do histórico oficial, sem copiar endereços para Git. A cópia anonimizada de laboratório não é um artefato de implantação.
+- O histórico C176 de recuperação de notificações já foi aplicado na base dedicada. O arquivo arquivado é referência, não nova migração. Não reaplicar.
+- A reconstrução de um banco de homologação real deve usar a cadeia oficial completa e Auth real em ambiente separado, sem dados de produção. A sequência do CI não é uma cadeia completa de migração produtiva.
 
 ## 3. Configuração de variáveis privadas no servidor
 
