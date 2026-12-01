@@ -99,7 +99,8 @@ const showDelivery = async () => {
   fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "teste@example.com" } });
   expect(screen.getByRole("group", { name: "Entrega" })).toBeVisible();
   expect(screen.getByLabelText("CPF")).not.toBeVisible();
-  expect(screen.getByTestId("checkout-total-topo")).toHaveTextContent("Frete grátis");
+  // Antes do CEP não há promessa de frete grátis (vale só para SP e MG).
+  expect(screen.getByTestId("checkout-total-topo")).toHaveTextContent(localStorage.getItem("vonix-cep") ? "Frete grátis" : "frete pelo CEP");
 };
 const showPayment = () => {
   fireEvent.click(screen.getByRole("button", { name: "Continuar para o pagamento" }));

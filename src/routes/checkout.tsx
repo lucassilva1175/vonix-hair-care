@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, Barcode, CreditCard, Lock } from "lucide-react";
 import { Shell } from "@/components/site";
 import { useCepAddress } from "@/hooks/use-cep-address";
+import { isFreeShippingCep } from "@/lib/free-shipping-region";
 import { toItem, track } from "@/lib/analytics";
 import { isValidCpf } from "@/lib/cpf";
 import { boletoDueDateLabel, type BoletoPayment } from "@/lib/boleto";
@@ -23,7 +24,6 @@ import {
   getSavedCep,
   installments,
   maskCep,
-  missingForFreeShipping,
   saveCep,
   shippingText,
   useCart,
@@ -852,7 +852,7 @@ function Checkout() {
 
   const cardTotal = tCard.net + shipping;
   const card6 = installments(cardTotal, 6);
-  const freeShip = missingForFreeShipping(gross) === 0;
+  const freeShip = isFreeShippingCep(f.cep);
   const shipNote = chosen ? (chosen.free ? "frete grátis" : "com frete") : freeShip ? "frete grátis" : "sem frete";
   const selectedInstallments = installmentText(total, parcels);
   const payDisabled = busy || quoting || !chosen || !cfg || !cfg.pixEnabled || (pay === "boleto" && !cfg.boletoEnabled);
@@ -961,7 +961,7 @@ function Checkout() {
                 Total <b className="money text-name">{brl(tPix.net + shipping)}</b> no Pix
                 <span className="block text-small text-muted-foreground">ou {brl(tCard.net + shipping)} no cartão</span>
               </span>
-              <span className="text-small font-semibold text-emerald-700">Frete grátis</span>
+              <span className="text-small font-semibold text-emerald-700">{chosen ? (chosen.free ? "Frete grátis" : "com frete") : freeShip ? "Frete grátis" : "frete pelo CEP"}</span>
             </p>
 
             <ol aria-label="Etapas do checkout" className="grid grid-cols-2 gap-2 px-1 text-small">

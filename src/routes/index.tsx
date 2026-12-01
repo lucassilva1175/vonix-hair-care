@@ -90,7 +90,7 @@ function Home() {
         <div className="flex flex-col items-start gap-4 rounded-2xl border border-border bg-[#faf6f1] p-6 md:flex-row md:items-center md:justify-between md:p-8">
           <div className="max-w-xl">
             <h2 className="font-display text-h2">Monte o kit de progressiva do seu salão</h2>
-            <p className="mt-2 text-body text-muted-foreground">Escolha a progressiva, o shampoo anti-resíduo, o defrizante e o perfume, na quantidade que o seu salão precisa. Tudo em um só pedido, com frete grátis.</p>
+            <p className="mt-2 text-body text-muted-foreground">Escolha a progressiva, o shampoo anti-resíduo, o defrizante e o perfume, na quantidade que o seu salão precisa. Tudo em um só pedido, com frete grátis em SP e MG.</p>
           </div>
           <Link to="/monte-seu-combo" search={{ cat: "quimica" }} className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-foreground px-6 font-medium text-background">
             Montar meu kit <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -118,7 +118,7 @@ function Home() {
       {avulsos.length > 0 && (
         <section className="container-site mt-16" data-testid="home-avulsos">
           <Title a="Avulsos dos" b="Kits" to={{ tiposProduto: "Avulsos" }} />
-          <p className="-mt-4 mb-4 text-body text-muted-foreground">Unidades dos kits vendidas separadas. Leve 2 e ganhe 12% OFF, leve 3 e ganhe 15% OFF. Acima de R$ 150,00 em produtos o frete é grátis.</p>
+          <p className="-mt-4 mb-4 text-body text-muted-foreground">Unidades dos kits vendidas separadas. Leve 2 e ganhe 12% OFF, leve 3 e ganhe 15% OFF. Frete grátis em SP e MG.</p>
           <Grid carousel items={avulsos} />
           <div className="mt-6 text-center">
             <Link to="/loja" className="inline-flex items-center gap-2 rounded-full border border-foreground px-6 py-2.5 text-body">

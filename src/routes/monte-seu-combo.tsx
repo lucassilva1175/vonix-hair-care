@@ -3,7 +3,7 @@ import { Minus, Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Shell } from "@/components/site";
 import { thumb } from "@/lib/images";
-import { brl, lineTotals, pixPrice, useCart, vitrine, type Product } from "@/lib/store";
+import { brl, checkoutTotals, lineTotals, useCart, vitrine, type Product } from "@/lib/store";
 
 export const Route = createFileRoute("/monte-seu-combo")({
   head: () => ({
@@ -36,8 +36,13 @@ function MonteSeuCombo() {
   // Combo montado (2 produtos diferentes ou mais): 5% em cada item de 1 unidade; com 2 ou 3 unidades vale o Leve 2 / Leve 3. O Pix soma mais 5%.
   const comboMontado = escolhidos.length >= 2;
   const ofertaDe = (n: number) => (comboMontado && n === 1 ? ("comp5" as const) : undefined);
-  const total = escolhidos.reduce((s, p) => s + lineTotals(p.variants[0].price, qtd[p.slug] ?? 0, ofertaDe(qtd[p.slug] ?? 0), p.slug).net, 0);
-  const totalPix = pixPrice(total);
+  // Mesma conta do pagamento: o Pix não soma por cima do Leve 2 / Leve 3.
+  const linhas = escolhidos.map((p) => {
+    const offer = ofertaDe(qtd[p.slug] ?? 0);
+    return { ...lineTotals(p.variants[0].price, qtd[p.slug] ?? 0, offer, p.slug), offer, slug: p.slug };
+  });
+  const total = checkoutTotals(linhas, "card").net;
+  const totalPix = checkoutTotals(linhas, "pix").net;
 
   const mudar = (p: Product, delta: number) => setQtd((q) => ({ ...q, [p.slug]: Math.max(0, (q[p.slug] ?? 0) + delta) }));
   const adicionar = () => {
@@ -50,7 +55,7 @@ function MonteSeuCombo() {
       <div className="container-site pb-32 pt-6 md:pt-10">
         <h1 className="font-display text-h2">Monte seu combo</h1>
         <p className="mt-2 max-w-2xl text-body text-muted-foreground">
-          Escolha os produtos que você quer, na quantidade que quiser, e leve tudo em um só pedido. Monte com 2 produtos ou mais e ganhe 5% OFF em cada item, mais 5% no Pix. Frete grátis.
+          Escolha os produtos que você quer, na quantidade que quiser, e leve tudo em um só pedido. Monte com 2 produtos ou mais e ganhe 5% OFF nos itens de 1 unidade, mais 5% no Pix. Com 2 ou 3 unidades do mesmo produto vale o Leve 2 / Leve 3. Frete grátis em SP e MG.
         </p>
 
         <div className="mt-5 flex flex-col gap-3 md:flex-row md:items-center">

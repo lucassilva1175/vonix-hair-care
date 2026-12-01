@@ -4,6 +4,7 @@
  */
 import type { ShippingQuote } from "./melhorenvio.server";
 import { pickFreeShipping } from "./shipping-pick";
+import { FLAT_SHIPPING_PRICE, PAID_SHIPPING_MARKUP } from "./free-shipping-region";
 
 const digits = (v: unknown) => String(v ?? "").replace(/\D/g, "");
 const text = (v: unknown) => String(v ?? "").trim();
@@ -99,7 +100,7 @@ export function parsePaidOrder(data: Record<string, unknown>): PaidOrder | null 
 /**
  * Escolhe o serviço que o cliente pagou. O preço do frete é a prova mais confiável (o campo `freight_type`
  * do Appmax nem sempre reflete a escolha do cliente), então: preço igual primeiro, nome do serviço para desempatar.
- * Frete grátis (valor 0) usa a mesma regra do checkout.
+ * Frete grátis (valor 0) ou do frete fixo (R$ 15) usa a mesma regra do checkout: o valor pago não indica a transportadora.
  */
 export function pickService(
   quotes: ShippingQuote[],
@@ -107,10 +108,11 @@ export function pickService(
   freightValue: number,
 ): ShippingQuote | undefined {
   if (!quotes.length) return undefined;
-  if (freightValue <= 0)
+  if (freightValue <= 0 || freightValue === FLAT_SHIPPING_PRICE)
     return pickFreeShipping(quotes) ?? [...quotes].sort((a, b) => a.price - b["price"])[0];
   const wanted = normalize(freightType);
-  const diff = (q: ShippingQuote) => Math.abs(q.price - freightValue);
+  // Entrega rápida paga: o checkout cobra o preço real + o acréscimo; pedidos antigos têm o preço real puro.
+  const diff = (q: ShippingQuote) => Math.min(Math.abs(q.price - freightValue), Math.abs(q.price + PAID_SHIPPING_MARKUP - freightValue));
   const byName = (q: ShippingQuote) => (normalize(q.name) === wanted ? 0 : 1);
   return [...quotes].sort(
     (a, b) =>

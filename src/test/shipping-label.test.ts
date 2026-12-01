@@ -163,6 +163,19 @@ describe("serviço de frete", () => {
     expect(pickService(quotes, "PAC", 15.1)?.id).toBe(1);
   });
 
+  it("frete fixo de R$ 15 escolhe a mesma transportadora do checkout, não a de preço parecido", () => {
+    const cotacoes = [q(1, "PAC", 22, 6), q(2, "SEDEX", 16, 2), q(3, "Expresso", 52, 1)];
+    expect(pickService(cotacoes, "PAC", 15)?.id).toBe(2);
+    expect(pickService([q(1, "PAC", 22, 6), q(2, "SEDEX", 41, 2)], "PAC", 15)?.id).toBe(1);
+  });
+
+  it("entrega rápida paga com acréscimo de R$ 5 acha o serviço certo; o preço real puro também", () => {
+    const cot = [q(1, "PAC", 22, 7), q(2, "SEDEX", 41, 2), q(3, "Expresso", 43, 1)];
+    expect(pickService(cot, "SEDEX", 46)?.id).toBe(2);
+    expect(pickService(cot, "SEDEX", 41)?.id).toBe(2);
+    expect(pickService(cot, "Expresso", 48)?.id).toBe(3);
+  });
+
   it("frete grátis escolhe a opção grátis do checkout", () => {
     expect(pickService([q(1, "PAC", 20, 6), q(2, "SEDEX", 30, 2)], "PAC", 0)?.id).toBeDefined();
     expect(pickService([], "PAC", 14.94)).toBeUndefined();

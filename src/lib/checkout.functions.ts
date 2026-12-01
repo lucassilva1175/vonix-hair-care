@@ -5,8 +5,8 @@ import * as appmax from "./appmax.server";
 import { isValidCpf } from "./cpf";
 import { env } from "./env.server";
 import { calculateShipping, unitWeightKg } from "./melhorenvio.server";
-import { pickFreeShipping, pickThreeShipping } from "./shipping-pick";
-import { CEP_INVALIDO_MSG, cepAtendido, isFreeShippingCep } from "./free-shipping-region";
+import { pickStoreAndPaidShipping } from "./shipping-pick";
+import { CEP_INVALIDO_MSG, FREE_SHIPPING_MIN, PAID_SHIPPING_MARKUP, cepAtendido, flatShippingPrice, isFreeShippingCep } from "./free-shipping-region";
 import { normalizeRef, refCampaign } from "./affiliate-ref";
 import { notifyAffiliateSale } from "./affiliate-notify.server";
 import { checkoutTotals, getProduct, lineTotals, type Offer } from "./store";
@@ -53,13 +53,10 @@ async function shippingOptions(cep: string, lines: ReturnType<typeof buildLines>
     lines.map((l) => ({ id: l.product.slug, unitPrice: l.net / l.units, quantity: l.units, weightKg: unitWeightKg(l.variant) })),
   );
   const t = checkoutTotals(lines, "pix");
-  const free = t.freeShipping || isFreeShippingCep(cep) || couponFreeShipping(findCoupon(couponCode), t.gross);
-  if (free) {
-    // Frete grátis: só a opção grátis aparece, de preferência a que entrega em até 3 dias úteis.
-    const chosen = pickFreeShipping(quotes);
-    return chosen ? [{ ...chosen, free: true, price: 0 }] : [];
-  }
-  return pickThreeShipping(quotes).map((q) => ({ ...q, free: false }));
+  const free = isFreeShippingCep(cep) || checkoutTotals(lines, "card").net >= FREE_SHIPPING_MIN || couponFreeShipping(findCoupon(couponCode), t.gross);
+  // Opção da loja (a mais barata): grátis em SP e MG, a partir de R$ 200 ou com cupom; nos demais casos, R$ 15.
+  // A cliente também pode escolher uma opção mais rápida pagando o preço real da cotação.
+  return pickStoreAndPaidShipping(quotes, free ? 0 : flatShippingPrice(cep), PAID_SHIPPING_MARKUP);
 }
 
 export const quoteShipping = createServerFn({ method: "POST" })
