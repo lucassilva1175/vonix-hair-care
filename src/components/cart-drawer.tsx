@@ -1,8 +1,9 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Minus, Trash2, X } from "lucide-react";
+import { Minus, Plus, Trash2, X } from "lucide-react";
 import { thumb } from "@/lib/images";
 import { FREE_SHIPPING_ABOVE, brl, hasFreeShipping, useCart } from "@/lib/store";
+import { useCartYouShopCheckout } from "@/lib/youshop";
 
 /** Gaveta da sacola: abre do lado direito quando a pessoa adiciona um produto. */
 let isOpen = false;
@@ -32,6 +33,7 @@ export function CartDrawer() {
   const open = useDrawerOpen();
   const c = useCart();
   const nav = useNavigate();
+  const youshop = Boolean(useCartYouShopCheckout(c.lines, open));
 
   useEffect(() => {
     if (!open) return;
@@ -95,6 +97,14 @@ export function CartDrawer() {
                           {l.qty <= 1 ? <Trash2 className="h-4 w-4" /> : <Minus className="h-4 w-4" />}
                         </button>
                         <span className="min-w-6 text-center text-body font-semibold">{l.qty}</span>
+                        <button
+                          type="button"
+                          aria-label="Aumentar quantidade"
+                          onClick={() => c.setQty(l.slug, l.variant, l.qty + 1, l.offer)}
+                          className="grid h-8 w-8 place-items-center"
+                        >
+                          <Plus className="h-4 w-4" />
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -108,7 +118,7 @@ export function CartDrawer() {
             <div className="flex justify-between gap-3">
               <dt>Frete</dt>
               <dd className="text-right text-muted-foreground">
-                {hasFreeShipping(c.subtotal) ? "Grátis" : `Grátis acima de ${brl(FREE_SHIPPING_ABOVE)}`}
+                {youshop ? "Calculado na YouShop" : hasFreeShipping(c.subtotal) ? "Grátis" : `Grátis acima de ${brl(FREE_SHIPPING_ABOVE)}`}
               </dd>
             </div>
             <div className="flex justify-between">

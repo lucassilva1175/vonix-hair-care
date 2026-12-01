@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toItem, track } from "@/lib/analytics";
-import { Minus, Trash2, Truck } from "lucide-react";
+import { Minus, Plus, Trash2, Truck } from "lucide-react";
 import { Shell } from "@/components/site";
 import { thumb } from "@/lib/images";
 import {
@@ -17,6 +17,7 @@ import {
 } from "@/lib/store";
 import { quoteShipping } from "@/lib/checkout.functions";
 import { Summary } from "@/components/cart-summary";
+import { useCartYouShopCheckout } from "@/lib/youshop";
 import { ProvaSocial } from "@/components/prova-social";
 
 export const Route = createFileRoute("/carrinho")({
@@ -125,6 +126,7 @@ function CartShipping({
 function Cart() {
   const c = useCart();
   const hydrated = useHydrated();
+  const youshop = Boolean(useCartYouShopCheckout(c.lines, hydrated));
   const seen = useRef("");
   useEffect(() => {
     if (!hydrated || !c.lines.length) return;
@@ -194,6 +196,13 @@ function Cart() {
                         </button>
                         <span className="w-6 text-center">{l.qty}</span>
                         <button
+                          aria-label="Aumentar"
+                          onClick={() => c.setQty(l.slug, l.variant, l.qty + 1, l.offer)}
+                          className="grid h-10 w-10 place-items-center rounded-full border border-border"
+                        >
+                          <Plus className="h-4 w-4" />
+                        </button>
+                        <button
                           aria-label="Remover"
                           onClick={() => c.remove(l.slug, l.variant, l.offer)}
                           className="ml-3 text-muted-foreground"
@@ -214,17 +223,19 @@ function Cart() {
                 ))}
               </ul>
             </div>
-            <aside className="space-y-4">
+            <aside className="space-y-4 self-start">
               {c.lines[0] && <ProvaSocial p={c.lines[0].product} compact />}
-              <CartShipping
-                items={c.lines.map((l) => ({
-                  slug: l.slug,
-                  variant: l.variant,
-                  qty: l.qty,
-                  ...(l.offer ? { offer: l.offer } : {}),
-                }))}
-              />
-              <Summary lines={c.lines} />
+              {!youshop && (
+                <CartShipping
+                  items={c.lines.map((l) => ({
+                    slug: l.slug,
+                    variant: l.variant,
+                    qty: l.qty,
+                    ...(l.offer ? { offer: l.offer } : {}),
+                  }))}
+                />
+              )}
+              <Summary lines={c.lines} youshop={youshop} />
               <Link
                 to="/checkout"
                 className="hidden rounded-md bg-black font-bold text-white shadow-[0_10px_22px_-12px_rgba(0,0,0,0.6)] transition hover:bg-neutral-800 active:scale-[0.99] py-3.5 text-center lg:block"

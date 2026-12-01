@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import storeReviews from "@/data/reviews.json";
 
@@ -45,50 +45,58 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// Limit form-only accessibility queries to the actual named application region.
+// The region's accessible name and focus contract remain independently asserted.
+function application() {
+  const section = document.getElementById("inscricao");
+  if (!section) throw new Error("Missing application region");
+  return within(section);
+}
+
 describe("Página pública de inscrições da Vonix", () => {
   it("keeps a named application focus target when opening and discarding a preview", async () => {
     server.status.mockResolvedValue({ open: false });
     render(<Page />);
     const section = screen.getByRole("region", { name: "Sua inscrição, de um jeito simples." });
     expect(section).toHaveAttribute("tabindex", "-1");
-    const start = await screen.findByRole("button", { name: /Visualizar formulário/ });
+    const start = await application().findByRole("button", { name: /Visualizar formulário/ });
     start.focus();
     fireEvent.click(start);
     expect(section).toHaveFocus();
-    fireEvent.change(screen.getByRole("textbox", { name: "Rascunho sintético" }), {
+    fireEvent.change(application().getByRole("textbox", { name: "Rascunho sintético" }), {
       target: { value: "Dados sintéticos" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Fechar prévia" }));
-    expect(screen.getByRole("group", { name: "Confirmar saída da prévia" })).toHaveFocus();
-    fireEvent.click(screen.getByRole("button", { name: "Continuar preenchendo" }));
+    fireEvent.click(application().getByRole("button", { name: "Fechar prévia" }));
+    expect(application().getByRole("group", { name: "Confirmar saída da prévia" })).toHaveFocus();
+    fireEvent.click(application().getByRole("button", { name: "Continuar preenchendo" }));
     expect(section).toHaveFocus();
-    fireEvent.click(screen.getByRole("button", { name: "Fechar prévia" }));
-    fireEvent.click(screen.getByRole("button", { name: "Descartar dados e fechar prévia" }));
+    fireEvent.click(application().getByRole("button", { name: "Fechar prévia" }));
+    fireEvent.click(application().getByRole("button", { name: "Descartar dados e fechar prévia" }));
     expect(section).toHaveFocus();
-    expect(screen.queryByTestId("wizard")).not.toBeInTheDocument();
+    expect(application().queryByTestId("wizard")).not.toBeInTheDocument();
   });
   it("mantém a prévia protegida após reabertura das inscrições e exige reinício para envio real", async () => {
     server.status.mockResolvedValueOnce({ open: false }).mockResolvedValueOnce({ open: true });
     render(<Page />);
-    expect(await screen.findByText("Inscrições em preparação")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Visualizar formulário/ }));
-    expect(screen.getByText("Simulação protegida")).toBeInTheDocument();
-    fireEvent.change(screen.getByRole("textbox", { name: "Rascunho sintético" }), {
+    expect(await application().findByText("Inscrições em preparação")).toBeInTheDocument();
+    fireEvent.click(application().getByRole("button", { name: /Visualizar formulário/ }));
+    expect(application().getByText("Simulação protegida")).toBeInTheDocument();
+    fireEvent.change(application().getByRole("textbox", { name: "Rascunho sintético" }), {
       target: { value: "Dados fictícios em prévia" },
     });
     await act(async () => window.dispatchEvent(new Event("focus")));
     await waitFor(() => expect(server.status).toHaveBeenCalledTimes(2));
-    expect(screen.getByText("Simulação protegida")).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Rascunho sintético" })).toHaveValue(
+    expect(application().getByText("Simulação protegida")).toBeInTheDocument();
+    expect(application().getByRole("textbox", { name: "Rascunho sintético" })).toHaveValue(
       "Dados fictícios em prévia",
     );
-    fireEvent.click(screen.getByRole("button", { name: /Iniciar inscrição real/ }));
-    expect(screen.getByText(/Descartar os dados desta prévia/)).toBeInTheDocument();
+    fireEvent.click(application().getByRole("button", { name: /Iniciar inscrição real/ }));
+    expect(application().getByText(/Descartar os dados desta prévia/)).toBeInTheDocument();
     fireEvent.click(
-      screen.getByRole("button", { name: "Descartar dados e iniciar inscrição real" }),
+      application().getByRole("button", { name: "Descartar dados e iniciar inscrição real" }),
     );
-    expect(screen.getByText("Formulário de envio")).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Rascunho sintético" })).toHaveValue("");
+    expect(application().getByText("Formulário de envio")).toBeInTheDocument();
+    expect(application().getByRole("textbox", { name: "Rascunho sintético" })).toHaveValue("");
   });
 
   it("distinguishes a temporary network quota from genuinely closed recruitment", async () => {
@@ -101,15 +109,15 @@ describe("Página pública de inscrições da Vonix", () => {
     });
     render(<Page />);
     expect(
-      await screen.findByRole("heading", { name: "Limite temporário nesta conexão" }),
+      await application().findByRole("heading", { name: "Limite temporário nesta conexão" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/programa de afiliadas continua aberto/i)).toBeInTheDocument();
+    expect(application().getByText(/programa de afiliadas continua aberto/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/Programa aberto · acesso temporariamente limitado/),
+      application().getByText(/Programa aberto · acesso temporariamente limitado/),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Visualizar formulário/ }));
-    expect(screen.getByText("Simulação protegida")).toBeInTheDocument();
-    expect(screen.queryByText("Formulário de envio")).not.toBeInTheDocument();
+    fireEvent.click(application().getByRole("button", { name: /Visualizar formulário/ }));
+    expect(application().getByText("Simulação protegida")).toBeInTheDocument();
+    expect(application().queryByText("Formulário de envio")).not.toBeInTheDocument();
   });
 
   it("recovers from quota limitation without promoting an existing preview draft to a real submission", async () => {
@@ -117,91 +125,93 @@ describe("Página pública de inscrições da Vonix", () => {
       .mockResolvedValueOnce({ open: false, intakeEnabled: true, rateLimitReady: false })
       .mockResolvedValueOnce({ open: true, intakeEnabled: true, rateLimitReady: true });
     render(<Page />);
-    expect(await screen.findByText("Limite temporário nesta conexão")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Visualizar formulário/ }));
-    fireEvent.change(screen.getByRole("textbox", { name: "Rascunho sintético" }), {
+    expect(await application().findByText("Limite temporário nesta conexão")).toBeInTheDocument();
+    fireEvent.click(application().getByRole("button", { name: /Visualizar formulário/ }));
+    fireEvent.change(application().getByRole("textbox", { name: "Rascunho sintético" }), {
       target: { value: "Rascunho local" },
     });
     await act(async () => window.dispatchEvent(new Event("focus")));
     await waitFor(() => expect(server.status).toHaveBeenCalledTimes(2));
-    expect(screen.getByText("Simulação protegida")).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Rascunho sintético" })).toHaveValue(
+    expect(application().getByText("Simulação protegida")).toBeInTheDocument();
+    expect(application().getByRole("textbox", { name: "Rascunho sintético" })).toHaveValue(
       "Rascunho local",
     );
-    fireEvent.click(screen.getByRole("button", { name: /Iniciar inscrição real/ }));
+    fireEvent.click(application().getByRole("button", { name: /Iniciar inscrição real/ }));
     fireEvent.click(
-      screen.getByRole("button", { name: "Descartar dados e iniciar inscrição real" }),
+      application().getByRole("button", { name: "Descartar dados e iniciar inscrição real" }),
     );
-    expect(screen.getByText("Formulário de envio")).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Rascunho sintético" })).toHaveValue("");
+    expect(application().getByText("Formulário de envio")).toBeInTheDocument();
+    expect(application().getByRole("textbox", { name: "Rascunho sintético" })).toHaveValue("");
   });
 
   it("fecha imediatamente uma prévia vazia sem exigir confirmação desnecessária", async () => {
     server.status.mockResolvedValue({ open: false });
     render(<Page />);
-    expect(await screen.findByText("Inscrições em preparação")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Visualizar formulário/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Fechar prévia" }));
-    expect(screen.queryByText(/Descartar os dados desta prévia/)).not.toBeInTheDocument();
-    expect(screen.getByText("Inscrições em preparação")).toBeInTheDocument();
+    expect(await application().findByText("Inscrições em preparação")).toBeInTheDocument();
+    fireEvent.click(application().getByRole("button", { name: /Visualizar formulário/ }));
+    fireEvent.click(application().getByRole("button", { name: "Fechar prévia" }));
+    expect(application().queryByText(/Descartar os dados desta prévia/)).not.toBeInTheDocument();
+    expect(application().getByText("Inscrições em preparação")).toBeInTheDocument();
   });
 
   it("confirma antes de fechar uma prévia com dados preenchidos e mantém os dados ao cancelar", async () => {
     server.status.mockResolvedValue({ open: false });
     render(<Page />);
-    expect(await screen.findByText("Inscrições em preparação")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Visualizar formulário/ }));
-    fireEvent.change(screen.getByRole("textbox", { name: "Rascunho sintético" }), {
+    expect(await application().findByText("Inscrições em preparação")).toBeInTheDocument();
+    fireEvent.click(application().getByRole("button", { name: /Visualizar formulário/ }));
+    fireEvent.change(application().getByRole("textbox", { name: "Rascunho sintético" }), {
       target: { value: "Rascunho privado de teste" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Fechar prévia" }));
-    expect(screen.getByText(/Descartar os dados desta prévia/)).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Rascunho sintético" })).toHaveValue(
+    fireEvent.click(application().getByRole("button", { name: "Fechar prévia" }));
+    expect(application().getByText(/Descartar os dados desta prévia/)).toBeInTheDocument();
+    expect(application().getByRole("textbox", { name: "Rascunho sintético" })).toHaveValue(
       "Rascunho privado de teste",
     );
-    fireEvent.click(screen.getByRole("button", { name: "Continuar preenchendo" }));
-    expect(screen.getByRole("textbox", { name: "Rascunho sintético" })).toHaveValue(
+    fireEvent.click(application().getByRole("button", { name: "Continuar preenchendo" }));
+    expect(application().getByRole("textbox", { name: "Rascunho sintético" })).toHaveValue(
       "Rascunho privado de teste",
     );
-    fireEvent.click(screen.getByRole("button", { name: "Fechar prévia" }));
-    fireEvent.click(screen.getByRole("button", { name: "Descartar dados e fechar prévia" }));
-    expect(screen.queryByRole("textbox", { name: "Rascunho sintético" })).not.toBeInTheDocument();
-    expect(screen.getByText("Inscrições em preparação")).toBeInTheDocument();
+    fireEvent.click(application().getByRole("button", { name: "Fechar prévia" }));
+    fireEvent.click(application().getByRole("button", { name: "Descartar dados e fechar prévia" }));
+    expect(
+      application().queryByRole("textbox", { name: "Rascunho sintético" }),
+    ).not.toBeInTheDocument();
+    expect(application().getByText("Inscrições em preparação")).toBeInTheDocument();
   });
 
   it("pede confirmação antes de reiniciar como inscrição real após abrir o programa", async () => {
     server.status.mockResolvedValueOnce({ open: false }).mockResolvedValueOnce({ open: true });
     render(<Page />);
-    expect(await screen.findByText("Inscrições em preparação")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Visualizar formulário/ }));
-    fireEvent.change(screen.getByRole("textbox", { name: "Rascunho sintético" }), {
+    expect(await application().findByText("Inscrições em preparação")).toBeInTheDocument();
+    fireEvent.click(application().getByRole("button", { name: /Visualizar formulário/ }));
+    fireEvent.change(application().getByRole("textbox", { name: "Rascunho sintético" }), {
       target: { value: "Não pode ser enviado automaticamente" },
     });
     await act(async () => window.dispatchEvent(new Event("focus")));
-    fireEvent.click(screen.getByRole("button", { name: /Iniciar inscrição real/ }));
-    expect(screen.getByText(/Descartar os dados desta prévia/)).toBeInTheDocument();
-    expect(screen.getByText("Simulação protegida")).toBeInTheDocument();
+    fireEvent.click(application().getByRole("button", { name: /Iniciar inscrição real/ }));
+    expect(application().getByText(/Descartar os dados desta prévia/)).toBeInTheDocument();
+    expect(application().getByText("Simulação protegida")).toBeInTheDocument();
     fireEvent.click(
-      screen.getByRole("button", { name: "Descartar dados e iniciar inscrição real" }),
+      application().getByRole("button", { name: "Descartar dados e iniciar inscrição real" }),
     );
-    expect(screen.getByText("Formulário de envio")).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Rascunho sintético" })).toHaveValue("");
+    expect(application().getByText("Formulário de envio")).toBeInTheDocument();
+    expect(application().getByRole("textbox", { name: "Rascunho sintético" })).toHaveValue("");
   });
 
   it("preserva rascunho já iniciado quando inscrições são fechadas durante o preenchimento", async () => {
     server.status.mockResolvedValueOnce({ open: true }).mockResolvedValueOnce({ open: false });
     render(<Page />);
-    expect(await screen.findByText("Formulário de envio")).toBeInTheDocument();
-    fireEvent.change(screen.getByRole("textbox", { name: "Rascunho sintético" }), {
+    expect(await application().findByText("Formulário de envio")).toBeInTheDocument();
+    fireEvent.change(application().getByRole("textbox", { name: "Rascunho sintético" }), {
       target: { value: "Perfil fictício ainda não enviado" },
     });
     await act(async () => window.dispatchEvent(new Event("focus")));
     await waitFor(() => expect(server.status).toHaveBeenCalledTimes(2));
-    expect(screen.getByText("Simulação protegida")).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Rascunho sintético" })).toHaveValue(
+    expect(application().getByText("Simulação protegida")).toBeInTheDocument();
+    expect(application().getByRole("textbox", { name: "Rascunho sintético" })).toHaveValue(
       "Perfil fictício ainda não enviado",
     );
-    expect(screen.getByText(/cadastro não recebe candidaturas/)).toBeInTheDocument();
+    expect(application().getByText(/cadastro não recebe candidaturas/)).toBeInTheDocument();
   });
 
   it("descarta respostas de disponibilidade antigas quando a aba dispara verificações concorrentes", async () => {
@@ -215,8 +225,8 @@ describe("Página pública de inscrições da Vonix", () => {
       )
       .mockResolvedValueOnce({ open: true });
     render(<Page />);
-    expect(await screen.findByText("Formulário de envio")).toBeInTheDocument();
-    fireEvent.change(screen.getByRole("textbox", { name: "Rascunho sintético" }), {
+    expect(await application().findByText("Formulário de envio")).toBeInTheDocument();
+    fireEvent.change(application().getByRole("textbox", { name: "Rascunho sintético" }), {
       target: { value: "Rascunho que deve continuar aqui" },
     });
     await act(async () => {
@@ -228,8 +238,8 @@ describe("Página pública de inscrições da Vonix", () => {
     act(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
     await waitFor(() => expect(server.status).toHaveBeenCalledTimes(3));
     await act(async () => finishOld({ open: false }));
-    expect(screen.getByText("Formulário de envio")).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Rascunho sintético" })).toHaveValue(
+    expect(application().getByText("Formulário de envio")).toBeInTheDocument();
+    expect(application().getByRole("textbox", { name: "Rascunho sintético" })).toHaveValue(
       "Rascunho que deve continuar aqui",
     );
   });
@@ -237,14 +247,14 @@ describe("Página pública de inscrições da Vonix", () => {
   it("falha fechado durante indisponibilidade de atualização sem destruir um rascunho", async () => {
     server.status.mockResolvedValueOnce({ open: true }).mockRejectedValueOnce(new Error("offline"));
     render(<Page />);
-    expect(await screen.findByText("Formulário de envio")).toBeInTheDocument();
-    fireEvent.change(screen.getByRole("textbox", { name: "Rascunho sintético" }), {
+    expect(await application().findByText("Formulário de envio")).toBeInTheDocument();
+    fireEvent.change(application().getByRole("textbox", { name: "Rascunho sintético" }), {
       target: { value: "Perfil fictício" },
     });
     await act(async () => window.dispatchEvent(new Event("focus")));
     await waitFor(() => expect(server.status).toHaveBeenCalledTimes(2));
-    expect(screen.getByText("Simulação protegida")).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Rascunho sintético" })).toHaveValue(
+    expect(application().getByText("Simulação protegida")).toBeInTheDocument();
+    expect(application().getByRole("textbox", { name: "Rascunho sintético" })).toHaveValue(
       "Perfil fictício",
     );
   });
