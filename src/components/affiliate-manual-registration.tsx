@@ -267,13 +267,13 @@ export function AffiliateManualRegistration({ onCreated }: { onCreated?: () => v
   return (
     <details
       data-testid="affiliate-c77-manual-registration"
-      className="mb-6 overflow-hidden rounded-[1.5rem] border border-[#dfcbd0] bg-white shadow-[0_12px_40px_rgba(76,38,52,.06)]"
+      className="mb-6 overflow-hidden rounded-[1.5rem] border border-[var(--vx-rule)] bg-[var(--vx-surface)] shadow-none"
     >
-      <summary className="flex min-h-16 cursor-pointer items-center gap-3 px-5 py-4 text-[#653748] focus-visible:outline-2 focus-visible:outline-offset-[-3px] sm:px-7">
+      <summary className="flex min-h-16 cursor-pointer items-center gap-3 px-5 py-4 text-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-offset-[-3px] sm:px-7">
         <UserRoundPlus aria-hidden="true" className="size-6 shrink-0" />
         <span className="min-w-0">
           <span className="block font-display text-xl">Cadastrar candidata manualmente</span>
-          <span className="block text-xs leading-relaxed text-[#795c67]">
+          <span className="block text-xs leading-relaxed text-[var(--vx-muted)]">
             Registro para análise, com ou sem e-mail. Apenas equipe autorizada.
           </span>
         </span>
@@ -281,16 +281,16 @@ export function AffiliateManualRegistration({ onCreated }: { onCreated?: () => v
       <form
         onSubmit={(event) => void submit(event)}
         noValidate={false}
-        className="border-t border-[#efdfdf] p-5 sm:p-7"
+        className="border-t border-[var(--vx-rule)] p-5 sm:p-7"
       >
-        <p className="mb-6 max-w-3xl text-sm leading-relaxed text-[#70515d]">
+        <p className="mb-6 max-w-3xl text-sm leading-relaxed text-[var(--vx-ink)]">
           Preencha com dados fornecidos pela candidata. E-mail é opcional nesta modalidade; quando
           informado, não precisa de confirmação por mensagem para registrar a candidatura. A
           aprovação é feita separadamente pela equipe.
         </p>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {fields.map(({ name, label, required, type, placeholder }) => (
-            <label key={name} className="grid gap-1.5 text-sm font-semibold text-[#604550]">
+            <label key={name} className="grid gap-1.5 text-sm font-semibold text-[var(--vx-ink)]">
               {label}
               <input
                 name={name}
@@ -305,11 +305,11 @@ export function AffiliateManualRegistration({ onCreated }: { onCreated?: () => v
                 onChange={(event) =>
                   setValues((previous) => ({ ...previous, [name]: event.target.value }))
                 }
-                className="min-h-12 w-full min-w-0 rounded-xl border border-[#ddc9cf] bg-[#fffbf9] px-3 text-base font-normal text-[#402a33] focus-visible:outline-2 focus-visible:outline-[#824c61]"
+                className="min-h-12 w-full min-w-0 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 text-base font-normal text-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-[var(--vx-focus)]"
               />
             </label>
           ))}
-          <label className="grid gap-1.5 text-sm font-semibold text-[#604550]">
+          <label className="grid gap-1.5 text-sm font-semibold text-[var(--vx-ink)]">
             Estado
             <select
               name="state"
@@ -320,7 +320,7 @@ export function AffiliateManualRegistration({ onCreated }: { onCreated?: () => v
               onChange={(event) =>
                 setValues((previous) => ({ ...previous, state: event.target.value }))
               }
-              className="min-h-12 rounded-xl border border-[#ddc9cf] bg-[#fffbf9] px-3 text-base"
+              className="min-h-12 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 text-base"
             >
               <option value="">Selecione</option>
               {WIZARD_BRAZIL_STATES.map((state) => (
@@ -331,13 +331,13 @@ export function AffiliateManualRegistration({ onCreated }: { onCreated?: () => v
             </select>
           </label>
         </div>
-        <label className="mt-6 flex items-start gap-3 rounded-xl border border-[#ead7d8] bg-[#fcf5f1] p-4 text-sm leading-relaxed text-[#513844]">
+        <label className="mt-6 flex items-start gap-3 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4 text-sm leading-relaxed text-[var(--vx-ink)]">
           <input
             type="checkbox"
             checked={consent}
             disabled={busy || Boolean(receipt)}
             onChange={(event) => setConsent(event.target.checked)}
-            className="mt-1 size-5 shrink-0 accent-[#723e52]"
+            className="mt-1 size-5 shrink-0 accent-[var(--vx-focus)]"
           />
           <span>
             Confirmo que a candidata autorizou o registro desses dados para análise pela Vonix Hair
@@ -346,17 +346,17 @@ export function AffiliateManualRegistration({ onCreated }: { onCreated?: () => v
           </span>
         </label>
         {error && (
-          <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">
+          <p role="alert" className="mt-4 rounded-lg bg-[var(--vx-error-surface)] p-3 text-sm text-[var(--vx-error)]">
             {error}
           </p>
         )}
         {feedback && (
-          <p role="status" className="mt-4 rounded-lg bg-[#f5ece9] p-3 text-sm text-[#623d4b]">
+          <p role="status" className="mt-4 rounded-lg bg-[var(--vx-paper)] p-3 text-sm text-[var(--vx-ink)]">
             {feedback}
           </p>
         )}
         {(receipt || pendingReceipt) && (
-          <div className="mt-4 rounded-xl border border-[#ddc5cb] p-4">
+          <div className="mt-4 rounded-xl border border-[var(--vx-rule)] p-4">
             <p className="text-sm font-bold">
               {receipt
                 ? "Código privado de acompanhamento · inscrição recebida"
@@ -369,13 +369,13 @@ export function AffiliateManualRegistration({ onCreated }: { onCreated?: () => v
               autoComplete="off"
               spellCheck={false}
               value={receipt || pendingReceipt}
-              className="mt-3 min-h-12 w-full rounded-lg border border-[#e3d3d2] px-3 font-sans text-xs"
+              className="mt-3 min-h-12 w-full rounded-lg border border-[var(--vx-rule)] px-3 font-sans text-xs"
             />
             <button
               type="button"
               aria-pressed={revealed}
               onClick={() => setRevealed((v) => !v)}
-              className="mt-3 mr-2 min-h-11 rounded-xl border border-[#a98792] px-4 text-sm font-semibold"
+              className="mt-3 mr-2 min-h-11 rounded-xl border border-[var(--vx-rule-strong)] px-4 text-sm font-semibold"
             >
               {revealed ? "Ocultar código" : "Mostrar código"}
             </button>
@@ -383,26 +383,26 @@ export function AffiliateManualRegistration({ onCreated }: { onCreated?: () => v
               type="button"
               disabled={copying}
               onClick={() => void copyCode()}
-              className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#a98792] px-4 text-sm font-semibold"
+              className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--vx-rule-strong)] px-4 text-sm font-semibold"
             >
               <ClipboardCopy aria-hidden="true" className="size-4" /> Copiar código
             </button>
             <button
               type="button"
               onClick={downloadCode}
-              className="mt-3 ml-2 min-h-11 rounded-xl border border-[#a98792] px-4 text-sm font-semibold"
+              className="mt-3 ml-2 min-h-11 rounded-xl border border-[var(--vx-rule-strong)] px-4 text-sm font-semibold"
             >
               Baixar comprovante privado
             </button>
-            <p className="mt-2 text-xs text-[#765b66]">
+            <p className="mt-2 text-xs text-[var(--vx-muted)]">
               Não compartilhe o código em grupos nem guarde em planilhas públicas. O código é
               removido da tela ao sair desta aba.
               {!receipt &&
                 " O comprovante de tentativa não confirma o recebimento; confira o acompanhamento antes de reenviar."}
             </p>
             {!busy && (
-              <div className="mt-4 border-t border-[#ead7d8] pt-3">
-                <label className="flex items-start gap-2 text-xs text-[#623d4b]">
+              <div className="mt-4 border-t border-[var(--vx-rule)] pt-3">
+                <label className="flex items-start gap-2 text-xs text-[var(--vx-ink)]">
                   <input
                     type="checkbox"
                     checked={saved}
@@ -417,7 +417,7 @@ export function AffiliateManualRegistration({ onCreated }: { onCreated?: () => v
                   type="button"
                   disabled={!saved}
                   onClick={clearReceipt}
-                  className="mt-2 min-h-11 rounded-xl border border-[#a98792] px-4 text-sm font-semibold disabled:opacity-50"
+                  className="mt-2 min-h-11 rounded-xl border border-[var(--vx-rule-strong)] px-4 text-sm font-semibold disabled:opacity-50"
                 >
                   {receipt
                     ? "Encerrar comprovante e cadastrar outra candidata"
@@ -430,7 +430,7 @@ export function AffiliateManualRegistration({ onCreated }: { onCreated?: () => v
         {busy && (
           <p
             role="status"
-            className="mt-4 rounded-xl border border-[#ead7d8] bg-[#fcf5f1] p-3 text-xs leading-relaxed text-[#623d4b]"
+            className="mt-4 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3 text-xs leading-relaxed text-[var(--vx-ink)]"
           >
             Aguarde até 45 segundos. Se o código não for preparado, nenhum cadastro será enviado. Se
             o envio já começou, confira a tentativa antes de repetir.
@@ -440,11 +440,11 @@ export function AffiliateManualRegistration({ onCreated }: { onCreated?: () => v
           <button
             type="submit"
             disabled={busy || !consent || Boolean(receipt)}
-            className="min-h-12 rounded-xl bg-[#6f3b4d] px-6 py-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-12 rounded-xl bg-[var(--vx-accent)] px-6 py-3 text-sm font-bold text-[var(--vx-on-accent)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy ? "Registrando..." : "Cadastrar para análise"}
           </button>
-          <span className="text-xs text-[#7d6970]">
+          <span className="text-xs text-[var(--vx-muted)]">
             Nenhum e-mail ou convite é disparado por este cadastro.
           </span>
         </div>

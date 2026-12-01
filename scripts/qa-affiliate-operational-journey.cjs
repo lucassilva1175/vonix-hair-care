@@ -1,5 +1,6 @@
 // Runs only against a newly created networkless PostgreSQL fixture.
 // Preload postgres:16; never auto-pull an image or contact a live service here.
+const { cleanupOwnedContainer } = require("./qa-affiliate-container-cleanup.cjs");
 const fs = require("node:fs"),
   path = require("node:path"),
   cp = require("node:child_process"),
@@ -202,8 +203,8 @@ async function main() {
     process.exitCode = 1;
   } finally {
     if (id && /^[a-f0-9]{64}$/.test(id)) {
-      const r = docker(["stop", "--time", "5", id]);
-      report.cleaned = r.status === 0 && docker(["inspect", id]).status !== 0;
+      report.cleanup = await cleanupOwnedContainer(docker, id);
+      report.cleaned = report.cleanup.cleaned;
       if (!report.cleaned) {
         report.ok = false;
         process.exitCode = 1;

@@ -3,6 +3,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 const gates = vi.hoisted(() => ({
   origin: vi.fn(),
   member: vi.fn(),
+  notRevoked: vi.fn(),
   database: vi.fn(),
   rate: vi.fn(),
   fingerprint: vi.fn(),
@@ -20,6 +21,7 @@ vi.mock("@/lib/affiliate-admin-session.server", () => ({
 }));
 vi.mock("@/lib/affiliate-member-session.server", () => ({
   affiliateMemberSession: gates.member,
+  affiliateMemberSessionNotRevoked: gates.notRevoked,
 }));
 vi.mock("@/lib/affiliate-database.server", () => ({
   affiliateDatabaseConfig: gates.database,
@@ -54,6 +56,7 @@ const owner = [
     role: "owner",
     password_set_at: "2026-11-10T19:00:00+00:00",
     ever_activated_at: "2026-11-10T19:00:00+00:00",
+    must_rotate_password: false,
   },
 ];
 const pending = [{ email, role: "owner", password_set_at: null, ever_activated_at: null }];
@@ -78,6 +81,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   gates.origin.mockReturnValue(true);
   gates.member.mockReturnValue({ email: actor, role: "owner" });
+  gates.notRevoked.mockResolvedValue(true);
   gates.database.mockReturnValue({ url: root, headers: { apikey: "synthetic-privileged-key" } });
   gates.rate.mockResolvedValue(true);
   gates.fingerprint.mockReturnValue("f".repeat(64));

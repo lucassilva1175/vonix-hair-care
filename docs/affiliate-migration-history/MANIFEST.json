@@ -1,0 +1,26 @@
+{
+  "exactSource": [
+    {
+      "version": "20261118045414",
+      "name": "vonix_affiliate_owner_temporary_password_rotation_20261118",
+      "historical_md5": "1866437b5fa9b15eae7f67c3786d55cd"
+    },
+    {
+      "version": "20261118051731",
+      "name": "vonix_affiliate_secure_admin_temp_rotation_v2_20261118",
+      "historical_md5": "d92dc1015996896993c81d5055569bfa"
+    },
+    {
+      "version": "20261127034932",
+      "name": "vonix_affiliate_c176_guarded_claim_recovery",
+      "historical_md5": "0aa63a482cff180f26a24c6cec49f916"
+    }
+  ],
+  "redacted": {
+    "version": "20261118114018",
+    "name": "vonix_affiliate_owner_only_temporary_provision_20261118",
+    "historical_md5": "853e16dcf3b35bac8167c66ba29f3aec",
+    "originalNotRetrieved": true,
+    "productionExecutable": false
+  }
+}

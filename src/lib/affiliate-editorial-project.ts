@@ -9,15 +9,18 @@ import {
   EDITORIAL_REFERENCE_LIMIT,
 } from "./affiliate-editorial-references";
 
+import { editorialWeekStart } from "./affiliate-editorial-calendar";
+
 export const EDITORIAL_PROJECT_MAX_BYTES = 4096;
-export type EditorialProject = {
-  version: 1;
+type ProjectChoices = {
   profile: EditorialProfile;
   cadence: EditorialCadence;
   format: EditorialFormat;
   done: string[];
   references: string[];
 };
+export type EditorialProject = ProjectChoices &
+  ({ version: 1 } | { version: 2; weekStart: string });
 export type EditorialProjectImport = { project: EditorialProject; unavailableReferences: number };
 
 // Deliberately accepts only finite, predefined choices and current catalogue
@@ -33,11 +36,14 @@ export function parseEditorialProject(raw: string): EditorialProjectImport | nul
     if (!value || typeof value !== "object" || Array.isArray(value)) return null;
     const p = value as Record<string, unknown>;
     const keys = ["version", "profile", "cadence", "format", "done", "references"];
+    if (p["version"] === 2) keys.push("weekStart");
     if (Object.keys(p).length !== keys.length || keys.some((key) => !Object.hasOwn(p, key)))
       return null;
     const { version, profile, cadence, format, done, references } = p;
     if (
-      version !== 1 ||
+      (version !== 1 && version !== 2) ||
+      (version === 2 &&
+        (typeof p["weekStart"] !== "string" || editorialWeekStart(p["weekStart"]) === null)) ||
       (profile !== "rotina" && profile !== "ugc" && profile !== "informacao") ||
       (cadence !== 2 && cadence !== 3 && cadence !== 5) ||
       (format !== "video" && format !== "foto" && format !== "misto") ||
@@ -60,7 +66,9 @@ export function parseEditorialProject(raw: string): EditorialProjectImport | nul
     const valid = resolveEditorialReferences(references).map((item) => item.slug);
     return {
       project: {
-        version,
+        ...(version === 2
+          ? { version: 2 as const, weekStart: p["weekStart"] as string }
+          : { version: 1 as const }),
         profile,
         cadence,
         format,
@@ -76,7 +84,7 @@ export function parseEditorialProject(raw: string): EditorialProjectImport | nul
 export function serializeEditorialProject(project: EditorialProject): string {
   // Build an allowlisted object rather than serializing the caller itself.
   const serialized = JSON.stringify({
-    version: 1,
+    ...(project.version === 2 ? { version: 2, weekStart: project.weekStart } : { version: 1 }),
     profile: project.profile,
     cadence: project.cadence,
     format: project.format,
