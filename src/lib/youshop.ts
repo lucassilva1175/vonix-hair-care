@@ -189,6 +189,20 @@ const YOUSHOP_OFFERS: Readonly<
   },
 };
 
+/** Carrinho com 1 única unidade: o /checkout sai para a YouShop. Mesma regra no carrinho, na sacola e no checkout. */
+export function useCartYouShopCheckout(
+  lines: readonly { slug: string; variant: string; net: number; qty: number; offer?: string | undefined }[],
+  ready: boolean,
+): string | undefined {
+  const single = lines.length === 1 ? lines[0] : undefined;
+  return useYouShopCheckout(
+    single?.slug ?? "",
+    single?.variant ?? "",
+    single?.net ?? 0,
+    ready && single?.qty === 1 && !single.offer && !getRef(),
+  );
+}
+
 export function useYouShopCheckout(
   slug: string,
   label: string,

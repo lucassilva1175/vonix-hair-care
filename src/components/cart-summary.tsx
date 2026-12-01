@@ -48,10 +48,22 @@ export function ShippingBar({ subtotal }: { subtotal: number }) {
   );
 }
 
-export function Summary({ lines }: { lines: { gross: number; net: number; offer?: Offer | undefined; combo?: boolean | undefined }[] }) {
+export function Summary({ lines, youshop = false }: { lines: { gross: number; net: number; offer?: Offer | undefined; combo?: boolean | undefined }[]; youshop?: boolean }) {
   const t = checkoutTotals(lines, "card");
   const i = installments(t.net);
   const tPix = checkoutTotals(lines, "pix");
+  // Pagamento na YouShop: frete, Pix e parcelas são os de lá, então o resumo não promete os do site.
+  if (youshop) {
+    return (
+      <div className="space-y-2 text-body">
+        <div className="flex justify-between"><span>Subtotal dos produtos</span><span>{brl(t.gross)}</span></div>
+        {t.offerDiscount > 0 && <div className="flex justify-between"><span>Desconto do combo</span><span>− {brl(t.offerDiscount)}</span></div>}
+        <div className="flex justify-between"><span>Frete</span><span className="text-right">Calculado na YouShop</span></div>
+        <div className="flex justify-between border-t border-border pt-2 text-body font-semibold"><span>Total (sem frete)</span><span>{brl(t.net)}</span></div>
+        <div className="text-muted-foreground">Você finaliza na YouShop. Confira lá o frete e as formas de pagamento.</div>
+      </div>
+    );
+  }
   return (
     <div className="space-y-2 text-body">
       <div className="flex justify-between"><span>Subtotal dos produtos</span><span>{brl(t.gross)}</span></div>
