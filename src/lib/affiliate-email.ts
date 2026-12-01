@@ -1,3 +1,4 @@
+import { affiliatePortalUrls } from "./affiliate-portal-urls";
 import type { AffiliateStatus } from "./affiliate-application";
 import {
   affiliateRejectionGuidance,
@@ -49,7 +50,7 @@ export function affiliateDecisionEmail(
       "Você poderá se candidatar novamente futuramente, inclusive com o mesmo Instagram após uma recusa.",
       "",
       "Se você se cadastrou usando e-mail, pode acompanhar sua candidatura pelo portal oficial:",
-      "https://vonixhair.com/acompanhar-inscricao",
+      affiliatePortalUrls.status,
       "",
       "Equipe Vonix Hair",
     ].join("\n"),

@@ -55,6 +55,28 @@ describe("Vonix editorial planner", () => {
     expect(fetcher).not.toHaveBeenCalled();
     expect(set).not.toHaveBeenCalled();
   });
+  it("focuses the next pending idea and filters the checklist without changing the plan", () => {
+    render(<AffiliateEditorialPlanner />);
+    const plan = buildEditorialPlan("rotina", 3, "misto");
+    expect(
+      screen.getByText(plan.entries[0]!.day + " · " + plan.entries[0]!.title),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Preparadas (0)" }));
+    expect(screen.getByText("Nenhuma ideia preparada ainda.")).toBeInTheDocument();
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "A preparar (3)" }));
+    fireEvent.click(screen.getAllByRole("checkbox")[0]!);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+    expect(
+      screen.getByText(plan.entries[1]!.day + " · " + plan.entries[1]!.title),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Preparadas (1)" }));
+    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+    fireEvent.click(screen.getAllByRole("checkbox")[0]!);
+    expect(screen.getByText("Nenhuma ideia preparada ainda.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Todas (3)" }));
+    expect(screen.getAllByRole("checkbox")).toHaveLength(3);
+  });
   it("exports the current plan and preparation checklist as a local text file", async () => {
     const create = vi.fn((_blob: Blob) => "blob:local-plan");
     const revoke = vi.fn();

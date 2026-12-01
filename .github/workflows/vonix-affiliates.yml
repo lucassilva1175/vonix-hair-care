@@ -29,7 +29,7 @@ jobs:
       - name: Install from committed lockfile
         run: bun install --frozen-lockfile
       - name: Test notification scheduler and release acceptance without network
-        run: node --test scripts/qa-affiliate-mail-scheduler.test.mjs scripts/qa-affiliate-public-release.test.mjs
+        run: node --test scripts/qa-affiliate-mail-scheduler.test.mjs scripts/qa-affiliate-public-release.test.mjs scripts/qa-affiliate-hosting-privacy.test.cjs scripts/qa-affiliate-launch.test.mjs scripts/qa-affiliate-container-cleanup.test.cjs
       - name: Run all application tests
         run: bun run test
       - name: Integrated affiliate journey against networkless PostgreSQL
@@ -85,6 +85,14 @@ jobs:
             src/test/affiliate-wizard-ui.test.tsx
       - name: Build full storefront
         run: bun run build
+      - name: Node for compiled privacy contract
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify compiled affiliate privacy contract
+        run: |
+          node --test scripts/qa-affiliate-compiled-privacy.test.cjs
+          node scripts/qa-affiliate-compiled-privacy.cjs
 
   isolated-postgres:
     name: Isolated PostgreSQL RLS, migration and concurrency
@@ -189,4 +197,8 @@ jobs:
             -f /tmp/vonix-affiliate-admin-social-search-20261113.sql
           docker exec vonix-affiliates-sql-qa psql -X -v ON_ERROR_STOP=1 -U postgres -d vonix_affiliates_qa \
             -f /tmp/vonix-affiliate-admin-social-search-qa-20261113.sql
+          # R25: durable session denial and closed intake on a fresh disposable database.
+          for migration in vonix-affiliate-auth-mail-cooldown.sql vonix-affiliate-operator-intake.sql vonix-affiliate-session-revocation-20261201.sql vonix-affiliate-session-revocation-qa-20261201.sql; do
+            docker exec -i vonix-affiliates-sql-qa psql -X -v ON_ERROR_STOP=1 -U postgres -d vonix_affiliates_qa < "supabase/$migration"
+          done
           node scripts/qa-affiliate-concurrency.mjs

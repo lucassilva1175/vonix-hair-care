@@ -92,6 +92,7 @@ describe("C60 editorial product evidence and recruitment navigation", () => {
         <AffiliateLandingIntro recruitmentStatus="open" />
         <AffiliateApplicationStepsPreview />
         <AffiliateCreatorPaths />
+        <section id="preparar-candidatura">Preparação teste sem envio</section>
         <section id="inscricao">Inscrição teste sem envio</section>
       </AffiliateShell>,
     );
@@ -99,6 +100,7 @@ describe("C60 editorial product evidence and recruitment navigation", () => {
     expect(mobile).toHaveAttribute("tabindex", "0");
     for (const [label, href] of [
       ["Já me inscrevi", "/consultar-candidatura"],
+      ["Preparar inscrição", "#preparar-candidatura"],
       ["Comissão e bônus", "#ganhos"],
       ["Como funciona", "#como-funciona"],
       ["Avaliações de produtos", "#avaliacoes-rapidas"],
@@ -106,7 +108,7 @@ describe("C60 editorial product evidence and recruitment navigation", () => {
     ] as const) {
       expect(within(mobile).getByRole("link", { name: label })).toHaveAttribute("href", href);
     }
-    expect(within(mobile).getAllByRole("link")).toHaveLength(5);
+    expect(within(mobile).getAllByRole("link")).toHaveLength(6);
     const desktop = screen.getByRole("navigation", { name: "Navegação da seleção de afiliadas" });
     expect(within(desktop).getByRole("link", { name: "Já me inscrevi" })).toHaveAttribute(
       "href",

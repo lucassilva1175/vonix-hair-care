@@ -1,6 +1,10 @@
+import { affiliatePortalUrls } from "./affiliate-portal-urls";
 import { z } from "zod";
 import { inspectAffiliateResendSenderDomain } from "./affiliate-resend-domain.server";
-import { affiliateAdminSameOrigin } from "./affiliate-admin-session.server";
+import {
+  affiliateAdminSameOrigin,
+  affiliateAdminSessionsConflict,
+} from "./affiliate-admin-session.server";
 import { affiliateDatabaseConfig } from "./affiliate-database.server";
 import {
   affiliateAccessEmailFingerprint,
@@ -8,7 +12,10 @@ import {
   sendAffiliateAuthEmailWithResend,
   sendAffiliateManagedAuthOtp,
 } from "./affiliate-auth-delivery.server";
-import { affiliateMemberSession } from "./affiliate-member-session.server";
+import {
+  affiliateMemberSession,
+  affiliateMemberSessionNotRevoked,
+} from "./affiliate-member-session.server";
 import { affiliateRateLimitAllowed } from "./affiliate-throttle.server";
 
 /**
@@ -24,6 +31,7 @@ const ownerRow = z.object({
   role: z.literal("owner"),
   password_set_at: z.string().datetime({ offset: true }).nullable(),
   ever_activated_at: z.string().datetime({ offset: true }).nullable(),
+  must_rotate_password: z.boolean(),
 });
 const pendingRow = z.object({
   email: address,
@@ -47,14 +55,15 @@ type Database = NonNullable<ReturnType<typeof affiliateDatabaseConfig>>;
 export type PendingAffiliateOwner = { email: string };
 
 async function authorizedActivatedOwner(db: Database): Promise<boolean> {
-  if (!affiliateAdminSameOrigin()) return false;
+  if (!affiliateAdminSameOrigin() || affiliateAdminSessionsConflict()) return false;
   const identity = affiliateMemberSession();
-  if (!identity || identity.role !== "owner") return false;
+  if (!identity || identity.role !== "owner" || !(await affiliateMemberSessionNotRevoked()))
+    return false;
   try {
     if (!(await affiliateRateLimitAllowed("admin"))) return false;
     const url =
       db.url +
-      "/rest/v1/vonix_affiliate_admin_invites?select=email,role,password_set_at,ever_activated_at&email=eq." +
+      "/rest/v1/vonix_affiliate_admin_invites?select=email,role,password_set_at,ever_activated_at,must_rotate_password&email=eq." +
       encodeURIComponent(identity.email) +
       "&limit=1";
     const response = await fetch(url, {
@@ -72,7 +81,8 @@ async function authorizedActivatedOwner(db: Database): Promise<boolean> {
       owners.length === 1 &&
       owners[0]!.email === identity.email &&
       !!owners[0]!.password_set_at &&
-      !!owners[0]!.ever_activated_at
+      !!owners[0]!.ever_activated_at &&
+      !owners[0]!.must_rotate_password
     );
   } catch {
     return false;
@@ -200,7 +210,7 @@ export async function generatePendingAffiliateOwnerActivationLink(email: string)
       };
     }
 
-    const destination = "https://vonixhair.com/acesso-equipe-afiliadas";
+    const destination = affiliatePortalUrls.team;
     const response = await fetch(db.url + "/auth/v1/admin/generate_link", {
       method: "POST",
       headers: db.headers,

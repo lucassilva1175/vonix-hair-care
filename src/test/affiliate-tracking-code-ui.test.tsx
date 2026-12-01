@@ -35,6 +35,38 @@ describe("Private Vonix applicant status portal", () => {
     reviewedAt: null,
   };
 
+  it("refreshes explicitly, reports consultation time and never retains an inconsistent decision", async () => {
+    server.getAffiliateStatusByCode
+      .mockResolvedValueOnce(received)
+      .mockResolvedValueOnce({
+        ...received,
+        status: "aprovada",
+        reviewedAt: null,
+      })
+      .mockResolvedValueOnce({
+        ...received,
+        status: "aprovada",
+        reviewedAt: "2026-11-11T13:00:00Z",
+      });
+    render(<AffiliateTrackingCodePage />);
+    fireEvent.change(screen.getByLabelText("Código privado de acompanhamento"), {
+      target: { value: code },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Consultar minha inscrição" }));
+    await screen.findByText("Candidatura em análise");
+    expect(screen.getByText(/Consulta realizada neste dispositivo/)).toBeInTheDocument();
+    expect(server.getAffiliateStatusByCode).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Atualizar situação da candidatura" }));
+    await screen.findByText(/Não foi possível validar os dados da candidatura/);
+    expect(screen.queryByText("Candidatura em análise")).toBeNull();
+    expect(screen.queryByText("Candidatura aprovada")).toBeNull();
+    expect(screen.queryByText(/Consulta realizada neste dispositivo/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Consultar minha inscrição" }));
+    await screen.findByText("Candidatura aprovada");
+    expect(server.getAffiliateStatusByCode).toHaveBeenCalledTimes(3);
+    expect(server.getAffiliateStatusByCode).toHaveBeenLastCalledWith({ data: { code } });
+  });
+
   it("C177 confirms a recovered attempt, preserves the code until acknowledged, then clears only the local pending marker", async () => {
     window.sessionStorage.setItem(pendingKey, code);
     window.sessionStorage.setItem("vonix-affiliate-once-code", code);

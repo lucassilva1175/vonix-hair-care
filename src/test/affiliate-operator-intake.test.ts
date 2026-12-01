@@ -47,6 +47,7 @@ describe("Vonix owner-controlled recruitment switch", () => {
           { enabled: true, owner_acknowledged_at: "2026-11-10T16:00:00+00:00" },
         ]);
       }
+      if (url.endsWith("/vonix_affiliate_session_not_revoked")) return Response.json(true);
       return Response.json({});
     });
     vi.stubGlobal("fetch", mock);
@@ -70,18 +71,52 @@ describe("Vonix owner-controlled recruitment switch", () => {
             owner_acknowledged_at: "2026-11-10T16:00:00+00:00",
           },
         ]),
-      );
+      )
+      .mockResolvedValueOnce(Response.json(true));
     vi.stubGlobal("fetch", request);
     expect(await affiliateOperatorIntakeEnabled()).toBe(false);
     expect(await affiliateOperatorIntakeEnabled()).toBe(false);
     expect(await affiliateOperatorIntakeEnabled()).toBe(true);
-    expect(request).toHaveBeenCalledTimes(3);
+    expect(request).toHaveBeenCalledTimes(4);
     const [url, options] = request.mock.calls[0]!;
     expect(url).toContain("/vonix_affiliate_operator_intake?select=");
     expect(url).not.toContain("vonix_affiliate_applications");
     expect(options.redirect).toBe("manual");
     expect(options.headers.apikey).toMatch(/^sb_secret_/);
     expect(options.headers.authorization).toBeUndefined();
+  });
+
+  it.each([404, 503])("fails closed when session revocation RPC returns %i", async (status) => {
+    const fetcher = vi.fn(async (url: string) => {
+      if (url.includes("vonix_affiliate_operator_intake"))
+        return Response.json([
+          { enabled: true, owner_acknowledged_at: "2026-11-10T16:00:00+00:00" },
+        ]);
+      if (url.endsWith("/vonix_affiliate_session_not_revoked"))
+        return Response.json({}, { status });
+      return Response.json({});
+    });
+    vi.stubGlobal("fetch", fetcher);
+    expect(await affiliateOperatorIntakeEnabled()).toBe(false);
+    const readiness = await affiliateOperationalReadiness();
+    expect(readiness.recruitmentOpen).toBe(false);
+    expect(readiness.checks.find((x) => x.id === "session_revocation")?.ok).toBe(false);
+  });
+
+  it("diagnoses the revocation store without opening closed intake", async () => {
+    const fetcher = vi.fn(async (url: string) => {
+      if (url.includes("vonix_affiliate_operator_intake"))
+        return Response.json([{ enabled: false, owner_acknowledged_at: null }]);
+      if (url.endsWith("/vonix_affiliate_session_not_revoked")) return Response.json(true);
+      return Response.json({});
+    });
+    vi.stubGlobal("fetch", fetcher);
+    const readiness = await affiliateOperationalReadiness();
+    expect(readiness.recruitmentOpen).toBe(false);
+    expect(readiness.checks.find((x) => x.id === "session_revocation")?.ok).toBe(true);
+    fetcher.mockClear();
+    expect(await affiliateOperatorIntakeEnabled()).toBe(false);
+    expect(fetcher.mock.calls.some(([url]) => url.includes("session_not_revoked"))).toBe(false);
   });
 
   it("refuses operation when encryption, migration or traffic protection are missing", async () => {

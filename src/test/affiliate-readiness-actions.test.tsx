@@ -38,6 +38,17 @@ describe("Read-only readiness actions", () => {
     expect(worksheet.match(/Resultado: PENDENTE DE VERIFICAÇÃO/g)).toHaveLength(6);
     expect(worksheet).not.toContain("candidate@example.invalid");
   });
+  it("exports the revocation diagnosis while preserving closed intake and pending acceptance", () => {
+    const worksheet = buildAffiliateAcceptanceWorksheet({
+      checks: [{ id: "session_revocation", label: "never export arbitrary labels", ok: false }],
+      databaseResponding: true,
+      governanceResponding: true,
+      recruitmentOpen: false,
+    });
+    expect(worksheet).toContain("Revogação de sessões (consulta): não confirmada");
+    expect(worksheet).toContain("Configuração de abertura: bloqueada");
+    expect(worksheet).not.toContain("never export arbitrary labels");
+  });
   it("does not display an invalid diagnostic date or certify a missing timestamp", () => {
     const readiness = {
       checks: [],
