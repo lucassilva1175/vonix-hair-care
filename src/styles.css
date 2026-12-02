@@ -229,17 +229,17 @@
 
 :root {
   /* Paleta base inspirada no site da Ybera (lida em 19/11/2026): branco, preto esverdeado e cinzas neutros; dourado da marca nos botões de compra */
-  --background: #ffffff;
+  --background: #faf6f0;
   --foreground: #091413;
   --card: #ffffff;
   --card-foreground: #091413;
-  --muted: #ecebf0;
+  --muted: #f1eadf;
   --muted-foreground: #505052;
   --border: #e2e1e5;
-  --marquee: #091413;
+  --marquee: #6b1e3a;
   --marquee-foreground: #ffffff;
-  --action: oklch(0.8 0.13 85);
-  --action-foreground: oklch(0.2 0.012 60);
+  --action: #bf922f;
+  --action-foreground: #2b2b2b;
   --card-image: oklch(0.965 0.016 85);
   --whatsapp: oklch(0.72 0.19 150);
   --whatsapp-foreground: oklch(1 0 0);
@@ -249,6 +249,32 @@
 @keyframes marquee {
   to {
     transform: translateX(-33.333%);
+  }
+}
+
+/* Paleta A (versão 2), escolhida pelo dono em 02/12/2026: botão de compra dourado, texto escuro (nunca branco) e no mínimo 48 px. */
+@utility btn-compra {
+  background-color: #bf922f;
+  color: #2b2b2b;
+  min-height: 48px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+  &:hover {
+    background-color: #cda241;
+  }
+  &:active {
+    background-color: #b0862a;
+    transform: scale(0.98);
+  }
+  &:focus-visible {
+    outline: 3px solid #6b1e3a;
+    outline-offset: 2px;
+  }
+  &:disabled {
+    background-color: #e8dfcb;
+    color: #5f5a50;
+    cursor: not-allowed;
+    transform: none;
   }
 }
 
@@ -302,6 +328,13 @@
   }
   .font-display em {
     font-style: italic;
+  }
+  /* Títulos da loja em vinho; dentro de faixas escuras seguem a cor do texto claro. */
+  .vx-loja :is(h1, h2, h3) {
+    color: #6b1e3a;
+  }
+  .vx-loja :is(footer, [class*="text-white"], [class*="bg-black"], [class*="bg-foreground"]) :is(h1, h2, h3) {
+    color: inherit;
   }
 }
 

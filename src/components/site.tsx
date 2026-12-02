@@ -222,6 +222,39 @@ function SearchBox({ onDone, autoFocus = false }: { onDone?: () => void; autoFoc
   );
 }
 
+/** O WhatsApp flutuante some enquanto estiver em cima de um botão de compra (pedido do dono, 02/12/2026). */
+function useNaoCobrirCompra(path: string) {
+  const ref = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    let frame = 0;
+    const conferir = () => {
+      frame = 0;
+      const zap = ref.current;
+      if (!zap) return;
+      const z = zap.getBoundingClientRect();
+      const cobre = z.width > 0 && Array.from(document.querySelectorAll(".btn-compra, .gift-banner-cta")).some((b) => {
+        const r = b.getBoundingClientRect();
+        return r.width > 0 && r.left < z.right && r.right > z.left && r.top < z.bottom && r.bottom > z.top;
+      });
+      zap.style.visibility = cobre ? "hidden" : "";
+    };
+    const agendar = () => {
+      if (!frame) frame = requestAnimationFrame(conferir);
+    };
+    agendar();
+    const depois = setTimeout(agendar, 800);
+    addEventListener("scroll", agendar, { passive: true, capture: true });
+    addEventListener("resize", agendar);
+    return () => {
+      clearTimeout(depois);
+      if (frame) cancelAnimationFrame(frame);
+      removeEventListener("scroll", agendar, { capture: true });
+      removeEventListener("resize", agendar);
+    };
+  }, [path]);
+  return ref;
+}
+
 export function Shell({ children, onBack, compactCheckout = false }: { children: ReactNode; onBack?: () => void; compactCheckout?: boolean }) {
   const { count } = useCart();
   const { audience, set: setAudience } = useAudience();
@@ -235,13 +268,14 @@ export function Shell({ children, onBack, compactCheckout = false }: { children:
   const [open, setOpen] = useState(false);
   const path = useLocation().pathname;
   const router = useRouter();
+  const whatsappRef = useNaoCobrirCompra(path);
   // No formulário "Falar com a Vonix" o WhatsApp só abre depois das perguntas, então o botão flutuante some.
   const hideWhatsApp = path === "/carrinho" || path === "/checkout" || path === "/falar-com-a-vonix";
   const isProduct = path.startsWith("/produto/");
   const isCheckout = path === "/checkout";
   const [searchOpen, setSearchOpen] = useState(false);
   return (
-    <div className="min-h-screen bg-background font-sans text-foreground">
+    <div className="vx-loja min-h-screen bg-background font-sans text-foreground">
       {!isCheckout && (
       <div className="overflow-hidden bg-marquee py-2.5 text-small font-medium tracking-wide text-marquee-foreground">
         <div className="flex w-max animate-marquee gap-12 whitespace-nowrap">
@@ -339,7 +373,7 @@ export function Shell({ children, onBack, compactCheckout = false }: { children:
           )
         )}
       </div>
-      <header className="border-b border-border bg-background">
+      <header className="border-b border-border bg-white">
         {!isCheckout && (
           <nav aria-label="Categorias" className="hidden">
             <div className="container-site flex flex-wrap items-center justify-center gap-x-6 gap-y-2 py-3 text-small font-medium uppercase tracking-[0.15em] xl:gap-x-9">
@@ -420,6 +454,7 @@ export function Shell({ children, onBack, compactCheckout = false }: { children:
           target="_blank"
           rel="noreferrer"
           aria-label="Falar no WhatsApp"
+          ref={whatsappRef}
           className={`fixed right-5 z-40 grid ${isProduct ? "bottom-24 max-lg:hidden lg:bottom-5" : "bottom-5"} h-14 w-14 place-items-center rounded-full bg-whatsapp text-whatsapp-foreground shadow-lg`}
         >
           <WhatsAppIcon className="h-8 w-8" />
@@ -431,7 +466,7 @@ export function Shell({ children, onBack, compactCheckout = false }: { children:
 
 function Footer() {
   return (
-    <footer className="mt-10 bg-marquee text-marquee-foreground">
+    <footer className="mt-10 bg-[#091413] text-white">
       <div className="container-site grid gap-6 border-b border-marquee-foreground/15 py-6 text-center text-body sm:grid-cols-4">
         <span>Entregamos para todo o Brasil</span>
         <span>Compra 100% segura</span>
@@ -646,7 +681,7 @@ export function ProductCard({ p }: { p: Product }) {
             <a
               href={youshopCheckout}
               aria-label={`Comprar ${p.name} na YouShop`}
-              className="relative z-10 flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[#091413] px-4 text-[14px] font-semibold text-white transition-transform active:scale-[.98]"
+              className="btn-compra relative z-10 flex w-full items-center justify-center gap-2 rounded-full px-4 text-[14px] font-semibold"
             >
               <ShoppingBag className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" /> Comprar
             </a>
@@ -655,7 +690,7 @@ export function ProductCard({ p }: { p: Product }) {
               type="button"
               onClick={bag}
               aria-label={`Adicionar ${p.name} à sacola`}
-              className="relative z-10 flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[#091413] px-4 text-[14px] font-semibold text-white transition-transform active:scale-[.98]"
+              className="btn-compra relative z-10 flex w-full items-center justify-center gap-2 rounded-full px-4 text-[14px] font-semibold"
             >
               <ShoppingBag className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" /> Comprar
             </button>
@@ -738,7 +773,7 @@ function ProductCarousel({ items }: { items: Product[] }) {
 /** Product list: a grid, or (with `carousel`) a swipeable row with arrows and dots. */
 export function Grid({ items, carousel = false }: { items: Product[]; carousel?: boolean }) {
   return (
-    <div className="rounded-2xl bg-[oklch(0.955_0.004_85)] p-2.5 md:p-4">
+    <div className="rounded-2xl bg-muted p-2.5 md:p-4">
       {carousel ? (
         <ProductCarousel items={items} />
       ) : (

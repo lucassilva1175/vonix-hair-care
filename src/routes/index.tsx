@@ -67,7 +67,7 @@ function Home() {
 
 
       {/* 1) O que mais vende, logo abaixo da oferta principal */}
-      <section className="mt-12 bg-[#091413] py-10 text-white [&_a.border-foreground]:border-white [&_h2]:text-white" data-testid="home-vitrine-escura">
+      <section className="mt-12 bg-muted py-10" data-testid="home-vitrine-escura">
         <div className="container-site">
           <Title a="Mais pedidos pelas" b="donas de salão" to={{ secao: "mais-vendidos" }} />
           <Grid carousel items={bestSellers} />
@@ -87,7 +87,7 @@ function Home() {
 
       {/* Monte o seu kit: progressiva + shampoo anti-resíduo + o que ela quiser */}
       <section className="container-site mt-10" data-testid="home-monte-kit" aria-label="Monte o seu kit de progressiva">
-        <div className="flex flex-col items-start gap-4 rounded-2xl border border-border bg-[#faf6f1] p-6 md:flex-row md:items-center md:justify-between md:p-8">
+        <div className="flex flex-col items-start gap-4 rounded-2xl border border-border bg-muted p-6 md:flex-row md:items-center md:justify-between md:p-8">
           <div className="max-w-xl">
             <h2 className="font-display text-h2">Monte o kit de progressiva do seu salão</h2>
             <p className="mt-2 text-body text-muted-foreground">Escolha a progressiva, o shampoo anti-resíduo, o defrizante e o perfume, na quantidade que o seu salão precisa. Tudo em um só pedido, com frete grátis em SP e MG.</p>

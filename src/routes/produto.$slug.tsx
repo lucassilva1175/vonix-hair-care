@@ -303,7 +303,7 @@ function KitCross({ p }: { p: NonNullable<ReturnType<typeof getProduct>> }) {
           </p>
         </div>
       </div>
-      <Link to="/produto/$slug" params={{ slug: kit.slug }} className="mt-4 block rounded-md bg-black py-3 text-center font-bold text-white transition hover:bg-neutral-800">
+      <Link to="/produto/$slug" params={{ slug: kit.slug }} className="btn-compra mt-4 flex items-center justify-center rounded-md py-3 text-center font-bold">
         Ver o kit completo
       </Link>
     </section>
@@ -325,7 +325,7 @@ function ComboDestaque({ slug }: { slug: string }) {
     <Link
       to="/produto/$slug"
       params={{ slug: combo.slug }}
-      className="mt-3 flex items-center gap-3 rounded-xl border-2 border-foreground p-3"
+      className="mt-3 flex items-center gap-3 rounded-xl border-2 border-[#c9a24b] bg-white p-3"
       data-testid="combo-destaque"
     >
       <img src={combo.images[0]} alt="" width={80} height={80} loading="lazy" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
@@ -422,7 +422,7 @@ function ProductPage() {
             </p>
             <ComboDestaque slug={p.slug} />
             {provaDe(p).selo && (
-              <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-black px-3 py-1 text-small font-semibold text-white" data-testid="prova-selo">
+              <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#efe3cc] px-3 py-1 text-small font-semibold text-[#6b1e3a]" data-testid="prova-selo">
                 <BadgeCheck className="h-4 w-4" aria-hidden="true" /> {provaDe(p).selo}{provaDe(p).vendidos >= 10 && !provaDe(p).selo?.includes("unidades") ? ` · ${provaDe(p).vendidos} unidades vendidas` : ""}
               </p>
             )}
@@ -597,12 +597,12 @@ function ProductPage() {
             </div>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {youshopCheckout ? (
-                <a href={youshopCheckout} data-testid="youshop-buy-now" className="rounded-md bg-black py-3.5 text-center font-bold text-white shadow-[0_10px_22px_-12px_rgba(0,0,0,0.6)] transition hover:bg-neutral-800 active:scale-[0.99]">
+                <a href={youshopCheckout} data-testid="youshop-buy-now" className="btn-compra rounded-md font-bold shadow-[0_10px_22px_-12px_rgba(0,0,0,0.6)] flex items-center justify-center py-3.5 text-center">
                   Comprar agora na YouShop
                 </a>
               ) : (
                 <button
-                  className="rounded-md bg-black font-bold text-white shadow-[0_10px_22px_-12px_rgba(0,0,0,0.6)] transition hover:bg-neutral-800 active:scale-[0.99] py-3.5"
+                  className="btn-compra rounded-md font-bold shadow-[0_10px_22px_-12px_rgba(0,0,0,0.6)] py-3.5"
                   onClick={() => {
                     add();
                     nav({ to: "/carrinho" });
@@ -692,7 +692,7 @@ function ProductPage() {
           </section>
         )}
       </div>
-      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-border bg-background p-3 lg:px-[max(1rem,calc((100vw-1400px)/2+2rem))]">
+      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-border bg-white p-3 lg:px-[max(1rem,calc((100vw-1400px)/2+2rem))]">
         <div className="min-w-0 leading-tight">
           {(discounted ? sel.gross : total) > (youshopCheckout || (discounted && !isComboLine) ? total : pixPrice(total)) && <div className="text-small text-muted-foreground line-through">{brl(discounted ? sel.gross : total)}</div>}
           <div className="flex flex-wrap items-center gap-x-2">
@@ -701,12 +701,12 @@ function ProductPage() {
           </div>
         </div>
         {youshopCheckout ? (
-          <a href={youshopCheckout} data-testid="youshop-sticky-buy" className="ml-auto flex h-12 shrink-0 items-center gap-2 rounded-full bg-[#091413] px-7 text-body font-semibold text-white transition active:scale-[0.99]">
+          <a href={youshopCheckout} data-testid="youshop-sticky-buy" className="btn-compra ml-auto flex h-12 shrink-0 items-center gap-2 rounded-full px-7 text-body font-semibold">
             <ShoppingCart className="h-5 w-5" aria-hidden="true" /> Comprar
           </a>
         ) : (
           <button
-            className="ml-auto flex h-12 shrink-0 items-center gap-2 rounded-full bg-[#091413] px-7 text-body font-semibold text-white transition active:scale-[0.99]"
+            className="btn-compra ml-auto flex h-12 shrink-0 items-center gap-2 rounded-full px-7 text-body font-semibold"
             onClick={() => {
               add();
               openCartDrawer();

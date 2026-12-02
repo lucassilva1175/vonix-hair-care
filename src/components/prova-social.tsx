@@ -17,7 +17,7 @@ export function ProvaSocial({ p, compact = false, link = false }: { p: Product; 
         </div>
       </div>
       {v.selo && (
-        <p className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-black px-3 py-1 text-small font-semibold text-white">
+        <p className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-[#efe3cc] px-3 py-1 text-small font-semibold text-[#6b1e3a]">
           <BadgeCheck className="h-4 w-4" aria-hidden="true" /> {v.selo}
           {v.vendidos >= 10 && !v.selo.includes("unidades") ? ` · ${v.vendidos} unidades vendidas` : ""}
         </p>

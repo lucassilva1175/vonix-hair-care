@@ -238,7 +238,7 @@ function Cart() {
               <Summary lines={c.lines} youshop={youshop} />
               <Link
                 to="/checkout"
-                className="hidden rounded-md bg-black font-bold text-white shadow-[0_10px_22px_-12px_rgba(0,0,0,0.6)] transition hover:bg-neutral-800 active:scale-[0.99] py-3.5 text-center lg:block"
+                className="btn-compra rounded-md font-bold shadow-[0_10px_22px_-12px_rgba(0,0,0,0.6)] hidden py-3.5 text-center lg:block"
               >
                 Finalizar minha compra
               </Link>
@@ -253,7 +253,7 @@ function Cart() {
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background p-3 lg:hidden">
           <Link
             to="/checkout"
-            className="block rounded-md bg-black font-bold text-white shadow-[0_10px_22px_-12px_rgba(0,0,0,0.6)] transition hover:bg-neutral-800 active:scale-[0.99] py-3.5 text-center"
+            className="btn-compra rounded-md font-bold shadow-[0_10px_22px_-12px_rgba(0,0,0,0.6)] block py-3.5 text-center"
           >
             Finalizar minha compra
           </Link>
