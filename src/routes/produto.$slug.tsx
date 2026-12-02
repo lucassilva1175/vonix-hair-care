@@ -29,6 +29,7 @@ import {
   forAudience,
   getSavedCep,
   installments,
+  parcelaVitrine,
   pixPrice,
   kitItems,
   lineTotals,
@@ -411,7 +412,7 @@ function ProductPage() {
                     )}
                   </div>
                   <p className="mt-1 text-small text-muted-foreground">
-                    {comboPct(p.slug) > 0 ? <>Ou <b className="font-semibold">{brl(lineTotals(v.price, 1, undefined, p.slug).net)}</b> em até <b className="font-semibold">{installments(lineTotals(v.price, 1, undefined, p.slug).net).count}x de {brl(installments(lineTotals(v.price, 1, undefined, p.slug).net).value)}</b> sem juros. O desconto de 5% do combo já está no preço e o Pix dá mais 5%.</> : <>Ou <b className="font-semibold">{brl(v.price)}</b> em até <b className="font-semibold">{installments(v.price).count}x de {brl(installments(v.price).value)}</b> sem juros</>}
+                    {comboPct(p.slug) > 0 ? <>Ou <b className="font-semibold">{brl(lineTotals(v.price, 1, undefined, p.slug).net)}</b> em até <b className="font-semibold">{installments(lineTotals(v.price, 1, undefined, p.slug).net).count}x de {brl(parcelaVitrine(lineTotals(v.price, 1, undefined, p.slug).net))}</b> sem juros. O desconto de 5% do combo já está no preço e o Pix dá mais 5%.</> : <>Ou <b className="font-semibold">{brl(v.price)}</b> em até <b className="font-semibold">{installments(v.price).count}x de {brl(parcelaVitrine(v.price))}</b> sem juros</>}
                   </p>
                 </>
               )}

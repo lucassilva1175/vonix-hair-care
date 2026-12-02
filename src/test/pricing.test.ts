@@ -13,6 +13,7 @@ import {
   lineTotals,
   migrateCart,
   pixPrice,
+  parcelaVitrine,
   products,
   volumePct,
 } from "@/lib/store";
@@ -37,8 +38,8 @@ describe("ambiente e preços dos cards", () => {
     expect(cardPricing(p, "salao")).toMatchObject({
       professional: true,
       price: 179.9,
-      pix: 170.91,
-      parcels: { count: 6, value: 29.98, first: 30 },
+      pix: 170.9,
+      parcels: { count: 3, value: 59.96, first: 59.98 },
     });
     expect(cardPricing(p, "casa").price).toBe(179.9);
   });
@@ -89,12 +90,16 @@ describe("regras comerciais", () => {
     expect(getProduct("kit-cachos")!.variants.map((v) => v.price)).toEqual([70.9, 155.9]);
     vi.setSystemTime(new Date("2026-11-14T12:00:00-03:00"));
   });
-  it("6x sem juros soma o total exato", () => {
+  it("3x sem juros soma o total exato", () => {
     const i = installments(174.9);
-    expect(i.count).toBe(6);
-    expect(Math.round((i.first + i.value * 5) * 100)).toBe(17490);
+    expect(i.count).toBe(3);
+    expect(Math.round((i.first + i.value * 2) * 100)).toBe(17490);
   });
   it("Pix com 5% de desconto sobre o preço do cartão", () => expect(pixPrice(174.9)).toBe(166.16));
+  it("Pix e parcela da vitrine saem com os mesmos centavos da YouShop", () => {
+    expect([173.9, 179.9, 60.9, 70.9, 289.9, 166.9, 87.9, 201.21].map(pixPrice)).toEqual([165.2, 170.9, 57.86, 67.36, 275.4, 158.56, 83.5, 191.15]);
+    expect([173.9, 179.9, 289.9, 70.9, 87.9].map(parcelaVitrine)).toEqual([57.97, 59.97, 96.63, 23.63, 29.3]);
+  });
 });
 
 describe("ofertas por linha (não cumulativas)", () => {
@@ -204,8 +209,8 @@ describe("checkout", () => {
   it("Pix tem 5% só nas linhas sem oferta de quantidade", () => {
     const lines = [line(309.8), line(114.9), line(84.9, 80.66, "comp5")];
     const t = checkoutTotals(lines, "pix");
-    expect(t.pixDiscount).toBe(21.23);
-    expect(t.net).toBe(484.13);
+    expect(t.pixDiscount).toBe(21.24);
+    expect(t.net).toBe(484.12);
   });
   it("Pix com 5% não soma com cupom: com cupom aplicado o desconto do Pix some", () => {
     const t = checkoutTotals([line(100)], "pix", 0.1);
