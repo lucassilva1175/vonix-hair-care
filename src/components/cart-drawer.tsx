@@ -51,7 +51,8 @@ export function CartDrawer() {
   const items = c.lines.reduce((s, l) => s + l.qty, 0);
   const checkout = () => {
     closeCartDrawer();
-    nav({ to: "/checkout" });
+    // O Comprar leva primeiro ao carrinho do site; só de lá o cliente segue para pagar (decisão do dono, 01/12/2026).
+    nav({ to: "/carrinho" });
   };
   return (
     <div className="fixed inset-0 z-[80] flex justify-end bg-black/50" onClick={closeCartDrawer} data-testid="cart-drawer-overlay">
@@ -139,7 +140,7 @@ export function CartDrawer() {
             disabled={c.lines.length === 0}
             className="flex h-12 w-full items-center justify-center rounded-full bg-[#0d0c0d] text-body font-semibold text-white disabled:opacity-40"
           >
-            Finalizar compra · {brl(c.netSubtotal)} →
+            Ver carrinho · {brl(c.netSubtotal)} →
           </button>
           <button type="button" onClick={closeCartDrawer} className="mt-2 w-full text-center text-small underline">
             Continuar comprando
