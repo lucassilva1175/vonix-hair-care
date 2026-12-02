@@ -4,6 +4,13 @@ import { getRef, normalizeRef } from "@/lib/affiliate-ref";
 
 const CAMPAIGN_KEY = "vonix-youshop-campaign";
 
+/**
+ * Decisão do dono (01/12/2026): o botão Comprar (página do produto, vitrines e combos) leva primeiro ao carrinho do site,
+ * com frete, ofertinhas e cupom visíveis, e só do carrinho o cliente segue para pagar na YouShop.
+ * Para voltar ao atalho direto (produto de 1 unidade vai direto para a YouShop), troque para true.
+ */
+export const DIRECT_BUY_FROM_PRODUCT = false;
+
 function campaignFrom(search: string): URLSearchParams {
   const campaign = new URLSearchParams();
   for (const [key, value] of new URLSearchParams(search)) {

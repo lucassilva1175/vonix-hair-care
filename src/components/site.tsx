@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import logoUrl from "@/assets/vonix-logo.webp";
 import { usePaidVisit } from "@/lib/paid-visit";
-import { rememberYouShopCampaign, useYouShopCheckout } from "@/lib/youshop";
+import { DIRECT_BUY_FROM_PRODUCT, rememberYouShopCampaign, useYouShopCheckout } from "@/lib/youshop";
 import { BfPopup } from "@/components/bf-popup";
 import { CartDrawer, openCartDrawer } from "@/components/cart-drawer";
 import { reviewsFor } from "@/components/reviews";
@@ -569,7 +569,7 @@ export function ProductCard({ p }: { p: Product }) {
   const variant = p.variants[0];
   const offerPrice = lineTotals(variant.price, 1, undefined, p.slug).net;
   const youshopCheckout = useYouShopCheckout(
-    p.slug, variant.label, offerPrice, p.variants.length === 1 && cart.count === 0,
+    p.slug, variant.label, offerPrice, DIRECT_BUY_FROM_PRODUCT && p.variants.length === 1 && cart.count === 0,
   );
   const nav = useNavigate();
   const par = installments(comboNet > 0 ? comboNet : pricing.price);

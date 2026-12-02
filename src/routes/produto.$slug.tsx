@@ -16,7 +16,7 @@ import { toItem, track } from "@/lib/analytics";
 import { FaqSection } from "@/components/faq";
 import { openCartDrawer } from "@/components/cart-drawer";
 import { FAQ_LOJA } from "@/lib/faq";
-import { useYouShopCheckout } from "@/lib/youshop";
+import { DIRECT_BUY_FROM_PRODUCT, useYouShopCheckout } from "@/lib/youshop";
 import { useServerFn } from "@tanstack/react-start";
 import { lookupAddress } from "@/lib/address.functions";
 import { quoteShipping } from "@/lib/checkout.functions";
@@ -350,7 +350,7 @@ function ProductPage() {
   const [qty, setQty] = useState(1);
   const v = p.variants[vi] ?? p.variants[0]!;
   const sel = lineTotals(v.price, qty, undefined, p.slug);
-  const youshopCheckout = useYouShopCheckout(p.slug, v.label, sel.net, qty === 1 && cart.count === 0);
+  const youshopCheckout = useYouShopCheckout(p.slug, v.label, sel.net, DIRECT_BUY_FROM_PRODUCT && qty === 1 && cart.count === 0);
   const compare = vi === 0 ? p.compareBase : null;
   const off = discountPct(compare, v.price);
   const related = forAudience(
@@ -604,7 +604,7 @@ function ProductPage() {
                   className="rounded-md bg-black font-bold text-white shadow-[0_10px_22px_-12px_rgba(0,0,0,0.6)] transition hover:bg-neutral-800 active:scale-[0.99] py-3.5"
                   onClick={() => {
                     add();
-                    nav({ to: "/checkout" });
+                    nav({ to: "/carrinho" });
                   }}
                 >
                   Comprar agora
