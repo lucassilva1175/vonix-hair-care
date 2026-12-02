@@ -121,7 +121,7 @@ function MonteSeuCombo() {
             type="button"
             onClick={adicionar}
             disabled={!unidades}
-            className="h-12 rounded-full bg-foreground px-6 font-medium text-background disabled:opacity-40"
+            className="btn-compra h-12 rounded-full px-6 font-medium"
           >
             Adicionar ao carrinho
           </button>

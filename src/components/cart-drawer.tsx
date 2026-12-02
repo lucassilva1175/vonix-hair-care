@@ -138,7 +138,7 @@ export function CartDrawer() {
             type="button"
             onClick={checkout}
             disabled={c.lines.length === 0}
-            className="flex h-12 w-full items-center justify-center rounded-full bg-[#0d0c0d] text-body font-semibold text-white disabled:opacity-40"
+            className="btn-compra flex h-12 w-full items-center justify-center rounded-full text-body font-semibold"
           >
             Ver carrinho · {brl(c.netSubtotal)} →
           </button>

@@ -238,7 +238,7 @@ function PixPanel({
             const ok = await onCopy(codeRef.current);
             setCopyFailed(!ok);
           }}
-          className="mt-4 w-full rounded-full bg-black py-4 text-name font-semibold text-white disabled:cursor-not-allowed"
+          className="btn-compra mt-4 w-full rounded-full py-4 text-name font-semibold"
         >
           {copied ? "Código copiado!" : "Copiar código Pix"}
         </button>
@@ -246,7 +246,7 @@ function PixPanel({
         <button
           type="button"
           onClick={onRestart}
-          className="mt-4 w-full rounded-full bg-black py-4 text-name font-semibold text-white"
+          className="btn-compra mt-4 w-full rounded-full py-4 text-name font-semibold"
         >
           Gerar um novo Pix
         </button>
@@ -877,16 +877,16 @@ function Checkout() {
         form="checkout-form"
         disabled={payDisabled}
         data-testid="checkout-pay-float"
-        className="group flex w-full items-center gap-3 rounded-xl border border-black bg-gradient-to-b from-neutral-800 to-black px-4 py-3 text-left text-white shadow-[0_14px_28px_-14px_rgba(0,0,0,0.75)] transition hover:from-neutral-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:border-neutral-300 disabled:from-neutral-100 disabled:to-neutral-100 disabled:text-neutral-600 disabled:shadow-none"
+        className="btn-compra group flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left shadow-[0_14px_28px_-14px_rgba(0,0,0,0.55)] disabled:shadow-none"
       >
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-neutral-400/70 bg-black/30 text-white group-disabled:border-neutral-300 group-disabled:bg-transparent group-disabled:text-neutral-400">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#2b2b2b]/40 bg-white/25 text-[#2b2b2b] group-disabled:border-neutral-400 group-disabled:bg-transparent group-disabled:text-neutral-500">
           <Lock className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1 leading-tight">
           <span className="block text-name font-semibold tracking-wide">
             {busy ? "Processando…" : pay === "pix" ? `Gerar Pix · ${brl(total)}` : pay === "boleto" ? `Gerar boleto · ${brl(total)}` : `Pagar ${installmentText(total, parcels, parcels > 1)} no cartão`}
           </span>
-          <span className="mt-0.5 block text-[0.72rem] font-normal tracking-wide text-white/70 group-disabled:text-neutral-500">
+          <span className="mt-0.5 block text-[0.72rem] font-normal tracking-wide text-[#2b2b2b] group-disabled:text-[#5f5a50]">
             Pagamento seguro
           </span>
         </span>
@@ -1270,7 +1270,7 @@ function Checkout() {
             {step < 1 && (
               <>
                 {error && <p role="alert" className="text-small text-destructive">{error}</p>}
-                <button type="submit" className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-black px-4 py-3 text-body font-semibold text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">
+                <button type="submit" className="btn-compra flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-body font-semibold">
                   Continuar para o pagamento
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </button>
