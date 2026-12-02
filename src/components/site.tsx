@@ -18,6 +18,7 @@ import {
   brl,
   discountPct,
   installments,
+  parcelaVitrine,
   TESTE_FIM,
   cardPricing,
   pixPrice,
@@ -573,6 +574,7 @@ export function ProductCard({ p }: { p: Product }) {
   );
   const nav = useNavigate();
   const par = installments(comboNet > 0 ? comboNet : pricing.price);
+  const parValor = parcelaVitrine(comboNet > 0 ? comboNet : pricing.price);
   // Peso ou volume de cada apresentação (1Kg, 300ml, 1L...). Variantes sem medida ("Kit", "Unidade") não entram.
   const sizes = p.variants.map((v) => v.label).filter((l) => /\d/.test(l)).join(" · ");
   // A sacolinha SEMPRE adiciona 1 unidade (tamanho padrão do produto) direto ao carrinho; o resto do card abre a página.
@@ -629,13 +631,13 @@ export function ProductCard({ p }: { p: Product }) {
             <>
               <div className="text-[12px] text-[#505052] line-through">{brl(pricing.price)}</div>
               <div className="text-[16px] font-bold">{brl(pixPrice(comboNet))} <span className="text-[12px] font-normal">no Pix</span></div>
-              <div className="mt-0.5 text-[12px] text-[#505052]">Ou {brl(comboNet)} em até {par.count}x de {brl(par.value)}</div>
+              <div className="mt-0.5 text-[12px] text-[#505052]">Ou {brl(comboNet)} em até {par.count}x de {brl(parValor)} sem juros</div>
             </>
           ) : (
             <>
               {p.compareBase && p.compareBase > pricing.price && <div className="text-[12px] text-[#505052] line-through">{brl(p.compareBase)}</div>}
               <div className="text-[16px] font-bold">{brl(pricing.pix < pricing.price ? pricing.pix : pricing.price)}</div>
-              <div className="mt-0.5 text-[12px] text-[#505052]">Ou {brl(pricing.price)} em até {par.count}x de {brl(par.value)}</div>
+              <div className="mt-0.5 text-[12px] text-[#505052]">Ou {brl(pricing.price)} em até {par.count}x de {brl(parValor)} sem juros</div>
             </>
           )}
         </div>

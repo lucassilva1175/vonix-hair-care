@@ -67,7 +67,8 @@ const SOLTOS_OCULTOS = (p: Product) =>
 const SEM_WHEY = (p: Product) => !/whey/i.test(p.slug);
 export const vitrine = products.filter((p) => !SOLTOS_OCULTOS(p) && SEM_WHEY(p));
 
-export const MAX_INSTALLMENTS = 6;
+/** Parcelas sem juros: até 3x, igual ao que a YouShop cobra sem acréscimo (conferido em 02/12/2026). */
+export const MAX_INSTALLMENTS = 3;
 /** Desconto no Pix: 5% (volta em 16/11/2026), só em itens sem outra oferta e sem cupom por cima. */
 export const PIX_DISCOUNT = 0.05;
 export const WHATSAPP =
@@ -82,13 +83,25 @@ export const brl = (v: number) =>
 
 const cents = (v: number) => Math.round(v * 100);
 
+/** Centavos no Pix como a YouShop calcula: no desconto de 5%, o meio centavo arredonda para o par (R$ 173,90 vira R$ 165,20). */
+function pixCents(c: number) {
+  const raw = c * Math.round(PIX_DISCOUNT * 100);
+  let off = Math.floor(raw / 100);
+  const rest = raw % 100;
+  if (rest > 50 || (rest === 50 && off % 2 === 1)) off += 1;
+  return c - off;
+}
+
 /** Preço no Pix derivado do preço de venda (5% de desconto). */
-export const pixPrice = (v: number) => Math.round((cents(v) * (100 - PIX_DISCOUNT * 100)) / 100) / 100;
+export const pixPrice = (v: number) => pixCents(cents(v)) / 100;
 
 /** Preço do complemento do carrinho (5% OFF no próprio item): regra própria, separada do Pix. */
 export const complementPrice = (v: number) => Math.round((cents(v) * 95) / 100) / 100;
 
-/** Splits a total into up to 6 interest-free parcels; the first absorbs leftover cents. */
+/** Parcela anunciada na vitrine e na página do produto, arredondada como a YouShop mostra. */
+export const parcelaVitrine = (v: number) => Math.round(cents(v) / MAX_INSTALLMENTS) / 100;
+
+/** Splits a total into up to MAX_INSTALLMENTS interest-free parcels; the first absorbs leftover cents. */
 export function installments(total: number, n = MAX_INSTALLMENTS) {
   const t = cents(total);
   const base = Math.floor(t / n);
@@ -355,7 +368,7 @@ export function checkoutTotals(
   const pixBase = eligible + cents(normais.reduce((s, l) => s + (l.combo && lineHasOffer(l) ? l.net : 0), 0));
   const couponDisc = vip ? vipDisc : Math.round(eligible * couponPct);
   const pixDisc =
-    method === "pix" && couponPct === 0 ? Math.round(((pixBase - (vip ? 0 : couponDisc)) * (100 - PIX_DISCOUNT * 100)) / 100) - (pixBase - (vip ? 0 : couponDisc)) : 0;
+    method === "pix" && couponPct === 0 ? pixCents(pixBase - (vip ? 0 : couponDisc)) - (pixBase - (vip ? 0 : couponDisc)) : 0;
   const total = net - couponDisc + pixDisc;
   return {
     gross: gross / 100,

@@ -174,7 +174,7 @@ describe("boleto no checkout", () => {
 });
 
 describe("checkout auditado sem chamadas reais", () => {
-  it("cartão e resumo precedem CTA; formulários separados, atributos e 6 parcelas preservados", async () => {
+  it("cartão e resumo precedem CTA; formulários separados, atributos e 3 parcelas preservados", async () => {
     const { container } = render(<Checkout />);
     await tick();
     await fill();
@@ -189,7 +189,7 @@ describe("checkout auditado sem chamadas reais", () => {
     expect(card).toHaveAttribute("data-appmax-checkout");
     for (const name of ["card-number", "card-holder-name", "exp-month", "exp-year", "cvv"])
       expect(container.querySelector(`[name="${name}"]`)).toHaveAttribute("form", "card-form");
-    expect(screen.getByLabelText("Parcelas").querySelectorAll("option")).toHaveLength(6);
+    expect(screen.getByLabelText("Parcelas").querySelectorAll("option")).toHaveLength(3);
     // O botão de pagar é único e fica flutuante e fixo na base da tela (envia o formulário principal).
     expect(cta).toHaveAttribute("data-testid", "checkout-pay-float");
     fireEvent.click(cta);
@@ -383,30 +383,30 @@ describe("checkout auditado sem chamadas reais", () => {
 });
 
 describe("C86 — parcela em destaque e total informado no cartão do checkout", () => {
-  it("destaca o 6x primeiro, informa o total embaixo e Pix e Cartão em lista, um por linha", () => {
+  it("destaca o 3x primeiro, informa o total embaixo e Pix e Cartão em lista, um por linha", () => {
     render(<Checkout />);
     const tile = screen.getByTestId("pay-option-card");
     const text = (tile.textContent ?? "").replace(/\u00a0/g, " ");
     const price = getProduct("kit-banana-e-mel")!.variants[0]!.price;
     const cents = Math.round(price * 100);
-    const each = Math.floor(cents / 6);
-    const first = cents - each * 5;
+    const each = Math.floor(cents / 3);
+    const first = cents - each * 2;
     const money = (v: number) =>
       new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })
         .format(v)
         .replace(/\u00a0/g, " ");
     expect(tile.parentElement?.className).toContain("grid-cols-1");
     expect(screen.getByTestId("pay-option-pix").parentElement).toBe(tile.parentElement);
-    expect(text.indexOf("6x de")).toBeLessThan(text.indexOf(money(price)));
+    expect(text.indexOf("3x de")).toBeLessThan(text.indexOf(money(price)));
     expect(text).toContain("Valor total");
-    expect(text).toContain("6x de " + money(each / 100));
+    expect(text).toContain("3x de " + money(each / 100));
     expect(text).toContain("sem juros");
     // A caixa do cartão não mostra a 1ª parcela (decisão do dono); a diferença de centavos fica no botão e no resumo.
     if (first !== each) expect(text).not.toContain("1ª de");
     expect(mocks.payment).not.toHaveBeenCalled();
   });
 
-  it("recalcula integral e 6x para frete cotado e mantem 1x selecionado", async () => {
+  it("recalcula integral e 3x para frete cotado e mantem 1x selecionado", async () => {
     mocks.quote.mockResolvedValue({
       ok: true,
       options: [{ ...option, price: 12.03, free: false }],
@@ -424,7 +424,7 @@ describe("C86 — parcela em destaque e total informado no cartão do checkout",
       .replace(/\u00a0/g, " ");
     const text = (screen.getByTestId("pay-option-card").textContent ?? "").replace(/\u00a0/g, " ");
     expect(text).toContain(amount);
-    expect(text).toContain("6x de");
+    expect(text).toContain("3x de");
     fireEvent.click(screen.getByRole("radio", { name: /Cartão de crédito/ }));
     expect(screen.getByLabelText("Parcelas")).toHaveValue("1");
     expect(mocks.payment).not.toHaveBeenCalled();
@@ -432,20 +432,20 @@ describe("C86 — parcela em destaque e total informado no cartão do checkout",
 });
 
 describe("C86 — transparência dos centavos na parcela escolhida", () => {
-  it("informa primeira parcela diferente no botão e no resumo quando cliente escolhe 6x", async () => {
+  it("informa primeira parcela diferente no botão e no resumo quando cliente escolhe 3x", async () => {
     render(<Checkout />);
     await fill();
     fireEvent.click(screen.getByRole("radio", { name: /Cartão de crédito/ }));
-    fireEvent.change(screen.getByLabelText("Parcelas"), { target: { value: "6" } });
+    fireEvent.change(screen.getByLabelText("Parcelas"), { target: { value: "3" } });
     const price = getProduct("kit-banana-e-mel")!.variants[0]!.price;
     const totalCents = Math.round(price * 100);
-    const regular = Math.floor(totalCents / 6);
-    const first = totalCents - regular * 5;
+    const regular = Math.floor(totalCents / 3);
+    const first = totalCents - regular * 2;
     expect(first).toBeGreaterThan(regular);
     const money = (cents: number) =>
       new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })
         .format(cents / 100).replace(/\u00a0/g, " ");
-    const expected = `6x de ${money(regular)} sem juros (1ª de ${money(first)})`;
+    const expected = `3x de ${money(regular)} sem juros (1ª de ${money(first)})`;
     const button = (screen.getByTestId("checkout-pay-float").textContent ?? "").replace(/\u00a0/g, " ");
     const summary = (screen.getByTestId("summary").textContent ?? "").replace(/\u00a0/g, " ");
     expect(button).toContain(expected);

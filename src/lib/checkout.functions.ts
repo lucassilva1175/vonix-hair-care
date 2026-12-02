@@ -9,7 +9,7 @@ import { pickStoreAndPaidShipping } from "./shipping-pick";
 import { CEP_INVALIDO_MSG, FREE_SHIPPING_MIN, PAID_SHIPPING_MARKUP, cepAtendido, flatShippingPrice, isFreeShippingCep } from "./free-shipping-region";
 import { normalizeRef, refCampaign } from "./affiliate-ref";
 import { notifyAffiliateSale } from "./affiliate-notify.server";
-import { checkoutTotals, getProduct, lineTotals, type Offer } from "./store";
+import { MAX_INSTALLMENTS, checkoutTotals, getProduct, lineTotals, type Offer } from "./store";
 import { couponCheck, couponFreeShipping, couponPercent, findCoupon, isAffiliateCouponCode } from "./coupons";
 import { lastAffiliateLookupError, resolveAffiliateCoupon } from "./affiliate-coupon.server";
 
@@ -112,7 +112,7 @@ const paySchema = z.object({
   method: z.enum(["pix", "card", "boleto"]),
   token: z.string().max(200).optional(),
   holderName: z.string().max(120).optional(),
-  installments: z.number().int().min(1).max(6).optional(),
+  installments: z.number().int().min(1).max(MAX_INSTALLMENTS).optional(),
 });
 
 export const createPayment = createServerFn({ method: "POST" })

@@ -23,6 +23,7 @@ import {
   checkoutTotals,
   getSavedCep,
   installments,
+  MAX_INSTALLMENTS,
   maskCep,
   saveCep,
   shippingText,
@@ -851,7 +852,7 @@ function Checkout() {
     );
 
   const cardTotal = tCard.net + shipping;
-  const card6 = installments(cardTotal, 6);
+  const cardMax = installments(cardTotal);
   const freeShip = isFreeShippingCep(f.cep);
   const shipNote = chosen ? (chosen.free ? "frete grátis" : "com frete") : freeShip ? "frete grátis" : "sem frete";
   const selectedInstallments = installmentText(total, parcels);
@@ -1241,7 +1242,7 @@ function Checkout() {
                   >
                     <span className="min-w-0">
                       <span className="block text-name font-bold leading-snug tabular-nums">
-                        {card6.count}x de {brl(card6.value)}
+                        {cardMax.count}x de {brl(cardMax.value)}
                       </span>
                       <span className="block text-small">sem juros</span>
                     </span>
@@ -1375,7 +1376,7 @@ function Checkout() {
                 onChange={(e) => setParcels(Number(e.target.value))}
                 className={`${inp} h-12`}
               >
-                {[1, 2, 3, 4, 5, 6].map((n) => (
+                {Array.from({ length: MAX_INSTALLMENTS }, (_, k) => k + 1).map((n) => (
                   <option key={n} value={n}>
                     {n}x de {brl(installments(total, n).value)} sem juros
                   </option>
