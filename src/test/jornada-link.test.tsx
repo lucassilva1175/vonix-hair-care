@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { codigoVisitante, responderAviso } from "@/lib/jornada";
-import { rememberYouShopCampaign, useYouShopCheckout } from "@/lib/youshop";
+import { comOrigemGuardada, rememberYouShopCampaign, useYouShopCheckout } from "@/lib/youshop";
 
 // A pessoa já saiu da página de chegada: a URL atual não tem mais utm_.
 vi.mock("@tanstack/react-router", () => ({ useLocation: () => "" }));
@@ -28,5 +28,13 @@ describe("origem do anúncio até o link de pagamento", () => {
     const { result } = link();
     await waitFor(() => expect(result.current).toContain("utm_term=vx_"));
     expect(new URL(result.current!).searchParams.get("utm_term")).toBe(`vx_${codigoVisitante()}~publico`);
+  });
+
+  it("saída automática do checkout: recupera a origem guardada quando o link ainda vem sem ela", () => {
+    const seco = "https://pay.youshop.com.br/ABC";
+    expect(comOrigemGuardada(seco)).toBe(seco);
+    rememberYouShopCampaign(anuncio);
+    expect(new URL(comOrigemGuardada(seco)).searchParams.get("utm_campaign")).toBe("c1");
+    expect(comOrigemGuardada(`${seco}?utm_source=novo`)).toBe(`${seco}?utm_source=novo`);
   });
 });

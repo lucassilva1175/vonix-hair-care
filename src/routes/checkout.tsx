@@ -8,7 +8,7 @@ import { toItem, track } from "@/lib/analytics";
 import { isValidCpf } from "@/lib/cpf";
 import { boletoDueDateLabel, type BoletoPayment } from "@/lib/boleto";
 import { clearRef, getRef } from "@/lib/affiliate-ref";
-import { useCartYouShopCheckout } from "@/lib/youshop";
+import { comOrigemGuardada, useCartYouShopCheckout } from "@/lib/youshop";
 import { marcarLink, registrarPasso } from "@/lib/jornada";
 import { registerCartLead } from "@/lib/leads.functions";
 import {
@@ -379,7 +379,7 @@ function Checkout() {
     if (!youshopCheckout) return;
     if (!saidaRegistrada.current) registrarPasso("saiu_para_pagamento", { value: c.netSubtotal });
     saidaRegistrada.current = true;
-    window.location.replace(marcarLink(youshopCheckout));
+    window.location.replace(marcarLink(comOrigemGuardada(youshopCheckout)));
   }, [youshopCheckout]);
   const [f, setF] = useState({
     nome: "",
