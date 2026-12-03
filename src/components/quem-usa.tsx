@@ -8,7 +8,7 @@ import { WHATSAPP_NUMERO } from "@/lib/whatsapp-lead";
 
 type Prova = { id: string; src: string; poster: string; slugs: string[] };
 type Item =
-  | { tipo: "foto"; id: string; thumb: string; slug: string; nome: string }
+  | { tipo: "foto"; id: string; thumb: string; slug: string; nome: string; grupo?: string }
   | { tipo: "video"; id: string; src: string; poster: string };
 
 /** Vídeos de quem usa, sem os da criadora com contrato encerrado (Banana e Mel). */
@@ -38,12 +38,12 @@ export function QuemUsa({ className = "" }: { className?: string }) {
       // Combo fora da vitrine: a foto continua aqui e o toque abre o primeiro produto dele.
       const destino = foraDaVitrine(p.slug) ? ([...incluidosNosCombos([p.slug])][0] ?? p.slug) : p.slug;
       p.images.slice(1).forEach((img, i) => {
-        fotos.push({ tipo: "foto", id: `${p.slug}-${i}`, thumb: img.replace(/\.jpg$/, "-480.webp"), slug: destino, nome: p.name });
+        fotos.push({ tipo: "foto", id: `${p.slug}-${i}`, thumb: img.replace(/\.jpg$/, "-480.webp"), slug: destino, nome: p.name, grupo: p.slug });
       });
     }
     // Uma foto de cada combo por vez (para os combos não ficarem juntos); depois uma foto e um vídeo, alternados desde o início.
     const porCombo = new Map<string, Item[]>();
-    fotos.forEach((f) => porCombo.set((f as { slug: string }).slug, [...(porCombo.get((f as { slug: string }).slug) ?? []), f]));
+    fotos.forEach((f) => porCombo.set((f as { grupo: string }).grupo, [...(porCombo.get((f as { grupo: string }).grupo) ?? []), f]));
     const rodadas: Item[] = [];
     for (let r = 0; ; r++) {
       let alguma = false;
