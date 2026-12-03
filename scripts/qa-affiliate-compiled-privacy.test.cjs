@@ -21,7 +21,9 @@ const sources = Object.fromEntries(
           ' = createServerFn({ method: "POST" })' +
           (file.endsWith("/affiliate-functions.ts") && validators.has(fn)
             ? ".validator("
-            : ".handler("),
+            : file.endsWith("/jornada.functions.ts")
+              ? ".inputValidator("
+              : ".handler("),
       )
       .join("\n"),
   ]),
@@ -46,7 +48,7 @@ const h = {
   "x-tss-serialized": "true",
 };
 test("exact source inventory and compiled IDs", () => {
-  assert.equal(entries.length, 37);
+  assert.equal(entries.length, 38);
   assert.equal(entries.filter((e) => e.affiliate && e.validator).length, 17);
   assert.doesNotThrow(() => verifyManifest(manifest, entries));
   assert.equal(entries[0].id, digest(entries[0].file, entries[0].fn));
@@ -159,4 +161,18 @@ test("rejects added envelope, context or error properties", () => {
       safeSerializedError(new Response(null, { headers: h }), "{}", () => result),
       false,
     );
+});
+
+
+test("new password-protected jornada remains a private RPC", () => {
+  const entry = entries.find((e) => e.fn === "getJornada");
+  assert.ok(entry);
+  assert.equal(entry.affiliate, false);
+  assert.equal(entry.privateRpc, true);
+  assert.equal(entry.method, "POST");
+  assert.equal(entry.validator, true);
+  assert.throws(
+    () => inventory((p) => p.endsWith("/jornada.functions.ts") ? sources[p].replace(".inputValidator(", ".handler(") : sources[p]),
+    /jornada_validator_boundary/,
+  );
 });

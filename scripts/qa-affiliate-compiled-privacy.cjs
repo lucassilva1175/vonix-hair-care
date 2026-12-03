@@ -45,6 +45,7 @@ const groups = {
     "getPaymentConfig",
   ],
   "src/lib/address.functions.ts": ["lookupAddress"],
+  "src/lib/jornada.functions.ts": ["getJornada"],
   "src/lib/leads.functions.ts": ["registerCartLead", "registerLead", "registerWhatsappLead"],
 };
 const validators = new Set([
@@ -75,8 +76,9 @@ const digest = (file, fn) =>
     .createHash("sha256")
     .update(file + "--" + fn + handlerSuffix)
     .digest("hex");
+class ContractViolation extends Error {}
 function invariant(condition, code) {
-  if (!condition) throw Error(code);
+  if (!condition) throw new ContractViolation(code);
 }
 
 function inventory(readSource) {
@@ -85,7 +87,7 @@ function inventory(readSource) {
     const source = readSource(file);
     const matches = [
       ...source.matchAll(
-        /export const (\w+)\s*=\s*createServerFn\(\{\s*method:\s*"(GET|POST)"\s*\}\)\s*(\.validator\()?/g,
+        /export const (\w+)\s*=\s*createServerFn\(\{\s*method:\s*"(GET|POST)"\s*\}\)\s*(\.(?:validator|inputValidator)\()?/g,
       ),
     ];
     invariant(matches.length === names.length, "source_inventory_count:" + file);
@@ -94,6 +96,8 @@ function inventory(readSource) {
       invariant(names.includes(fn) && !seen.has(fn), "source_inventory_identity:" + file);
       seen.add(fn);
       const affiliate = file === privateFile;
+      const jornada = file === "src/lib/jornada.functions.ts";
+      if (jornada) invariant(method === "POST" && Boolean(validator), "jornada_validator_boundary");
       if (affiliate)
         invariant(Boolean(validator) === validators.has(fn), "validator_inventory:" + fn);
       entries.push({
@@ -101,13 +105,14 @@ function inventory(readSource) {
         fn,
         method,
         affiliate,
+        privateRpc: affiliate || jornada,
         validator: Boolean(validator),
         id: digest(file, fn),
       });
     }
   }
   invariant(
-    entries.length === 37 &&
+    entries.length === 38 &&
       entries.filter((e) => e.affiliate).length === 23 &&
       entries.filter((e) => e.affiliate && e.validator).length === 17,
     "inventory_totals",
@@ -271,7 +276,7 @@ async function main() {
         status: response.status,
         ok:
           response.status === (options.region ? 403 : 405) &&
-          (entry.affiliate
+          (entry.privateRpc
             ? privateHeaders(response)
             : response.headers.get("referrer-policy") !== "no-referrer" &&
               response.headers.get("x-robots-tag") === null),
@@ -301,7 +306,7 @@ async function main() {
     rows.push({ fn, scenario: "malformed-json", ...r });
   }
   const failed = rows.filter((r) => !r.ok);
-  const ok = rows.length === 93 && failed.length === 0 && externalFetchAttempts === 0;
+  const ok = rows.length === 95 && failed.length === 0 && externalFetchAttempts === 0;
   console.log(
     JSON.stringify({
       ok,
@@ -332,8 +337,10 @@ if (require.main === module) {
       ),
       "unexpected_environment",
     );
-    main().catch(() => {
-      console.error("Compiled affiliate privacy contract failed.");
+    main().catch((error) => {
+      // Only our static invariant identifiers are safe to report; never provider errors.
+      console.error("Compiled affiliate privacy contract failed." +
+        (error instanceof ContractViolation ? " " + error.message : ""));
       process.exitCode = 1;
     });
   } else {
