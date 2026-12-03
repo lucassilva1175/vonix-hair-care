@@ -162,6 +162,34 @@ describe("Affiliate aggregate operational overview", () => {
     );
     expect(screen.queryByRole("textbox")).toBeNull();
   });
+  it("copies only the fresh aggregate summary and suppresses backgrounded requests", async () => {
+    const writeText = vi.fn(async () => {});
+    vi.stubGlobal(
+      "navigator",
+      Object.assign(Object.create(navigator), { clipboard: { writeText } }),
+    );
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    render(
+      <AffiliateOperationalOverview
+        stats={stats}
+        mail={mail}
+        fresh
+        checkedAt={checkedAt}
+        loading={false}
+        {...callbacks()}
+      />,
+    );
+    fireEvent.click(screen.getByText("Panorama da operação"));
+    const button = screen.getByRole("button", { name: "Copiar resumo interno" });
+    fireEvent.click(button);
+    expect(writeText).not.toHaveBeenCalled();
+    visibility.mockReturnValue("visible");
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining("Inscrições existentes: 10"));
+    expect(screen.getByText(/Resumo agregado copiado/)).toBeInTheDocument();
+  });
   it("requests a local text download and suppresses downloads while backgrounded", () => {
     let blob: Blob | undefined;
     const create = vi.fn((b: Blob) => {

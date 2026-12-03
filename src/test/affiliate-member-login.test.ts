@@ -5,9 +5,11 @@ const deps = vi.hoisted(() => ({
   allowed: vi.fn(),
   consume: vi.fn(),
   createSession: vi.fn(),
+  replace: vi.fn(),
 }));
 vi.mock("@/lib/affiliate-admin-session.server", () => ({
   affiliateAdminSameOrigin: deps.sameOrigin,
+  prepareAffiliateAdminSessionReplacement: deps.replace,
 }));
 vi.mock("@/lib/affiliate-throttle.server", () => ({
   affiliateRateLimitAllowed: deps.allowed,
@@ -32,6 +34,7 @@ beforeEach(() => {
   deps.allowed.mockReset().mockResolvedValue(true);
   deps.consume.mockReset().mockResolvedValue(true);
   deps.createSession.mockReset().mockReturnValue(true);
+  deps.replace.mockReset().mockResolvedValue(true);
 });
 
 describe("Vonix private admin role login", () => {
@@ -67,8 +70,41 @@ describe("Vonix private admin role login", () => {
     expect(request.mock.calls[0]![0]).toContain("grant_type=password");
     expect(JSON.parse(request.mock.calls[0]![1].body)).toEqual({ email, password });
     expect(deps.createSession).toHaveBeenCalledWith({ email, role: "reviewer" });
+    expect(deps.replace).toHaveBeenCalledWith("member");
+    expect(deps.replace.mock.invocationCallOrder[0]).toBeLessThan(
+      deps.createSession.mock.invocationCallOrder[0]!,
+    );
   });
 
+  it("does not mint or count a failed password when previous-session revocation is unconfirmed", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          Response.json({
+            access_token: "a".repeat(150),
+            user: { email, email_confirmed_at: "2026-11-10T03:00:00Z" },
+          }),
+        )
+        .mockResolvedValueOnce(
+          Response.json([
+            {
+              email,
+              role: "reviewer",
+              password_set_at: "2026-11-10T03:10:00Z",
+              ever_activated_at: "2026-11-10T03:10:00Z",
+              must_rotate_password: false,
+            },
+          ]),
+        ),
+    );
+    deps.replace.mockResolvedValue(false);
+    expect((await loginAffiliateTeamWithPassword(email, password)).ok).toBe(false);
+    expect(deps.replace).toHaveBeenCalledWith("member");
+    expect(deps.createSession).not.toHaveBeenCalled();
+    expect(deps.consume).not.toHaveBeenCalled();
+  });
   it("requires password rotation before creating any privileged member cookie", async () => {
     const request = vi
       .fn()
@@ -155,4 +191,33 @@ describe("Vonix private admin role login", () => {
     expect((await loginAffiliateTeamWithPassword(email, password)).ok).toBe(false);
     expect(request).not.toHaveBeenCalled();
   });
+});
+
+it("does not consume the failed-password quota when verified login cannot issue a durable session", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({
+          access_token: "a".repeat(150),
+          user: { email, email_confirmed_at: "2026-11-10T03:00:00Z" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        Response.json([
+          {
+            email,
+            role: "reviewer",
+            password_set_at: "2026-11-10T03:10:00Z",
+            ever_activated_at: "2026-11-10T03:10:00Z",
+            must_rotate_password: false,
+          },
+        ]),
+      ),
+  );
+  deps.createSession.mockResolvedValue(false);
+  expect((await loginAffiliateTeamWithPassword(email, password)).ok).toBe(false);
+  expect(deps.createSession).toHaveBeenCalledOnce();
+  expect(deps.consume).not.toHaveBeenCalled();
 });

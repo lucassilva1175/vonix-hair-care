@@ -52,6 +52,21 @@ describe("C69 — exemplo de ganhos opcional antes da candidatura", () => {
     fireEvent.click(summary);
     expect(optional.open).toBe(false);
   });
+  it("derives required hypothetical sales from commission goals and excludes conditional bonus", () => {
+    render(<AffiliateLandingOffer recruitmentStatus="closed" />);
+    const optional = screen.getByTestId("vonix-c69-optional-simulator");
+    fireEvent.click(within(optional).getByText("Explorar um cálculo ilustrativo de comissões"));
+    const bonus = within(optional).getByRole("checkbox", { name: /Simular bônus, se elegível/ });
+    fireEvent.click(bonus);
+    const goals = within(optional).getByRole("group", { name: "Exemplos de comissão pretendida" });
+    fireEvent.click(within(goals).getByRole("button", { name: /R\$\s*1\.000,00/ }));
+    expect(bonus).not.toBeChecked();
+    expect(within(optional).getByRole("slider")).toHaveValue("12500");
+    expect(within(optional).getByTestId("illustrative-total")).toHaveTextContent(/R\$\s*1\.000,00/);
+    fireEvent.click(within(goals).getByRole("button", { name: /R\$\s*250,00/ }));
+    expect(within(optional).getByRole("slider")).toHaveValue("3125");
+    expect(within(optional).getByTestId("illustrative-total")).toHaveTextContent(/R\$\s*250,00/);
+  });
   it("synchronizes custom sales with the slider and preserves the conditional bonus", () => {
     render(<AffiliateLandingOffer recruitmentStatus="open" />);
     const optional = screen.getByTestId("vonix-c69-optional-simulator");

@@ -60,7 +60,18 @@ describe("C156 public source-linked media release", () => {
     await screen.findByText("Inscrições em preparação");
     const proof = screen.getByTestId("affiliate-c156-source-teaser");
     const form = container.querySelector("#inscricao")!;
+    const quickNav = screen.getByRole("navigation", { name: "Escolha sua próxima etapa" });
+    for (const anchor of within(quickNav).getAllByRole("link")) {
+      const href = anchor.getAttribute("href")!;
+      if (href.startsWith("#")) expect(container.querySelectorAll(href)).toHaveLength(1);
+    }
     expect(proof).toHaveAttribute("id", "avaliacoes-rapidas");
+    const storefrontProof = within(proof).getByTestId("affiliate-r60-storefront-proof");
+    expect(
+      storefrontProof.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(storefrontProof).toHaveTextContent("128 unidades vendidas");
+    expect(storefrontProof).toHaveTextContent("58 unidades vendidas");
     expect(screen.queryByTestId("affiliate-c156-source-preview")).not.toBeInTheDocument();
     const simulator = screen.getByTestId("vonix-c69-optional-simulator") as HTMLDetailsElement;
     const simulatorLink = screen.getByRole("link", { name: "Simular comissão" });

@@ -227,7 +227,7 @@ describe("Affiliate notification boundary through actual server entry", () => {
 
   it("preserves public storefront early errors without adding affiliate-specific policy", async () => {
     mocks.blocked.mockReturnValue(true);
-    for (const route of ["/", "/checkout", "/seja-afiliada", "/admin/afiliadas-preview"]) {
+    for (const route of ["/", "/checkout", "/admin/afiliadas-preview"]) {
       const response = await server.fetch(req("GET", route), {}, {});
       expect(response.status).toBe(403);
       expect(response.headers.get("referrer-policy")).toBeNull();
@@ -235,6 +235,17 @@ describe("Affiliate notification boundary through actual server entry", () => {
     }
     expect(mocks.dispatch).not.toHaveBeenCalled();
   });
+  it.each(["GET", "HEAD"])(
+    "keeps recruitment public but protects its referrer on early %s errors",
+    async (method) => {
+      mocks.blocked.mockReturnValue(true);
+      const response = await server.fetch(req(method, "/seja-afiliada"), {}, {});
+      expect(response.status).toBe(403);
+      expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+      expect(response.headers.get("x-robots-tag")).toBeNull();
+      expect(mocks.dispatch).not.toHaveBeenCalled();
+    },
+  );
   it("preserves pre-existing country blocking and does not process requests", async () => {
     mocks.blocked.mockReturnValue(true);
     const res = await server.fetch(req("GET"), {}, {});

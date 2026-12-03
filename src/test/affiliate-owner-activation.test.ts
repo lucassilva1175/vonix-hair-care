@@ -2,7 +2,9 @@ import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 
 const gates = vi.hoisted(() => ({
   origin: vi.fn(),
+  conflict: vi.fn(),
   member: vi.fn(),
+  notRevoked: vi.fn(),
   database: vi.fn(),
   rate: vi.fn(),
   fingerprint: vi.fn(),
@@ -17,9 +19,11 @@ vi.mock("@/lib/affiliate-resend-domain.server", () => ({
 }));
 vi.mock("@/lib/affiliate-admin-session.server", () => ({
   affiliateAdminSameOrigin: gates.origin,
+  affiliateAdminSessionsConflict: gates.conflict,
 }));
 vi.mock("@/lib/affiliate-member-session.server", () => ({
   affiliateMemberSession: gates.member,
+  affiliateMemberSessionNotRevoked: gates.notRevoked,
 }));
 vi.mock("@/lib/affiliate-database.server", () => ({
   affiliateDatabaseConfig: gates.database,
@@ -54,6 +58,7 @@ const owner = [
     role: "owner",
     password_set_at: "2026-11-10T19:00:00+00:00",
     ever_activated_at: "2026-11-10T19:00:00+00:00",
+    must_rotate_password: false,
   },
 ];
 const pending = [{ email, role: "owner", password_set_at: null, ever_activated_at: null }];
@@ -77,7 +82,9 @@ const mockFetch = (...values: Response[]) => {
 beforeEach(() => {
   vi.resetAllMocks();
   gates.origin.mockReturnValue(true);
+  gates.conflict.mockReturnValue(false);
   gates.member.mockReturnValue({ email: actor, role: "owner" });
+  gates.notRevoked.mockResolvedValue(true);
   gates.database.mockReturnValue({ url: root, headers: { apikey: "synthetic-privileged-key" } });
   gates.rate.mockResolvedValue(true);
   gates.fingerprint.mockReturnValue("f".repeat(64));
@@ -92,6 +99,13 @@ afterEach(() => {
 });
 
 describe("owner-mediated one-time activation without transactional email", () => {
+  it("denies ambiguous administrative identities before accessing the owner roster", async () => {
+    gates.conflict.mockReturnValue(true);
+    const fetcher = vi.fn();
+    vi.stubGlobal("fetch", fetcher);
+    expect(await affiliateActivatedOwnerStillAuthorized()).toBe(false);
+    expect(fetcher).not.toHaveBeenCalled();
+  });
   it("does not enumerate invitees for anonymous callers", async () => {
     gates.member.mockReturnValue(null);
     const fetcher = vi.fn();

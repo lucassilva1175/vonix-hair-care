@@ -29,17 +29,17 @@ export function AffiliateNotificationOperations({
   return (
     <div
       data-testid="affiliate-c174-notification-operations"
-      className="mt-5 rounded-2xl border border-[#e8dcd8] bg-[#fcf9f7] p-4"
+      className="mt-5 rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-bold text-[#623b45]">Cobertura das decisões</h3>
-          <p className="mt-1 text-xs leading-relaxed text-[#806a6c]">
+          <h3 className="text-sm font-bold text-[var(--vx-ink)]">Cobertura das decisões</h3>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--vx-muted)]">
             Totais gerais da última consulta concluída, independentemente da página ou filtro.
             Registro na fila não comprova entrega.
           </p>
           {fresh && validReadinessTime(checkedAt ?? undefined) && (
-            <p className="mt-1 text-xs font-semibold text-[#72515f]">
+            <p className="mt-1 text-xs font-semibold text-[var(--vx-ink)]">
               Consulta concluída às{" "}
               {new Date(checkedAt!).toLocaleTimeString("pt-BR", {
                 hour: "2-digit",
@@ -53,19 +53,19 @@ export function AffiliateNotificationOperations({
           type="button"
           disabled={loading}
           onClick={onRefresh}
-          className="min-h-11 rounded-full border border-[#cfaeb4] bg-white px-4 text-xs font-bold text-[#693440] disabled:opacity-50 focus-visible:outline-2"
+          className="min-h-11 rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 text-xs font-bold text-[var(--vx-ink)] disabled:opacity-50 focus-visible:outline-2"
         >
           Atualizar notificações
         </button>
       </div>
       {!fresh ? (
-        <p role="status" className="mt-3 text-sm text-[#806a6c]">
+        <p role="status" className="mt-3 text-sm text-[var(--vx-muted)]">
           {loading
             ? "Atualizando cobertura..."
             : "Cobertura indisponível. Atualize as notificações para consultar os totais."}
         </p>
       ) : !summary ? (
-        <p role="status" className="mt-3 text-sm text-[#806a6c]">
+        <p role="status" className="mt-3 text-sm text-[var(--vx-muted)]">
           Os totais não permitem conciliar a cobertura. Atualize antes de tomar uma decisão.
         </p>
       ) : (
@@ -77,13 +77,13 @@ export function AffiliateNotificationOperations({
               ["Sem registro na fila", summary.missing],
               ["Falhas ou incertos", summary.attention],
             ].map(([label, value]) => (
-              <div key={label} className="min-w-0 rounded-xl border border-[#e8dcd8] bg-white p-3">
-                <dt className="text-xs text-[#806a6c]">{label}</dt>
-                <dd className="mt-1 font-display text-2xl tabular-nums text-[#623b45]">{value}</dd>
+              <div key={label} className="min-w-0 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3">
+                <dt className="text-xs text-[var(--vx-muted)]">{label}</dt>
+                <dd className="mt-1 font-display text-2xl tabular-nums text-[var(--vx-ink)]">{value}</dd>
               </div>
             ))}
           </dl>
-          <p className="mt-3 text-xs leading-relaxed text-[#806a6c]">
+          <p className="mt-3 text-xs leading-relaxed text-[var(--vx-muted)]">
             Sem registro pode incluir candidaturas antigas ou sem e-mail. Não significa falha de
             envio. Confira a decisão e o contato antes de qualquer comunicação.
           </p>
@@ -96,8 +96,8 @@ export function AffiliateNotificationOperations({
               className={
                 "min-h-11 rounded-full border px-4 text-sm font-bold focus-visible:outline-2 disabled:opacity-50 " +
                 (missingSelected
-                  ? "border-[#784254] bg-[#784254] text-white"
-                  : "border-[#cfaeb4] bg-white text-[#693440]")
+                  ? "border-[var(--vx-rule-strong)] bg-[var(--vx-accent)] text-[var(--vx-on-accent)]"
+                  : "border-[var(--vx-rule)] bg-[var(--vx-surface)] text-[var(--vx-ink)]")
               }
             >
               Ver somente decisões sem registro
@@ -106,7 +106,7 @@ export function AffiliateNotificationOperations({
               type="button"
               disabled={loading}
               onClick={onReviewAll}
-              className="mt-2 min-h-11 text-sm font-bold text-[#693440] underline underline-offset-4 focus-visible:outline-2"
+              className="mt-2 min-h-11 text-sm font-bold text-[var(--vx-ink)] underline underline-offset-4 focus-visible:outline-2"
             >
               Ver todas as decisões analisadas
             </button>
@@ -137,7 +137,7 @@ export function AffiliateDecisionMailGuidance({
   return (
     <p
       data-testid="affiliate-c174-mail-guidance"
-      className="mt-2 text-xs leading-relaxed text-[#806a6c]"
+      className="mt-2 text-xs leading-relaxed text-[var(--vx-muted)]"
     >
       {status
         ? guidance[status]

@@ -1,5 +1,6 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { createFileRoute } from "@tanstack/react-router";
-import { z } from "zod";
+import { privateStatusResponseSchema } from "@/lib/affiliate-private-status-contract";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ClipboardCheck, LockKeyhole, CheckCircle2, Clock3, XCircle } from "lucide-react";
 import { AffiliateShell } from "@/components/affiliate-shell";
@@ -34,15 +35,7 @@ type Result = {
   reviewedAt: string | null;
 };
 
-// Decode the response at the browser boundary as well: old cached clients
-// must not render unrecognized decisions, raw server data or invalid dates.
-const privateStatusResponseSchema = z.object({
-  ok: z.literal(true),
-  status: z.enum(["pendente", "aprovada", "recusada"]),
-  rejectionReason: z.string().max(55).nullable(),
-  submittedAt: z.string().datetime({ offset: true }).max(70),
-  reviewedAt: z.string().datetime({ offset: true }).max(70).nullable(),
-});
+// Both server and browser validate the same private status contract.
 
 const lookupWaitMs = 30000;
 async function waitForPrivateLookup<T>(request: Promise<T>): Promise<T> {
@@ -66,6 +59,7 @@ function clipboardTabHidden() {
 export function AffiliateTrackingCodePage() {
   const [code, setCode] = useState("");
   const [result, setResult] = useState<Result | null>(null);
+  const [checkedAt, setCheckedAt] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -136,6 +130,7 @@ export function AffiliateTrackingCodePage() {
 
   const resetRecovery = useCallback(() => {
     confirmedLookup.current = null;
+    setCheckedAt(null);
     setRecoveryAvailable(false);
     setRecoveryAcknowledged(false);
     setRecoveryFeedback("");
@@ -263,6 +258,7 @@ export function AffiliateTrackingCodePage() {
           confirmedLookup.current = { code: codeValue, version: requestId };
           setRecoveryAvailable(hasMatchingPendingReceipt(codeValue));
           setResult(parsed.data);
+          setCheckedAt(Date.now());
         }
       } catch {
         if (lookupVersion.current === requestId && document.visibilityState !== "hidden") {
@@ -348,20 +344,20 @@ export function AffiliateTrackingCodePage() {
 
   return (
     <AffiliateShell mode="account">
-      <div className="min-h-[75vh] bg-[#faf5f0] px-4 py-7 text-[#392832] sm:px-5 sm:py-16">
-        <div className="mx-auto max-w-2xl">
-          <div className="mb-5 text-center sm:mb-8">
-            <LockKeyhole className="mx-auto h-9 w-9 text-[#825164]" aria-hidden="true" />
+      <div className="vx-account-page min-h-[75vh] bg-[var(--vx-surface)] px-4 py-7 text-[var(--vx-ink)] sm:px-5 sm:py-16">
+        <div className="vx-account-grid mx-auto max-w-3xl">
+          <div className="vx-account-intro mb-5 text-center sm:mb-8">
+            <LockKeyhole className="mx-auto h-9 w-9 text-[var(--vx-ink)]" aria-hidden="true" />
             <h1 className="mt-3 font-display text-3xl leading-tight sm:text-4xl">
               Consulte sua candidatura
             </h1>
-            <p className="mt-3 text-sm leading-relaxed text-[#775d65]">
+            <p className="mt-3 text-sm leading-relaxed text-[var(--vx-muted)]">
               Para todas as candidaturas, inclusive as novas com e-mail, use o código privado
               exibido na confirmação do cadastro. O e-mail serve para contato, mas não substitui o
               código. Não o compartilhe.
             </p>
           </div>
-          <section className="rounded-[1.5rem] border border-[#e8d7d3] bg-white p-4 shadow-[0_14px_40px_rgba(72,31,43,.09)] sm:rounded-[2rem] sm:p-10">
+          <section className="vx-account-form rounded-[1.5rem] border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4 shadow-none sm:rounded-[2rem] sm:p-10">
             <form aria-busy={busy} onSubmit={(event) => void check(event)}>
               <label htmlFor="affiliate-private-code" className="block text-sm font-bold">
                 Código privado de acompanhamento
@@ -392,10 +388,10 @@ export function AffiliateTrackingCodePage() {
                   }
                 }}
                 placeholder="Cole o código salvo após sua inscrição"
-                className="mt-2 min-h-12 w-full rounded-xl border border-[#dac4c8] px-4 font-semibold text-sm outline-none focus:ring-2 focus:ring-[#e6c8ce]"
+                className="mt-2 min-h-12 w-full rounded-xl border border-[var(--vx-rule)] px-4 font-semibold text-sm outline-none focus:ring-2 focus:ring-[var(--vx-focus)]"
               />
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-[#dac4c8] px-3 text-xs font-bold text-[#633847] focus-within:ring-2 focus-within:ring-[#825164]">
+                <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-[var(--vx-rule)] px-3 text-xs font-bold text-[var(--vx-ink)] focus-within:ring-2 focus-within:ring-[var(--vx-focus)]">
                   {importing ? "Lendo comprovante..." : "Importar comprovante (.txt)"}
                   <input
                     type="file"
@@ -414,7 +410,7 @@ export function AffiliateTrackingCodePage() {
                   <button
                     type="button"
                     onClick={() => replacePrivateCode("")}
-                    className="min-h-11 px-2 text-xs font-bold text-[#633847] underline underline-offset-4"
+                    className="min-h-11 px-2 text-xs font-bold text-[var(--vx-ink)] underline underline-offset-4"
                   >
                     Limpar consulta nesta tela
                   </button>
@@ -434,17 +430,17 @@ export function AffiliateTrackingCodePage() {
                       );
                     }
                   }}
-                  className="mt-3 min-h-11 w-full rounded-xl border border-[#dac4c8] bg-[#fff8f6] px-3 text-sm font-bold text-[#633847]"
+                  className="mt-3 min-h-11 w-full rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 text-sm font-bold text-[var(--vx-ink)]"
                 >
                   Recuperar código de uma tentativa anterior
                 </button>
               )}
-              <p className="mt-1 text-xs leading-relaxed text-[#775d65]">
+              <p className="mt-1 text-xs leading-relaxed text-[var(--vx-muted)]">
                 O arquivo é lido apenas neste navegador. Limpar a tela não exclui sua candidatura
                 nem o comprovante salvo.
               </p>
               {importFeedback && (
-                <p role="status" className="mt-2 text-xs text-[#633847]">
+                <p role="status" className="mt-2 text-xs text-[var(--vx-ink)]">
                   {importFeedback}
                 </p>
               )}
@@ -453,7 +449,7 @@ export function AffiliateTrackingCodePage() {
                   type="button"
                   aria-pressed={codeRevealed}
                   onClick={() => setCodeRevealed((value) => !value)}
-                  className="mt-3 min-h-11 w-full rounded-full border border-[#b9969e] px-5 text-sm font-bold text-[#633847]"
+                  className="mt-3 min-h-11 w-full rounded-full border border-[var(--vx-rule)] px-5 text-sm font-bold text-[var(--vx-ink)]"
                 >
                   {codeRevealed ? "Ocultar código privado" : "Mostrar código privado"}
                 </button>
@@ -461,7 +457,7 @@ export function AffiliateTrackingCodePage() {
               <button
                 type="submit"
                 disabled={busy || importing || !/^[A-Za-z0-9_-]{32}$/.test(code)}
-                className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#633847] px-5 font-bold text-white disabled:opacity-50"
+                className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--vx-ink)] px-5 font-bold text-[var(--vx-on-accent)] disabled:opacity-50"
               >
                 <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
                 {busy ? "Consultando..." : "Consultar minha inscrição"}
@@ -471,7 +467,7 @@ export function AffiliateTrackingCodePage() {
                   type="button"
                   onClick={() => void copyPrivateCode()}
                   disabled={copying}
-                  className="mt-3 min-h-11 w-full rounded-full border border-[#b9969e] px-5 text-sm font-bold text-[#633847] disabled:opacity-50"
+                  className="mt-3 min-h-11 w-full rounded-full border border-[var(--vx-rule)] px-5 text-sm font-bold text-[var(--vx-ink)] disabled:opacity-50"
                 >
                   {copying
                     ? "Copiando código..."
@@ -481,28 +477,28 @@ export function AffiliateTrackingCodePage() {
                 </button>
               )}
               {copyFeedback && (
-                <p role="status" className="mt-2 text-xs text-[#633847]">
+                <p role="status" className="mt-2 text-xs text-[var(--vx-ink)]">
                   {copyFeedback}
                 </p>
               )}
             </form>
             {error && (
-              <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-800">
+              <p role="alert" className="mt-5 rounded-xl bg-[var(--vx-error-surface)] p-4 text-sm text-[var(--vx-error)]">
                 {error}
               </p>
             )}
             {result && (
               <div
                 role="status"
-                className="mt-7 rounded-2xl border border-[#e4d2d3] bg-[#fffbf9] p-5"
+                className="mt-7 rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-5"
               >
                 <div className="flex items-center gap-3">
                   {result.status === "recusada" ? (
-                    <XCircle aria-hidden="true" className="h-6 w-6 text-[#9a505b]" />
+                    <XCircle aria-hidden="true" className="h-6 w-6 text-[var(--vx-muted)]" />
                   ) : result.status === "aprovada" ? (
-                    <CheckCircle2 aria-hidden="true" className="h-6 w-6 text-emerald-700" />
+                    <CheckCircle2 aria-hidden="true" className="h-6 w-6 text-[var(--vx-success)]" />
                   ) : (
-                    <Clock3 aria-hidden="true" className="h-6 w-6 text-amber-700" />
+                    <Clock3 aria-hidden="true" className="h-6 w-6 text-[var(--vx-warning)]" />
                   )}
                   <h2 className="font-display text-2xl">
                     {result.status === "recusada"
@@ -512,19 +508,19 @@ export function AffiliateTrackingCodePage() {
                         : "Candidatura em análise"}
                   </h2>
                 </div>
-                <p className="mt-3 text-sm text-[#70525c]">
+                <p className="mt-3 text-sm text-[var(--vx-ink)]">
                   Inscrição recebida em {new Date(result.submittedAt).toLocaleDateString("pt-BR")}.
                 </p>
                 {result.status === "recusada" && (
                   <>
-                    <p className="mt-4 text-sm font-bold text-[#6a3b48]">
+                    <p className="mt-4 text-sm font-bold text-[var(--vx-ink)]">
                       Motivo: {affiliateRejectionLabel(result.rejectionReason)}
                     </p>
-                    <p className="mt-2 text-sm leading-relaxed text-[#70525c]">
+                    <p className="mt-2 text-sm leading-relaxed text-[var(--vx-ink)]">
                       {affiliateRejectionGuidance(result.rejectionReason)}
                     </p>
                     {recoveryAvailable ? (
-                      <p className="mt-4 rounded-lg border border-[#d9bfc7] bg-white p-3 text-xs font-semibold text-[#633847]">
+                      <p className="mt-4 rounded-lg border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3 text-xs font-semibold text-[var(--vx-ink)]">
                         Para iniciar outra candidatura, guarde o código anterior e encerre a
                         recuperação local abaixo. Isso não exclui sua inscrição.
                       </p>
@@ -532,7 +528,7 @@ export function AffiliateTrackingCodePage() {
                       <a
                         href="/seja-afiliada"
                         rel="noreferrer"
-                        className="mt-5 inline-block rounded-full bg-[#633847] px-5 py-3 text-sm font-bold text-white"
+                        className="mt-5 inline-block rounded-full bg-[var(--vx-ink)] px-5 py-3 text-sm font-bold text-[var(--vx-on-accent)]"
                       >
                         Quero me candidatar novamente
                       </a>
@@ -540,49 +536,67 @@ export function AffiliateTrackingCodePage() {
                   </>
                 )}
                 {result.status === "aprovada" && (
-                  <p className="mt-3 text-sm text-[#70525c]">
+                  <p className="mt-3 text-sm text-[var(--vx-ink)]">
                     Aguarde contato oficial da equipe sobre as próximas etapas. Aprovação não
                     garante remuneração.
                   </p>
                 )}
                 {result.status === "pendente" && (
-                  <p className="mt-3 text-sm text-[#70525c]">
+                  <p className="mt-3 text-sm text-[var(--vx-ink)]">
                     A equipe ainda está analisando seu perfil. Volte a consultar mais tarde.
                   </p>
                 )}
                 {result.reviewedAt && (
-                  <p className="mt-2 text-xs text-[#70525c]">
+                  <p className="mt-2 text-xs text-[var(--vx-ink)]">
                     Última decisão registrada em{" "}
                     {new Date(result.reviewedAt).toLocaleDateString("pt-BR")}.
                   </p>
                 )}
+                {checkedAt !== null && (
+                  <p className="mt-3 text-xs text-[var(--vx-ink)]">
+                    Consulta realizada neste dispositivo às{" "}
+                    {new Date(checkedAt).toLocaleTimeString("pt-BR", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                    . Não há atualização automática.
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void lookup(code)}
+                  disabled={busy || importing}
+                  className="mt-4 min-h-11 w-full rounded-full bg-[var(--vx-ink)] px-4 text-sm font-bold text-[var(--vx-on-accent)] disabled:opacity-50"
+                >
+                  Atualizar situação da candidatura
+                </button>
                 <AffiliateStatusGuidance status={result.status} />
                 <button
                   type="button"
                   onClick={downloadConfirmedReceipt}
-                  className="mt-4 min-h-11 w-full rounded-full border border-[#b9969e] px-4 text-sm font-bold text-[#633847]"
+                  className="mt-4 min-h-11 w-full rounded-full border border-[var(--vx-rule)] px-4 text-sm font-bold text-[var(--vx-ink)]"
                 >
                   Baixar comprovante do código privado
                 </button>
                 {receiptFeedback && (
-                  <p role="status" className="mt-2 text-xs text-[#70525c]">
+                  <p role="status" className="mt-2 text-xs text-[var(--vx-ink)]">
                     {receiptFeedback}
                   </p>
                 )}
                 {recoveryAvailable && (
                   <div
                     data-testid="affiliate-c177-recovery"
-                    className="mt-5 rounded-xl border border-[#d9bfc7] bg-white p-4"
+                    className="mt-5 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4"
                   >
-                    <h3 className="text-sm font-bold text-[#633847]">
+                    <h3 className="text-sm font-bold text-[var(--vx-ink)]">
                       Sua tentativa anterior foi localizada
                     </h3>
-                    <p className="mt-2 text-xs leading-relaxed text-[#70525c]">
+                    <p className="mt-2 text-xs leading-relaxed text-[var(--vx-ink)]">
                       A inscrição foi recebida. Não é necessário reenviar os mesmos dados. Guarde o
                       código antes de encerrar a recuperação local. Esta ação não exclui a
                       candidatura.
                     </p>
-                    <label className="mt-3 flex items-start gap-2 text-sm text-[#633847]">
+                    <label className="mt-3 flex items-start gap-2 text-sm text-[var(--vx-ink)]">
                       <input
                         type="checkbox"
                         checked={recoveryAcknowledged}
@@ -595,25 +609,25 @@ export function AffiliateTrackingCodePage() {
                       type="button"
                       disabled={!recoveryAcknowledged}
                       onClick={finishRecovery}
-                      className="mt-3 min-h-11 w-full rounded-full bg-[#633847] px-4 text-sm font-bold text-white disabled:opacity-50"
+                      className="mt-3 min-h-11 w-full rounded-full bg-[var(--vx-ink)] px-4 text-sm font-bold text-[var(--vx-on-accent)] disabled:opacity-50"
                     >
                       Encerrar recuperação neste navegador
                     </button>
                   </div>
                 )}
                 {recoveryFeedback && (
-                  <p role="status" className="mt-3 text-sm text-[#70525c]">
+                  <p role="status" className="mt-3 text-sm text-[var(--vx-ink)]">
                     {recoveryFeedback}
                   </p>
                 )}
               </div>
             )}
-            <details className="mt-6 rounded-2xl border border-[#e8d7d3] bg-[#fffaf7] p-4 sm:p-5">
-              <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold text-[#633847] focus-visible:outline-2">
+            <details className="vx-recovery-disclosure mt-6 rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4 sm:p-5">
+              <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold text-[var(--vx-ink)] focus-visible:outline-2">
                 <LockKeyhole aria-hidden="true" className="size-4 shrink-0" />
                 Não encontrou seu código privado?
               </summary>
-              <ol className="mt-2 space-y-3 text-sm leading-relaxed text-[#70525c]">
+              <ol className="mt-2 space-y-3 text-sm leading-relaxed text-[var(--vx-ink)]">
                 <li>
                   <strong>1. Confira seus arquivos.</strong> Procure o comprovante
                   vonixhair-codigo-candidatura.txt, que você pode importar nesta página sem enviar o
@@ -630,7 +644,7 @@ export function AffiliateTrackingCodePage() {
                   candidatura.
                 </li>
               </ol>
-              <p className="mt-3 text-xs leading-relaxed text-[#826c70]">
+              <p className="mt-3 text-xs leading-relaxed text-[var(--vx-muted)]">
                 Não envie senhas ou códigos em comentários ou redes sociais. Não é possível
                 recuperar o código somente com o Instagram. Inscrições antigas com acesso por e-mail
                 podem utilizar o portal correspondente; isso não substitui o código das novas
@@ -638,16 +652,16 @@ export function AffiliateTrackingCodePage() {
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <a
-                  href="/sobre"
+                  href={affiliateStorefrontHref("/sobre")}
                   rel="noreferrer"
-                  className="inline-flex min-h-11 items-center rounded-xl border border-[#d9bfc7] bg-white px-3 text-xs font-bold text-[#633847] underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 text-xs font-bold text-[var(--vx-ink)] underline underline-offset-4"
                 >
                   Consultar canais oficiais da Vonix
                 </a>
                 <a
                   href="/acompanhar-inscricao"
                   rel="noreferrer"
-                  className="inline-flex min-h-11 items-center rounded-xl border border-[#d9bfc7] bg-white px-3 text-xs font-bold text-[#633847] underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 text-xs font-bold text-[var(--vx-ink)] underline underline-offset-4"
                 >
                   Acessar portal de e-mail de inscrições antigas
                 </a>

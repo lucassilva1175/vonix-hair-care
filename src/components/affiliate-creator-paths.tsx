@@ -42,7 +42,7 @@ export function AffiliateCreatorPaths({
       data-testid="affiliate-c54-creator-paths"
     >
       <div className="mx-auto max-w-7xl">
-        <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.12em] text-primary">
+        <p className="inline-flex items-center gap-2 text-xs font-bold normal-case tracking-normal text-primary">
           <Sparkles aria-hidden="true" className="h-4 w-4" />
           Seu perfil, sua identidade
         </p>
@@ -52,7 +52,7 @@ export function AffiliateCreatorPaths({
             className="max-w-3xl font-display text-4xl leading-tight text-foreground sm:text-5xl lg:text-6xl"
           >
             Três jeitos de criar.{" "}
-            <span className="italic text-primary">O seu jeito de começar.</span>
+            <span className="not-italic text-foreground">O seu jeito de começar.</span>
           </h2>
           <p className="max-w-xl text-sm leading-[1.9] text-muted-foreground sm:text-base">
             Não é preciso se encaixar em um único formato. Escolha um dos estilos abaixo e conheça
@@ -86,12 +86,12 @@ export function AffiliateCreatorPaths({
                   className={
                     "group flex min-h-[7.25rem] w-full min-w-0 flex-col justify-between gap-2 rounded-[1.15rem] border px-2.5 py-3 text-center transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary sm:min-h-[8rem] sm:rounded-[1.5rem] sm:p-5 sm:text-left lg:min-h-[8.75rem] lg:p-6 " +
                     (selected
-                      ? "border-primary bg-primary text-primary-foreground shadow-[0_18px_40px_rgba(65,33,45,.15)]"
+                      ? "border-primary bg-primary text-primary-foreground shadow-none"
                       : "border-border bg-background text-foreground hover:border-primary")
                   }
                 >
                   <span className="flex w-full items-center justify-center gap-1 sm:justify-between sm:gap-3">
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[.1em] sm:gap-2 sm:text-[11px]">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold normal-case tracking-normal sm:gap-2 sm:text-xs">
                       {index === 0 ? (
                         <Heart aria-hidden="true" className="h-4 w-4" />
                       ) : index === 1 ? (
@@ -128,7 +128,7 @@ export function AffiliateCreatorPaths({
           >
             <div className="grid h-full md:grid-cols-[.9fr_1.1fr]">
               <div className={"relative min-h-64 overflow-hidden " + current.tone}>
-                <span className="absolute left-5 top-5 z-10 rounded-full bg-white/90 px-4 py-2 text-[10px] font-bold uppercase tracking-[.13em] text-[#6d3d4c]">
+                <span className="absolute left-5 top-5 z-10 rounded-full bg-[var(--vx-surface)]/90 px-4 py-2 text-xs font-bold normal-case tracking-normal text-[var(--vx-ink)]">
                   Imagem editorial da loja · não é depoimento
                 </span>
                 <img
@@ -142,14 +142,14 @@ export function AffiliateCreatorPaths({
                 />
               </div>
               <div className="flex min-w-0 flex-col justify-center p-6 sm:p-9">
-                <span className="text-[11px] font-bold uppercase tracking-[.13em] text-primary">
+                <span className="text-xs font-bold normal-case tracking-normal text-primary">
                   {current.shortLabel}
                 </span>
                 <h3 className="mt-4 font-display text-3xl leading-tight text-foreground">
                   {current.title}
                 </h3>
                 <p className="mt-4 text-sm leading-[1.8] text-muted-foreground">{current.intro}</p>
-                <p className="mt-6 text-xs font-bold uppercase tracking-[.12em] text-primary">
+                <p className="mt-6 text-xs font-bold normal-case tracking-normal text-primary">
                   Ideias para apresentar seu perfil
                 </p>
                 <ul className="mt-3 space-y-3">

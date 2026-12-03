@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { affiliateAdminSameOrigin } from "./affiliate-admin-session.server";
+import {
+  affiliateAdminSameOrigin,
+  prepareAffiliateAdminSessionReplacement,
+} from "./affiliate-admin-session.server";
 import { affiliateRateLimitAllowed, consumeAffiliateRateLimit } from "./affiliate-throttle.server";
 import { createAffiliateMemberSession } from "./affiliate-member-session.server";
 import { VONIX_AFFILIATE_AUTH_URL, VONIX_AFFILIATE_PUBLIC_KEY } from "./vonix-affiliate-auth";
@@ -94,8 +97,12 @@ export async function loginAffiliateTeamWithPassword(email: string, password: st
         requiresPasswordChange: true as const,
         reason: "Troque sua senha provisória para continuar.",
       };
-    if (!createAffiliateMemberSession({ email: verifiedEmail, role: member.role }))
-      throw new Error("Secure session configuration unavailable.");
+    // An infrastructure failure after verified credentials is not a failed password attempt.
+    // Keep the response non-enumerating while avoiding an unwarranted lockout.
+    if (!(await prepareAffiliateAdminSessionReplacement("member")))
+      return { ok: false as const, reason: INVALID };
+    if (!(await createAffiliateMemberSession({ email: verifiedEmail, role: member.role })))
+      return { ok: false as const, reason: INVALID };
     return { ok: true as const };
   } catch {
     try {

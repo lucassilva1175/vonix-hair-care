@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "zod";
+import { legacyOwnApplicationSchema } from "@/lib/affiliate-private-status-contract";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight,
@@ -42,32 +43,26 @@ type OwnApplication = {
 };
 
 // Keep the public legacy portal resilient to stale or malformed API responses.
-const ownApplicationSchema = z.object({
-  application_id: z.string().min(1).max(100),
-  status: z.enum(["pendente", "aprovada", "recusada"]),
-  rejection_reason: z.string().max(120).nullable(),
-  submitted_at: z.string().datetime({ offset: true }),
-  reviewed_at: z.string().datetime({ offset: true }).nullable(),
-});
+const ownApplicationSchema = legacyOwnApplicationSchema;
 
 const statusUi = {
   pendente: {
     title: "Candidatura em análise",
     copy: "Recebemos sua inscrição. A equipe Vonix Hair avaliará as informações enviadas. Nenhuma aprovação é automática.",
     Icon: Clock3,
-    tone: "bg-amber-50 text-amber-800 border-amber-200",
+    tone: "bg-[var(--vx-warning-surface)] text-[var(--vx-warning)] border-[var(--vx-warning-surface)]",
   },
   aprovada: {
     title: "Candidatura aprovada",
     copy: "Seu perfil foi aprovado na etapa de seleção. Aguarde a comunicação oficial da equipe para conhecer as condições da eventual parceria.",
     Icon: CheckCircle2,
-    tone: "bg-emerald-50 text-emerald-800 border-emerald-200",
+    tone: "bg-[var(--vx-success-surface)] text-[var(--vx-success)] border-[var(--vx-success-surface)]",
   },
   recusada: {
     title: "Candidatura não selecionada",
     copy: "Sua candidatura não foi selecionada nesta etapa. Você pode tentar novamente após desenvolver seu perfil.",
     Icon: XCircle,
-    tone: "bg-stone-50 text-stone-700 border-stone-200",
+    tone: "bg-[var(--vx-paper-2)] text-[var(--vx-muted)] border-[var(--vx-rule)]",
   },
 } as const;
 
@@ -373,35 +368,35 @@ export function AffiliateApplicationTracker() {
   const Icon = show?.Icon;
   return (
     <AffiliateShell mode="account">
-      <div className="relative isolate min-h-[75vh] bg-[#faf5f0] px-4 py-8 text-[#392832] sm:px-5 sm:py-16">
+      <div className="vx-account-page relative isolate min-h-[75vh] bg-[var(--vx-surface)] px-4 py-8 text-[var(--vx-ink)] sm:px-5 sm:py-16">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-gradient-to-b from-[#f0dfe1] to-transparent"
+          className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-[var(--vx-paper)]"
         />
-        <div className="relative mx-auto max-w-3xl">
-          <div className="mb-8 text-center">
-            <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-[#e4c7cd] bg-white/80 px-4 py-2 text-[11px] font-bold uppercase tracking-[.18em] text-[#7c495b]">
+        <div className="vx-account-grid mx-auto max-w-3xl">
+          <div className="vx-account-intro mb-8 text-center">
+            <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)]/80 px-4 py-2 text-xs font-bold normal-case tracking-normal text-[var(--vx-ink)]">
               <ShieldCheck aria-hidden="true" className="h-4 w-4" /> Área privativa de candidatas
             </div>
             <h1 className="mt-5 font-display text-4xl leading-tight sm:text-5xl">
               Acompanhe sua inscrição
             </h1>
-            <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-[#755d63] sm:text-base">
+            <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-[var(--vx-muted)] sm:text-base">
               Um espaço exclusivo para quem já enviou uma candidatura à Vonix Hair. Sua solicitação
               continua disponível para acompanhamento, inclusive após uma decisão.
             </p>
           </div>
-          <section className="rounded-[1.5rem] border border-[#e8d7d3] bg-white p-4 shadow-[0_18px_70px_rgba(72,31,43,.08)] sm:rounded-[2rem] sm:p-10">
+          <section className="vx-account-form rounded-[1.5rem] border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4 shadow-none sm:rounded-[2rem] sm:p-10">
             {checking ? (
               <div>
-                <p role="status" className="flex items-center gap-3 text-sm text-[#73545e]">
+                <p role="status" className="flex items-center gap-3 text-sm text-[var(--vx-ink)]">
                   <Clock3 className="h-5 w-5" aria-hidden="true" />{" "}
                   {signingOut
                     ? "Confirmando o encerramento da sessão..."
                     : "Verificando sua sessão de maneira segura..."}
                 </p>
                 {signingOut && logoutDelayed && (
-                  <div className="mt-4 rounded-xl border border-[#eddad7] bg-[#fffaf8] p-4 text-sm text-[#73545e]">
+                  <div className="mt-4 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4 text-sm text-[var(--vx-ink)]">
                     <p role="status">
                       O encerramento ainda não foi confirmado. Os dados desta tela estão ocultos;
                       não use este dispositivo compartilhado até confirmar a saída.
@@ -417,16 +412,16 @@ export function AffiliateApplicationTracker() {
                 )}
               </div>
             ) : sessionUnavailable ? (
-              <div className="rounded-xl border border-[#eddad7] bg-[#fffaf8] p-5">
+              <div className="rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-5">
                 <h2 className="font-display text-2xl">Não foi possível confirmar sua sessão</h2>
-                <p className="mt-2 text-sm text-[#73545e]">
+                <p className="mt-2 text-sm text-[var(--vx-ink)]">
                   Uma falha de conexão não significa que sua candidatura foi perdida ou que você
                   saiu da conta.
                 </p>
                 <button
                   type="button"
                   onClick={() => void refresh()}
-                  className="mt-4 min-h-11 rounded-xl bg-[#633847] px-5 text-sm font-bold text-white"
+                  className="mt-4 min-h-11 rounded-xl bg-[var(--vx-ink)] px-5 text-sm font-bold text-[var(--vx-on-accent)]"
                 >
                   Verificar sessão novamente
                 </button>
@@ -441,7 +436,7 @@ export function AffiliateApplicationTracker() {
               <>
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-wide text-[#926d75]">
+                    <p className="text-xs font-bold normal-case tracking-wide text-[var(--vx-muted)]">
                       Conta verificada
                     </p>
                     <p className="mt-1 break-all font-semibold">{signedEmail}</p>
@@ -449,7 +444,7 @@ export function AffiliateApplicationTracker() {
                   <button
                     type="button"
                     onClick={() => void signOut()}
-                    className="min-h-11 rounded-full border border-[#e0cace] px-5 text-sm font-semibold text-[#6a4050]"
+                    className="min-h-11 rounded-full border border-[var(--vx-rule)] px-5 text-sm font-semibold text-[var(--vx-ink)]"
                   >
                     Sair
                   </button>
@@ -483,16 +478,16 @@ export function AffiliateApplicationTracker() {
                         )}
                       </div>
                     </div>
-                    <dl className="mt-6 grid gap-4 border-t border-[#f0e5e4] pt-6 text-sm sm:grid-cols-2">
+                    <dl className="mt-6 grid gap-4 border-t border-[var(--vx-rule)] pt-6 text-sm sm:grid-cols-2">
                       <div>
-                        <dt className="text-[#916c75]">Inscrição recebida</dt>
+                        <dt className="text-[var(--vx-muted)]">Inscrição recebida</dt>
                         <dd className="mt-1 font-semibold">
                           {new Date(application!.submitted_at).toLocaleDateString("pt-BR")}
                         </dd>
                       </div>
                       {application!.reviewed_at && (
                         <div>
-                          <dt className="text-[#916c75]">Analisada em</dt>
+                          <dt className="text-[var(--vx-muted)]">Analisada em</dt>
                           <dd className="mt-1 font-semibold">
                             {new Date(application!.reviewed_at!).toLocaleDateString("pt-BR")}
                           </dd>
@@ -504,7 +499,7 @@ export function AffiliateApplicationTracker() {
                     )}
                   </div>
                 ) : statusChecked ? (
-                  <div className="mt-7 rounded-xl border border-[#eddad7] bg-[#fffaf8] p-5 text-sm text-[#73545e]">
+                  <div className="mt-7 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-5 text-sm text-[var(--vx-ink)]">
                     <p>Nenhuma candidatura antiga foi localizada para este e-mail verificado.</p>
                     <a
                       href="/consultar-candidatura"
@@ -514,7 +509,7 @@ export function AffiliateApplicationTracker() {
                     </a>
                   </div>
                 ) : (
-                  <p className="mt-7 rounded-xl border border-[#eddad7] bg-[#fffaf8] p-5 text-sm text-[#73545e]">
+                  <p className="mt-7 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-5 text-sm text-[var(--vx-ink)]">
                     Ainda não foi possível confirmar o resultado da consulta. Atualize o
                     acompanhamento antes de concluir que não existe uma inscrição.
                   </p>
@@ -522,7 +517,7 @@ export function AffiliateApplicationTracker() {
                 <button
                   type="button"
                   onClick={() => void refresh()}
-                  className="mt-7 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#633847] px-6 text-sm font-bold text-white"
+                  className="mt-7 inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--vx-ink)] px-6 text-sm font-bold text-[var(--vx-on-accent)]"
                 >
                   Atualizar acompanhamento <ArrowRight className="h-4 w-4" />
                 </button>
@@ -530,16 +525,19 @@ export function AffiliateApplicationTracker() {
             ) : (
               <>
                 <div className="flex items-start gap-4">
-                  <LockKeyhole aria-hidden="true" className="h-9 w-9 shrink-0 text-[#865766]" />
+                  <LockKeyhole
+                    aria-hidden="true"
+                    className="h-9 w-9 shrink-0 text-[var(--vx-muted)]"
+                  />
                   <div>
                     <h2 className="font-display text-2xl">Entrar com o e-mail da candidatura</h2>
-                    <p className="mt-2 text-sm leading-relaxed text-[#80676b]">
+                    <p className="mt-2 text-sm leading-relaxed text-[var(--vx-muted)]">
                       Somente uma conta vinculada a um formulário enviado pode exibir uma inscrição.
                       Enviaremos uma verificação ao e-mail cadastrado, sem usar o login da loja.
                     </p>
                   </div>
                 </div>
-                <p className="mt-5 rounded-xl border border-[#ead9d2] bg-[#fffaf6] p-4 text-sm leading-relaxed text-[#75575f]">
+                <p className="mt-5 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4 text-sm leading-relaxed text-[var(--vx-ink)]">
                   <strong>Fez a inscrição pelo formulário atual?</strong> O e-mail e o telefone são
                   usados para contato. A consulta da nova candidatura usa o código privado recebido
                   ao concluir sua inscrição no{" "}
@@ -570,19 +568,19 @@ export function AffiliateApplicationTracker() {
                       setLoginEmail(next);
                     }}
                     placeholder="seu@email.com"
-                    className="mt-2 min-h-12 w-full rounded-xl border border-[#d9c3c8] bg-white px-4 outline-none focus-visible:ring-2 focus-visible:ring-[#9a6776]"
+                    className="mt-2 min-h-12 w-full rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 outline-none focus-visible:ring-2 focus-visible:ring-[var(--vx-focus)]"
                   />
                   <button
                     type="submit"
                     disabled={loading}
-                    className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#633847] px-5 font-bold text-white disabled:opacity-60"
+                    className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--vx-ink)] px-5 font-bold text-[var(--vx-on-accent)] disabled:opacity-60"
                   >
                     <Mail className="h-4 w-4" />{" "}
                     {loading ? "Enviando..." : "Receber acesso por e-mail"}
                   </button>
                 </form>
                 {loading && accessDelayed && (
-                  <div className="mt-5 rounded-xl border border-[#eddad7] bg-[#fffaf8] p-4 text-sm text-[#73545e]">
+                  <div className="mt-5 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4 text-sm text-[var(--vx-ink)]">
                     <p role="status">
                       A solicitação ainda está em andamento. O resultado não foi confirmado; não
                       solicite outro envio enquanto esta tentativa estiver pendente.
@@ -599,12 +597,12 @@ export function AffiliateApplicationTracker() {
                 {notice && (
                   <p
                     role="status"
-                    className="mt-5 rounded-xl bg-[#f1eee7] p-4 text-sm text-[#625049]"
+                    className="mt-5 rounded-xl bg-[var(--vx-paper)] p-4 text-sm text-[var(--vx-ink)]"
                   >
                     {notice}
                   </p>
                 )}
-                <form onSubmit={verifyCode} className="mt-6 border-t border-[#efe2e0] pt-5">
+                <form onSubmit={verifyCode} className="mt-6 border-t border-[var(--vx-rule)] pt-5">
                   <label htmlFor="affiliate-tracker-code" className="text-sm font-semibold">
                     Recebeu um código no e-mail?
                   </label>
@@ -622,7 +620,7 @@ export function AffiliateApplicationTracker() {
                         setCode(event.target.value.replace(/\D/g, "").slice(0, 8))
                       }
                       placeholder="Código de verificação"
-                      className="min-h-11 min-w-0 flex-1 rounded-xl border border-[#d9c3c8] px-4"
+                      className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--vx-rule)] px-4"
                     />
                     <button
                       type="submit"
@@ -631,26 +629,32 @@ export function AffiliateApplicationTracker() {
                         !z.string().email().safeParse(loginEmail.trim()).success ||
                         !/^\d{6,8}$/.test(code)
                       }
-                      className="min-h-11 rounded-xl border border-[#b99fa5] px-5 text-sm font-bold text-[#653a49] disabled:opacity-50"
+                      className="min-h-11 rounded-xl border border-[var(--vx-rule)] px-5 text-sm font-bold text-[var(--vx-ink)] disabled:opacity-50"
                     >
                       Validar código
                     </button>
                   </div>
                 </form>
-                <p className="mt-4 text-xs leading-relaxed text-[#927e82]">
+                <p className="mt-4 text-xs leading-relaxed text-[var(--vx-muted)]">
                   Se recebeu um link de acesso, abra-o neste navegador. Nunca forneça seus códigos a
                   terceiros.
                 </p>
               </>
             )}
             {error && (
-              <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-800">
+              <p
+                role="alert"
+                className="mt-5 rounded-xl bg-[var(--vx-error-surface)] p-4 text-sm text-[var(--vx-error)]"
+              >
                 {error}
               </p>
             )}
           </section>
-          <p className="mt-6 text-center text-sm text-[#846a71]">
-            <Link to="/seja-afiliada" className="font-semibold underline underline-offset-4">
+          <p className="mt-6 text-center text-sm text-[var(--vx-muted)]">
+            <Link
+              to="/seja-afiliada"
+              className="vx-return-link font-semibold underline underline-offset-4"
+            >
               Voltar ao programa de afiliadas
             </Link>
           </p>

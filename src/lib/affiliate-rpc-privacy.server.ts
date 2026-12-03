@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { PRIVATE_RPC_FAILURE_MESSAGE } from "./affiliate-function-errors";
+export { PRIVATE_RPC_FAILURE_MESSAGE } from "./affiliate-function-errors";
 
 /**
  * The pinned TanStack production compiler hashes relative source path and
@@ -51,9 +53,6 @@ export function isPrivateServerFunctionPath(pathname: string): boolean {
     return false;
   }
 }
-
-export const PRIVATE_RPC_FAILURE_MESSAGE =
-  "Não foi possível confirmar a operação. Consulte o portal antes de tentar novamente.";
 
 /** Do not forward arbitrary provider/framework failure bodies or serialization metadata.
  * The pinned client throws on non-OK text responses; success and 4xx stay intact.

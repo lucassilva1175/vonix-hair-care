@@ -96,20 +96,20 @@ export function AffiliateMobileApplyBar({
       data-testid="affiliate-c76-mobile-apply"
       data-status={recruitmentStatus}
       aria-label="Atalho mobile da candidatura Vonix"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e9d3d2] bg-[#fffaf7]/95 px-4 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-14px_45px_rgba(65,36,49,.14)] backdrop-blur-lg md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--vx-rule)] bg-[var(--vx-surface)]/95 px-4 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-3 shadow-none  md:hidden"
     >
       <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 text-[11px] font-bold leading-snug text-[#693c4c]">
+          <p className="flex items-center gap-1.5 text-xs font-bold leading-snug text-[var(--vx-ink)]">
             <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
             Vonix Hair · afiliadas
           </p>
-          <p className="mt-1 text-[11px] leading-snug text-[#775d67]">{statusText}</p>
+          <p className="mt-1 text-xs leading-snug text-[var(--vx-muted)]">{statusText}</p>
         </div>
         <AffiliateApplyLink
           recruitmentOpen={isOpen}
           onSafePreview={onSafePreview}
-          className="inline-flex min-h-12 max-w-[55%] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#723e52] px-4 py-3 text-center text-xs font-bold leading-snug text-white shadow-sm transition-colors motion-reduce:transition-none hover:bg-[#603345] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#723e52]"
+          className="inline-flex min-h-12 max-w-[55%] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[var(--vx-accent)] px-4 py-3 text-center text-xs font-bold leading-snug text-[var(--vx-on-accent)] shadow-none transition-colors motion-reduce:transition-none hover:bg-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--vx-focus)]"
         >
           {actionLabel}
           <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />

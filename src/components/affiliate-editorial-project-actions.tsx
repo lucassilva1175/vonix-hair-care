@@ -106,18 +106,18 @@ export function AffiliateEditorialProjectActions({
   return (
     <aside
       aria-label="Guardar e restaurar planejamento"
-      className="mt-6 rounded-2xl border border-[#e1c8cc] bg-[#faf4f0] p-4 sm:p-5"
+      className="mt-6 rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4 sm:p-5"
     >
       <div className="flex items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-[#784254]">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--vx-surface)] text-[var(--vx-ink)]">
           <FolderOpen aria-hidden="true" className="size-5" />
         </span>
         <div className="min-w-0">
-          <h3 className="font-display text-xl text-[#633847]">Continue quando quiser</h3>
-          <p className="mt-1 text-xs leading-relaxed text-[#755d66]">
+          <h3 className="font-display text-xl text-[var(--vx-ink)]">Continue quando quiser</h3>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--vx-muted)]">
             Guarde uma cópia editável das suas escolhas e abra o arquivo quando voltar. Só ideias,
-            marcações e referências do catálogo são incluídas, sem dados de inscrição ou envio ao
-            servidor.
+            marcações, referências do catálogo e a semana válida escolhida são incluídas, sem dados
+            de inscrição ou envio ao servidor.
           </p>
         </div>
       </div>
@@ -126,11 +126,11 @@ export function AffiliateEditorialProjectActions({
           type="button"
           disabled={!ready}
           onClick={exportProject}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#d9bec5] bg-white px-4 text-sm font-bold text-[#633847] disabled:opacity-50 focus-visible:outline-2"
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 text-sm font-bold text-[var(--vx-ink)] disabled:opacity-50 focus-visible:outline-2"
         >
           <Save aria-hidden="true" className="size-4" /> Guardar arquivo do projeto
         </button>
-        <label className="flex min-w-0 flex-col gap-1 text-xs font-bold text-[#633847]">
+        <label className="flex min-w-0 flex-col gap-1 text-xs font-bold text-[var(--vx-ink)]">
           Abrir arquivo de projeto (.json)
           <input
             type="file"
@@ -141,7 +141,7 @@ export function AffiliateEditorialProjectActions({
               event.currentTarget.value = "";
               void readProject(file);
             }}
-            className="max-w-full text-xs file:mr-2 file:min-h-11 file:rounded-lg file:border file:border-[#d9bec5] file:bg-white file:px-3 file:font-semibold file:text-[#633847] focus-visible:outline-2"
+            className="max-w-full text-xs file:mr-2 file:min-h-11 file:rounded-lg file:border file:border-[var(--vx-rule)] file:bg-[var(--vx-surface)] file:px-3 file:font-semibold file:text-[var(--vx-ink)] focus-visible:outline-2"
           />
         </label>
       </div>
@@ -157,18 +157,21 @@ export function AffiliateEditorialProjectActions({
       )}
       {pending && (
         <div
-          className="mt-4 rounded-xl border border-[#d9bec5] bg-white p-4"
+          className="mt-4 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4"
           role="group"
           aria-label="Confirmar restauração do planejamento"
         >
-          <h4 className="text-sm font-bold text-[#633847]">Substituir o planejamento atual?</h4>
-          <p className="mt-2 text-xs leading-relaxed text-[#755d66]">
-            {editorialProfiles.find((item) => item.id === pending.project.profile)?.label} ·{" "}
-            {pending.project.cadence} ideias · {pending.project.done.length} preparadas ·{" "}
+          <h4 className="text-sm font-bold text-[var(--vx-ink)]">Substituir o planejamento atual?</h4>
+          <p className="mt-2 text-xs leading-relaxed text-[var(--vx-muted)]">
+            {editorialProfiles.find((item) => item.id === pending.project.profile)?.label};{" "}
+            {pending.project.cadence} ideias; {pending.project.done.length} preparadas;{" "}
             {pending.project.references.length} referências atuais.
+            {pending.project.version === 2
+              ? " Semana de " + pending.project.weekStart.split("-").reverse().join("/") + "."
+              : " Sem data de calendário salva."}
           </p>
           {pending.unavailableReferences > 0 && (
-            <p className="mt-2 text-xs font-semibold text-[#755d66]">
+            <p className="mt-2 text-xs font-semibold text-[var(--vx-muted)]">
               {pending.unavailableReferences} referência(s) não estão mais na vitrine atual e não
               serão recuperadas.
             </p>
@@ -177,14 +180,14 @@ export function AffiliateEditorialProjectActions({
             <button
               type="button"
               onClick={confirm}
-              className="min-h-11 rounded-xl bg-[#784254] px-4 text-sm font-bold text-white focus-visible:outline-2"
+              className="min-h-11 rounded-xl bg-[var(--vx-accent)] px-4 text-sm font-bold text-[var(--vx-on-accent)] focus-visible:outline-2"
             >
               Restaurar projeto
             </button>
             <button
               type="button"
               onClick={discard}
-              className="min-h-11 rounded-xl border border-[#d9bec5] px-4 text-sm font-bold text-[#633847]"
+              className="min-h-11 rounded-xl border border-[var(--vx-rule)] px-4 text-sm font-bold text-[var(--vx-ink)]"
             >
               Cancelar restauração
             </button>
@@ -192,7 +195,7 @@ export function AffiliateEditorialProjectActions({
         </div>
       )}
       {feedback && (
-        <p role="status" className="mt-3 text-xs font-semibold leading-relaxed text-[#633847]">
+        <p role="status" className="mt-3 text-xs font-semibold leading-relaxed text-[var(--vx-ink)]">
           {feedback}
         </p>
       )}
@@ -203,7 +206,7 @@ export function AffiliateEditorialProjectActions({
           rows={5}
           value={serializeEditorialProject(project)}
           onFocus={(event) => event.currentTarget.select()}
-          className="mt-3 w-full rounded-lg border border-[#d9bec5] bg-white p-2 text-xs text-[#633847]"
+          className="mt-3 w-full rounded-lg border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-2 text-xs text-[var(--vx-ink)]"
         />
       )}
     </aside>
