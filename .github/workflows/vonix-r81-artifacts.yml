@@ -1,0 +1,76 @@
+name: Vonix R81 - build evidence only
+on:
+  push:
+    branches: [review/vonix-r81-artifacts-20261203]
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact homologated R79 source
+        uses: actions/checkout@v4
+        with:
+          ref: 213b7652c5d00f00a04101ae9543ad68621ca288
+          persist-credentials: false
+      - name: Verify source identity
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = 213b7652c5d00f00a04101ae9543ad68621ca288
+          test "$(git rev-parse HEAD^{tree})" = b56d818ede0916c5badad4ce4be98753861ddf7d
+          test -z "$(git status --porcelain)"
+          git rev-parse HEAD HEAD^{tree}
+      - name: Setup pinned Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - name: Install committed dependencies
+        run: bun install --frozen-lockfile
+      - name: Build exact candidate
+        run: bun run build
+      - name: Setup Node for compiled verification
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reconfirm compiled privacy
+        run: node scripts/qa-affiliate-compiled-privacy.cjs
+      - name: Capture manifest only
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import pathlib, hashlib, json, subprocess, re, os
+          root=pathlib.Path(".output")
+          def hashes(directory):
+              base=root/directory
+              assert base.is_dir()
+              rows=[]
+              for p in sorted(base.rglob("*")):
+                  assert not p.is_symlink(), "symlink not accepted"
+                  if not p.is_file(): continue
+                  size=p.stat().st_size
+                  assert size<=64*1024*1024
+                  h=hashlib.sha256()
+                  with p.open("rb") as f:
+                      for chunk in iter(lambda:f.read(1024*1024),b""):h.update(chunk)
+                  rows.append({"name":p.relative_to(base).as_posix(),"bytes":size,"sha256":h.hexdigest()})
+              assert 0<len(rows)<=20000
+              return rows
+          public=hashes("public/assets")
+          server=hashes("server")
+          marker=re.search(r'"(r77-[a-f0-9]{64})"',pathlib.Path("src/lib/affiliate-release-id.server.ts").read_text()).group(1)
+          assert any(x["name"]=="index.mjs" for x in server)
+          assert any(x["name"].endswith(".js") for x in public)
+          output=pathlib.Path(os.environ["RUNNER_TEMP"])/"vonix-r81-evidence"
+          output.mkdir(exist_ok=False)
+          receipt={"schema":1,"kind":"R81_REMOTE_BUILD_HASH_INVENTORY","repository":"lucassilva1175/vonix-hair-care","sourceCommit":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),"sourceTree":subprocess.check_output(["git","rev-parse","HEAD^{tree}"],text=True).strip(),"serverReleaseMarker":marker,"runId":int(os.environ["GITHUB_RUN_ID"]),"runAttempt":int(os.environ["GITHUB_RUN_ATTEMPT"]),"bunVersion":subprocess.check_output(["bun","--version"],text=True).strip(),"nodeVersion":subprocess.check_output(["node","--version"],text=True).strip(),"publicAssets":public,"serverFiles":server,"compiledPrivacyStepPassed":True,"productionApproved":False,"publishedAssetsVerified":False,"deployExecuted":False}
+          (output/"MANIFEST.json").write_text(json.dumps(receipt,indent=2),encoding="utf-8")
+          print(json.dumps({"publicAssets":len(public),"serverFiles":len(server),"marker":marker}))
+          PY
+      - name: Retain hash-only manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: vonix-r81-build-manifest
+          path: ${{ runner.temp }}/vonix-r81-evidence/MANIFEST.json
+          if-no-files-found: error
+          retention-days: 3
