@@ -14,7 +14,120 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      avaliacoes: {
+        Row: {
+          comentario: string
+          criado_em: string
+          email: string | null
+          id: string
+          ip_hash: string | null
+          nome: string
+          nota: number
+          slug: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          comentario: string
+          criado_em?: string
+          email?: string | null
+          id?: string
+          ip_hash?: string | null
+          nome: string
+          nota: number
+          slug: string
+          status?: string
+        }
+        Update: {
+          comentario?: string
+          criado_em?: string
+          email?: string | null
+          id?: string
+          ip_hash?: string | null
+          nome?: string
+          nota?: number
+          slug?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      jornada_passos: {
+        Row: {
+          caminho: string | null
+          criado_em: string
+          id: number
+          pedido: string | null
+          produto: string | null
+          tipo: string
+          utm: NonNullable<Json>
+          valor: number | null
+          visitante: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          caminho?: string | null
+          criado_em?: string
+          id?: never
+          pedido?: string | null
+          produto?: string | null
+          tipo: string
+          utm?: NonNullable<Json>
+          valor?: number | null
+          visitante?: string | null
+        }
+        Update: {
+          caminho?: string | null
+          criado_em?: string
+          id?: never
+          pedido?: string | null
+          produto?: string | null
+          tipo?: string
+          utm?: NonNullable<Json>
+          valor?: number | null
+          visitante?: string | null
+        }
+        Relationships: []
+      }
+      jornada_pedidos: {
+        Row: {
+          atualizado_em: string
+          comprador: string | null
+          criado_em: string
+          forma: string | null
+          itens: NonNullable<Json>
+          pedido: string
+          situacao: string
+          utm: NonNullable<Json>
+          valor: number | null
+          visitante: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          comprador?: string | null
+          criado_em?: string
+          forma?: string | null
+          itens?: NonNullable<Json>
+          pedido: string
+          situacao: string
+          utm?: NonNullable<Json>
+          valor?: number | null
+          visitante?: string | null
+        }
+        Update: {
+          atualizado_em?: string
+          comprador?: string | null
+          criado_em?: string
+          forma?: string | null
+          itens?: NonNullable<Json>
+          pedido?: string
+          situacao?: string
+          utm?: NonNullable<Json>
+          valor?: number | null
+          visitante?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
