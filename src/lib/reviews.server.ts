@@ -1,4 +1,5 @@
 import { env } from "./env.server";
+import { cabecalhosDoBanco } from "./supabase-cabecalhos";
 
 /**
  * Banco das avaliações enviadas pelo site (tabela public.avaliacoes, veja supabase/avaliacoes.sql).
@@ -11,7 +12,7 @@ async function rest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const key = env("SUPABASE_SERVICE_ROLE_KEY");
   const r = await fetch(`${env("SUPABASE_URL").replace(/\/$/, "")}/rest/v1/${path}`, {
     ...init,
-    headers: { apikey: key, authorization: `Bearer ${key}`, "content-type": "application/json", ...(init.headers as Record<string, string> | undefined) },
+    headers: { ...cabecalhosDoBanco(key), ...(init.headers as Record<string, string> | undefined) },
     signal: AbortSignal.timeout(8000),
   });
   if (!r.ok) throw new Error(`supabase ${r.status}: ${(await r.text()).slice(0, 200)}`);

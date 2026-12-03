@@ -1,0 +1,146 @@
+import { isAffiliateDocumentPath } from "@/lib/affiliate-document-privacy";
+
+/**
+ * Passos do cliente na loja, guardados no banco da própria Vonix, sem depender da Meta.
+ * Só registra depois que a pessoa aceita o aviso. O que identifica o visitante é um código sorteado,
+ * sem nome, e-mail, telefone ou CPF. Na compra, o código vai no link da YouShop (utm_term) para ligar a venda aos passos.
+ */
+const CONSENT_KEY = "vonix-jornada-consentimento";
+const CODE_KEY = "vonix-jornada-codigo";
+const CAMPAIGN_KEY = "vonix-jornada-origem";
+export const JORNADA_EVENT = "vonix-jornada";
+export const JORNADA_URL = "/api/public/jornada";
+export const VISITOR_TAG = /vx_([a-z0-9]{16})/;
+
+export const TIPOS_PASSO = [
+  "pagina",
+  "view_item",
+  "add_to_cart",
+  "view_cart",
+  "begin_checkout",
+  "add_shipping_info",
+  "add_payment_info",
+  "purchase",
+  "saiu_para_pagamento",
+] as const;
+export type TipoPasso = (typeof TIPOS_PASSO)[number];
+
+export type Consentimento = "sim" | "nao" | null;
+
+const read = (store: () => Storage, key: string): string | null => {
+  try {
+    return store().getItem(key);
+  } catch {
+    return null;
+  }
+};
+
+const local = () => window.localStorage;
+const session = () => window.sessionStorage;
+
+export function consentimento(): Consentimento {
+  if (typeof window === "undefined") return null;
+  const v = read(local, CONSENT_KEY);
+  return v === "sim" || v === "nao" ? v : null;
+}
+
+/** Páginas internas (painéis) e do programa de afiliadas ficam fora. */
+export const foraDaJornada = (pathname: string) =>
+  isAffiliateDocumentPath(pathname) || /^\/(painel|jornada|admin)(\/|$)/.test(pathname);
+
+function sortear(): string {
+  const abc = "abcdefghijklmnopqrstuvwxyz0123456789";
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => abc[b % abc.length]).join("");
+}
+
+/** Código do visitante; só existe com o aceite. */
+export function codigoVisitante(): string | null {
+  if (consentimento() !== "sim") return null;
+  const atual = read(local, CODE_KEY);
+  if (atual && /^[a-z0-9]{16}$/.test(atual)) return atual;
+  const novo = sortear();
+  try {
+    local().setItem(CODE_KEY, novo);
+  } catch {
+    return null;
+  }
+  return novo;
+}
+
+function enviar(body: Record<string, unknown>) {
+  try {
+    const json = JSON.stringify(body);
+    if (navigator.sendBeacon?.(JORNADA_URL, new Blob([json], { type: "application/json" }))) return;
+    void fetch(JORNADA_URL, { method: "POST", headers: { "content-type": "application/json" }, body: json, keepalive: true }).catch(
+      () => undefined,
+    );
+  } catch {
+    /* registrar passo nunca pode atrapalhar a loja */
+  }
+}
+
+export function responderAviso(resposta: "sim" | "nao") {
+  const codigoAntigo = read(local, CODE_KEY);
+  try {
+    local().setItem(CONSENT_KEY, resposta);
+    if (resposta === "nao") {
+      local().removeItem(CODE_KEY);
+      session().removeItem(CAMPAIGN_KEY);
+    }
+  } catch {
+    return;
+  }
+  // Recusar depois de ter aceitado apaga os passos guardados daquele código.
+  if (resposta === "nao" && codigoAntigo) enviar({ visitante: codigoAntigo, apagar: true });
+  window.dispatchEvent(new Event(JORNADA_EVENT));
+}
+
+/** utm_ da chegada, guardada na aba para acompanhar os passos seguintes. */
+function origem(): Record<string, string> {
+  const utm: Record<string, string> = {};
+  for (const [k, v] of new URLSearchParams(window.location.search)) {
+    if (/^utm_(source|medium|campaign|content|term)$/.test(k) && v && !v.includes("@")) utm[k] = v.slice(0, 100);
+  }
+  try {
+    if (Object.keys(utm).length) session().setItem(CAMPAIGN_KEY, JSON.stringify(utm));
+    else return JSON.parse(session().getItem(CAMPAIGN_KEY) ?? "{}") as Record<string, string>;
+  } catch {
+    /* sem armazenamento: segue só com a URL */
+  }
+  return utm;
+}
+
+export function registrarPasso(tipo: string, params: Record<string, unknown> = {}) {
+  if (typeof window === "undefined" || foraDaJornada(window.location.pathname)) return;
+  if (!(TIPOS_PASSO as readonly string[]).includes(tipo)) return;
+  const visitante = codigoVisitante();
+  if (!visitante) {
+    // Sem resposta ainda: guarda só a origem na própria aba, para não perdê-la se a pessoa aceitar adiante.
+    if (consentimento() === null) origem();
+    return;
+  }
+  const item = (params["items"] as { item_id?: string }[] | undefined)?.[0]?.item_id;
+  const valor = params["value"];
+  enviar({
+    visitante,
+    tipo,
+    // Só o caminho: o que vem depois do "?" pode ter dado pessoal.
+    caminho: window.location.pathname.slice(0, 120),
+    ...(item ? { produto: item.slice(0, 90) } : {}),
+    ...(typeof valor === "number" && Number.isFinite(valor) ? { valor } : {}),
+    utm: origem(),
+  });
+}
+
+/**
+ * Acrescenta o código do visitante ao utm_term do link de pagamento, sem apagar o que o anúncio já pôs ali.
+ * O código vai na frente: aparece na YouShop (venda > aba Tracking, campo term) e não se perde se o texto for cortado.
+ */
+export function marcarLink(href: string): string {
+  const visitante = codigoVisitante();
+  if (!visitante) return href;
+  const url = new URL(href);
+  const termo = (url.searchParams.get("utm_term") ?? "").replace(/vx_[a-z0-9]{16}~?/g, "");
+  url.searchParams.set("utm_term", termo ? `vx_${visitante}~${termo}` : `vx_${visitante}`);
+  return url.href;
+}

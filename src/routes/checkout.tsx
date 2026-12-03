@@ -9,6 +9,7 @@ import { isValidCpf } from "@/lib/cpf";
 import { boletoDueDateLabel, type BoletoPayment } from "@/lib/boleto";
 import { clearRef, getRef } from "@/lib/affiliate-ref";
 import { useCartYouShopCheckout } from "@/lib/youshop";
+import { marcarLink, registrarPasso } from "@/lib/jornada";
 import { registerCartLead } from "@/lib/leads.functions";
 import {
   createPayment,
@@ -373,8 +374,12 @@ function Checkout() {
   const c = useCart();
   const hydrated = useHydrated();
   const youshopCheckout = useCartYouShopCheckout(c.lines, hydrated);
+  const saidaRegistrada = useRef(false);
   useEffect(() => {
-    if (youshopCheckout) window.location.replace(youshopCheckout);
+    if (!youshopCheckout) return;
+    if (!saidaRegistrada.current) registrarPasso("saiu_para_pagamento", { value: c.netSubtotal });
+    saidaRegistrada.current = true;
+    window.location.replace(marcarLink(youshopCheckout));
   }, [youshopCheckout]);
   const [f, setF] = useState({
     nome: "",
