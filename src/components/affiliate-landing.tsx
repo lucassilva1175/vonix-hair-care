@@ -252,7 +252,7 @@ function Eyebrow({ children, light = false }: { children: React.ReactNode; light
   return (
     <p
       className={
-        "inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-normal " +
+        "inline-flex items-center gap-2 text-xs font-bold normal-case tracking-normal " +
         (light ? "text-primary-foreground" : "text-primary")
       }
     >
@@ -385,7 +385,7 @@ export function AffiliateLandingOffer({
                   className="mt-5 font-display text-4xl leading-tight tracking-normal text-foreground sm:text-5xl"
                 >
                   Para afiliadas aprovadas.{" "}
-                  <span className="italic text-primary">Condições claras, desde o começo.</span>
+                  <span className="not-italic text-foreground">Condições claras, desde o começo.</span>
                 </h2>
                 <p className="mt-5 text-base leading-[1.8] text-muted-foreground">
                   Após aprovação e definição das condições, você divulga pelo seu link. A Vonix Hair
@@ -417,13 +417,13 @@ export function AffiliateLandingOffer({
                   <article
                     key={title}
                     data-testid="vonix-c77-benefit-editorial"
-                    className="min-w-0 overflow-hidden rounded-[1.4rem] border border-[#e8d5d4] bg-[#fffaf7] p-5 shadow-[0_9px_28px_rgba(75,42,53,.05)] sm:p-6"
+                    className="min-w-0 overflow-hidden rounded-[1.4rem] border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-5 shadow-none sm:p-6"
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <p className="min-w-0 pt-1 font-display text-3xl leading-tight text-[#783c53] sm:text-4xl">
+                      <p className="min-w-0 pt-1 font-display text-3xl leading-tight text-[var(--vx-ink)] sm:text-4xl">
                         {big}
                       </p>
-                      <span className="flex size-[5.5rem] shrink-0 items-center justify-center rounded-2xl border border-[#f0e0dc] bg-[#f9ebe8]">
+                      <span className="flex size-[5.5rem] shrink-0 items-center justify-center rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-paper)]">
                         <img
                           src={image}
                           alt=""
@@ -436,10 +436,10 @@ export function AffiliateLandingOffer({
                         />
                       </span>
                     </div>
-                    <h3 className="mt-3 font-display text-xl leading-snug text-[#462f39] sm:text-2xl">
+                    <h3 className="mt-3 font-display text-xl leading-snug text-[var(--vx-ink)] sm:text-2xl">
                       {title}
                     </h3>
-                    <p className="mt-3 text-sm leading-[1.75] text-[#6e5660]">{text}</p>
+                    <p className="mt-3 text-sm leading-[1.75] text-[var(--vx-ink)]">{text}</p>
                   </article>
                 ))}
               </div>
@@ -452,7 +452,7 @@ export function AffiliateLandingOffer({
               <details
                 id="simular-comissoes"
                 data-testid="vonix-c69-optional-simulator"
-                className="group/simulator mt-7 scroll-mt-32 rounded-2xl border border-[#dfd0cd] bg-background"
+                className="group/simulator mt-7 scroll-mt-32 rounded-2xl border border-[var(--vx-rule)] bg-background"
               >
                 <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 rounded-2xl px-5 py-4 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:px-7 [&::-webkit-details-marker]:hidden">
                   <span className="min-w-0">
@@ -474,13 +474,13 @@ export function AffiliateLandingOffer({
               </details>
               <div
                 data-testid="vonix-c64-immediate-signup"
-                className="mt-8 flex flex-col gap-4 rounded-2xl border border-[#dec8cd] bg-[#fbf2f0] px-6 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8"
+                className="mt-8 flex flex-col gap-4 rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-6 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8"
               >
                 <div className="min-w-0">
-                  <p className="font-display text-xl text-[#51303e] sm:text-2xl">
+                  <p className="font-display text-xl text-[var(--vx-ink)] sm:text-2xl">
                     Gostou da proposta? Seu próximo passo é a candidatura.
                   </p>
-                  <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#70505e]">
+                  <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--vx-ink)]">
                     Gratuita e sujeita à análise individual. Antes de enviar, você pode conferir{" "}
                     <a href="#como-funciona" className="font-semibold underline underline-offset-4">
                       como funciona a seleção
@@ -553,9 +553,9 @@ export function AffiliateLandingDiscovery({
             variant="videos"
             referenceSelection={referenceSelection}
           />
-          <div className="bg-[#fbf5f2] px-5 pb-8 sm:pb-12">
-            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e5d2d4] bg-white p-4 sm:p-6">
-              <p className="max-w-lg text-sm leading-relaxed text-[#755d66]">
+          <div className="bg-[var(--vx-surface)] px-5 pb-8 sm:pb-12">
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4 sm:p-6">
+              <p className="max-w-lg text-sm leading-relaxed text-[var(--vx-muted)]">
                 Gostou do acervo? Apresente seu perfil à equipe Vonix. Você não precisa comprar
                 produtos para se candidatar.
               </p>
@@ -563,7 +563,7 @@ export function AffiliateLandingDiscovery({
                 data-testid="affiliate-c159-catalog-return"
                 recruitmentOpen={isOpen}
                 onSafePreview={onSafePreview}
-                className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#784254] px-6 py-3 text-sm font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-4"
+                className="inline-flex min-h-12 items-center justify-center rounded-full bg-[var(--vx-accent)] px-6 py-3 text-sm font-bold text-[var(--vx-on-accent)] focus-visible:outline-2 focus-visible:outline-offset-4"
               >
                 {isOpen ? "Voltar à inscrição" : "Conhecer o formulário"}
               </AffiliateApplyLink>
@@ -577,24 +577,24 @@ export function AffiliateLandingDiscovery({
       <section
         id="criterios"
         data-testid="affiliate-c95-fit-section"
-        className="scroll-mt-24 border-y border-[#e8d8d6] bg-[#fbf5f1] px-5 py-10 sm:py-14"
+        className="scroll-mt-24 border-y border-[var(--vx-rule)] bg-[var(--vx-surface)] px-5 py-10 sm:py-14"
       >
         <div className="mx-auto max-w-7xl">
           <div className="grid items-end gap-4 lg:grid-cols-[1.1fr_.9fr] lg:gap-8">
             <div>
               <Eyebrow>O universo Vonix Hair</Eyebrow>
-              <h2 className="mt-3 max-w-3xl font-display text-3xl leading-[1.14] text-[#523342] sm:text-4xl">
+              <h2 className="mt-3 max-w-3xl font-display text-3xl leading-[1.14] text-[var(--vx-ink)] sm:text-4xl">
                 Não procuramos uma fórmula.{" "}
-                <span className="italic text-[#9a5a70]">Queremos conhecer você.</span>
+                <span className="not-italic text-[var(--vx-muted)]">Queremos conhecer você.</span>
               </h2>
             </div>
-            <p className="max-w-xl text-sm leading-[1.65] text-[#755d66]">
+            <p className="max-w-xl text-sm leading-[1.65] text-[var(--vx-muted)]">
               Cada pessoa tem sua linguagem e seu público. Estes quatro temas ajudam a apresentar
               seu perfil à equipe — não são exigências fixas nem promessa de aprovação.
             </p>
           </div>
 
-          <p className="mt-5 text-xs font-semibold text-[#82566b] sm:hidden">
+          <p className="mt-5 text-xs font-semibold text-[var(--vx-muted)] sm:hidden">
             Deslize para conhecer os quatro temas <span aria-hidden="true">→</span>
           </p>
           <div
@@ -602,34 +602,34 @@ export function AffiliateLandingDiscovery({
             aria-label="Quatro aspectos de afinidade Vonix Hair, deslize horizontalmente em telas pequenas"
             tabIndex={0}
             data-testid="affiliate-c95-fit-rail"
-            className="-mx-5 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-5 pb-3 scroll-px-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#875468] sm:mx-0 sm:mt-7 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 xl:grid-cols-4"
+            className="-mx-5 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-5 pb-3 scroll-px-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--vx-focus)] sm:mx-0 sm:mt-7 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 xl:grid-cols-4"
           >
             {experiences.map((item) => (
               <article
                 key={item.id}
                 data-testid="affiliate-c95-fit-card"
-                className="flex min-w-[80vw] max-w-[19rem] shrink-0 snap-start flex-col overflow-hidden rounded-[1.25rem] border border-[#e4d3d0] bg-white shadow-[0_10px_24px_rgba(82,43,57,.06)] sm:min-w-0 sm:max-w-none"
+                className="flex min-w-[80vw] max-w-[19rem] shrink-0 snap-start flex-col overflow-hidden rounded-[1.25rem] border border-[var(--vx-rule)] bg-[var(--vx-surface)] shadow-none sm:min-w-0 sm:max-w-none"
               >
-                <div className="flex items-center gap-3 border-b border-[#eee1dc] px-4 py-3.5">
-                  <div className="relative flex size-[4.5rem] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#f3e8e4]">
+                <div className="flex items-center gap-3 border-b border-[var(--vx-rule)] px-4 py-3.5">
+                  <div className="relative flex size-[4.5rem] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[var(--vx-paper)]">
                     <ProductImage src={item.image} alt={item.alt} className="p-1.5" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[10px] font-bold uppercase tracking-[.08em] text-[#97586e]">
+                    <p className="text-xs font-bold normal-case tracking-normal text-[var(--vx-muted)]">
                       {item.id} · {item.tag}
                     </p>
-                    <h3 className="mt-1.5 font-display text-lg leading-tight text-[#553745] sm:text-xl">
+                    <h3 className="mt-1.5 font-display text-lg leading-tight text-[var(--vx-ink)] sm:text-xl">
                       {item.title}
                     </h3>
                   </div>
                 </div>
-                <p className="flex-1 px-4 py-4 text-xs leading-[1.7] text-[#765e68] sm:text-sm">
+                <p className="flex-1 px-4 py-4 text-xs leading-[1.7] text-[var(--vx-muted)] sm:text-sm">
                   {item.description}
                 </p>
               </article>
             ))}
           </div>
-          <p className="mt-4 max-w-4xl text-[11px] leading-[1.65] text-[#806874]">
+          <p className="mt-4 max-w-4xl text-xs leading-[1.65] text-[var(--vx-muted)]">
             Fotos de produtos do catálogo oficial Vonix Hair, apenas como contexto da marca. Não
             retratam candidatas ou parcerias realizadas. A inscrição gratuita exige 18 anos ou mais;
             o TikTok é opcional e a aprovação depende da análise individual.
@@ -669,7 +669,7 @@ export function AffiliateLandingDiscovery({
             <div className="max-w-3xl">
               <Eyebrow>Inspiração capilar</Eyebrow>
               <h2 className="mt-5 font-display text-4xl leading-tight text-foreground sm:text-5xl lg:text-5xl">
-                Crie do <span className="italic text-primary">seu jeito.</span>
+                Crie do <span className="not-italic text-foreground">seu jeito.</span>
               </h2>
               <p className="mt-5 max-w-2xl text-base leading-[1.8] text-muted-foreground">
                 O universo dos cabelos rende muitas ideias. Explore diferentes formatos com imagens
@@ -678,7 +678,7 @@ export function AffiliateLandingDiscovery({
                 resultados de uso.
               </p>
             </div>
-            <span className="rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-muted-foreground">
+            <span className="px-4 py-2 text-xs font-semibold text-muted-foreground">
               Exemplos ilustrativos · não são posts de afiliadas
             </span>
           </div>
@@ -693,14 +693,14 @@ export function AffiliateLandingDiscovery({
             {creativeIdeas.map((idea) => (
               <article
                 key={idea.number}
-                className="group min-w-[76vw] max-w-[20rem] snap-start overflow-hidden rounded-lg border border-border bg-card shadow-sm sm:min-w-0 sm:max-w-none"
+                className="group min-w-[76vw] max-w-[20rem] snap-start overflow-hidden border-b border-border sm:min-w-0 sm:max-w-none"
               >
-                <div className="relative aspect-[.95] overflow-hidden bg-card">
+                <div className="relative aspect-[.95] overflow-hidden">
                   {idea.name === "Unboxing" ? (
                     <ProductImage
                       src={idea.image}
                       alt={idea.alt}
-                      className="p-5 motion-safe:transition motion-safe:duration-500 motion-safe:group-hover:scale-[1.03]"
+                      className="p-5 motion-safe:transition motion-safe:duration-500 "
                     />
                   ) : (
                     <img
@@ -710,14 +710,14 @@ export function AffiliateLandingDiscovery({
                       height={480}
                       loading="lazy"
                       decoding="async"
-                      className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.03]"
+                      className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 "
                     />
                   )}
                   <span className="absolute left-4 top-4 rounded-lg bg-primary px-3 py-1 text-xs font-bold text-primary-foreground">
                     {idea.number}
                   </span>
                   {idea.name !== "Unboxing" && (
-                    <span className="absolute bottom-3 left-3 right-3 rounded-lg bg-[#fffaf7]/95 px-3 py-2 text-[10px] font-semibold leading-snug text-[#563a47] shadow-sm">
+                    <span className="absolute bottom-3 left-3 right-3 rounded-lg bg-[var(--vx-surface)]/95 px-3 py-2 text-xs font-semibold leading-snug text-[var(--vx-ink)] shadow-none">
                       Foto editorial de categoria Vonix · não é depoimento de afiliada
                     </span>
                   )}
@@ -725,7 +725,7 @@ export function AffiliateLandingDiscovery({
                 <div className="p-6">
                   <h3 className="font-display text-2xl text-foreground">{idea.name}</h3>
                   <p className="mt-2 text-sm leading-[1.75] text-muted-foreground">{idea.text}</p>
-                  <details className="group/brief mt-5 rounded-xl border border-border bg-secondary/30">
+                  <details className="group/brief mt-5 border-t border-border">
                     <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
                       Ver ideia de roteiro
                       <ChevronDown
@@ -734,13 +734,13 @@ export function AffiliateLandingDiscovery({
                       />
                     </summary>
                     <div className="border-t border-border px-4 pb-5 pt-4">
-                      <p className="text-[11px] font-bold uppercase tracking-[.11em] text-primary">
+                      <p className="text-xs font-bold normal-case tracking-normal text-primary">
                         Abertura original sugerida
                       </p>
                       <p className="mt-2 font-display text-lg leading-snug text-foreground">
                         “{idea.opening}”
                       </p>
-                      <p className="mt-4 text-xs font-bold uppercase tracking-[.1em] text-muted-foreground">
+                      <p className="mt-4 text-xs font-bold normal-case tracking-normal text-muted-foreground">
                         Três ideias para a sequência
                       </p>
                       <ol className="mt-3 space-y-2">
@@ -756,7 +756,7 @@ export function AffiliateLandingDiscovery({
                           </li>
                         ))}
                       </ol>
-                      <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground">
+                      <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
                         Modelo educativo, não é conteúdo de afiliada nem orientação para simular uso
                         ou resultado. Identifique publicidade quando houver parceria.
                       </p>
@@ -774,7 +774,7 @@ export function AffiliateLandingDiscovery({
             ))}
           </div>
 
-          <div className="mt-11 flex flex-col items-start justify-between gap-6 rounded-lg border border-border bg-card p-7 sm:flex-row sm:items-center sm:p-10">
+          <div className="mt-11 flex flex-col items-start justify-between gap-6 border-t border-border py-7 sm:flex-row sm:items-center sm:p-10">
             <div className="flex items-start gap-4">
               <PenLine aria-hidden="true" className="mt-1 h-6 w-6 shrink-0 text-muted-foreground" />
               <div>
@@ -845,13 +845,13 @@ export function AffiliateLandingFAQ({
         <div>
           <Eyebrow>Perguntas frequentes</Eyebrow>
           <h2 className="mt-5 font-display text-4xl leading-tight text-foreground sm:text-5xl">
-            Tudo mais claro <span className="italic text-primary">desde o começo.</span>
+            Tudo mais claro <span className="not-italic text-foreground">desde o começo.</span>
           </h2>
           <p className="mt-6 max-w-md text-sm leading-[1.85] text-muted-foreground">
             A página explica o processo de candidatura. Benefícios comerciais, contratação e
             condições de parceria, se houver, são tratados separadamente pela Vonix Hair.
           </p>
-          <div className="mt-8 flex items-start gap-3 rounded-lg border border-border bg-card p-5">
+          <div className="mt-8 flex items-start gap-3 border-t border-border py-5">
             <ShieldCheck
               aria-hidden="true"
               className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground"
@@ -866,18 +866,18 @@ export function AffiliateLandingFAQ({
         <div className="space-y-3" data-testid="vonix-affiliate-faq">
           <div
             data-testid="vonix-c84-faq-discovery"
-            className="rounded-[1.4rem] border border-[#e4d0d3] bg-[#fcf6f3] p-4 shadow-[0_8px_24px_rgba(83,50,59,.06)] sm:p-6"
+            className="rounded-[1.4rem] border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4 shadow-none sm:p-6"
           >
             <label
               htmlFor="vonix-c84-faq-search"
-              className="mb-3 block text-sm font-bold text-[#65404d]"
+              className="mb-3 block text-sm font-bold text-[var(--vx-ink)]"
             >
               Encontre sua resposta
             </label>
             <div className="relative">
               <Search
                 aria-hidden="true"
-                className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-[#875968]"
+                className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-[var(--vx-muted)]"
               />
               <input
                 id="vonix-c84-faq-search"
@@ -888,11 +888,11 @@ export function AffiliateLandingFAQ({
                 autoComplete="off"
                 onChange={(event) => setFaqQuery(event.target.value)}
                 placeholder="Busque inscrição, Instagram, comissão..."
-                className="min-h-12 w-full rounded-xl border border-[#cfaeb9] bg-white py-3 pl-12 pr-4 text-base text-[#493039] outline-none focus:border-[#7b4857] focus:ring-2 focus:ring-[#dec5cc]"
+                className="min-h-12 w-full rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] py-3 pl-12 pr-4 text-base text-[var(--vx-ink)] outline-none focus:border-[var(--vx-rule-strong)] focus:ring-2 focus:ring-[var(--vx-focus)]"
               />
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="mr-1 text-xs font-semibold text-[#795d69]">Dúvidas comuns:</span>
+              <span className="mr-1 text-xs font-semibold text-[var(--vx-muted)]">Dúvidas comuns:</span>
               {["TikTok", "Comissão", "E-mail"].map((topic) => (
                 <button
                   key={topic}
@@ -901,10 +901,10 @@ export function AffiliateLandingFAQ({
                   disabled={!interactive}
                   onClick={() => setFaqQuery((current) => (current === topic ? "" : topic))}
                   className={
-                    "min-h-11 rounded-full border px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7b4857] " +
+                    "min-h-11 rounded-full border px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--vx-focus)] " +
                     (faqQuery === topic
-                      ? "border-[#723d52] bg-[#723d52] text-white"
-                      : "border-[#d2b6bd] bg-white text-[#734558] hover:bg-[#f3e4e8]")
+                      ? "border-[var(--vx-rule-strong)] bg-[var(--vx-accent)] text-[var(--vx-on-accent)]"
+                      : "border-[var(--vx-rule)] bg-[var(--vx-surface)] text-[var(--vx-ink)] hover:bg-[var(--vx-paper)]")
                   }
                 >
                   {topic}
@@ -915,7 +915,7 @@ export function AffiliateLandingFAQ({
                   type="button"
                   onClick={() => setFaqQuery("")}
                   disabled={!interactive}
-                  className="min-h-11 px-2 text-xs font-semibold text-[#734558] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
+                  className="min-h-11 px-2 text-xs font-semibold text-[var(--vx-ink)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
                 >
                   Limpar busca
                 </button>
@@ -924,7 +924,7 @@ export function AffiliateLandingFAQ({
             <p
               data-testid="vonix-c84-faq-result-count"
               aria-live="polite"
-              className="mt-3 text-xs font-medium text-[#795d69]"
+              className="mt-3 text-xs font-medium text-[var(--vx-muted)]"
             >
               {matchingQuestions.length}{" "}
               {matchingQuestions.length === 1 ? "resposta encontrada" : "respostas encontradas"}. A
@@ -934,7 +934,7 @@ export function AffiliateLandingFAQ({
           {matchingQuestions.length === 0 && (
             <div
               data-testid="vonix-c84-faq-empty"
-              className="rounded-xl border border-[#e5d3d5] bg-white p-6 text-sm leading-relaxed text-[#6e4d5a]"
+              className="rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-6 text-sm leading-relaxed text-[var(--vx-ink)]"
             >
               Não encontramos uma pergunta com esse termo. Tente buscar por inscrição, Instagram ou
               comissão. Você também pode{" "}
@@ -955,7 +955,7 @@ export function AffiliateLandingFAQ({
             return (
               <details
                 key={question}
-                className="group rounded-lg border border-border bg-card px-5 py-1 shadow-sm open:border-border sm:px-7"
+                className="group border-b border-border px-5 py-1 open:border-border sm:px-7"
               >
                 <summary className="flex min-h-[4.6rem] cursor-pointer list-none items-center gap-4 py-4 text-left font-semibold text-muted-foreground marker:hidden [&::-webkit-details-marker]:hidden">
                   <span className="shrink-0 font-display text-xl text-muted-foreground">
@@ -1002,7 +1002,7 @@ export function AffiliateLandingFAQ({
       </div>
 
       <div className="mx-auto mt-16 max-w-7xl rounded-lg bg-primary px-6 py-12 text-center text-primary-foreground sm:px-10 sm:py-16">
-        <p className="text-[11px] font-bold uppercase tracking-normal text-primary-foreground">
+        <p className="text-xs font-bold normal-case tracking-normal text-primary-foreground">
           Vonix Hair · Afiliadas
         </p>
         <h2 className="mx-auto mt-5 max-w-2xl font-display text-3xl leading-tight sm:text-5xl">

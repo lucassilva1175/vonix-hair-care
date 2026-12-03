@@ -1,3 +1,5 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
+import { affiliatePortalUrls } from "@/lib/affiliate-portal-urls";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import type { RecruitmentStatus } from "@/components/affiliate-editorial-hero";
@@ -16,6 +18,7 @@ import { AffiliateProductDiscoveryStrip } from "@/components/affiliate-product-d
 import { AffiliateApplicationBridge } from "@/components/affiliate-application-bridge";
 import { AffiliateDiscoveryGate } from "@/components/affiliate-discovery-gate";
 import { AffiliateMobileApplyBar } from "@/components/affiliate-mobile-apply-bar";
+import { AffiliateJourneyNav } from "@/components/affiliate-journey-nav";
 import {
   AffiliateLandingOffer,
   AffiliateLandingDiscovery,
@@ -60,7 +63,7 @@ export const Route = createFileRoute("/seja-afiliada")({
       { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "index,follow" },
     ],
-    links: [{ rel: "canonical", href: SITE_URL + "/seja-afiliada" }],
+    links: [{ rel: "canonical", href: affiliatePortalUrls.recruitment }],
   }),
   component: () => <AffiliateApplicationPage />,
 });
@@ -87,6 +90,41 @@ export function AffiliateApplicationPage({ sourceLinked = true }: { sourceLinked
   const [previewHasDraft, setPreviewHasDraft] = useState(false);
   const [confirmPreviewExit, setConfirmPreviewExit] = useState(false);
   const applicationRef = useRef<HTMLElement>(null);
+  const preparationRef = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    const panel = preparationRef.current;
+    if (!panel) return;
+    const summary = panel.querySelector("summary");
+    const reveal = (focus: boolean) => {
+      panel.open = true;
+      if (focus) summary?.focus({ preventScroll: true });
+    };
+    const onClick = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey ||
+        !(event.target instanceof Element)
+      )
+        return;
+      const link = event.target.closest<HTMLAnchorElement>('a[href="#preparar-candidatura"]');
+      if (link) reveal(true);
+    };
+    const onHash = () => {
+      if (window.location.hash === "#preparar-candidatura") reveal(false);
+    };
+    document.addEventListener("click", onClick);
+    window.addEventListener("hashchange", onHash);
+    onHash();
+    return () => {
+      document.removeEventListener("click", onClick);
+      window.removeEventListener("hashchange", onHash);
+    };
+  }, []);
   const exitConfirmationRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -285,6 +323,11 @@ export function AffiliateApplicationPage({ sourceLinked = true }: { sourceLinked
           onSafePreview={openSafePreview}
         />
         <AffiliateMobileApplyBar recruitmentStatus={recruitment} onSafePreview={openSafePreview} />
+        <AffiliateJourneyNav
+          status={recruitment}
+          onSafePreview={openSafePreview}
+          sourceLinked={sourceLinked}
+        />
         {/* C117: authentic PRODUCT review remains before the single application.
             Optional step-by-step/creator inspiration is available immediately after it. */}
         {sourceLinked ? (
@@ -303,32 +346,37 @@ export function AffiliateApplicationPage({ sourceLinked = true }: { sourceLinked
 
         <div className="bg-card px-5 pt-8 sm:pt-10">
           <details
+            ref={preparationRef}
+            id="preparar-candidatura"
             data-testid="vonix-c64-preparation-details"
-            className="group mx-auto max-w-5xl overflow-hidden rounded-2xl border border-[#dec5cb] bg-[#fcf7f4] shadow-[0_8px_28px_rgba(90,45,61,.06)]"
+            className="group mx-auto max-w-5xl scroll-mt-36 overflow-hidden rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] shadow-none"
           >
             <summary
               data-testid="affiliate-c119-clarity-summary"
-              className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 bg-gradient-to-r from-[#fff8f4] to-[#f7e8eb] px-4 py-3 text-[#603746] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#744452] sm:px-6 [&::-webkit-details-marker]:hidden"
+              className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 bg-[var(--vx-surface)] px-4 py-3 text-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--vx-focus)] sm:px-6 [&::-webkit-details-marker]:hidden"
             >
               <span className="min-w-0">
-                <span className="block text-[10px] font-bold uppercase tracking-[.09em] text-[#8a5869]">
+                <span className="block text-xs font-bold normal-case tracking-normal text-[var(--vx-muted)]">
                   Quem pode apresentar o perfil?
                 </span>
                 <span className="mt-0.5 block text-sm font-bold leading-snug">
                   Não precisa ter portfólio para se candidatar
                 </span>
-                <span className="mt-1 block text-[11px] font-medium leading-snug text-[#725662]">
-                  18 anos ou mais · Instagram · TikTok opcional
+                <span className="mt-1 block text-xs font-medium leading-snug text-[var(--vx-ink)]">
+                  18 anos ou mais, Instagram, TikTok opcional
+                </span>
+                <span className="mt-1 block text-xs font-bold underline underline-offset-2">
+                  Abrir checklist de preparação
                 </span>
               </span>
               <span
                 aria-hidden="true"
-                className="grid size-9 shrink-0 place-items-center rounded-full border border-[#dec5cb] bg-white text-[#7c465b]"
+                className="grid size-9 shrink-0 place-items-center rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] text-[var(--vx-ink)]"
               >
                 <ChevronDown className="size-4 transition-transform duration-200 motion-reduce:transition-none group-open:rotate-180" />
               </span>
             </summary>
-            <div className="border-t border-[#e5d5d2] px-3 pt-5 sm:px-6">
+            <div className="border-t border-[var(--vx-rule)] px-3 pt-5 sm:px-6">
               <AffiliateApplicationPrep
                 recruitmentOpen={recruitment === "open"}
                 onSafePreview={openSafePreview}
@@ -352,10 +400,10 @@ export function AffiliateApplicationPage({ sourceLinked = true }: { sourceLinked
         >
           <div
             data-testid="affiliate-c115-form-intro"
-            className="mb-4 grid min-w-0 items-stretch gap-3 overflow-hidden rounded-[1.6rem] border border-[#e3ccce] bg-gradient-to-br from-[#fffaf7] via-[#fff4f2] to-[#f7e8e7] p-4 shadow-[0_20px_54px_rgba(78,42,56,.08)] sm:mb-7 sm:p-7 lg:mb-9 lg:grid-cols-[minmax(0,1.25fr)_minmax(15rem,.75fr)] lg:gap-8"
+            className="mb-4 grid min-w-0 items-stretch gap-3 overflow-hidden rounded-[1.6rem] border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4 shadow-none sm:mb-7 sm:p-7 lg:mb-9 lg:grid-cols-[minmax(0,1.25fr)_minmax(15rem,.75fr)] lg:gap-8"
           >
             <div className="min-w-0 text-left">
-              <p className="inline-flex min-h-8 items-center rounded-full border border-[#e6c8d1] bg-white/90 px-3 py-1 text-[11px] font-bold uppercase tracking-[.09em] text-[#86566a]">
+              <p className="inline-flex min-h-8 items-center rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)]/90 px-3 py-1 text-xs font-bold normal-case tracking-normal text-[var(--vx-muted)]">
                 {recruitment === "open"
                   ? "Inscrições abertas"
                   : recruitment === "limited"
@@ -366,11 +414,11 @@ export function AffiliateApplicationPage({ sourceLinked = true }: { sourceLinked
               </p>
               <h2
                 id="affiliate-application-heading"
-                className="mt-2 max-w-2xl font-display text-[clamp(1.75rem,5vw,3rem)] leading-[1.12] tracking-tight text-[#4c3040] sm:mt-3"
+                className="mt-2 max-w-2xl font-display text-[clamp(1.75rem,5vw,3rem)] leading-[1.12] tracking-tight text-[var(--vx-ink)] sm:mt-3"
               >
                 Sua inscrição, de um jeito simples.
               </h2>
-              <p className="mt-2 max-w-2xl text-sm leading-[1.6] text-[#725867] sm:mt-3 sm:text-base sm:leading-[1.7]">
+              <p className="mt-2 max-w-2xl text-sm leading-[1.6] text-[var(--vx-ink)] sm:mt-3 sm:text-base sm:leading-[1.7]">
                 Informe nome, telefone, e-mail válido, endereço e Instagram com número de
                 seguidores. TikTok é opcional; a inscrição é gratuita, depende de disponibilidade e
                 não garante aprovação. Após um envio confirmado, guarde o código privado exibido na
@@ -389,28 +437,28 @@ export function AffiliateApplicationPage({ sourceLinked = true }: { sourceLinked
                 ].map((item) => (
                   <span
                     key={item}
-                    className="inline-flex min-h-8 items-center rounded-full border border-[#e0c8ce] bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-[#76465a] sm:text-xs"
+                    className="inline-flex min-h-8 items-center rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)]/95 px-3 py-1.5 text-xs font-semibold text-[var(--vx-ink)] sm:text-xs"
                   >
                     {item}
                   </span>
                 ))}
               </div>
-              <p className="mt-3 flex flex-wrap items-center gap-x-2 rounded-xl border border-[#e3c9cf] bg-white/95 px-3 py-1 text-xs text-[#765665] sm:mt-5 sm:px-4 sm:py-2 sm:text-sm">
+              <p className="mt-3 flex flex-wrap items-center gap-x-2 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)]/95 px-3 py-1 text-xs text-[var(--vx-ink)] sm:mt-5 sm:px-4 sm:py-2 sm:text-sm">
                 Já enviou uma candidatura?{" "}
                 <Link
                   to="/consultar-candidatura"
                   data-testid="affiliate-c112-form-status"
-                  className="inline-flex min-h-11 items-center font-bold text-[#744256] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
+                  className="inline-flex min-h-11 items-center font-bold text-[var(--vx-ink)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
                 >
                   Consultar meu status pelo código
                 </Link>
               </p>
-              <p className="mt-0 flex flex-wrap items-center gap-x-2 text-xs leading-[1.4] text-[#725866] sm:mt-2">
+              <p className="mt-0 flex flex-wrap items-center gap-x-2 text-xs leading-[1.4] text-[var(--vx-ink)] sm:mt-2">
                 Quer entender a seleção primeiro?{" "}
                 <a
                   href="#candidatura-etapas"
                   data-testid="affiliate-c117-explore-steps"
-                  className="inline-flex min-h-11 items-center font-bold text-[#744256] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
+                  className="inline-flex min-h-11 items-center font-bold text-[var(--vx-ink)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
                 >
                   Ver o passo a passo
                 </a>
@@ -422,7 +470,7 @@ export function AffiliateApplicationPage({ sourceLinked = true }: { sourceLinked
           {!showWizard ? (
             <div
               role="status"
-              className="mx-auto max-w-2xl rounded-lg border border-border bg-card px-8 py-14 text-center shadow-sm"
+              className="mx-auto max-w-2xl rounded-lg border border-border bg-card px-8 py-14 text-center shadow-none"
             >
               <Sparkles aria-hidden="true" className="mx-auto h-12 w-12 text-muted-foreground" />
               <h3 className="mt-5 font-display text-3xl sm:text-4xl">
@@ -464,12 +512,12 @@ export function AffiliateApplicationPage({ sourceLinked = true }: { sourceLinked
                 Visualizar formulário (prévia) <ArrowRight className="h-4 w-4" />
               </Button>
               <div className="mt-5">
-                <Link
-                  to="/"
-                  className="h-auto min-h-11 whitespace-normal text-sm font-semibold underline"
+                <a
+                  href={affiliateStorefrontHref("/")}
+                  className="vx-return-link h-auto min-h-11 whitespace-normal text-sm font-semibold underline"
                 >
                   Voltar à loja
-                </Link>
+                </a>
               </div>
             </div>
           ) : (
@@ -518,7 +566,7 @@ export function AffiliateApplicationPage({ sourceLinked = true }: { sourceLinked
                       tabIndex={-1}
                       role="group"
                       aria-label="Confirmar saída da prévia"
-                      className="mx-auto max-w-xl rounded-lg border border-border bg-card p-6 text-left shadow-sm"
+                      className="mx-auto max-w-xl rounded-lg border border-border bg-card p-6 text-left shadow-none"
                     >
                       <p className="font-semibold text-muted-foreground">
                         Descartar os dados desta prévia?
@@ -592,17 +640,17 @@ export function AffiliateApplicationPage({ sourceLinked = true }: { sourceLinked
         <nav
           data-testid="affiliate-c91-explore-paths"
           aria-label="Continue explorando o universo Vonix Hair"
-          className="border-y border-[#e8d8d6] bg-[#fbf5f2] px-5 py-7 sm:py-9"
+          className="border-y border-[var(--vx-rule)] bg-[var(--vx-surface)] px-5 py-7 sm:py-9"
         >
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-5">
             <div className="max-w-xl">
-              <p className="text-[11px] font-bold uppercase tracking-[.12em] text-[#845268]">
+              <p className="text-xs font-bold normal-case tracking-normal text-[var(--vx-ink)]">
                 Depois de conhecer a candidatura
               </p>
-              <h2 className="mt-2 font-display text-2xl leading-tight text-[#533240] sm:text-3xl">
+              <h2 className="mt-2 font-display text-2xl leading-tight text-[var(--vx-ink)] sm:text-3xl">
                 Explore mais do universo Vonix.
               </h2>
-              <p className="mt-2 text-xs leading-[1.65] text-[#755a64]">
+              <p className="mt-2 text-xs leading-[1.65] text-[var(--vx-muted)]">
                 Avaliações são de clientes sobre produtos; vídeos e exemplos de conteúdo são
                 materiais editoriais da loja, não relatos de afiliadas aprovadas.
               </p>
@@ -619,7 +667,7 @@ export function AffiliateApplicationPage({ sourceLinked = true }: { sourceLinked
                 <a
                   key={href}
                   href={href}
-                  className="inline-flex min-h-11 items-center rounded-full border border-[#d3b6bd] bg-white px-4 py-2 text-xs font-bold text-[#754353] transition-colors hover:bg-[#f1e4e5] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#754353]"
+                  className="inline-flex min-h-11 items-center rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 py-2 text-xs font-bold text-[var(--vx-ink)] transition-colors hover:bg-[var(--vx-paper)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--vx-focus)]"
                 >
                   {label}
                 </a>

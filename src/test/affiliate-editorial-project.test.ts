@@ -59,6 +59,30 @@ describe("Portable editorial projects", () => {
     expect(parseEditorialProject("é".repeat(EDITORIAL_PROJECT_MAX_BYTES))).toBeNull();
     expect(parseEditorialProject("{")).toBeNull();
   });
+  it("round trips version 2 with the selected Monday while keeping version 1 compatible", () => {
+    const dated: EditorialProject = { ...project, version: 2, weekStart: "2026-12-28" };
+    expect(parseEditorialProject(serializeEditorialProject(dated))).toEqual({
+      project: dated,
+      unavailableReferences: 0,
+    });
+    expect(parseEditorialProject(serializeEditorialProject(project))).toEqual({
+      project,
+      unavailableReferences: 0,
+    });
+    for (const weekStart of [
+      "2026-11-29",
+      "2026-02-30",
+      "2026-12-28T00:00:00Z",
+      "2026-12-28\nPII",
+      null,
+    ]) {
+      expect(parseEditorialProject(JSON.stringify({ ...dated, weekStart }))).toBeNull();
+    }
+    expect(
+      parseEditorialProject(JSON.stringify({ ...project, weekStart: "2026-12-28" })),
+    ).toBeNull();
+  });
+
   it("normalizes checked days in calendar order", () => {
     const result = parseEditorialProject(JSON.stringify({ ...project, done: ["Sexta", "Terça"] }));
     expect(result?.project.done).toEqual(["Terça", "Sexta"]);

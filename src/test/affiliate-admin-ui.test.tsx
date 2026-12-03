@@ -25,7 +25,7 @@ vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children: React.ReactNode }) => <a href="/">{children}</a>,
 }));
 
-import { AffiliateAdminPage as Page } from "@/routes/admin.afiliadas";
+import { AFFILIATE_ADMIN_IDLE_LOCK_MS, AffiliateAdminPage as Page } from "@/routes/admin.afiliadas";
 const candidate = {
   id: "00000000-0000-4000-8000-000000000002",
   full_name: "Segredo da candidata",
@@ -83,6 +83,200 @@ afterEach(() => {
 });
 
 describe("Vonix affiliate private panel", () => {
+  it("allows manual screen protection while retaining the queue position", async () => {
+    const second = {
+      ...candidate,
+      id: "00000000-0000-4000-8000-000000000003",
+      full_name: "Segunda candidata QA",
+    };
+    server.getAffiliateApplications.mockResolvedValue(list([candidate, second]));
+    render(<Page />);
+    await screen.findByText(candidate.full_name);
+    fireEvent.click(screen.getByRole("button", { name: "Analisar uma por vez" }));
+    fireEvent.click(screen.getByRole("button", { name: "Próxima candidatura" }));
+    expect(screen.getByText(second.full_name)).toBeInTheDocument();
+    const checks = server.getAffiliateAdminSession.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "Proteger tela" }));
+    expect(screen.getByText(/Tela protegida por solicitação da equipe/)).toBeInTheDocument();
+    expect(screen.queryByText(second.full_name)).not.toBeInTheDocument();
+    expect(server.getAffiliateAdminSession).toHaveBeenCalledTimes(checks);
+    fireEvent.click(screen.getByRole("button", { name: "Retomar acesso seguro" }));
+    await screen.findByText(second.full_name);
+    expect(screen.getByText("Candidatura 2 de 2")).toBeInTheDocument();
+    expect(server.getAffiliateAdminSession).toHaveBeenCalledTimes(checks + 1);
+    expect(server.reviewAffiliateApplication).not.toHaveBeenCalled();
+  });
+
+  it("locks an idle visible panel without polling and resumes only after explicit session verification", async () => {
+    vi.useFakeTimers();
+    try {
+      await act(async () => {
+        render(<Page />);
+      });
+      expect(screen.getByText(candidate.full_name)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /^APROVAR$/ }));
+      expect(screen.getByRole("button", { name: /^Confirmar aprovação$/ })).toBeInTheDocument();
+      const checks = server.getAffiliateAdminSession.mock.calls.length;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(AFFILIATE_ADMIN_IDLE_LOCK_MS);
+      });
+      expect(screen.queryByText(candidate.full_name)).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /^Confirmar aprovação$/ }),
+      ).not.toBeInTheDocument();
+      expect(server.getAffiliateAdminSession).toHaveBeenCalledTimes(checks);
+      fireEvent.focus(window);
+      expect(server.getAffiliateAdminSession).toHaveBeenCalledTimes(checks);
+      let finish!: (value: unknown) => void;
+      server.getAffiliateAdminSession.mockReturnValueOnce(
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+      );
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Retomar acesso seguro" }));
+      });
+      expect(screen.queryByText(candidate.full_name)).not.toBeInTheDocument();
+      expect(server.getAffiliateAdminSession).toHaveBeenCalledTimes(checks + 1);
+      await act(async () => {
+        finish({ authenticated: true });
+      });
+      expect(screen.getByText(candidate.full_name)).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /^Confirmar aprovação$/ }),
+      ).not.toBeInTheDocument();
+      expect(server.reviewAffiliateApplication).not.toHaveBeenCalled();
+    } finally {
+      cleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it("extends the idle window after deliberate activity and keeps an expired session concealed", async () => {
+    vi.useFakeTimers();
+    try {
+      await act(async () => {
+        render(<Page />);
+      });
+      expect(screen.getByText(candidate.full_name)).toBeInTheDocument();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(AFFILIATE_ADMIN_IDLE_LOCK_MS - 1000);
+      });
+      fireEvent.keyDown(window, { key: "Tab" });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+      expect(screen.getByText(candidate.full_name)).toBeInTheDocument();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(AFFILIATE_ADMIN_IDLE_LOCK_MS - 1000);
+      });
+      expect(screen.queryByText(candidate.full_name)).not.toBeInTheDocument();
+      server.getAffiliateAdminSession.mockResolvedValueOnce({ authenticated: false });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Retomar acesso seguro" }));
+      });
+      expect(screen.queryByText(candidate.full_name)).not.toBeInTheDocument();
+      expect(
+        screen.getByText(/Sua sessão expirou ou sua permissão foi alterada/),
+      ).toBeInTheDocument();
+    } finally {
+      cleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it("reviews one pending application at a time without automatic decisions or private reads", async () => {
+    const second = {
+      ...candidate,
+      id: "00000000-0000-4000-8000-000000000003",
+      full_name: "Segunda candidata fictícia",
+    };
+    server.getAffiliateApplications.mockResolvedValue(list([candidate, second]));
+    render(<Page />);
+    await screen.findByText(candidate.full_name);
+    expect(screen.getByText(second.full_name)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Analisar uma por vez" }));
+    expect(screen.getByText("Candidatura 1 de 2")).toBeInTheDocument();
+    expect(screen.queryByText(second.full_name)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Próxima candidatura" }));
+    expect(screen.getByText("Candidatura 2 de 2")).toBeInTheDocument();
+    expect(screen.queryByText(candidate.full_name)).not.toBeInTheDocument();
+    expect(screen.getByText(second.full_name)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Próxima candidatura" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Candidatura anterior" }));
+    fireEvent.click(screen.getByRole("button", { name: "Exibir lista completa" }));
+    expect(screen.getByText(candidate.full_name)).toBeInTheDocument();
+    expect(screen.getByText(second.full_name)).toBeInTheDocument();
+    expect(server.reviewAffiliateApplication).not.toHaveBeenCalled();
+    expect(server.getAffiliateApplicationPrivateDetail).not.toHaveBeenCalled();
+  });
+
+  it("continues at the next pending candidate after confirming a focused decision", async () => {
+    const second = {
+      ...candidate,
+      id: "00000000-0000-4000-8000-000000000003",
+      full_name: "Segunda candidata QA",
+    };
+    const third = {
+      ...candidate,
+      id: "00000000-0000-4000-8000-000000000004",
+      full_name: "Terceira candidata QA",
+    };
+    server.getAffiliateApplications.mockResolvedValue(list([candidate, second, third]));
+    server.reviewAffiliateApplication.mockImplementationOnce(async () => {
+      server.getAffiliateApplications.mockResolvedValue(list([candidate, third]));
+      return { ok: true, notification: "queued" };
+    });
+    render(<Page />);
+    await screen.findByText(candidate.full_name);
+    fireEvent.click(screen.getByRole("button", { name: "Analisar uma por vez" }));
+    fireEvent.click(screen.getByRole("button", { name: "Próxima candidatura" }));
+    expect(screen.getByText(second.full_name)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^APROVAR$/ }));
+    expect(server.reviewAffiliateApplication).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /^Confirmar aprovação$/ }));
+    await screen.findByText(third.full_name);
+    expect(screen.queryByText(candidate.full_name)).not.toBeInTheDocument();
+    expect(screen.getByText("Candidatura 2 de 2")).toBeInTheDocument();
+    expect(server.reviewAffiliateApplication).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Candidatura anterior" }));
+    expect(screen.getByText(candidate.full_name)).toBeInTheDocument();
+  });
+  it("discards a pending private response when moving to another focused candidate", async () => {
+    const second = {
+      ...candidate,
+      id: "00000000-0000-4000-8000-000000000003",
+      full_name: "Outra candidata fictícia",
+    };
+    server.getAffiliateApplications.mockResolvedValue(list([candidate, second]));
+    let finish!: (value: unknown) => void;
+    server.getAffiliateApplicationPrivateDetail.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    render(<Page />);
+    await screen.findByText(candidate.full_name);
+    fireEvent.click(screen.getByRole("button", { name: "Analisar uma por vez" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ver todas as respostas" }));
+    await waitFor(() => expect(server.getAffiliateApplicationPrivateDetail).toHaveBeenCalledOnce());
+    fireEvent.click(screen.getByRole("button", { name: "Próxima candidatura" }));
+    await act(async () =>
+      finish({
+        ok: true,
+        detail: {
+          acceptedAt: "2026-11-09T12:00:00Z",
+          answers: { street: "Rua sintética que não pode reaparecer" },
+        },
+      }),
+    );
+    expect(screen.getByText(second.full_name)).toBeInTheDocument();
+    expect(screen.queryByText("Rua sintética que não pode reaparecer")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Candidatura anterior" }));
+    expect(screen.queryByText("Rua sintética que não pode reaparecer")).not.toBeInTheDocument();
+    expect(server.reviewAffiliateApplication).not.toHaveBeenCalled();
+  });
+
   it("clears legacy administrative password and authenticator OTP when a background tab is hidden", async () => {
     server.getAffiliateAdminSession.mockResolvedValue({ authenticated: false });
     const spy = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
@@ -1656,6 +1850,73 @@ describe("Admin browser history privacy", () => {
 });
 
 describe("Pending queue navigation", () => {
+  it("keeps the ordering control during a failed consultation and retries without stale results", async () => {
+    render(<Page />);
+    await screen.findByText(candidate.full_name);
+    server.getAffiliateApplications.mockResolvedValueOnce({
+      ok: false,
+      reason: "Falha sintética da consulta",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Mais antigas primeiro" }));
+    await screen.findByText("Fila pendente indisponível");
+    expect(screen.queryByText(candidate.full_name)).toBeNull();
+    expect(screen.getByRole("button", { name: "Mais antigas primeiro" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Tentar consulta novamente" }));
+    await screen.findByText(candidate.full_name);
+    expect(server.getAffiliateApplications).toHaveBeenLastCalledWith({
+      data: { status: "pendente", page: 0, search: undefined, mailStatus: null, order: "oldest" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Mais recentes primeiro" }));
+    await screen.findByText(candidate.full_name);
+    expect(server.getAffiliateApplications).toHaveBeenLastCalledWith({
+      data: { status: "pendente", page: 0, search: undefined, mailStatus: null },
+    });
+  });
+  it("switches the whole queue to oldest-first, preserves ordering through pagination, and clears it on search", async () => {
+    server.getAffiliateApplications.mockImplementation(async ({ data }) => {
+      const rows = Array.from({ length: data.page === 1 ? 1 : 40 }, (_, i) => ({
+        ...candidate,
+        id: "synthetic-" + data.page + "-" + i,
+        full_name:
+          (data.order === "oldest" ? "Oldest" : "Recent") +
+          " page " +
+          data.page +
+          " candidate " +
+          i,
+      }));
+      return { ...list(rows), total: 41, stats: { pendente: 41, aprovada: 0, recusada: 0 } };
+    });
+    render(<Page />);
+    await screen.findByText("Recent page 0 candidate 0");
+    fireEvent.click(screen.getByRole("button", { name: "Mais antigas primeiro" }));
+    await screen.findByText("Oldest page 0 candidate 0");
+    expect(screen.getByRole("button", { name: "Mais antigas primeiro" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(server.getAffiliateApplications).toHaveBeenLastCalledWith({
+      data: { status: "pendente", page: 0, search: undefined, mailStatus: null, order: "oldest" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ir à página mais recente" }));
+    await screen.findByText("Oldest page 1 candidate 0");
+    expect(server.getAffiliateApplications).toHaveBeenLastCalledWith({
+      data: { status: "pendente", page: 1, search: undefined, mailStatus: null, order: "oldest" },
+    });
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Buscar por nome, Instagram, TikTok ou e-mail" }),
+      { target: { value: "QA" } },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Buscar" }));
+    await screen.findByText("Recent page 0 candidate 0");
+    expect(server.getAffiliateApplications).toHaveBeenLastCalledWith({
+      data: { status: "pendente", page: 0, search: "QA", mailStatus: null },
+    });
+    expect(screen.queryByRole("button", { name: "Mais antigas primeiro" })).toBeNull();
+    expect(server.reviewAffiliateApplication).not.toHaveBeenCalled();
+  }, 15000);
   it("jumps to the oldest page of the active pending query and returns to the first page", async () => {
     server.getAffiliateApplications.mockImplementation(async ({ data }) => {
       const rows = Array.from({ length: data.page === 2 ? 1 : 40 }, (_, i) => ({

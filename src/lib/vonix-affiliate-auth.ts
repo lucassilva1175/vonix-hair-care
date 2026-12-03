@@ -1,3 +1,4 @@
+import { affiliatePortalPaths, affiliatePortalUrls } from "./affiliate-portal-urls";
 import { createClient } from "@supabase/supabase-js";
 import { affiliateLinkRecoveryReason } from "./affiliate-auth-recovery";
 
@@ -32,6 +33,6 @@ export const vonixAffiliateAuth = createClient(
 export function affiliateStatusRedirectUrl() {
   // Redirect URL must be allowlisted in Supabase Auth → URL Configuration.
   return typeof window === "undefined"
-    ? "https://vonixhair.com/acompanhar-inscricao"
-    : window.location.origin + "/acompanhar-inscricao";
+    ? affiliatePortalUrls.status
+    : window.location.origin + affiliatePortalPaths.status;
 }

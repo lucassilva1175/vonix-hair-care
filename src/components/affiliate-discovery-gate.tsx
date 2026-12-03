@@ -107,29 +107,29 @@ export function AffiliateDiscoveryGate({
     <details
       ref={ref}
       data-testid="affiliate-c96-discovery-gate"
-      className="group/discover scroll-mt-32 border-y border-[#dec9c7] bg-[#fbf5f1] text-[#533744]"
+      className="group/discover scroll-mt-32 border-y border-[var(--vx-rule)] bg-[var(--vx-surface)] text-[var(--vx-ink)]"
     >
       <summary
         data-testid="affiliate-c96-discovery-summary"
-        className="mx-auto flex min-h-52 max-w-7xl cursor-pointer list-none flex-col gap-6 px-5 py-8 focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#875266] sm:flex-row sm:items-center sm:justify-between sm:py-9 [&::-webkit-details-marker]:hidden"
+        className="mx-auto flex min-h-52 max-w-7xl cursor-pointer list-none flex-col gap-6 px-5 py-8 focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[var(--vx-focus)] sm:flex-row sm:items-center sm:justify-between sm:py-9 [&::-webkit-details-marker]:hidden"
       >
         <div className="min-w-0 max-w-2xl">
-          <p className="text-[11px] font-bold uppercase tracking-[.14em] text-[#8b5367]">
+          <p className="text-xs font-bold normal-case tracking-normal text-[var(--vx-muted)]">
             Uma viagem pelo universo capilar
           </p>
-          <h2 className="mt-2 font-display text-[clamp(1.8rem,3vw,2.6rem)] leading-tight text-[#513541]">
+          <h2 className="mt-2 font-display text-[clamp(1.8rem,3vw,2.6rem)] leading-tight text-[var(--vx-ink)]">
             Conheça a Vonix além da inscrição.
           </h2>
-          <p className="mt-2 max-w-xl text-sm leading-[1.65] text-[#765c67]">
+          <p className="mt-2 max-w-xl text-sm leading-[1.65] text-[var(--vx-muted)]">
             Veja as avaliações completas dos clientes sobre os produtos, vídeos do catálogo e ideias
             de conteúdo para apresentar seu estilo. Tudo opcional: você não precisa assistir aos
             vídeos para se candidatar.
           </p>
-          <p className="mt-2 text-[11px] leading-[1.6] text-[#806b73]">
+          <p className="mt-2 text-xs leading-[1.6] text-[var(--vx-muted)]">
             As imagens são do acervo editorial Vonix; as avaliações são de clientes sobre produtos,
             não relatos de afiliadas aprovadas.
           </p>
-          <span className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full border border-[#b58d9c] bg-white px-5 py-2 text-sm font-bold text-[#75465a] shadow-sm transition-colors group-hover/discover:bg-[#f6e7eb]">
+          <span className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--vx-rule-strong)] bg-[var(--vx-surface)] px-5 py-2 text-sm font-bold text-[var(--vx-ink)] shadow-none transition-colors group-hover/discover:bg-[var(--vx-paper)]">
             <span className="group-open/discover:hidden">Explorar fotos, vídeos e ideias</span>
             <span className="hidden group-open/discover:inline">
               Recolher conteúdo complementar
@@ -142,7 +142,7 @@ export function AffiliateDiscoveryGate({
         </div>
         <div
           aria-hidden="true"
-          className="flex items-center justify-center gap-2 self-start rounded-[1.5rem] bg-[#efe0df] p-2 sm:shrink-0 sm:self-center"
+          className="flex items-center justify-center gap-2 self-start rounded-[1.5rem] bg-[var(--vx-paper)] p-2 sm:shrink-0 sm:self-center"
         >
           <img
             src="/images/categorias/nutricao.jpg"
@@ -163,24 +163,24 @@ export function AffiliateDiscoveryGate({
               height={480}
               className="h-24 w-24 rounded-xl object-cover sm:h-32 sm:w-32"
             />
-            <div className="absolute -bottom-1 -left-1 grid size-9 place-items-center rounded-full border border-white/70 bg-[#713f52] text-white">
+            <div className="absolute -bottom-1 -left-1 grid size-9 place-items-center rounded-full border border-[var(--vx-rule)]/70 bg-[var(--vx-accent)] text-[var(--vx-on-accent)]">
               <Film aria-hidden="true" className="size-4" />
             </div>
           </div>
-          <Images aria-hidden="true" className="size-5 text-[#87566a] sm:ml-2" />
+          <Images aria-hidden="true" className="size-5 text-[var(--vx-muted)] sm:ml-2" />
         </div>
       </summary>
-      <div data-testid="affiliate-c96-discovery-content" className="border-t border-[#ead8d4]">
+      <div data-testid="affiliate-c96-discovery-content" className="border-t border-[var(--vx-rule)]">
         {children}
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 border-t border-[#e5d1ce] px-5 py-7">
-          <p className="max-w-lg text-xs leading-6 text-[#785c68]">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 border-t border-[var(--vx-rule)] px-5 py-7">
+          <p className="max-w-lg text-xs leading-6 text-[var(--vx-muted)]">
             Os conteúdos acima são ilustrativos e não comprovam parcerias de afiliadas.
           </p>
           <AffiliateApplyLink
             recruitmentOpen={recruitmentOpen}
             onSafePreview={onSafePreview}
             data-testid="affiliate-c129-discovery-footer-cta"
-            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#713f52] px-5 py-2 text-sm font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#713f52]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--vx-accent)] px-5 py-2 text-sm font-bold text-[var(--vx-on-accent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--vx-focus)]"
           >
             {recruitmentOpen ? "Voltar à inscrição" : "Abrir prévia segura"}
             <ArrowUpRight aria-hidden="true" className="size-4" />
