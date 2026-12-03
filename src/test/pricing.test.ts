@@ -103,10 +103,10 @@ describe("regras comerciais", () => {
 });
 
 describe("ofertas por linha (não cumulativas)", () => {
-  it("Fio de Luz no salão: 1un 174,90 / leve 2 (12%) 307,82 / leve 3 (15%) 446,00", () => {
+  it("carrinho antigo com kit de 2 ou 3 unidades paga o preço cheio das unidades", () => {
     expect(lineTotals(174.9, 1)).toMatchObject({ net: 174.9, gross: 174.9, units: 1 });
-    expect(lineTotals(174.9, 1, "kit2")).toMatchObject({ net: 307.82, gross: 349.8, units: 2 });
-    expect(lineTotals(174.9, 1, "kit3")).toMatchObject({ net: 446, gross: 524.7, units: 3 });
+    expect(lineTotals(174.9, 1, "kit2")).toMatchObject({ net: 349.8, gross: 349.8, units: 2 });
+    expect(lineTotals(174.9, 1, "kit3")).toMatchObject({ net: 524.7, gross: 524.7, units: 3 });
   });
   it("complemento consumidor: Sérum Argan 84,90 → 80,66 (economia 4,24)", () => {
     const t = lineTotals(84.9, 1, "comp5");
@@ -119,14 +119,10 @@ describe("ofertas por linha (não cumulativas)", () => {
 });
 
 describe("desconto por quantidade (segue a quantidade, em qualquer lugar)", () => {
-  it("2 unidades = 12% OFF e 3 ou mais = 15% OFF, sem precisar escolher a promoção", () => {
-    expect(volumePct(1)).toBe(0);
-    expect(volumePct(2)).toBe(12);
-    expect(volumePct(3)).toBe(15);
-    expect(volumePct(10)).toBe(15);
-    expect(lineTotals(154.9, 2)).toMatchObject({ gross: 309.8, net: 272.62, units: 2 });
-    expect(lineTotals(154.9, 3)).toMatchObject({ gross: 464.7, net: 395, units: 3 });
-    expect(lineTotals(174.9, 4)).toMatchObject({ gross: 699.6, net: 594.66, units: 4 });
+  it("levar 2, 3 ou mais unidades não dá desconto (Leve 2 / Leve 3 retirado)", () => {
+    for (const q of [1, 2, 3, 10]) expect(volumePct(q)).toBe(0);
+    expect(lineTotals(154.9, 2)).toMatchObject({ gross: 309.8, net: 309.8, units: 2 });
+    expect(lineTotals(154.9, 3)).toMatchObject({ gross: 464.7, net: 464.7, units: 3 });
   });
   it("dá exatamente o mesmo valor do combo antigo (Leve 2 e Leve 3)", () => {
     for (const price of [174.9, 154.9, 84.9, 49.9]) {
@@ -134,32 +130,20 @@ describe("desconto por quantidade (segue a quantidade, em qualquer lugar)", () =
       expect(lineTotals(price, 3).net).toBe(lineTotals(price, 1, "kit3").net);
     }
   });
-  it("a quantidade muda no carrinho: o desconto aparece e some junto, nunca fica preso", () => {
+  it("a quantidade muda no carrinho: o total é sempre preço vezes quantidade", () => {
     const net = (q: number) => lineTotals(164.9, q).net;
-    expect(net(1)).toBe(164.9);
-    expect(net(2)).toBeLessThan(net(1) * 2);
-    expect(net(3)).toBeLessThan(net(2) + net(1));
-    expect(net(2) / 2).toBeGreaterThan(net(3) / 3);
-    expect(net(1)).toBe(164.9);
+    expect([net(1), net(2), net(3), net(1)]).toEqual([164.9, 329.8, 494.7, 164.9]);
   });
-  it("linha com desconto por quantidade não recebe cupom por cima, e o Pix não tem desconto", () => {
+  it("várias unidades não são oferta: recebem o cupom normalmente", () => {
     const one = lineTotals(100, 1);
     const two = lineTotals(100, 2);
-    const t = checkoutTotals(
-      [
-        { gross: one.gross, net: one.net },
-        { gross: two.gross, net: two.net },
-      ],
-      "pix",
-      0.1,
-    );
-    expect(t.hasOffers).toBe(true);
-    expect(t.couponDiscount).toBe(10); // 10% só sobre a linha de 1 unidade
-    expect(t.pixDiscount).toBe(0); // Pix sem desconto
-    expect(t.offerDiscount).toBe(24); // 12% de 200
-    expect(t.net).toBe(100 - 10 + 176);
+    const t = checkoutTotals([{ gross: one.gross, net: one.net }, { gross: two.gross, net: two.net }], "pix", 0.1);
+    expect(t.hasOffers).toBe(false);
+    expect(t.couponDiscount).toBe(30);
+    expect(t.pixDiscount).toBe(0);
+    expect(t.offerDiscount).toBe(0);
+    expect(t.net).toBe(270);
     expect(lineHasOffer({ gross: 100, net: 100 })).toBe(false);
-    expect(lineHasOffer({ gross: 200, net: 176 })).toBe(true);
   });
   it("carrinho antigo (combo de 2 ou 3) vira unidades e o desconto é recalculado pelo total", () => {
     const old = [

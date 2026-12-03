@@ -263,13 +263,6 @@ export function ShippingCalc({
   );
 }
 
-/** Quick picks for the quantity. The discount itself follows the quantity (volumePct), however it is set (picks or +/-). */
-const QTY_OPTIONS: { n: number; label: string }[] = [
-  { n: 1, label: "1 unidade" },
-  { n: 2, label: "Leve 2 unidades" },
-  { n: 3, label: "Leve 3 unidades" },
-];
-
 /**
  * Kit ↔ unidades. Na página do kit: "Prefere levar só um item?" com as unidades avulsas.
  * Na página de uma unidade avulsa: o kit completo como opção maior (upsell do curso: "kit mais vantajoso").
@@ -283,7 +276,7 @@ function KitCross({ p }: { p: NonNullable<ReturnType<typeof getProduct>> }) {
         <h2 className="mb-2 [&_em]:not-italic">
           Prefere levar só <em>um item?</em>
         </h2>
-        <p className="mb-4 text-body text-muted-foreground">As unidades deste kit também são vendidas separadas. Leve 2 e ganhe 12% OFF, leve 3 e ganhe 15% OFF.</p>
+        <p className="mb-4 text-body text-muted-foreground">As unidades deste kit também são vendidas separadas.</p>
         <Grid carousel items={items} />
       </section>
     );
@@ -447,78 +440,7 @@ function ProductPage() {
             )}
             {
               <div className="mt-6">
-                <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                  <div className="font-display text-h2 leading-tight">
-                    {audience === "salao"
-                      ? "Promoção para cabeleireiras"
-                      : "Compre mais e economize"}
-                  </div>
-                  <div className="text-small text-muted-foreground">
-                    mesmo produto, mesmo tamanho
-                  </div>
-                </div>
-                <div
-                  role="radiogroup"
-                  aria-label="Quantidade em promoção"
-                  className="grid gap-2.5 sm:grid-cols-3 sm:gap-3"
-                >
-                  {QTY_OPTIONS.map((o, k) => {
-                    const t = lineTotals(v.price, o.n, undefined, p.slug);
-                    const pct = linePct(o.n, p.slug);
-                    const on = k === 0 ? qty === 1 : k === 1 ? qty === 2 : qty >= 3;
-                    const best = k === QTY_OPTIONS.length - 1;
-                    return (
-                      <button
-                        key={o.label}
-                        type="button"
-                        role="radio"
-                        aria-checked={on}
-                        onClick={() => setQty(o.n)}
-                        className={`relative flex min-w-0 items-center gap-3 rounded-2xl border-2 p-3.5 text-left transition-all sm:flex-col sm:items-start sm:gap-1.5 sm:p-4 ${on ? "border-[#c9992f] bg-[#fff8e8] shadow-[0_6px_18px_-8px_rgba(201,153,47,0.6)]" : "border-border bg-white hover:border-[#c9992f]/60"}`}
-                      >
-                        {best && (
-                          <span className="absolute -top-2.5 right-3 rounded-full bg-[#7a5a2e] px-2.5 py-0.5 text-small font-semibold text-white">
-                            Melhor preço
-                          </span>
-                        )}
-                        <span
-                          className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 transition-colors ${on ? "border-[#c9992f] bg-[#c9992f] text-white" : "border-border bg-white text-transparent"}`}
-                          aria-hidden="true"
-                        >
-                          <Check className="h-3.5 w-3.5" strokeWidth={3} />
-                        </span>
-                        <span className="min-w-0 flex-1 sm:w-full">
-                          <span className="block text-body font-semibold leading-tight">
-                            {o.label}
-                          </span>
-                          <span className="mt-0.5 block text-small text-muted-foreground">
-                            {pct ? `${pct}% de desconto` : "Preço normal"}
-                          </span>
-                        </span>
-                        <span className="text-right sm:w-full sm:text-left">
-                          <span className="money block text-name font-semibold leading-tight">
-                            {brl(t.net)}
-                          </span>
-                          {pct > 0 ? (
-                            <span className="mt-1 inline-flex rounded-full bg-[#eef8f2] px-2 py-0.5 text-small font-medium text-[#2c6e55]">
-                              Economize {brl(t.gross - t.net)}
-                            </span>
-                          ) : (
-                            <span className="mt-1 block text-small text-muted-foreground">
-                              {brl(v.price)} cada
-                            </span>
-                          )}
-                          {pct > 0 && (
-                            <span className="mt-0.5 block text-small text-muted-foreground">
-                              {brl(t.net / t.units)} cada
-                            </span>
-                          )}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="mt-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 rounded-2xl bg-[#faf6ee] px-4 py-3.5">
+                <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 rounded-2xl bg-[#faf6ee] px-4 py-3.5">
                   <div>
                     <div className="text-small text-muted-foreground">
                       Seu pedido · {sel.units} {sel.units === 1 ? "unidade" : "unidades"}

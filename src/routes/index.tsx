@@ -118,7 +118,7 @@ function Home() {
       {avulsos.length > 0 && (
         <section className="container-site mt-16" data-testid="home-avulsos">
           <Title a="Avulsos dos" b="Kits" to={{ tiposProduto: "Avulsos" }} />
-          <p className="-mt-4 mb-4 text-body text-muted-foreground">Unidades dos kits vendidas separadas. Leve 2 e ganhe 12% OFF, leve 3 e ganhe 15% OFF. Frete grátis em SP e MG.</p>
+          <p className="-mt-4 mb-4 text-body text-muted-foreground">Unidades dos kits vendidas separadas. Frete grátis em SP e MG.</p>
           <Grid carousel items={avulsos} />
           <div className="mt-6 text-center">
             <Link to="/loja" className="inline-flex items-center gap-2 rounded-full border border-foreground px-6 py-2.5 text-body">
@@ -144,19 +144,6 @@ function Home() {
           {provas.map((p) => <ProvaSocial key={p.slug} p={p} link />)}
         </div>
         <QuemUsa className="mt-12" />
-      </section>
-
-      {/* 8) Oferta de quantidade e convite de afiliadas, logo antes do rodapé */}
-      <section className="container-site mt-20">
-        <div className="relative overflow-hidden rounded-2xl">
-          <div aria-hidden className="h-72 w-full" style={{ background: "radial-gradient(90% 120% at 15% 10%, oklch(0.66 0.13 82) 0%, oklch(0.4 0.08 70) 45%, oklch(0.2 0.02 60) 100%)" }} />
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-foreground/40 text-center text-background">
-            <span className="text-body tracking-[0.3em]">LEVE MAIS E ECONOMIZE</span>
-            <h3 className="font-display text-h1">Ofertas Vonix Hair</h3>
-            <p className="mt-2 text-body">Leve 2 unidades e ganhe 12% OFF. Leve 3 e ganhe 15% OFF, em qualquer produto.</p>
-            <Link to="/loja" className="mt-5 rounded-full bg-background px-6 py-2.5 text-body text-foreground">Ver ofertas</Link>
-          </div>
-        </div>
       </section>
 
       <FaqSection items={FAQ_LOJA} />

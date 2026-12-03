@@ -180,7 +180,7 @@ export function PrizeWheel() {
                     </button>
                   </div>
                   <p className="mt-3 text-small text-muted-foreground">
-                    Aplicado automaticamente no checkout, por {prizeDays} dias neste aparelho. Vale para itens sem outra oferta; não soma com o Leve 2 / Leve 3. Soma com o desconto do Pix.
+                    Aplicado automaticamente no checkout, por {prizeDays} dias neste aparelho. Vale para itens sem outra oferta. Soma com o desconto do Pix.
                   </p>
                   <Link to="/loja" onClick={close} className="mt-4 block rounded-lg bg-[#5a0e4d] py-3 font-semibold text-white">Ver produtos</Link>
                 </div>

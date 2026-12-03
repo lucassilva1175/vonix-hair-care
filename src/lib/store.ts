@@ -169,15 +169,12 @@ export const isProOnly = (slug: string) => PRO_ONLY.has(slug);
 export type Offer = "comp5" | "kit2" | "kit3";
 export const OFFER_LABEL: Record<Offer, string> = {
   comp5: "5% OFF neste item",
-  kit2: "Kit 2 unidades · 12% OFF",
-  kit3: "Kit 3 unidades · 15% OFF",
+  kit2: "Kit 2 unidades",
+  kit3: "Kit 3 unidades",
 };
 
-/**
- * Volume discount, every product: 2 units = 12% off, 3 or more = 15% off, on all units of the line.
- * It follows the QUANTITY, so it applies wherever the quantity changes (product page, cart, checkout, server).
- */
-export const volumePct = (qty: number) => (qty >= 3 ? 15 : qty === 2 ? 12 : 0);
+/** Desconto por quantidade (Leve 2 / Leve 3) retirado em 03/12/2026 a pedido do dono: levar mais unidades não muda o preço. */
+export const volumePct = (_qty: number) => 0;
 
 /** Desconto automático dos combos (25/11/2026): 5% no preço, e o Pix soma mais 5% por cima (total 10% no Pix). Vale para combo pronto e para combo montado (5% em cada item). */
 export const COMBO_PCT = 5;
@@ -192,11 +189,11 @@ export function lineTotals(price: number, qty: number, offer?: Offer, slug?: str
   /** Linha de combo (pronto ou montado): o Pix soma 5% por cima. Se o "leve mais" ou a Black Friday for maior, vale só o maior, sem Pix. */
   const combo = offer === "comp5" || (comboPct(slug) > 0 && comboPct(slug) >= Math.max(volumePct(qty), bfPct(slug, now)));
   if (offer === "kit2") {
-    const kit = Math.round((u * 2 * 88) / 100);
+    const kit = u * 2;
     return { gross: (u * 2 * qty) / 100, net: (kit * qty) / 100, units: 2 * qty, combo: false };
   }
   if (offer === "kit3") {
-    const kit = Math.round((u * 3 * 85) / 100);
+    const kit = u * 3;
     return { gross: (u * 3 * qty) / 100, net: (kit * qty) / 100, units: 3 * qty, combo: false };
   }
   if (offer === "comp5") {
@@ -399,10 +396,6 @@ export type Audience = "casa" | "salao" | null;
 export const resolveAudience = (saved: Audience, uso?: string): Audience =>
   saved ?? (uso === "casa" || uso === "salao" ? uso : null);
 
-/**
- * "Buy more" promotions (buy 2 = 12% off, buy 3 = 15% off) apply to every product on the whole site
- * (home and salon areas alike), ready-made kits included. No extra 5% on single units.
- */
 export const hasProPromo = (_p: Product) => true;
 
 /** Display only: price is always the catalog price; the buy-more promotions are chosen on the product page. */

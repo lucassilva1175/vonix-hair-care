@@ -23,7 +23,7 @@ describe("Black Friday 2026", () => {
       expect(bfPct("combo-fio-de-luz-shampoo-anti-residuo", d)).toBe(0);
       expect(lineTotals(180.9, 1, undefined, "botox-vonix", d).net).toBe(180.9);
     }
-    expect(linePct(2, "botox-vonix", durante)).toBe(12);
+    expect(linePct(2, "botox-vonix", durante)).toBe(0);
   });
   it("cupom do grupo VIP: combos 30%, principais 20%, sem somar com Pix nem combo", () => {
     expect(vipPct("combo-fio-de-luz-shampoo-anti-residuo")).toBe(30);
