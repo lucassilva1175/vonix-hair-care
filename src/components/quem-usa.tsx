@@ -1,4 +1,4 @@
-import { foraDaVitrine } from "@/lib/store";
+import { foraDaVitrine, incluidosNosCombos } from "@/lib/store";
 import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import products from "@/data/products.json";
@@ -34,9 +34,11 @@ export function QuemUsa({ className = "" }: { className?: string }) {
   const items = useMemo(() => {
     const fotos: Item[] = [];
     for (const p of products as { slug: string; name: string; images: string[] }[]) {
-      if (!p.slug.startsWith("combo-") || foraDaVitrine(p.slug)) continue;
+      if (!p.slug.startsWith("combo-")) continue;
+      // Combo fora da vitrine: a foto continua aqui e o toque abre o primeiro produto dele.
+      const destino = foraDaVitrine(p.slug) ? ([...incluidosNosCombos([p.slug])][0] ?? p.slug) : p.slug;
       p.images.slice(1).forEach((img, i) => {
-        fotos.push({ tipo: "foto", id: `${p.slug}-${i}`, thumb: img.replace(/\.jpg$/, "-480.webp"), slug: p.slug, nome: p.name });
+        fotos.push({ tipo: "foto", id: `${p.slug}-${i}`, thumb: img.replace(/\.jpg$/, "-480.webp"), slug: destino, nome: p.name });
       });
     }
     // Uma foto de cada combo por vez (para os combos não ficarem juntos); depois uma foto e um vídeo, alternados desde o início.
