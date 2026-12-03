@@ -23,7 +23,7 @@ describe("Affiliate server revision signal", () => {
         original,
       );
       expect(r.headers.get("x-vonix-affiliate-release")).toBe(AFFILIATE_RELEASE_MARKER);
-      expect(AFFILIATE_RELEASE_MARKER).toMatch(/^r65-[a-f0-9]{64}$/);
+      expect(AFFILIATE_RELEASE_MARKER).toMatch(/^r77-[a-f0-9]{64}$/);
       expect(r.headers.get("set-cookie")).toBe(original.headers.get("set-cookie"));
       expect(r.headers.get("cache-control")).toBe("private, no-store");
       expect(await r.text()).toBe(method === "GET" ? "synthetic shell" : "");
