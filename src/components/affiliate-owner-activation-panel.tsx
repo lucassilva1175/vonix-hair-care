@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AFFILIATE_PORTAL_ORIGIN, affiliatePortalPaths } from "@/lib/affiliate-portal-urls";
 import { ClipboardCopy, Link2, LockKeyhole, RefreshCw, Share2, ShieldCheck } from "lucide-react";
 import {
   createPendingAffiliateOwnerActivationLink,
@@ -20,8 +21,8 @@ function validPrivateActivationLink(link: string): boolean {
   try {
     const url = new URL(link);
     return (
-      url.origin === "https://vonixhair.com" &&
-      url.pathname === "/acesso-equipe-afiliadas" &&
+      url.origin === AFFILIATE_PORTAL_ORIGIN &&
+      url.pathname === affiliatePortalPaths.team &&
       !url.username &&
       !url.password &&
       !url.search &&
@@ -178,14 +179,14 @@ export function AffiliateOwnerActivationPanel() {
     return initialError ? (
       <section
         aria-label="Recuperação da consulta de convites"
-        className="mb-6 rounded-2xl border border-[#e7d4d3] bg-white p-5"
+        className="mb-6 rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-5"
       >
-        <p role="alert" className="text-sm text-[#7b4652]">
+        <p role="alert" className="text-sm text-[var(--vx-ink)]">
           Não foi possível consultar os convites. Nenhuma identidade foi exibida.
         </p>
         <button
           type="button"
-          className="mt-4 min-h-11 rounded-full border border-[#cda9ad] px-5 text-sm font-semibold"
+          className="mt-4 min-h-11 rounded-full border border-[var(--vx-rule)] px-5 text-sm font-semibold"
           onClick={() => {
             setInitialError(false);
             setInitialRetry((value) => value + 1);
@@ -681,11 +682,11 @@ export function AffiliateOwnerActivationPanel() {
   return (
     <section
       aria-label="Ativar proprietários sem depender do e-mail"
-      className="mb-6 rounded-[1.5rem] border border-[#d9bfc3] bg-white p-5 shadow-sm sm:p-7"
+      className="mb-6 rounded-[1.5rem] border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-5 shadow-none sm:p-7"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="mb-2 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#8e5263]">
+          <div className="mb-2 inline-flex items-center gap-2 text-xs font-bold normal-case tracking-normal text-[var(--vx-muted)]">
             <ShieldCheck className="h-4 w-4" />
             Somente proprietários autenticados
           </div>
@@ -700,13 +701,13 @@ export function AffiliateOwnerActivationPanel() {
             generatedBatch.length > 0
           }
           onClick={() => void reload()}
-          className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#d9c1c5] px-4 text-sm font-semibold disabled:opacity-50"
+          className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[var(--vx-rule)] px-4 text-sm font-semibold disabled:opacity-50"
         >
           <RefreshCw className="h-4 w-4" />
           Atualizar
         </button>
       </div>
-      <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#806a6c]">
+      <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[var(--vx-muted)]">
         Para cada membro que ainda não ativou a conta, reenvie o convite por e-mail corporativo. A
         pessoa abre o link privado, confirma a ativação e cria uma senha própria. Se não receber,
         também é possível gerar um link Supabase e compartilhá-lo em conversa individual segura. Não
@@ -717,11 +718,11 @@ export function AffiliateOwnerActivationPanel() {
           type="button"
           onClick={() => void verifySenderWithoutEmail()}
           disabled={busy || senderBusy || !!generated}
-          className="min-h-11 rounded-full border border-[#cdaeb5] bg-[#faf2f0] px-5 text-sm font-semibold text-[#633845] disabled:opacity-50"
+          className="min-h-11 rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-5 text-sm font-semibold text-[var(--vx-ink)] disabled:opacity-50"
         >
           {senderBusy ? "Consultando Resend..." : "Verificar domínio do e-mail sem enviar"}
         </button>
-        <p className="text-xs text-[#806a6c]">
+        <p className="text-xs text-[var(--vx-muted)]">
           Apenas leitura. Nenhum convite, OTP ou mensagem é enviado neste teste.
         </p>
       </div>
@@ -729,12 +730,12 @@ export function AffiliateOwnerActivationPanel() {
         <p
           role="status"
           aria-label="Diagnóstico do remetente de convites"
-          className="mt-3 rounded-xl border border-[#e8d9d5] bg-[#fffaf7] p-4 text-sm text-[#734750]"
+          className="mt-3 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4 text-sm text-[var(--vx-ink)]"
         >
           {senderMessages[senderStatus] ?? "Diagnóstico indisponível. Consulte o painel Resend."}
         </p>
       )}
-      <div className="mt-5 rounded-xl border border-[#ebdadc] bg-[#fcf8f7] p-4">
+      <div className="mt-5 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4">
         <label className="flex cursor-pointer items-start gap-3 text-sm font-medium">
           <input
             type="checkbox"
@@ -753,14 +754,14 @@ export function AffiliateOwnerActivationPanel() {
                 setFailure("");
               }
             }}
-            className="mt-1 h-4 w-4 accent-[#693440]"
+            className="mt-1 h-4 w-4 accent-[var(--vx-focus)]"
           />
           Confirmo que conheço os destinatários, vou conferir a identidade de cada pessoa e enviar
           cada link ou senha provisória somente ao seu destinatário confirmado.
         </label>
       </div>
       {owners.length === 0 ? (
-        <p role="status" className="mt-4 text-sm font-medium text-[#5d6950]">
+        <p role="status" className="mt-4 text-sm font-medium text-[var(--vx-muted)]">
           Nenhum convite de proprietário pendente.
         </p>
       ) : (
@@ -768,11 +769,11 @@ export function AffiliateOwnerActivationPanel() {
           {owners.map((person) => (
             <li
               key={person.email}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#ecddde] p-4"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--vx-rule)] p-4"
             >
               <div className="min-w-0">
                 <p className="break-all text-sm font-semibold">{person.email}</p>
-                <p className="mt-1 text-xs text-[#806a6c]">Convite ainda não ativado</p>
+                <p className="mt-1 text-xs text-[var(--vx-muted)]">Convite ainda não ativado</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -781,7 +782,7 @@ export function AffiliateOwnerActivationPanel() {
                     busy || !!generated || !!generatedPassword || !confirmedPrivateRecipient
                   }
                   onClick={() => void generateTemporaryPassword(person.email)}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#633847] bg-[#faf2ef] px-5 text-sm font-bold text-[#633847] disabled:opacity-50"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--vx-rule-strong)] bg-[var(--vx-surface)] px-5 text-sm font-bold text-[var(--vx-ink)] disabled:opacity-50"
                 >
                   <LockKeyhole className="h-4 w-4" />
                   Criar senha temporária
@@ -790,7 +791,7 @@ export function AffiliateOwnerActivationPanel() {
                   type="button"
                   onClick={() => void sendInvitationEmail(person.email)}
                   disabled={busy || !!generated}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#693440] px-5 text-sm font-bold text-white disabled:opacity-50"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--vx-ink)] px-5 text-sm font-bold text-[var(--vx-on-accent)] disabled:opacity-50"
                 >
                   Reenviar convite por e-mail
                 </button>
@@ -798,7 +799,7 @@ export function AffiliateOwnerActivationPanel() {
                   type="button"
                   onClick={() => void create(person.email)}
                   disabled={busy || !!generated || !confirmedPrivateRecipient}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#cfaeb4] px-5 text-sm font-bold text-[#693440] disabled:opacity-50"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--vx-rule)] px-5 text-sm font-bold text-[var(--vx-ink)] disabled:opacity-50"
                 >
                   <Link2 className="h-4 w-4" />
                   Gerar link individual
@@ -808,9 +809,9 @@ export function AffiliateOwnerActivationPanel() {
           ))}
         </ul>
       )}
-      <div className="mt-5 rounded-xl border border-[#d5b5bb] bg-[#fcf7f5] p-5">
+      <div className="mt-5 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-5">
         <h3 className="font-display text-xl">Entregar os três acessos juntos</h3>
-        <p className="mt-2 text-sm leading-relaxed text-[#806a6c]">
+        <p className="mt-2 text-sm leading-relaxed text-[var(--vx-muted)]">
           Renova as senhas provisórias das três contas já autorizadas e mostra cada e-mail com sua
           senha para cópia única. Senhas anteriores deixam de funcionar. Não navegue para outra aba
           antes de copiar: por segurança, os dados serão ocultados.
@@ -825,7 +826,7 @@ export function AffiliateOwnerActivationPanel() {
             !confirmedPrivateRecipient
           }
           onClick={() => void regenerateThreeOwnerPasswords()}
-          className="mt-4 min-h-12 w-full rounded-full bg-[#633847] px-5 font-semibold text-white disabled:opacity-60"
+          className="mt-4 min-h-12 w-full rounded-full bg-[var(--vx-ink)] px-5 font-semibold text-[var(--vx-on-accent)] disabled:opacity-60"
         >
           <LockKeyhole className="mr-2 inline h-4 w-4" />
           {busy ? "Gerando credenciais..." : "Gerar e reunir as 3 senhas temporárias"}
@@ -835,20 +836,20 @@ export function AffiliateOwnerActivationPanel() {
         <div
           role="region"
           aria-label="Credenciais temporárias geradas para entrega privada"
-          className="mt-4 rounded-xl border border-[#ccb2b6] bg-white p-5"
+          className="mt-4 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-5"
         >
           <h3 className="font-display text-xl">
             Credenciais individuais: {generatedBatch.length} de 3
           </h3>
-          <p className="mt-2 text-sm text-[#806a6c]">
+          <p className="mt-2 text-sm text-[var(--vx-muted)]">
             Confirme cada destinatário antes de compartilhar. A senha expira após a troca
             obrigatória no primeiro acesso ao painel.
           </p>
           <div className="mt-4 space-y-3">
             {generatedBatch.map(({ email, password }) => (
-              <div key={email} className="rounded-lg border border-[#e9dadd] bg-[#fcf8f7] p-3">
+              <div key={email} className="rounded-lg border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3">
                 <p className="break-all text-sm font-semibold">{email}</p>
-                <code className="mt-2 block select-all break-all rounded-lg bg-white p-3 text-sm">
+                <code className="mt-2 block select-all break-all rounded-lg bg-[var(--vx-surface)] p-3 text-sm">
                   {password}
                 </code>
               </div>
@@ -858,7 +859,7 @@ export function AffiliateOwnerActivationPanel() {
             type="button"
             disabled={busy}
             onClick={() => void copyBatchCredentials()}
-            className="mt-4 min-h-12 w-full rounded-full bg-[#633847] px-4 font-semibold text-white disabled:opacity-60"
+            className="mt-4 min-h-12 w-full rounded-full bg-[var(--vx-ink)] px-4 font-semibold text-[var(--vx-on-accent)] disabled:opacity-60"
           >
             <ClipboardCopy className="mr-2 inline h-4 w-4" />
             Copiar {generatedBatch.length} {generatedBatch.length === 1 ? "acesso" : "acessos"} e
@@ -868,17 +869,17 @@ export function AffiliateOwnerActivationPanel() {
             type="button"
             disabled={busy}
             onClick={() => setGeneratedBatch([])}
-            className="mt-3 min-h-11 w-full rounded-full border border-[#cda9ad] px-4 text-sm font-semibold disabled:opacity-60"
+            className="mt-3 min-h-11 w-full rounded-full border border-[var(--vx-rule)] px-4 text-sm font-semibold disabled:opacity-60"
           >
             Ocultar sem copiar
           </button>
         </div>
       )}
-      <details className="mt-4 rounded-xl border border-[#ebdadc] bg-white p-4">
-        <summary className="cursor-pointer text-sm font-semibold text-[#704953]">
+      <details className="mt-4 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4">
+        <summary className="cursor-pointer text-sm font-semibold text-[var(--vx-ink)]">
           Recuperar senha provisória que não foi copiada
         </summary>
-        <p className="mt-3 text-xs text-[#806a6c]">
+        <p className="mt-3 text-xs text-[var(--vx-muted)]">
           Disponível apenas para convites pendentes ou senhas provisórias ainda não trocadas. A
           reemissão invalida a senha anterior e pode exigir o intervalo de segurança.
         </p>
@@ -901,7 +902,7 @@ export function AffiliateOwnerActivationPanel() {
                 !!generatedBatch.length ||
                 !confirmedPrivateRecipient
               }
-              className="min-h-11 rounded-xl border border-[#ceb6b8] px-4 py-2 text-xs font-semibold text-[#693440] disabled:opacity-50"
+              className="min-h-11 rounded-xl border border-[var(--vx-rule)] px-4 py-2 text-xs font-semibold text-[var(--vx-ink)] disabled:opacity-50"
             >
               {email}
             </button>
@@ -909,14 +910,14 @@ export function AffiliateOwnerActivationPanel() {
         </div>
       </details>
       {generatedPassword && (
-        <div className="mt-4 rounded-xl border border-[#d5c1c3] bg-[#faf4f2] p-4">
+        <div className="mt-4 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4">
           <h3 className="font-display text-xl">Senha provisória individual</h3>
           <p className="mt-2 break-all text-sm font-semibold">{generatedPassword.email}</p>
-          <p className="mt-2 text-sm text-[#806a6c]">
+          <p className="mt-2 text-sm text-[var(--vx-muted)]">
             Copie a senha e entregue ao titular em canal privado. O sistema exigirá uma senha
             própria antes de permitir o acesso ao painel.
           </p>
-          <code className="mt-4 block break-all rounded-lg bg-white p-3 text-sm font-semibold select-all">
+          <code className="mt-4 block break-all rounded-lg bg-[var(--vx-surface)] p-3 text-sm font-semibold select-all">
             {generatedPassword.password}
           </code>
           <div className="mt-4 flex flex-wrap gap-3">
@@ -924,7 +925,7 @@ export function AffiliateOwnerActivationPanel() {
               type="button"
               disabled={busy}
               onClick={() => void copyTemporaryPassword()}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#633847] px-5 text-sm font-bold text-white disabled:opacity-50"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--vx-ink)] px-5 text-sm font-bold text-[var(--vx-on-accent)] disabled:opacity-50"
             >
               <ClipboardCopy className="h-4 w-4" />
               Copiar e ocultar senha
@@ -933,7 +934,7 @@ export function AffiliateOwnerActivationPanel() {
               type="button"
               disabled={busy}
               onClick={() => setGeneratedPassword(null)}
-              className="min-h-11 rounded-full border border-[#cda9ad] px-5 text-sm font-semibold disabled:opacity-50"
+              className="min-h-11 rounded-full border border-[var(--vx-rule)] px-5 text-sm font-semibold disabled:opacity-50"
             >
               Ocultar sem copiar
             </button>
@@ -941,9 +942,9 @@ export function AffiliateOwnerActivationPanel() {
         </div>
       )}
       {generated && (
-        <div className="mt-4 rounded-xl border border-[#d5c1c3] bg-[#faf4f2] p-4">
+        <div className="mt-4 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4">
           <p className="break-all text-sm font-semibold">{generated.email}</p>
-          <p className="mt-2 text-sm text-[#806a6c]">
+          <p className="mt-2 text-sm text-[var(--vx-muted)]">
             Link gerado para esta conta. Copie ou compartilhe em conversa privada com o destinatário
             confirmado. O endereço não é exibido na página e será retirado da tela após a
             transferência.
@@ -953,7 +954,7 @@ export function AffiliateOwnerActivationPanel() {
               type="button"
               onClick={() => void shareNative()}
               disabled={busy || !confirmedPrivateRecipient}
-              className="mt-4 mr-2 inline-flex min-h-11 items-center gap-2 rounded-full border border-[#b18f9a] bg-[#fff9f5] px-5 text-sm font-bold text-[#693440] disabled:opacity-50"
+              className="mt-4 mr-2 inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--vx-rule-strong)] bg-[var(--vx-surface)] px-5 text-sm font-bold text-[var(--vx-ink)] disabled:opacity-50"
             >
               <Share2 className="h-4 w-4" />
               Compartilhar link individual no celular
@@ -963,7 +964,7 @@ export function AffiliateOwnerActivationPanel() {
             type="button"
             onClick={() => void copy()}
             disabled={busy}
-            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#693440] px-5 text-sm font-bold text-white"
+            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--vx-ink)] px-5 text-sm font-bold text-[var(--vx-on-accent)]"
           >
             <ClipboardCopy className="h-4 w-4" />
             Copiar link para compartilhar em privado
@@ -971,16 +972,16 @@ export function AffiliateOwnerActivationPanel() {
         </div>
       )}
       {message && (
-        <p role="status" className="mt-4 text-sm font-medium text-[#43624c]">
+        <p role="status" className="mt-4 text-sm font-medium text-[var(--vx-ink)]">
           {message}
         </p>
       )}
       {failure && (
-        <p role="alert" className="mt-4 text-sm font-medium text-red-700">
+        <p role="alert" className="mt-4 text-sm font-medium text-[var(--vx-error)]">
           {failure}
         </p>
       )}
-      <p className="mt-5 flex items-start gap-2 text-xs text-[#82686f]">
+      <p className="mt-5 flex items-start gap-2 text-xs text-[var(--vx-muted)]">
         <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0" />
         Nenhum acesso é concedido ao gerar o link. A ativação só ocorre depois que o destinatário
         usa o token no Supabase e define uma senha exclusiva, que deve permanecer privada.

@@ -21,6 +21,33 @@ import { AffiliateTrackingCodePage } from "@/routes/consultar-candidatura";
 afterEach(cleanup);
 
 describe("Vonix affiliate dedicated recruitment shell", () => {
+  it("moves keyboard focus to the main landmark and dismisses the mobile menu", () => {
+    render(
+      <AffiliateShell>
+        <h1>Conteúdo do programa</h1>
+      </AffiliateShell>,
+    );
+    const menu = screen.getByTestId("affiliate-c138-mobile-menu") as HTMLDetailsElement;
+    menu.open = true;
+    fireEvent.click(screen.getByRole("link", { name: "Pular para o conteúdo" }));
+    expect(screen.getByRole("main")).toHaveFocus();
+    expect(menu.open).toBe(false);
+  });
+
+  it("uses fresh documents when leaving private account surfaces", () => {
+    render(
+      <AffiliateShell mode="account">
+        <p>Área privada</p>
+      </AffiliateShell>,
+    );
+    for (const name of [
+      "Programa de afiliadas",
+      "Acompanhar inscrição por código",
+      "Inscrições antigas por e-mail",
+    ]) {
+      expect(screen.getByRole("link", { name })).toHaveAttribute("data-reload-document", "true");
+    }
+  });
   it("uses document navigation from recruitment to preserve the native unsaved-draft warning", () => {
     render(
       <AffiliateShell>

@@ -86,7 +86,18 @@ describe("C160 catalog-only review summary", () => {
       "#vitrine-afiliadas",
       "/produto/botox-vonix",
       "/sobre",
+      "https://vonixhair.com/",
+      "https://vonixhair.com/produto/botox-vonix",
+      "https://vonixhair.com/produto/combo-botox-vonix-anti-residuo",
+      "https://vonixhair.com/produto/progressiva-fio-de-luz",
     ]);
+    const officialProof = screen.getByTestId("affiliate-r60-storefront-proof");
+    expect(within(officialProof).getAllByRole("link")).toHaveLength(4);
+    for (const link of within(officialProof).getAllByRole("link")) {
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+      expect(new URL(link.getAttribute("href")!).origin).toBe("https://vonixhair.com");
+    }
     expect(screen.getByRole("link", { name: /Veja os dados de vendas/ })).toHaveAttribute(
       "href",
       "#avaliacoes-produtos",

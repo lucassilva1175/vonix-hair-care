@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowDownRight,
@@ -32,21 +33,21 @@ const products = [
     caption: "Rotina e cuidado capilar",
     slug: "kit-banana-e-mel",
     href: "/produto/kit-banana-e-mel",
-    background: "bg-[#f3e1d5]",
+    background: "bg-[var(--vx-paper)]",
   },
   {
     name: "Máscara Nutri Repair",
     caption: "Nutrição dos fios",
     slug: "mascara-reparacao-nutri-repair",
     href: "/produto/mascara-reparacao-nutri-repair",
-    background: "bg-[#f1e5e8]",
+    background: "bg-[var(--vx-paper)]",
   },
   {
     name: "Botox Vonix",
     caption: "Catálogo profissional",
     slug: "botox-vonix",
     href: "/produto/botox-vonix",
-    background: "bg-[#ece3df]",
+    background: "bg-[var(--vx-paper)]",
   },
 ] as const;
 
@@ -62,17 +63,17 @@ const currentChoices = [
   {
     slug: "combo-botox-vonix-nutri-repair",
     caption: "Combinação de cuidados",
-    background: "bg-[#f3e1d5]",
+    background: "bg-[var(--vx-paper)]",
   },
   {
     slug: "combo-fio-de-luz-completo",
     caption: "Catálogo profissional",
-    background: "bg-[#f1e5e8]",
+    background: "bg-[var(--vx-paper)]",
   },
   {
     slug: "combo-finalizacao-serum",
     caption: "Finalização e apresentação",
-    background: "bg-[#ece3df]",
+    background: "bg-[var(--vx-paper)]",
   },
 ];
 const currentProducts: CatalogItem[] = currentChoices.flatMap((choice) => {
@@ -113,12 +114,12 @@ const authenticReviewPosters = ["Mariana Andrade", "Ayla Muniz", "Ana Paula"]
 function CatalogCard({ item, featured = false }: { item: CatalogItem; featured?: boolean }) {
   return (
     <a
-      href={item.href}
+      href={affiliateStorefrontHref(item.href)}
       target="_blank"
       rel="noopener noreferrer"
       data-testid="affiliate-c61-catalog-link"
       className={
-        "group flex w-[68vw] max-w-[17.5rem] shrink-0 snap-start min-w-0 flex-col overflow-hidden rounded-2xl border border-[#e2d4d1] bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#6f3b4d] lg:w-auto lg:max-w-none lg:shrink " +
+        "group flex w-[68vw] max-w-[17.5rem] shrink-0 snap-start min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--vx-focus)] lg:w-auto lg:max-w-none lg:shrink " +
         (featured ? "lg:row-span-2" : "")
       }
       aria-label={item.name + " — conferir produto no catálogo oficial"}
@@ -141,19 +142,22 @@ function CatalogCard({ item, featured = false }: { item: CatalogItem; featured?:
           loading="lazy"
           fetchPriority="low"
           decoding="async"
-          className="h-full w-full object-contain p-3 transition-transform duration-300 group-hover:scale-[1.025] sm:p-5"
+          className="h-full w-full object-contain p-3 transition-transform duration-300  sm:p-5"
         />
       </picture>
-      <span className="flex min-w-0 items-center justify-between gap-2 border-t border-[#eadad6] px-3 py-3 sm:px-4">
+      <span className="flex min-w-0 items-center justify-between gap-2 border-t border-[var(--vx-rule)] px-3 py-3 sm:px-4">
         <span className="min-w-0">
-          <span className="block text-[10px] leading-4 text-[#745b65] sm:text-xs">
+          <span className="block text-xs leading-4 text-[var(--vx-muted)] sm:text-xs">
             {item.caption}
           </span>
-          <span className="mt-1 block text-xs font-semibold leading-tight text-[#50313d] sm:text-sm">
+          <span className="mt-1 block text-xs font-semibold leading-tight text-[var(--vx-ink)] sm:text-sm">
             {item.name}
           </span>
         </span>
-        <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-[#744354] sm:size-5" />
+        <ArrowUpRight
+          aria-hidden="true"
+          className="size-4 shrink-0 text-[var(--vx-ink)] sm:size-5"
+        />
       </span>
     </a>
   );
@@ -232,13 +236,13 @@ export function AffiliateEditorialHero({
     <section
       data-testid="vonix-affiliate-hero"
       aria-labelledby="vonix-affiliate-title"
-      className="overflow-hidden border-b border-[#e7d8d2] bg-[#fcf7f2] px-5 py-5 sm:py-8 lg:py-10"
+      className="vx-hero overflow-hidden border-b border-[var(--vx-rule)] bg-[var(--vx-surface)] px-5 py-5 sm:py-8 lg:py-10"
     >
-      <div className="mx-auto grid max-w-7xl min-w-0 items-center gap-3 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,.92fr)] lg:items-start lg:gap-8 xl:gap-12">
-        <div className="flex min-w-0 flex-col lg:py-0">
+      <div className="vx-hero-grid mx-auto grid max-w-7xl min-w-0 items-center gap-3 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,.92fr)] lg:items-start lg:gap-8 xl:gap-12">
+        <div className="vx-hero-copy flex min-w-0 flex-col lg:py-0">
           <div
             data-testid="affiliate-c89-hair-editorial"
-            className="order-1 relative isolate min-h-[16rem] min-w-0 overflow-hidden rounded-[1.6rem] border border-[#e1cfcb] bg-[#a7847f] shadow-[0_20px_45px_rgba(69,35,50,.18)] sm:min-h-[19rem] lg:min-h-[21rem] lg:rounded-[1.8rem]"
+            className="vx-hero-plate order-1 relative isolate min-h-[16rem] min-w-0 overflow-hidden rounded-[1.6rem] border border-[var(--vx-rule)] bg-[var(--vx-accent)] shadow-none sm:min-h-[19rem] lg:min-h-[21rem] lg:rounded-[1.8rem]"
           >
             <img
               src="/images/categorias/cachos.jpg"
@@ -249,46 +253,43 @@ export function AffiliateEditorialHero({
               fetchPriority="high"
               decoding="async"
               data-testid="affiliate-c94-editorial-photo"
-              className="absolute inset-0 h-full w-full object-cover object-center"
+              className="vx-hero-photo absolute inset-0 h-full w-full object-cover object-center"
             />
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-t from-[#21151d]/95 via-[#2a1a25]/50 to-[#21151d]/20"
-            />
-            <div className="relative flex min-h-[16rem] flex-col justify-between gap-3 px-4 py-4 text-white sm:min-h-[19rem] sm:gap-4 sm:p-6 lg:min-h-[21rem] lg:gap-3 lg:p-6">
+            <div aria-hidden="true" className="vx-hero-photo-overlay" />
+            <div className="vx-hero-title relative flex min-h-[16rem] flex-col justify-between gap-3 px-4 py-4 text-[var(--vx-on-accent)] sm:min-h-[19rem] sm:gap-4 sm:p-6 lg:min-h-[21rem] lg:gap-3 lg:p-6">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-white/55 bg-[#21151d]/55 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.09em] text-white backdrop-blur-sm sm:px-3.5 sm:py-2">
-                  Inscrição gratuita · seleção individual
+                <span className="rounded-full border border-[var(--vx-rule)]/55 bg-[var(--vx-ink)]/55 px-3 py-1.5 text-xs font-bold normal-case tracking-normal text-[var(--vx-on-accent)]  sm:px-3.5 sm:py-2">
+                  Inscrição gratuita, seleção individual
                 </span>
-                <span className="rounded-full border border-white/55 bg-[#21151d]/45 px-3 py-1.5 text-[10px] font-semibold text-white backdrop-blur-sm sm:px-3.5 sm:py-2">
+                <span className="rounded-full border border-[var(--vx-rule)]/55 bg-[var(--vx-ink)]/45 px-3 py-1.5 text-xs font-semibold text-[var(--vx-on-accent)]  sm:px-3.5 sm:py-2">
                   Acervo oficial Vonix Hair
                 </span>
               </div>
               <div className="max-w-[28rem] lg:max-w-[34rem]">
-                <p className="mb-2 text-xs font-bold uppercase tracking-[.13em] text-white/90">
-                  Vonix Hair · Programa de afiliadas
+                <p className="mb-2 text-xs font-bold normal-case tracking-normal text-[var(--vx-on-accent)]/90">
+                  Vonix Hair: Programa de afiliadas
                 </p>
                 <h1
                   id="vonix-affiliate-title"
-                  style={{ color: "#fff" }}
-                  className="font-display text-[clamp(2.1rem,5vw,4.25rem)] leading-[1.05] tracking-tight text-white sm:text-[clamp(2.5rem,5vw,4.25rem)] lg:text-[clamp(2.75rem,3.7vw,3.6rem)]"
+
+                  className="font-display text-[clamp(2.1rem,5vw,4.25rem)] leading-[1.05] tracking-tight text-[var(--vx-on-accent)] sm:text-[clamp(2.5rem,5vw,4.25rem)] lg:text-[clamp(2.75rem,3.7vw,3.6rem)]"
                 >
                   Seja afiliada{" "}
-                  <span className="mt-1 block italic text-[#ffdae8]">Vonix Hair.</span>
+                  <span className="mt-1 block text-[var(--vx-on-accent)]">Vonix Hair.</span>
                 </h1>
-                <p className="mt-2 text-sm font-medium leading-snug text-[#ffe2ec] sm:text-base">
+                <p className="mt-2 text-sm font-medium leading-snug text-[var(--vx-on-accent)] sm:text-base">
                   Seu jeito de criar. Nossa paixão por cabelos.
                 </p>
-                <p className="mt-3 text-sm font-semibold text-white">
+                <p className="mt-3 text-sm font-semibold text-[var(--vx-on-accent)]">
                   Afiliada aprovada divulga; a Vonix vende e entrega.
                 </p>
-                <p className="mt-2 text-[11px] leading-[1.5] text-white/90">
+                <p className="mt-2 text-xs leading-[1.5] text-[var(--vx-on-accent)]/90">
                   Foto editorial do catálogo da loja. Não retrata afiliada nem comprova parceria.
                 </p>
               </div>
             </div>
           </div>
-          <p className="order-5 mt-2 max-w-xl text-sm leading-[1.55] text-[#5e4650] sm:order-4 sm:mt-3 sm:text-base lg:order-2 lg:mt-2 lg:leading-[1.55]">
+          <p className="vx-hero-lede order-5 mt-2 max-w-xl text-sm leading-[1.55] text-[var(--vx-ink)] sm:order-4 sm:mt-3 sm:text-base lg:order-2 lg:mt-2 lg:leading-[1.55]">
             Cria conteúdo sobre cabelos ou quer começar? Não precisa montar portfólio para dar o
             primeiro passo. Apresente seu Instagram à Vonix Hair: candidatura gratuita, sem compra
             obrigatória, com análise individual de cada perfil.
@@ -297,17 +298,17 @@ export function AffiliateEditorialHero({
             role="status"
             aria-live="polite"
             data-testid="affiliate-c94-intake-status"
-            className="order-2 mt-3 mb-0 inline-flex max-w-lg flex-wrap items-center gap-2 self-start rounded-lg border border-[#e5d2cf] bg-white px-3 py-2 text-xs font-semibold leading-5 text-[#523740] sm:px-4 sm:py-3 lg:order-3 lg:mt-3 lg:mb-0"
+            className="vx-hero-intake order-2 mt-3 mb-0 inline-flex max-w-lg flex-wrap items-center gap-2 self-start rounded-lg border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 py-2 text-xs font-semibold leading-5 text-[var(--vx-ink)] sm:px-4 sm:py-3 lg:order-3 lg:mt-3 lg:mb-0"
           >
             <span
               aria-hidden="true"
               className={
-                "size-2.5 shrink-0 rounded-full " +
+                "vx-status-dot size-2.5 shrink-0 rounded-full " +
                 (isOpen
-                  ? "bg-emerald-600"
+                  ? "bg-[var(--vx-success)]"
                   : recruitmentStatus === "loading"
-                    ? "bg-amber-600"
-                    : "bg-[#7e4053]")
+                    ? "bg-[var(--vx-warning)]"
+                    : "bg-[var(--vx-accent)]")
               }
             />
             {isOpen
@@ -320,10 +321,10 @@ export function AffiliateEditorialHero({
                     ? "Não foi possível consultar a disponibilidade das inscrições"
                     : "Conheça o formulário enquanto as inscrições estão em preparação"}
           </div>
-          <div className="order-3 mt-2 flex flex-wrap items-center gap-2 lg:order-4 lg:mt-2 lg:gap-3">
+          <div className="vx-hero-actions order-3 mt-2 flex flex-wrap items-center gap-2 lg:order-4 lg:mt-2 lg:gap-3">
             <Button
               asChild
-              className="h-auto min-h-12 w-full justify-center whitespace-normal rounded-xl bg-[#713c51] px-6 py-3 text-sm font-bold text-white shadow-[0_10px_22px_rgba(88,41,60,.20)] transition-colors hover:bg-[#5e3145] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#713c51] sm:w-auto"
+              className="h-auto min-h-12 w-full justify-center whitespace-normal rounded-xl bg-[var(--vx-accent)] px-6 py-3 text-sm font-bold text-[var(--vx-on-accent)] shadow-none transition-colors hover:bg-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--vx-focus)] sm:w-auto"
             >
               <AffiliateApplyLink recruitmentOpen={isOpen} onSafePreview={onSafePreview}>
                 {isOpen ? "Quero ser afiliada Vonix" : "Conhecer a inscrição"}
@@ -333,7 +334,7 @@ export function AffiliateEditorialHero({
             {sourceLinked && (
               <a
                 href="/consultar-candidatura"
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#d9c2c7] bg-white px-4 text-xs font-bold text-[#714458] hover:bg-[#fbf0f3] focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 text-xs font-bold text-[var(--vx-ink)] hover:bg-[var(--vx-surface)] focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 Já me inscrevi
                 <ArrowRight aria-hidden="true" className="size-4" />
@@ -343,49 +344,52 @@ export function AffiliateEditorialHero({
           <ul
             data-testid="affiliate-c118-hero-benefits"
             aria-label="Condições e informações da candidatura"
-            className="order-4 mt-2 grid min-w-0 grid-cols-2 gap-2 text-[#553d47] sm:order-5 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5 lg:mt-3"
+            className="vx-hero-benefits order-4 mt-2 grid min-w-0 grid-cols-2 gap-2 text-[var(--vx-ink)] sm:order-5 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5 lg:mt-3"
           >
             <li
               data-testid="affiliate-c118-commission"
-              className="col-span-2 flex min-w-0 items-center gap-3 rounded-xl border border-[#804a5d] bg-gradient-to-r from-[#713d53] to-[#5d3449] px-3 py-2.5 text-white shadow-[0_8px_20px_rgba(71,35,49,.12)] sm:col-span-1 sm:px-4"
+              className="col-span-2 flex min-w-0 items-center gap-3 rounded-xl border border-[var(--vx-rule-strong)] bg-[var(--vx-accent)] px-3 py-2.5 text-[var(--vx-on-accent)] shadow-none sm:col-span-1 sm:px-4"
             >
               <strong className="shrink-0 font-display text-[2rem] leading-none tabular-nums">
                 8%
               </strong>{" "}
-              <span className="min-w-0 text-[11px] font-semibold leading-[1.45] sm:text-xs">
+              <span className="min-w-0 text-xs font-semibold leading-[1.45] sm:text-xs">
                 sobre vendas após aprovação
-                <span className="mt-0.5 block text-[10px] font-normal text-[#f8dfe7]">
+                <span className="mt-0.5 block text-xs font-normal text-[var(--vx-on-accent)]">
                   Vendas elegíveis e confirmadas
+                </span>
+                <span className="mt-1 block text-xs font-normal text-[var(--vx-on-accent)]">
+                  Exemplo: R$ 100 em vendas elegíveis confirmadas = R$ 8 de comissão.
                 </span>
               </span>
             </li>
             {["Sem estoque próprio", "Inscrição gratuita"].map((statement) => (
               <li
                 key={statement}
-                className="col-span-1 flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-[#e3ccd0] bg-white px-2 py-2 text-center text-[11px] font-bold leading-tight text-[#704558] shadow-[0_5px_15px_rgba(76,42,54,.045)] sm:px-3 sm:text-xs"
+                className="col-span-1 flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-2 py-2 text-center text-xs font-bold leading-tight text-[var(--vx-ink)] shadow-none sm:px-3 sm:text-xs"
               >
-                <Check aria-hidden="true" className="size-4 shrink-0 text-[#80465c]" />
+                <Check aria-hidden="true" className="size-4 shrink-0 text-[var(--vx-ink)]" />
                 {statement}
               </li>
             ))}
           </ul>
-          <p className="order-6 mt-1.5 max-w-lg text-[11px] leading-[1.5] text-[#65515a] sm:text-xs lg:mt-3 lg:leading-[1.7]">
+          <p className="vx-hero-disclosure order-6 mt-1.5 max-w-lg text-xs leading-[1.5] text-[var(--vx-ink)] sm:text-xs lg:mt-3 lg:leading-[1.7]">
             A candidatura não garante aprovação, benefícios ou vínculo comercial. Não exige estoque
             nem compra de produtos para se candidatar.{" "}
             {!isOpen && (
-              <span className="font-semibold text-[#714458]">
+              <span className="font-semibold text-[var(--vx-ink)]">
                 Ao clicar em “Conhecer a inscrição”, você abre apenas uma prévia segura, sem enviar
                 dados.
               </span>
             )}{" "}
             <a
               href="#candidatura-etapas"
-              className="font-semibold text-[#754153] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="vx-hero-steps-link font-semibold text-[var(--vx-ink)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               Entenda as três etapas da candidatura
             </a>
           </p>
-          <div className="order-7 mt-2 grid grid-cols-2 items-start gap-x-2 gap-y-1 border-t border-[#e4d1d1] pt-2 sm:flex sm:flex-wrap sm:gap-x-3 [&>[data-testid=vonix-c67-public-share]]:col-span-2">
+          <div className="vx-hero-secondary order-7 mt-2 grid grid-cols-2 items-start gap-x-2 gap-y-1 border-t border-[var(--vx-rule)] pt-2 sm:flex sm:flex-wrap sm:gap-x-3 [&>[data-testid=vonix-c67-public-share]]:col-span-2">
             <Button asChild variant="link" className="h-auto min-h-11 whitespace-normal px-1">
               <a href="#ganhos">
                 Conhecer as condições
@@ -395,7 +399,7 @@ export function AffiliateEditorialHero({
             {sourceLinked && (
               <a
                 href="#vitrine-afiliadas"
-                className="inline-flex min-h-[44px] items-center gap-1.5 px-1 text-xs font-bold text-[#714458] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="inline-flex min-h-[44px] items-center gap-1.5 px-1 text-xs font-bold text-[var(--vx-ink)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 Montar minha lista de referências
                 <ArrowDownRight aria-hidden="true" className="size-4" />
@@ -404,7 +408,7 @@ export function AffiliateEditorialHero({
             {sourceLinked && (
               <a
                 href="#planejamento-criativo"
-                className="inline-flex min-h-[44px] items-center gap-1.5 px-1 text-xs font-bold text-[#714458] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="inline-flex min-h-[44px] items-center gap-1.5 px-1 text-xs font-bold text-[var(--vx-ink)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 Planejar conteúdo da semana <ArrowDownRight aria-hidden="true" className="size-4" />
               </a>
@@ -415,12 +419,12 @@ export function AffiliateEditorialHero({
 
         <figure
           data-testid="affiliate-c61-hero-catalog"
-          className="mx-auto w-full max-w-[540px] min-w-0 lg:max-w-none lg:pl-2 lg:pt-1"
+          className="vx-hero-catalog mx-auto w-full max-w-[540px] min-w-0 lg:max-w-none lg:pl-2 lg:pt-1"
           aria-label="Vitrine de produtos reais do catálogo Vonix Hair"
         >
           <div
             data-testid="affiliate-c98-mobile-catalog-summary"
-            className="mb-2 rounded-2xl border border-[#e1d1d1] bg-white p-2.5 shadow-[0_8px_24px_rgba(76,41,54,.06)] sm:p-3 lg:hidden"
+            className="mb-2 rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-2.5 shadow-none sm:p-3 lg:hidden"
           >
             <div className="flex min-w-0 items-center gap-3">
               <span
@@ -432,7 +436,7 @@ export function AffiliateEditorialHero({
                   <span
                     key={item.slug}
                     className={
-                      "flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-white shadow-[0_3px_12px_rgba(75,39,54,.12)] sm:size-12 " +
+                      "flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-[var(--vx-rule)] shadow-none sm:size-12 " +
                       item.background
                     }
                   >
@@ -454,13 +458,13 @@ export function AffiliateEditorialHero({
                 aria-expanded={mobileCatalogExpanded}
                 aria-controls="affiliate-c98-products-panel"
                 onClick={() => setMobileCatalogExpanded((previous) => !previous)}
-                className="flex min-h-14 min-w-0 flex-1 items-center justify-between gap-2 rounded-lg py-1 text-left text-[#60394a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#784254]"
+                className="flex min-h-14 min-w-0 flex-1 items-center justify-between gap-2 rounded-lg py-1 text-left text-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--vx-focus)]"
               >
                 <span className="min-w-0">
                   <strong className="block text-sm font-bold leading-snug">
                     3 produtos do catálogo Vonix
                   </strong>
-                  <span className="mt-1 block text-[11px] leading-snug text-[#775d68]">
+                  <span className="mt-1 block text-xs leading-snug text-[var(--vx-muted)]">
                     {mobileCatalogExpanded
                       ? "Recolher vitrine"
                       : "Ver a vitrine de produtos (opcional)"}
@@ -469,13 +473,13 @@ export function AffiliateEditorialHero({
                 <ChevronDown
                   aria-hidden="true"
                   className={
-                    "size-5 shrink-0 text-[#784254] transition-transform motion-reduce:transition-none " +
+                    "size-5 shrink-0 text-[var(--vx-ink)] transition-transform motion-reduce:transition-none " +
                     (mobileCatalogExpanded ? "rotate-180" : "")
                   }
                 />
               </button>
             </div>
-            <p className="mt-2 text-[11px] leading-[1.5] text-[#7a626b]">
+            <p className="mt-2 text-xs leading-[1.5] text-[var(--vx-muted)]">
               Imagens de produtos oficiais, não fotografias de afiliadas ou parcerias.
             </p>
           </div>
@@ -485,16 +489,16 @@ export function AffiliateEditorialHero({
             className={mobileCatalogExpanded ? "block" : "hidden lg:block"}
           >
             <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-              <p className="font-display text-xl text-[#5d3546] sm:text-2xl">
+              <p className="font-display text-xl text-[var(--vx-ink)] sm:text-2xl">
                 {sourceLinked
                   ? "Conheça os combos atuais da Vonix"
                   : "Conheça produtos e inspirações Vonix"}
               </p>
               <a
-                href="/loja"
+                href={affiliateStorefrontHref("/loja")}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-[#764355] underline underline-offset-4 focus-visible:outline-2"
+                className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-[var(--vx-ink)] underline underline-offset-4 focus-visible:outline-2"
               >
                 Ver catálogo <ArrowUpRight aria-hidden="true" className="size-4" />
               </a>
@@ -505,7 +509,7 @@ export function AffiliateEditorialHero({
             >
               <p
                 data-testid="vonix-c73-gallery-swipe-hint"
-                className="min-w-0 text-xs font-semibold leading-snug text-[#765260] lg:hidden"
+                className="min-w-0 text-xs font-semibold leading-snug text-[var(--vx-ink)] lg:hidden"
               >
                 Deslize para explorar os produtos <span aria-hidden="true">→</span>
               </p>
@@ -517,7 +521,7 @@ export function AffiliateEditorialHero({
                 <span
                   data-testid="vonix-c83-gallery-position"
                   aria-live="polite"
-                  className="min-w-9 text-center text-xs font-bold tabular-nums text-[#704455]"
+                  className="min-w-9 text-center text-xs font-bold tabular-nums text-[var(--vx-ink)]"
                 >
                   {visibleProduct} / {products.length}
                 </span>
@@ -527,7 +531,7 @@ export function AffiliateEditorialHero({
                   aria-label="Ver produtos anteriores"
                   disabled={!canGoBack}
                   onClick={() => moveGallery(-1)}
-                  className="grid size-11 place-items-center rounded-full border border-[#cbaeb9] bg-white text-[#6e3e50] transition-colors hover:bg-[#f8e8ec] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#784254] disabled:cursor-not-allowed disabled:opacity-35"
+                  className="grid size-11 place-items-center rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] text-[var(--vx-ink)] transition-colors hover:bg-[var(--vx-paper)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--vx-focus)] disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   <ArrowLeft aria-hidden="true" className="size-5" />
                 </button>
@@ -537,7 +541,7 @@ export function AffiliateEditorialHero({
                   aria-label="Ver próximos produtos"
                   disabled={!canGoNext}
                   onClick={() => moveGallery(1)}
-                  className="grid size-11 place-items-center rounded-full border border-[#cbaeb9] bg-white text-[#6e3e50] transition-colors hover:bg-[#f8e8ec] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#784254] disabled:cursor-not-allowed disabled:opacity-35"
+                  className="grid size-11 place-items-center rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] text-[var(--vx-ink)] transition-colors hover:bg-[var(--vx-paper)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--vx-focus)] disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   <ArrowRight aria-hidden="true" className="size-5" />
                 </button>
@@ -550,18 +554,18 @@ export function AffiliateEditorialHero({
               tabIndex={0}
               aria-label="Vitrine de três produtos reais Vonix Hair, deslize horizontalmente para explorar no celular"
               data-testid="vonix-c73-hero-products-region"
-              className="-mx-5 flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-5 pb-3 scroll-px-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#754153] sm:mx-0 sm:px-0 lg:grid lg:grid-cols-[1.03fr_.97fr] lg:grid-rows-[repeat(2,minmax(0,1fr))] lg:gap-3 lg:overflow-visible lg:pb-0"
+              className="-mx-5 flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-5 pb-3 scroll-px-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--vx-focus)] sm:mx-0 sm:px-0 lg:grid lg:grid-cols-[1.03fr_.97fr] lg:grid-rows-[repeat(2,minmax(0,1fr))] lg:gap-3 lg:overflow-visible lg:pb-0"
             >
               <CatalogCard item={heroProducts[0]!} featured />
               <CatalogCard item={heroProducts[1]!} />
               <CatalogCard item={heroProducts[2]!} />
             </div>
-            <figcaption className="mt-4 text-xs leading-relaxed text-[#6d5660]">
+            <figcaption className="mt-4 text-xs leading-relaxed text-[var(--vx-ink)]">
               Fotos reais dos produtos à venda na loja oficial. Não são imagens de afiliadas,
               campanhas com criadoras ou prova de resultados.{" "}
               <a
                 href="#conheca-a-vonix"
-                className="font-semibold text-[#764355] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#784254]"
+                className="font-semibold text-[var(--vx-ink)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--vx-focus)]"
               >
                 Conhecer a marca por trás da seleção
               </a>
@@ -571,7 +575,7 @@ export function AffiliateEditorialHero({
             <a
               href="#avaliacoes-rapidas"
               data-testid="vonix-c78-real-review-cta"
-              className="group mt-2 flex min-h-14 items-center gap-2 rounded-2xl border border-[#e1c9c9] bg-white px-3 py-2 text-left text-[#593344] shadow-[0_8px_22px_rgba(78,43,54,.06)] transition-colors hover:bg-[#fff8f6] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#754153] lg:mt-4 lg:min-h-16 lg:gap-3 lg:px-4 lg:py-3"
+              className="group mt-2 flex min-h-14 items-center gap-2 rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 py-2 text-left text-[var(--vx-ink)] shadow-none transition-colors hover:bg-[var(--vx-surface)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--vx-focus)] lg:mt-4 lg:min-h-16 lg:gap-3 lg:px-4 lg:py-3"
             >
               {!sourceLinked && authenticReviewPosters.length === 3 ? (
                 <span
@@ -589,12 +593,12 @@ export function AffiliateEditorialHero({
                       height={80}
                       loading="lazy"
                       decoding="async"
-                      className="size-8 rounded-lg border-2 border-white bg-[#f3e3e1] object-cover shadow-[0_3px_12px_rgba(75,39,54,.14)] sm:size-10"
+                      className="size-8 rounded-lg border-2 border-[var(--vx-rule)] bg-[var(--vx-paper)] object-cover shadow-none sm:size-10"
                     />
                   ))}
                 </span>
               ) : (
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#f3e3e1] text-[#854b5f]">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[var(--vx-paper)] text-[var(--vx-ink)]">
                   <Images aria-hidden="true" className="size-6" />
                 </span>
               )}
@@ -602,7 +606,7 @@ export function AffiliateEditorialHero({
                 <strong className="block text-sm font-bold leading-snug">
                   {officialProductReviewCount} avaliações de clientes no catálogo Vonix
                 </strong>
-                <span className="mt-1 block text-xs leading-snug text-[#795e69]">
+                <span className="mt-1 block text-xs leading-snug text-[var(--vx-muted)]">
                   São {officialProductVideoReviewCount} vídeos e{" "}
                   {officialProductReviewCount - officialProductVideoReviewCount} foto de clientes —
                   não são depoimentos de afiliadas.
@@ -610,7 +614,7 @@ export function AffiliateEditorialHero({
               </span>
               <ArrowUpRight
                 aria-hidden="true"
-                className="size-5 shrink-0 text-[#854b5f] transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+                className="size-5 shrink-0 text-[var(--vx-ink)] transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
               />
             </a>
           )}

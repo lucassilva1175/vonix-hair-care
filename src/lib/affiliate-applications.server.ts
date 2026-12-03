@@ -1,7 +1,9 @@
+import { privateStatusRowSchema } from "./affiliate-private-status-contract";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { env } from "./env.server";
 import { affiliateResendApiKey } from "./affiliate-resend-config.server";
+import { affiliateSessionNotRevoked } from "./affiliate-session-revocation.server";
 import {
   affiliateDatabaseConfig,
   requireAffiliateDatabaseConfig,
@@ -82,7 +84,7 @@ export function affiliateRecruitmentOpen(): boolean {
  * It does NOT grant any administrative session and does not weaken RLS.
  * Legacy full-readiness configuration remains supported unchanged.
  */
-export async function affiliateOperatorIntakeEnabled(): Promise<boolean> {
+async function affiliateIntakeRequested(): Promise<boolean> {
   if (affiliateRecruitmentOpen()) return true;
   const config = affiliateDatabaseConfig();
   if (
@@ -122,6 +124,19 @@ export async function affiliateOperatorIntakeEnabled(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+// An anonymous, read-only RPC probe. Never create a real session or persist a
+// token merely to check readiness. Missing or unavailable revocation storage
+// must not admit new applications that the team cannot securely administer.
+async function affiliateRevocationStoreReady(): Promise<boolean> {
+  return affiliateSessionNotRevoked({
+    fingerprint: randomBytes(32).toString("hex"),
+    expiresAt: new Date(Date.now() + 60_000).toISOString(),
+  });
+}
+export async function affiliateOperatorIntakeEnabled(): Promise<boolean> {
+  return (await affiliateIntakeRequested()) && (await affiliateRevocationStoreReady());
 }
 
 export function secureEqual(actual: string, expected: string) {
@@ -433,14 +448,7 @@ export async function getAffiliateStatusWithCode(raw: string) {
   );
   if (!response.ok) throw new Error("Consulta temporariamente indisponível.");
   const parsed = z
-    .array(
-      z.object({
-        status: z.enum(["pendente", "aprovada", "recusada"]),
-        rejection_reason: z.string().max(55).nullable(),
-        created_at: z.string().datetime({ offset: true }).max(70),
-        reviewed_at: z.string().datetime({ offset: true }).max(70).nullable(),
-      }),
-    )
+    .array(privateStatusRowSchema)
     .max(1)
     .parse(await response.json());
   return parsed[0] ?? null;
@@ -451,7 +459,15 @@ export async function affiliateOperationalReadiness() {
   // The live intake gate supports a dedicated owner acknowledgement as well as
   // the legacy environment switch. Administrative diagnostics must report the
   // same effective gate used by the public form, not only the old env flag.
-  const recruitmentOpen = await affiliateOperatorIntakeEnabled();
+  // Diagnose the security dependency before opening intake, too. A closed
+  // portal remains closed, even when the read-only session probe succeeds.
+  const [requested, sessionStoreReady] = await Promise.all([
+    affiliateIntakeRequested(),
+    dbConfigured && env("AFFILIATE_GOVERNANCE_MIGRATED") === "true"
+      ? affiliateRevocationStoreReady()
+      : Promise.resolve(null),
+  ]);
+  const recruitmentOpen = requested && sessionStoreReady === true;
   const otp = env("AFFILIATE_ADMIN_TOTP_SECRET").replace(/\s/g, "");
   const checks = [
     {
@@ -506,6 +522,15 @@ export async function affiliateOperationalReadiness() {
         env("AFFILIATE_WORKER_SECRET").length >= 24,
       ),
     },
+    ...(sessionStoreReady === null
+      ? []
+      : [
+          {
+            id: "session_revocation",
+            label: "Armazenamento de revogação de sessões administrativas responde",
+            ok: sessionStoreReady,
+          },
+        ]),
     {
       id: "launch",
       label: "Abertura operacional efetivamente liberada",
@@ -614,6 +639,7 @@ export async function listAffiliateApplications(input: {
   page: number;
   search?: string | undefined;
   mailStatus?: AffiliateMailFilter | null | undefined;
+  order?: "oldest" | undefined;
 }): Promise<AffiliateList> {
   const status = validStatus.parse(input.status);
   const mailStatus = input.mailStatus == null ? null : validMailFilter.parse(input.mailStatus);
@@ -624,6 +650,11 @@ export async function listAffiliateApplications(input: {
     .max(70)
     .parse(input.search ?? "");
   const missingOnly = mailStatus === "sem_registro";
+  const oldestFirst = z.literal("oldest").optional().parse(input.order) === "oldest";
+  if (oldestFirst && (status !== "pendente" || q !== "" || mailStatus !== null)) {
+    throw new Error("A ordem mais antiga exige a fila pendente sem filtros.");
+  }
+  const directQueue = missingOnly || oldestFirst;
   if (missingOnly && (status !== "todas" || q !== "")) {
     throw new Error("A fila sem registro exige todas as decisões, sem busca textual.");
   }
@@ -637,10 +668,15 @@ export async function listAffiliateApplications(input: {
     offset: String(offset),
     limit: "40",
   });
+  if (oldestFirst) {
+    missingQuery.set("status", "eq.pendente");
+    missingQuery.delete("vonix_affiliate_mail_outbox");
+    missingQuery.set("order", "created_at.asc,id.asc");
+  }
   // Anti-join against the existing unique FK, not a filter on the current page.
   // No arbitrary search grammar reaches PostgREST; ordinary search stays in its RPC.
   const [rows, totals] = await Promise.all([
-    missingOnly
+    directQueue
       ? requestSupabase("vonix_affiliate_applications?" + missingQuery.toString(), {
           method: "GET",
           headers: { Prefer: "count=exact" },
@@ -657,11 +693,11 @@ export async function listAffiliateApplications(input: {
         }),
     requestSupabase("rpc/vonix_affiliate_stats", { method: "POST", body: "{}" }),
   ]);
-  if (!totals.ok || (!rows.ok && !(missingOnly && rows.status === 416))) {
+  if (!totals.ok || (!rows.ok && !(directQueue && rows.status === 416))) {
     throw new Error("Consulta de inscrições indisponível.");
   }
   let result: { total?: unknown; applications?: unknown };
-  if (missingOnly) {
+  if (directQueue) {
     const range = /^(?:(\d+)-(\d+)|\*)\/(\d+)$/.exec(rows.headers.get("content-range") ?? "");
     const total = range ? nonNegativeCount.parse(Number(range[3])) : null;
     if (total === null) throw new Error("Contagem exata da fila indisponível.");
@@ -680,6 +716,11 @@ export async function listAffiliateApplications(input: {
     result = {
       total,
       applications: payload.map((row: unknown) => {
+        if (oldestFirst) {
+          const checked = affiliateAdminRowSchema.parse(row);
+          if (checked.status !== "pendente") throw new Error("Registro fora da fila pendente.");
+          return checked;
+        }
         const checked = z
           .object({
             status: z.enum(["aprovada", "recusada"]),
@@ -714,6 +755,23 @@ export async function listAffiliateApplications(input: {
       questionnaireSummary: affiliateWizardSummary(questionnaire_encrypted),
     };
   });
+  if (oldestFirst) {
+    if (new Set(applications.map((row) => row.id)).size !== applications.length)
+      throw new Error("Fila duplicada.");
+    for (let i = 1; i < applications.length; i++) {
+      const previous = applications[i - 1]!;
+      const current = applications[i]!;
+      const a = Date.parse(previous.created_at),
+        b = Date.parse(current.created_at);
+      if (
+        a > b ||
+        (a === b &&
+          previous.created_at === current.created_at &&
+          previous.id.toLowerCase() > current.id.toLowerCase())
+      )
+        throw new Error("Ordem da fila inválida.");
+    }
+  }
   const counters = affiliateStatsSchema.parse(raw);
   return {
     applications,

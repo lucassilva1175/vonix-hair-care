@@ -35,14 +35,11 @@ describe("Private affiliate document origin headers", () => {
   });
   it.each([
     "/",
-    "/seja-afiliada",
     "/checkout",
     "/admin",
     "/admin/afiliadas-preview",
     "/produtos",
     "/assets/index.js",
-    "/SEJA-AFILIADA/",
-    "/%73eja-afiliada",
     "/%ZZ",
     "/admin/afiliadas/extra",
   ])("leaves unrelated route %s unchanged", (path) => {
@@ -51,6 +48,23 @@ describe("Private affiliate document origin headers", () => {
       applyAffiliatePrivatePageHeaders(new Request("https://vonixhair.com" + path), original),
     ).toBe(original);
   });
+  it.each(["/seja-afiliada", "/SEJA-AFILIADA/", "/%73eja-afiliada"])(
+    "suppresses referrers on public recruitment %s without hiding it from search engines",
+    (path) => {
+      for (const method of ["GET", "HEAD"]) {
+        const original = new Response(null, {
+          headers: { "Cache-Control": "public,max-age=60", "X-Robots-Tag": "index,follow" },
+        });
+        const result = applyAffiliatePrivatePageHeaders(
+          new Request("https://vonixhair.com" + path + "?source=fixture", { method }),
+          original,
+        );
+        expect(result.headers.get("Referrer-Policy")).toBe("no-referrer");
+        expect(result.headers.get("Cache-Control")).toBe("public,max-age=60");
+        expect(result.headers.get("X-Robots-Tag")).toBe("index,follow");
+      }
+    },
+  );
   it("does not override server functions or non-document requests", () => {
     const original = new Response("ok", { headers: { "Cache-Control": "private" } });
     expect(

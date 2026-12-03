@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import {
   useEffect,
   useLayoutEffect,
@@ -108,9 +109,9 @@ const fields: Record<Key, string> = {
 };
 
 const inputClass =
-  "scroll-mt-40 min-h-12 w-full rounded-xl border border-[#dec9cc] bg-white px-4 py-3 text-base text-[#39232f] outline-none transition focus:border-[#93606a] focus:ring-2 focus:ring-[#e8cccf] disabled:opacity-50";
-const heading = "scroll-mt-40 font-display text-2xl text-[#4e2934]";
-const help = "mt-1.5 text-sm text-[#826b6f]";
+  "scroll-mt-40 min-h-12 w-full rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 py-3 text-base text-[var(--vx-ink)] outline-none transition focus:border-[var(--vx-rule-strong)] focus:ring-2 focus:ring-[var(--vx-focus)] disabled:opacity-50";
+const heading = "scroll-mt-40 font-display text-2xl text-[var(--vx-ink)]";
+const help = "mt-1.5 text-sm text-[var(--vx-muted)]";
 
 function normalizeSocial(value: string, platform: "instagram" | "tiktok") {
   const trimmed = value.trim();
@@ -170,10 +171,10 @@ function Field({
 }) {
   return (
     <div>
-      <label htmlFor={"simple-" + id} className="mb-2 block text-sm font-semibold text-[#50383f]">
+      <label htmlFor={"simple-" + id} className="mb-2 block text-sm font-semibold text-[var(--vx-ink)]">
         {label}
         {required ? (
-          <span aria-label="obrigatório" className="ml-1 text-[#9f5661]">
+          <span aria-label="obrigatório" className="ml-1 text-[var(--vx-muted)]">
             *
           </span>
         ) : null}
@@ -193,13 +194,13 @@ function Field({
         aria-invalid={Boolean(error)}
         aria-describedby={error ? "simple-error-" + id : undefined}
         onChange={(e) => onChange(e.target.value)}
-        className={inputClass + (error ? " border-red-600" : "")}
+        className={inputClass + (error ? " border-[var(--vx-error-rule)]" : "")}
       />
       {error ? (
         <p
           role="alert"
           id={"simple-error-" + id}
-          className="mt-1 text-xs font-semibold text-red-700"
+          className="mt-1 text-xs font-semibold text-[var(--vx-error)]"
         >
           {error}
         </p>
@@ -981,24 +982,24 @@ export function AffiliateSimpleForm({
     return (
       <section
         role="status"
-        className="rounded-[2rem] border border-[#e9d7d0] bg-white px-8 py-14 text-center shadow-lg"
+        className="rounded-[2rem] border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-8 py-14 text-center shadow-none"
       >
-        <CheckCircle2 aria-hidden="true" className="mx-auto h-14 w-14 text-[#38705a]" />
+        <CheckCircle2 aria-hidden="true" className="mx-auto h-14 w-14 text-[var(--vx-muted)]" />
         <h3
           ref={confirmedReceiptHeading}
           tabIndex={-1}
-          className="mt-5 scroll-mt-40 font-display text-4xl text-[#482b37]"
+          className="mt-5 scroll-mt-40 font-display text-4xl text-[var(--vx-ink)]"
         >
           Inscrição recebida!
         </h3>
-        <p className="mx-auto mt-4 max-w-lg text-[#70575e]">
+        <p className="mx-auto mt-4 max-w-lg text-[var(--vx-ink)]">
           Obrigada pelo interesse na Vonix Hair. Nossa equipe analisará seu Instagram e, se
           informado, seu TikTok e, caso necessário, entrará em contato pelos canais informados.
         </p>
         {trackingCode && (
-          <div className="mx-auto mt-6 max-w-lg rounded-2xl border border-[#d4b8bd] bg-[#fff8f5] p-5">
-            <p className="text-sm font-bold text-[#633a43]">Guarde seu código de acompanhamento</p>
-            <p className="mt-1 text-xs leading-relaxed text-[#775d65]">
+          <div className="mx-auto mt-6 max-w-lg rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-5">
+            <p className="text-sm font-bold text-[var(--vx-ink)]">Guarde seu código de acompanhamento</p>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--vx-muted)]">
               Este código é privado: com ele você consulta o resultado e o motivo de uma eventual
               recusa. Salve agora, pois este código não é enviado por e-mail nem recuperado pela
               equipe.
@@ -1014,13 +1015,13 @@ export function AffiliateSimpleForm({
               onFocus={(event) => {
                 if (event.currentTarget.type === "text") event.currentTarget.select();
               }}
-              className="mt-3 w-full rounded-lg border border-[#d5bac0] bg-white px-3 py-3 text-center font-semibold text-sm tracking-wider text-[#49323a]"
+              className="mt-3 w-full rounded-lg border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 py-3 text-center font-semibold text-sm tracking-normal text-[var(--vx-ink)]"
             />
             <button
               type="button"
               aria-pressed={codeRevealed}
               onClick={() => setCodeRevealed((value) => !value)}
-              className="mt-3 min-h-11 w-full rounded-full border border-[#b9969e] px-4 text-sm font-bold text-[#683643]"
+              className="mt-3 min-h-11 w-full rounded-full border border-[var(--vx-rule)] px-4 text-sm font-bold text-[var(--vx-ink)]"
             >
               {codeRevealed ? "Ocultar código privado" : "Mostrar código privado"}
             </button>
@@ -1030,46 +1031,46 @@ export function AffiliateSimpleForm({
                 onClick={() => void copyTrackingCode()}
                 disabled={receiptCopyBusy}
                 aria-busy={receiptCopyBusy}
-                className="min-h-12 rounded-full border border-[#b9969e] px-4 text-sm font-bold text-[#683643]"
+                className="min-h-12 rounded-full border border-[var(--vx-rule)] px-4 text-sm font-bold text-[var(--vx-ink)]"
               >
                 {trackingCopied ? "Código copiado!" : "Copiar código"}
               </button>
               <button
                 type="button"
                 onClick={() => downloadCode(trackingCode, true)}
-                className="min-h-12 rounded-full border border-[#b9969e] px-4 text-sm font-bold text-[#683643]"
+                className="min-h-12 rounded-full border border-[var(--vx-rule)] px-4 text-sm font-bold text-[var(--vx-ink)]"
               >
                 Baixar código de acompanhamento
               </button>
               <button
                 type="button"
                 onClick={openTrackingWithCode}
-                className="min-h-12 rounded-full bg-[#633847] px-4 text-sm font-bold text-white"
+                className="min-h-12 rounded-full bg-[var(--vx-ink)] px-4 text-sm font-bold text-[var(--vx-on-accent)]"
               >
                 Acompanhar inscrição agora
               </button>
             </div>
             {downloadFeedback && (
-              <p className="mt-3 text-xs leading-relaxed text-[#775d65]">{downloadFeedback}</p>
+              <p className="mt-3 text-xs leading-relaxed text-[var(--vx-muted)]">{downloadFeedback}</p>
             )}
             {trackingNavigationError && (
-              <p role="alert" className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+              <p role="alert" className="mt-4 rounded-xl bg-[var(--vx-warning-surface)] p-4 text-sm text-[var(--vx-warning)]">
                 {trackingNavigationError}
               </p>
             )}
-            <div className="mt-4 rounded-xl border border-[#e3ccd0] bg-white p-3 text-left">
-              <p className="text-xs leading-relaxed text-[#775d65]">
+            <div className="mt-4 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3 text-left">
+              <p className="text-xs leading-relaxed text-[var(--vx-muted)]">
                 O código fica disponível para recuperação nesta aba, quando o navegador permite. Ao
                 reabrir o formulário, consulte o resultado antes de tentar outra inscrição.
               </p>
               {!recoveryClosed && (
                 <>
-                  <label className="mt-3 flex items-start gap-2 text-xs font-semibold text-[#633a43]">
+                  <label className="mt-3 flex items-start gap-2 text-xs font-semibold text-[var(--vx-ink)]">
                     <input
                       type="checkbox"
                       checked={receiptSaved}
                       onChange={(event) => setReceiptSaved(event.target.checked)}
-                      className="mt-0.5 size-4 shrink-0 accent-[#633a43]"
+                      className="mt-0.5 size-4 shrink-0 accent-[var(--vx-focus)]"
                     />
                     Já guardei meu código privado em local seguro.
                   </label>
@@ -1077,17 +1078,17 @@ export function AffiliateSimpleForm({
                     type="button"
                     disabled={!receiptSaved}
                     onClick={finishReceiptRecovery}
-                    className="mt-2 min-h-11 rounded-lg border border-[#b9969e] px-3 text-xs font-bold text-[#683643] disabled:opacity-50"
+                    className="mt-2 min-h-11 rounded-lg border border-[var(--vx-rule)] px-3 text-xs font-bold text-[var(--vx-ink)] disabled:opacity-50"
                   >
                     Encerrar recuperação nesta aba
                   </button>
                 </>
               )}
               {receiptCloseFeedback && (
-                <p className="mt-2 text-xs text-[#633a43]">{receiptCloseFeedback}</p>
+                <p className="mt-2 text-xs text-[var(--vx-ink)]">{receiptCloseFeedback}</p>
               )}
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-[#775d65]">
+            <p className="mt-3 text-xs leading-relaxed text-[var(--vx-muted)]">
               O código também pode ser digitado mais tarde em{" "}
               <a href="/consultar-candidatura" className="font-semibold underline">
                 vonixhair.com/consultar-candidatura
@@ -1097,7 +1098,7 @@ export function AffiliateSimpleForm({
             </p>
           </div>
         )}
-        <p className="mx-auto mt-3 max-w-lg text-sm text-[#7c6369]">
+        <p className="mx-auto mt-3 max-w-lg text-sm text-[var(--vx-muted)]">
           A candidatura não garante aprovação ou parceria. O código privado não é enviado por
           e-mail: guarde-o em local privado. Se não for selecionada, você poderá se candidatar
           novamente.
@@ -1136,19 +1137,19 @@ export function AffiliateSimpleForm({
       noValidate
       aria-busy={sending}
       onSubmit={(e) => void submit(e)}
-      className="overflow-hidden rounded-[2rem] border border-[#eadbd6] bg-white shadow-[0_15px_70px_rgba(80,32,39,.08)]"
+      className="overflow-hidden rounded-[2rem] border border-[var(--vx-rule)] bg-[var(--vx-surface)] shadow-none"
     >
-      <div className="bg-[#fcf6f3] px-6 py-7 sm:px-10">
-        <span className="text-xs font-bold uppercase tracking-[.2em] text-[#925962]">
+      <div className="bg-[var(--vx-surface)] px-6 py-7 sm:px-10">
+        <span className="text-xs font-bold normal-case tracking-normal text-[var(--vx-muted)]">
           Inscrição Vonix Hair
         </span>
-        <h3 className="mt-3 font-display text-3xl text-[#482b37]">É simples participar.</h3>
+        <h3 className="mt-3 font-display text-3xl text-[var(--vx-ink)]">É simples participar.</h3>
         <p className={help}>Preencha seus dados e perfis sociais em um único formulário.</p>
         <div
           data-testid="affiliate-c70-form-progress"
-          className="mt-5 rounded-xl border border-[#e7d7d5] bg-white/85 p-4"
+          className="mt-5 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)]/85 p-4"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#65414b]">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[var(--vx-ink)]">
             <span>Seu preenchimento</span>
             <span aria-live="polite" data-testid="affiliate-c70-progress-count">
               {filledGroups} de {completionGroups.length} itens preparados
@@ -1160,10 +1161,10 @@ export function AffiliateSimpleForm({
             aria-valuemin={0}
             aria-valuemax={completionGroups.length}
             aria-valuenow={filledGroups}
-            className="mt-3 h-2 overflow-hidden rounded-full bg-[#f0dfe1]"
+            className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--vx-paper)]"
           >
             <div
-              className="h-full rounded-full bg-[#784452] transition-[width] duration-200 motion-reduce:transition-none"
+              className="h-full rounded-full bg-[var(--vx-accent)] transition-colors duration-200 motion-reduce:transition-none"
               style={{ width: (filledGroups / completionGroups.length) * 100 + "%" }}
             />
           </div>
@@ -1176,7 +1177,7 @@ export function AffiliateSimpleForm({
                 <a
                   href={href}
                   data-testid="vonix-c79-group-jump"
-                  className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border border-[#e9d8d4] bg-[#faf2ef] px-1.5 py-2 text-center text-[11px] leading-snug text-[#65414b] hover:border-[#aa7b88] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#784452] sm:px-3"
+                  className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-1.5 py-2 text-center text-xs leading-snug text-[var(--vx-ink)] hover:border-[var(--vx-rule-strong)] hover:bg-[var(--vx-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--vx-focus)] sm:px-3"
                 >
                   <span className="font-semibold">{label}</span>
                   <span className="inline-flex items-center gap-1">
@@ -1192,7 +1193,7 @@ export function AffiliateSimpleForm({
               href={"#simple-" + nextRequired}
               onClick={focusRequiredField}
               data-testid="affiliate-next-required-field"
-              className="mt-3 flex min-h-11 items-center justify-between gap-2 rounded-xl bg-[#f3e3e6] px-3 py-2 text-xs font-semibold text-[#633a49] focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="mt-3 flex min-h-11 items-center justify-between gap-2 rounded-xl bg-[var(--vx-paper)] px-3 py-2 text-xs font-semibold text-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               <span>Continuar preenchendo: {validationLabels[nextRequired]}</span>
               <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
@@ -1200,13 +1201,13 @@ export function AffiliateSimpleForm({
           ) : !sending ? (
             <p
               data-testid="affiliate-all-required-present"
-              className="mt-3 rounded-xl bg-[#f3e3e6] px-3 py-2 text-xs font-semibold text-[#633a49]"
+              className="mt-3 rounded-xl bg-[var(--vx-paper)] px-3 py-2 text-xs font-semibold text-[var(--vx-ink)]"
             >
               Campos obrigatórios informados. Revise os dados antes de{" "}
               {preview ? "concluir a prévia" : "enviar"}.
             </p>
           ) : null}
-          <p className="mt-2 text-[11px] leading-relaxed text-[#7c6269]">
+          <p className="mt-2 text-xs leading-relaxed text-[var(--vx-muted)]">
             Toque em uma etapa para ir aos campos. Indica campos informados e aceite, não validação.
             A prévia nunca envia candidaturas.
           </p>
@@ -1221,7 +1222,7 @@ export function AffiliateSimpleForm({
           tabIndex={-1}
           aria-labelledby="vonix-c81-validation-title"
           data-testid="vonix-c81-validation-summary"
-          className="mx-6 mt-5 scroll-mt-40 rounded-xl border-2 border-[#b95a66] bg-[#fff5f3] px-5 py-5 text-[#773b49] outline-none focus-visible:ring-2 focus-visible:ring-[#7b4857] sm:mx-10"
+          className="mx-6 mt-5 scroll-mt-40 rounded-xl border-2 border-[var(--vx-rule-strong)] bg-[var(--vx-surface)] px-5 py-5 text-[var(--vx-ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--vx-focus)] sm:mx-10"
         >
           <h4 id="vonix-c81-validation-title" className="text-base font-bold">
             Revise {invalidKeys.length} {invalidKeys.length === 1 ? "campo" : "campos"} antes de
@@ -1264,7 +1265,7 @@ export function AffiliateSimpleForm({
             autoComplete: "email",
             required: true,
           })}
-          <p className="text-xs leading-relaxed text-[#80666a]">
+          <p className="text-xs leading-relaxed text-[var(--vx-muted)]">
             O e-mail é obrigatório para contato sobre sua candidatura. Não enviaremos seu código de
             acompanhamento por e-mail: guarde-o ao concluir a inscrição.
           </p>
@@ -1278,10 +1279,10 @@ export function AffiliateSimpleForm({
 
         <section
           aria-labelledby="simple-social-heading"
-          className="space-y-5 border-t border-[#f0e2df] pt-8"
+          className="space-y-5 border-t border-[var(--vx-rule)] pt-8"
         >
           <div className="flex items-center gap-3">
-            <Instagram aria-hidden="true" className="h-6 w-6 text-[#8a5864]" />
+            <Instagram aria-hidden="true" className="h-6 w-6 text-[var(--vx-muted)]" />
             <div>
               <h4 id="simple-social-heading" className={heading}>
                 Redes sociais
@@ -1307,15 +1308,15 @@ export function AffiliateSimpleForm({
           <details
             ref={optionalTikTokRef}
             data-testid="affiliate-c103-tiktok-optional"
-            className="group rounded-xl border border-[#e8d4d4] bg-[#fff9f6]"
+            className="group rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)]"
           >
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-[#663b4e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#784452]">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--vx-focus)]">
               <span>Também tem TikTok? Adicione seu perfil, se quiser.</span>
-              <span className="shrink-0 rounded-full border border-[#dec1c9] px-2.5 py-1 text-[11px] font-semibold">
+              <span className="shrink-0 rounded-full border border-[var(--vx-rule)] px-2.5 py-1 text-xs font-semibold">
                 Opcional
               </span>
             </summary>
-            <div className="border-t border-[#ead9d6] px-4 py-4">
+            <div className="border-t border-[var(--vx-rule)] px-4 py-4">
               <div className="grid gap-4 sm:grid-cols-[1.4fr_1fr]">
                 {field("tiktok", "TikTok (opcional)", {
                   placeholder: "@seuperfil (se tiver)",
@@ -1330,7 +1331,7 @@ export function AffiliateSimpleForm({
                   maxLength: 10,
                 })}
               </div>
-              <p className="mt-3 text-xs leading-relaxed text-[#80666a]">
+              <p className="mt-3 text-xs leading-relaxed text-[var(--vx-muted)]">
                 Estes campos não são obrigatórios e não alteram o progresso da sua inscrição.
               </p>
             </div>
@@ -1339,10 +1340,10 @@ export function AffiliateSimpleForm({
 
         <section
           aria-labelledby="simple-address-heading"
-          className="space-y-5 border-t border-[#f0e2df] pt-8"
+          className="space-y-5 border-t border-[var(--vx-rule)] pt-8"
         >
           <div className="flex items-center gap-3">
-            <MapPin aria-hidden="true" className="h-6 w-6 text-[#8a5864]" />
+            <MapPin aria-hidden="true" className="h-6 w-6 text-[var(--vx-muted)]" />
             <div>
               <h4 id="simple-address-heading" className={heading}>
                 Endereço completo
@@ -1366,12 +1367,12 @@ export function AffiliateSimpleForm({
               disabled={
                 paused || sending || zipLoading || onlyDigits(values.postalCode).length !== 8
               }
-              className="min-h-12 rounded-xl border border-[#c9aeb2] px-5 text-sm font-semibold text-[#633a43] disabled:opacity-50"
+              className="min-h-12 rounded-xl border border-[var(--vx-rule)] px-5 text-sm font-semibold text-[var(--vx-ink)] disabled:opacity-50"
             >
               {zipLoading ? "Buscando CEP..." : "Buscar CEP"}
             </button>
           </div>
-          <p className="text-xs leading-relaxed text-[#806a6e]">
+          <p className="text-xs leading-relaxed text-[var(--vx-muted)]">
             {paused
               ? "A consulta externa está pausada enquanto verificamos a disponibilidade. Você pode preencher o endereço manualmente."
               : preview
@@ -1382,7 +1383,7 @@ export function AffiliateSimpleForm({
             <p
               role="status"
               aria-live="polite"
-              className="rounded-xl border border-[#ead8cd] bg-[#fff9f5] px-4 py-3 text-sm text-[#704b53]"
+              className="rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 py-3 text-sm text-[var(--vx-ink)]"
             >
               {zipFeedback}
             </p>
@@ -1403,7 +1404,7 @@ export function AffiliateSimpleForm({
             <div>
               <label
                 htmlFor="simple-state"
-                className="mb-2 block text-sm font-semibold text-[#50383f]"
+                className="mb-2 block text-sm font-semibold text-[var(--vx-ink)]"
               >
                 Estado (UF) *
               </label>
@@ -1426,7 +1427,7 @@ export function AffiliateSimpleForm({
                 ))}
               </select>
               {errors.state ? (
-                <p id="simple-error-state" role="alert" className="mt-1 text-xs text-red-700">
+                <p id="simple-error-state" role="alert" className="mt-1 text-xs text-[var(--vx-error)]">
                   {errors.state}
                 </p>
               ) : null}
@@ -1440,9 +1441,9 @@ export function AffiliateSimpleForm({
           </div>
         </section>
 
-        <div className="border-t border-[#f0e2df] pt-7">
+        <div className="border-t border-[var(--vx-rule)] pt-7">
           {/* Mandatory LGPD consent is a legal acknowledgement, not an extra questionnaire. */}
-          <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-[#654b53]">
+          <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-[var(--vx-ink)]">
             <input
               id="simple-privacyAccepted"
               type="checkbox"
@@ -1455,16 +1456,16 @@ export function AffiliateSimpleForm({
                 setAccepted(e.target.checked);
                 setErrors((old) => ({ ...old, privacyAccepted: "" }));
               }}
-              className="mt-1 h-4 w-4 scroll-mt-40 accent-[#633a43]"
+              className="mt-1 h-4 w-4 scroll-mt-40 accent-[var(--vx-focus)]"
             />
             Autorizo o uso destes dados para análise da candidatura e eventual contato sobre o
             programa de afiliadas, conforme a política de privacidade da Vonix Hair. Declaro ter 18
             anos ou mais.
           </label>
-          <p className="mt-2 text-xs text-[#806a6e]">
+          <p className="mt-2 text-xs text-[var(--vx-muted)]">
             Leia nossa{" "}
             <a
-              href="/politica-de-privacidade"
+              href={affiliateStorefrontHref("/politica-de-privacidade")}
               target="_blank"
               rel="noopener noreferrer"
               className="font-semibold underline underline-offset-2"
@@ -1477,7 +1478,7 @@ export function AffiliateSimpleForm({
             <p
               id="simple-error-privacyAccepted"
               role="alert"
-              className="mt-2 text-xs font-semibold text-red-700"
+              className="mt-2 text-xs font-semibold text-[var(--vx-error)]"
             >
               {errors.privacyAccepted}
             </p>
@@ -1495,7 +1496,7 @@ export function AffiliateSimpleForm({
             />
           </div>
           {message ? (
-            <p role="alert" className="mt-4 rounded-xl bg-[#fff5f1] p-4 text-sm text-[#844954]">
+            <p role="alert" className="mt-4 rounded-xl bg-[var(--vx-surface)] p-4 text-sm text-[var(--vx-ink)]">
               {message}
             </p>
           ) : null}
@@ -1504,7 +1505,7 @@ export function AffiliateSimpleForm({
               ref={uncertainReceiptRegion}
               tabIndex={-1}
               aria-label="Tentativa de inscrição não confirmada"
-              className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-[#604448]"
+              className="mt-4 rounded-xl border border-[var(--vx-warning-rule)] bg-[var(--vx-warning-surface)] p-4 text-sm text-[var(--vx-ink)]"
             >
               <p className="font-bold">Guarde o código desta tentativa</p>
               <p className="mt-2">
@@ -1523,13 +1524,13 @@ export function AffiliateSimpleForm({
                 onFocus={(event) => {
                   if (event.currentTarget.type === "text") event.currentTarget.select();
                 }}
-                className="mt-3 w-full rounded-lg border border-amber-200 bg-white p-3 text-center font-semibold tracking-wide"
+                className="mt-3 w-full rounded-lg border border-[var(--vx-warning-surface)] bg-[var(--vx-surface)] p-3 text-center font-semibold tracking-wide"
               />
               <button
                 type="button"
                 aria-pressed={codeRevealed}
                 onClick={() => setCodeRevealed((value) => !value)}
-                className="mt-3 min-h-11 w-full rounded-full border border-amber-300 px-4 text-sm font-bold text-[#683643]"
+                className="mt-3 min-h-11 w-full rounded-full border border-[var(--vx-warning-rule)] px-4 text-sm font-bold text-[var(--vx-ink)]"
               >
                 {codeRevealed ? "Ocultar código da tentativa" : "Mostrar código da tentativa"}
               </button>
@@ -1539,7 +1540,7 @@ export function AffiliateSimpleForm({
                   onClick={() => void copyUnconfirmedCode()}
                   disabled={receiptCopyBusy}
                   aria-busy={receiptCopyBusy}
-                  className="min-h-11 rounded-full border border-[#b9969e] px-4 font-bold"
+                  className="min-h-11 rounded-full border border-[var(--vx-rule)] px-4 font-bold"
                 >
                   {unconfirmedCopied
                     ? "Código de tentativa copiado!"
@@ -1548,7 +1549,7 @@ export function AffiliateSimpleForm({
                 <button
                   type="button"
                   onClick={() => downloadCode(unconfirmedCode, false)}
-                  className="min-h-11 rounded-full border border-[#b9969e] px-4 font-bold"
+                  className="min-h-11 rounded-full border border-[var(--vx-rule)] px-4 font-bold"
                 >
                   Baixar código de tentativa
                 </button>
@@ -1556,7 +1557,7 @@ export function AffiliateSimpleForm({
                   href="/consultar-candidatura"
                   onClick={handoffUnconfirmedCode}
                   aria-disabled={sending}
-                  className="inline-flex min-h-11 items-center rounded-full border border-[#b9969e] px-4 font-bold underline"
+                  className="inline-flex min-h-11 items-center rounded-full border border-[var(--vx-rule)] px-4 font-bold underline"
                 >
                   Consultar código no portal
                 </a>
@@ -1573,7 +1574,7 @@ export function AffiliateSimpleForm({
                 <div
                   role="group"
                   aria-label="Confirmar descarte do código privado"
-                  className="mt-3 rounded-lg border border-amber-300 bg-white p-3"
+                  className="mt-3 rounded-lg border border-[var(--vx-warning-rule)] bg-[var(--vx-surface)] p-3"
                 >
                   <p className="text-xs font-semibold">
                     Descartar este código não cancela uma candidatura que já tenha sido salva.
@@ -1584,14 +1585,14 @@ export function AffiliateSimpleForm({
                       type="button"
                       disabled={sending}
                       onClick={() => discardUnconfirmedCode()}
-                      className="min-h-11 rounded-lg bg-[#633846] px-3 text-xs font-bold text-white"
+                      className="min-h-11 rounded-lg bg-[var(--vx-ink)] px-3 text-xs font-bold text-[var(--vx-on-accent)]"
                     >
                       Confirmar descarte do código
                     </button>
                     <button
                       type="button"
                       onClick={() => setDiscardRequested(false)}
-                      className="min-h-11 rounded-lg border border-amber-300 px-3 text-xs font-bold"
+                      className="min-h-11 rounded-lg border border-[var(--vx-warning-rule)] px-3 text-xs font-bold"
                     >
                       Manter código
                     </button>
@@ -1602,7 +1603,7 @@ export function AffiliateSimpleForm({
                 <p className="mt-2 text-xs leading-relaxed">{downloadFeedback}</p>
               )}
               {unconfirmedHandoffError && (
-                <p role="alert" className="mt-2 text-sm font-semibold text-red-700">
+                <p role="alert" className="mt-2 text-sm font-semibold text-[var(--vx-error)]">
                   {unconfirmedHandoffError}
                 </p>
               )}
@@ -1614,13 +1615,13 @@ export function AffiliateSimpleForm({
             </section>
           ) : null}
           {paused && (
-            <p className="mt-4 rounded-xl border border-[#e5d2d4] bg-[#fff8f6] p-3 text-sm font-semibold text-[#72515f]">
+            <p className="mt-4 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3 text-sm font-semibold text-[var(--vx-ink)]">
               Envio temporariamente pausado. Você pode continuar preenchendo e recuperar o código de
               uma tentativa anterior.
             </p>
           )}
           {preview ? (
-            <p role="status" className="mt-4 text-sm font-semibold text-[#865667]">
+            <p role="status" className="mt-4 text-sm font-semibold text-[var(--vx-muted)]">
               Prévia: não envia nem armazena candidaturas.
             </p>
           ) : null}
@@ -1628,7 +1629,7 @@ export function AffiliateSimpleForm({
             <p
               role="status"
               data-testid="affiliate-c158-wait-guidance"
-              className="mt-4 rounded-xl border border-[#e5d2d4] bg-[#fff8f6] p-3 text-xs leading-relaxed text-[#72515f]"
+              className="mt-4 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3 text-xs leading-relaxed text-[var(--vx-ink)]"
             >
               O envio aguarda até 45 segundos no total. Se o código ainda não tiver sido preparado,
               nenhuma inscrição será enviada. Se o envio já tiver começado, consulte o código da
@@ -1638,7 +1639,7 @@ export function AffiliateSimpleForm({
           <button
             type="submit"
             disabled={sending || paused || (!preview && recoveredAttempt)}
-            className="mt-6 flex min-h-13 w-full items-center justify-center gap-2 rounded-full bg-[#633846] px-6 py-4 text-base font-bold text-white shadow-lg transition hover:bg-[#7e4e5c] disabled:opacity-50"
+            className="mt-6 flex min-h-13 w-full items-center justify-center gap-2 rounded-full bg-[var(--vx-ink)] px-6 py-4 text-base font-bold text-[var(--vx-on-accent)] shadow-none transition hover:bg-[var(--vx-accent)] disabled:opacity-50"
           >
             <Send aria-hidden="true" className="h-5 w-5" />
             {sending
@@ -1651,7 +1652,7 @@ export function AffiliateSimpleForm({
                     ? "Simular envio"
                     : "Enviar minha inscrição"}
           </button>
-          <p className="mt-4 flex items-center justify-center gap-2 text-center text-xs text-[#937a7d]">
+          <p className="mt-4 flex items-center justify-center gap-2 text-center text-xs text-[var(--vx-muted)]">
             <ShieldCheck aria-hidden="true" className="h-4 w-4" />
             Seus dados de contato e endereço são protegidos. O envio não garante aprovação.
           </p>

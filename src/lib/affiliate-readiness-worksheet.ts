@@ -75,6 +75,12 @@ export function buildAffiliateAcceptanceWorksheet(
     "Configuração de abertura: " + (readiness.recruitmentOpen ? "habilitada" : "bloqueada"),
     "Consulta ao banco: " + (readiness.databaseResponding ? "respondeu" : "não confirmada"),
     "Consulta de governança: " + (readiness.governanceResponding ? "respondeu" : "não confirmada"),
+    "Revogação de sessões (consulta): " +
+      (readiness.checks.find((check) => check.id === "session_revocation")?.ok === true
+        ? "respondeu"
+        : readiness.checks.some((check) => check.id === "session_revocation")
+          ? "não confirmada"
+          : "não consultada"),
     "Configuração: " +
       readiness.checks.filter((check) => check.ok).length +
       " de " +
