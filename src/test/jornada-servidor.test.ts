@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { receberPasso } from "@/routes/api.public.jornada";
 import { receberAviso } from "@/routes/api.public.youshop-webhook";
-import { lerJornada } from "@/lib/jornada.server";
+import { lerJornada, lerVisitante } from "@/lib/jornada.server";
 
 const SEGREDO = "segredo-de-teste-0123456789abcdef";
 type Chamada = { url: string; metodo: string; corpo: string };
@@ -66,6 +66,16 @@ describe("receptor do aviso de venda", () => {
 });
 
 describe("leitura para a tela", () => {
+  it("acha os passos pelo código colado da YouShop, sem devolver o código inteiro", async () => {
+    respostas = () => [{ visitante: "abcdefgh12345678", tipo: "saiu_para_pagamento", criado_em: "2026-12-03T10:00:00Z" }];
+    const v = await lerVisitante("abcdefgh12345678");
+    expect(chamadas[0]!.url).toContain("visitante=eq.abcdefgh12345678");
+    expect(v).toMatchObject({ visitante: "abcdef", passos: [{ tipo: "saiu_para_pagamento" }] });
+    expect(JSON.stringify(v)).not.toContain("abcdefgh12345678");
+    respostas = () => [];
+    expect(await lerVisitante("zzzzzzzz99999999")).toBeNull();
+  });
+
   it("liga os passos ao pedido, diz se é a 1ª compra e não devolve hash nem código inteiro", async () => {
     const agora = new Date().toISOString();
     respostas = (url) => {

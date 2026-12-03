@@ -71,7 +71,7 @@ export function lerAviso(corpo: unknown): Aviso | null {
     if (!visitante && typeof valor === "string") visitante = VISITOR_TAG.exec(valor)?.[1] ?? null;
   });
   if (utm["utm_term"]) {
-    const limpo = utm["utm_term"].replace(/~?vx_[a-z0-9]{16}/g, "");
+    const limpo = utm["utm_term"].replace(/vx_[a-z0-9]{16}~?/g, "");
     if (limpo) utm["utm_term"] = limpo;
     else delete utm["utm_term"];
   }

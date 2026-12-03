@@ -112,6 +112,13 @@ const COLUNAS = "visitante,pedido,tipo,caminho,produto,valor,utm,criado_em";
 /** O código do visitante não vai para a tela. */
 const semCodigo = ({ visitante: _v, ...p }: Passo): PassoNaTela => p;
 
+/** Passos de um código colado da YouShop (venda > aba Tracking, campo term). Dispensa o aviso de venda. */
+export async function lerVisitante(codigo: string): Promise<Visita | null> {
+  const passos = await rest<Passo[]>(`jornada_passos?select=${COLUNAS}&visitante=eq.${codigo}&order=criado_em.asc&limit=300`);
+  if (!passos.length) return null;
+  return { visitante: codigo.slice(0, 6), ultimo: passos.at(-1)!.criado_em ?? "", passos: passos.map(semCodigo) };
+}
+
 export async function lerJornada(dias: number): Promise<{ pedidos: PedidoNaTela[]; visitas: Visita[] }> {
   await apagarVencidos();
   const pedidos = await rest<Pedido[]>(`jornada_pedidos?atualizado_em=gte.${desde(dias * 86_400_000)}&order=atualizado_em.desc&limit=100`);

@@ -67,7 +67,9 @@ function Jornada() {
   const [dados, setDados] = useState<Dados | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [aba, setAba] = useState<"pedidos" | "visitas">("pedidos");
+  const [aba, setAba] = useState<"pedidos" | "visitas">("visitas");
+  const [term, setTerm] = useState("");
+  const [achado, setAchado] = useState<Visita | null | undefined>(undefined);
   const [aberto, setAberto] = useState("");
   const [lido, setLido] = useState("");
 
@@ -92,6 +94,18 @@ function Jornada() {
     [password],
   );
 
+  const buscar = async () => {
+    const codigo = /(?:vx_)?([a-z0-9]{16})/.exec(term.trim())?.[1];
+    if (!codigo) return setAchado(null);
+    try {
+      const r = await getJornada({ data: { password, days, codigo } });
+      if (r.ok) setAchado(r.achado ?? null);
+      else setError(r.reason);
+    } catch {
+      setError("Falha ao buscar. Tente de novo.");
+    }
+  };
+
   const aberta = dados !== null;
   useEffect(() => {
     if (!aberta) return;
@@ -109,7 +123,7 @@ function Jornada() {
         <div className="container-site flex h-16 items-center justify-between">
           <img src={LOGO} alt="Vonix Hair" className="h-10 w-auto" />
           {dados && (
-            <button onClick={() => { setDados(null); setPassword(""); setAberto(""); }} className="inline-flex h-10 items-center rounded-full border border-foreground px-5 text-small font-semibold">
+            <button onClick={() => { setDados(null); setPassword(""); setAberto(""); setTerm(""); setAchado(undefined); }} className="inline-flex h-10 items-center rounded-full border border-foreground px-5 text-small font-semibold">
               Sair
             </button>
           )}
@@ -118,7 +132,7 @@ function Jornada() {
 
       <main className="container-site py-8">
         <h1 className="font-display text-h1">Passos do cliente</h1>
-        <p className="mt-1 text-muted-foreground">O que cada pessoa fez na loja e no pagamento. Atualiza sozinho a cada 20 segundos.</p>
+        <p className="mt-1 text-muted-foreground">O que cada pessoa fez na loja, antes de pagar. Pedido, pagamento e entrega você vê na YouShop, em Vendas. Atualiza sozinho a cada 20 segundos.</p>
 
         {!dados && (
           <form onSubmit={(e) => { e.preventDefault(); void load(days); }} className="mt-8 grid max-w-md gap-4 rounded-2xl border border-dashed border-border p-6">
@@ -144,16 +158,33 @@ function Jornada() {
               {error && <span role="alert" className="text-small text-red-700">{error}</span>}
             </div>
 
+            <form onSubmit={(e) => { e.preventDefault(); void buscar(); }} className="mt-4 grid gap-2 rounded-2xl border border-border bg-card p-4">
+              <label className="grid gap-1 text-small">
+                Passos de uma venda: cole o campo term (YouShop, Vendas, Ver detalhes, aba Tracking)
+                <input value={term} onChange={(e) => { setTerm(e.target.value); setAchado(undefined); }} placeholder="vx_..." className="h-12 rounded-xl border border-border bg-background px-4 text-body" />
+              </label>
+              <button type="submit" disabled={!term.trim()} className={pill}>Buscar passos</button>
+              {achado === null && <p role="status" className="text-small">Nenhum passo com esse código. Quem recusa o aviso ou vai direto à YouShop não tem registro.</p>}
+              {achado && (
+                <div className="mt-2 text-small">
+                  <p className="mb-2 text-muted-foreground">Origem: {origem(achado.passos.at(-1)?.utm)}</p>
+                  <Passos passos={achado.passos} />
+                </div>
+              )}
+            </form>
+
+            {dados.pedidos.length > 0 && (
             <div className="mt-4 grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1.5">
-              {([["pedidos", `Pedidos (${dados.pedidos.length})`], ["visitas", `Visitas sem pedido, 24 h (${dados.visitas.length})`]] as const).map(([k, nome]) => (
+              {([["visitas", `Visitas, 24 h (${dados.visitas.length})`], ["pedidos", `Avisos de pedido (${dados.pedidos.length})`]] as const).map(([k, nome]) => (
                 <button key={k} onClick={() => { setAba(k); setAberto(""); }} aria-pressed={aba === k} className={`min-h-12 rounded-xl px-2 text-small font-semibold ${aba === k ? "bg-background shadow-sm" : "text-muted-foreground"}`}>
                   {nome}
                 </button>
               ))}
             </div>
+            )}
 
             <div className="mt-6 grid gap-3">
-              {aba === "pedidos" && dados.pedidos.length === 0 && <p className="text-muted-foreground">Nenhum aviso de pedido recebido no período.</p>}
+              {dados.pedidos.length === 0 && <h2 className="font-display text-h2">Visitas das últimas 24 horas</h2>}
               {aba === "pedidos" &&
                 dados.pedidos.map((p) => (
                   <div key={p.pedido} className="rounded-2xl border border-border bg-card">
@@ -183,7 +214,7 @@ function Jornada() {
                   <div key={v.visitante} className="rounded-2xl border border-border bg-card">
                     <button onClick={() => setAberto(aberto === v.visitante ? "" : v.visitante)} aria-expanded={aberto === v.visitante} className="grid w-full gap-1 p-4 text-left">
                       <strong>Visitante {v.visitante}</strong>
-                      <div className="text-small">{NOMES[v.passos.at(-1)?.tipo ?? ""] ?? ""} · {v.passos.length} passos</div>
+                      <div className="text-small">{NOMES[v.passos.at(-1)?.tipo ?? ""] ?? ""} · {v.passos.length} {v.passos.length === 1 ? "passo" : "passos"}</div>
                       <div className="text-small text-muted-foreground">{hora(v.ultimo)} · {origem(v.passos.at(-1)?.utm)}</div>
                     </button>
                     {aberto === v.visitante && (

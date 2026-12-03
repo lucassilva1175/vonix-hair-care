@@ -132,12 +132,15 @@ export function registrarPasso(tipo: string, params: Record<string, unknown> = {
   });
 }
 
-/** Acrescenta o código do visitante ao utm_term do link de pagamento, sem apagar o que o anúncio já pôs ali. */
+/**
+ * Acrescenta o código do visitante ao utm_term do link de pagamento, sem apagar o que o anúncio já pôs ali.
+ * O código vai na frente: aparece na YouShop (venda > aba Tracking, campo term) e não se perde se o texto for cortado.
+ */
 export function marcarLink(href: string): string {
   const visitante = codigoVisitante();
   if (!visitante) return href;
   const url = new URL(href);
-  const termo = (url.searchParams.get("utm_term") ?? "").replace(/~?vx_[a-z0-9]{16}/g, "");
-  url.searchParams.set("utm_term", termo ? `${termo}~vx_${visitante}` : `vx_${visitante}`);
+  const termo = (url.searchParams.get("utm_term") ?? "").replace(/vx_[a-z0-9]{16}~?/g, "");
+  url.searchParams.set("utm_term", termo ? `vx_${visitante}~${termo}` : `vx_${visitante}`);
   return url.href;
 }

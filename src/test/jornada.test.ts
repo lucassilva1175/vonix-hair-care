@@ -57,7 +57,7 @@ describe("passos do cliente no navegador", () => {
     responderAviso("sim");
     const codigo = codigoVisitante()!;
     const um = marcarLink(`${LINK}&utm_term=feed`);
-    expect(new URL(um).searchParams.get("utm_term")).toBe(`feed~vx_${codigo}`);
+    expect(new URL(um).searchParams.get("utm_term")).toBe(`vx_${codigo}~feed`);
     expect(marcarLink(um)).toBe(um);
     expect(new URL(marcarLink(LINK)).searchParams.get("utm_term")).toBe(`vx_${codigo}`);
   });
@@ -77,7 +77,7 @@ describe("leitura do aviso da YouShop", () => {
     products: [{ code: "RPXZBVROUSNQPHSY", name: "Produto de teste", quantity: 1, unitPrice: "60.00" }],
     order: { code: "B1PW69OLBTCIMR24", status: "paid", amount: "60.00", paymentMethod: "pix" },
     customer: { name: "Pessoa Inventada", email: "pessoa@exemplo.com", document: "000.000.000-00", phone: "31900000000" },
-    tracking: { utm_source: "meta", utm_term: "feed~vx_abcdefgh12345678" },
+    tracking: { utm_source: "meta", utm_term: "vx_abcdefgh12345678~feed" },
   };
 
   it("tira pedido, situação, itens, origem e código do visitante", () => {
