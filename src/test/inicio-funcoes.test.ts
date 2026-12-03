@@ -31,7 +31,9 @@ describe("início do site", () => {
       (node) => node.name.getText(ast).replace(/^["']|["']$/g, "") === "functionMiddleware",
     );
     expect(middleware).toHaveLength(1);
-    const initializer = middleware[0].initializer;
+    const [entry] = middleware;
+    if (!entry) throw new Error("missing middleware");
+    const initializer = entry.initializer;
     expect(ts.isArrayLiteralExpression(initializer)).toBe(true);
     if (!ts.isArrayLiteralExpression(initializer)) throw new Error("unexpected middleware");
     expect(initializer.elements.map((node) => node.getText(ast))).toEqual(["affiliateFunctionErrors"]);
@@ -39,7 +41,9 @@ describe("início do site", () => {
       (node) => node.name.getText(ast) === "affiliateFunctionErrors",
     );
     expect(declarations).toHaveLength(1);
-    expect(declarations[0].initializer?.getText(ast).replace(/\s+/g, "")).toBe(
+    const [declaration] = declarations;
+    if (!declaration) throw new Error("missing declaration");
+    expect(declaration.initializer?.getText(ast).replace(/\s+/g, "")).toBe(
       'createMiddleware({type:"function"}).server(async({next,serverFnMeta})=>protectAffiliateFunctionResult(serverFnMeta?.filename,next),)',
     );
     const imports = nodesMatching(ts.isImportDeclaration).filter(
@@ -47,6 +51,8 @@ describe("início do site", () => {
         node.moduleSpecifier.text === "./lib/affiliate-function-errors",
     );
     expect(imports).toHaveLength(1);
-    expect(imports[0].importClause?.getText(ast)).toBe("{ protectAffiliateFunctionResult }");
+    const [importEntry] = imports;
+    if (!importEntry) throw new Error("missing import");
+    expect(importEntry.importClause?.getText(ast)).toBe("{ protectAffiliateFunctionResult }");
   });
 });
