@@ -349,7 +349,7 @@ export const TYPES: Record<string, (p: Product) => boolean> = {
   Avulsos: (p) => p.category === "avulsos",
   Finalizadores: (p) => p.category === "finalizadores",
 };
-export const BEST_SELLERS = ["combo-fio-de-luz-shampoo-anti-residuo", "combo-botox-vonix-anti-residuo", "progressiva-fio-de-luz", "botox-vonix", "mascara-efeito-teia-coco-nutri"];
+export const BEST_SELLERS = ["combo-fio-de-luz-shampoo-anti-residuo", "progressiva-fio-de-luz", "botox-vonix", "mascara-efeito-teia-coco-nutri"];
 
 export const MAX_DISCOUNT = Math.max(...products.map((p) => discountPct(p.compareBase, p.variants[0].price)));
 
