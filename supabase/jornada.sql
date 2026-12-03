@@ -35,3 +35,4 @@ create index if not exists jornada_pedidos_data_idx on public.jornada_pedidos (a
 alter table public.jornada_passos enable row level security;
 alter table public.jornada_pedidos enable row level security;
 revoke all on public.jornada_passos, public.jornada_pedidos from anon, authenticated;
+grant all on public.jornada_passos, public.jornada_pedidos to service_role;

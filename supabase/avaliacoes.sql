@@ -18,6 +18,8 @@ create index if not exists avaliacoes_ip_idx on public.avaliacoes (ip_hash, cria
 
 -- Ninguém lê nem escreve direto pelo navegador: só o servidor do site, com a chave de serviço (que ignora esta proteção).
 alter table public.avaliacoes enable row level security;
+revoke all on public.avaliacoes from anon, authenticated;
+grant all on public.avaliacoes to service_role;
 
 -- Para esconder uma avaliação:   update public.avaliacoes set status = 'oculta'   where id = '...';
 -- Para liberar uma pendente:     update public.avaliacoes set status = 'aprovada' where id = '...';

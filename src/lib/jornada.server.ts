@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "./env.server";
+import { cabecalhosDoBanco } from "./supabase-cabecalhos";
 import { situacaoDoPedido, type Aviso } from "./youshop-aviso";
 
 /** Banco da loja (Supabase do Lovable Cloud), tabelas de supabase/jornada.sql. Só o servidor lê e escreve. */
@@ -12,7 +13,7 @@ async function rest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const key = env("SUPABASE_SERVICE_ROLE_KEY");
   const r = await fetch(`${env("SUPABASE_URL").replace(/\/$/, "")}/rest/v1/${path}`, {
     ...init,
-    headers: { apikey: key, authorization: `Bearer ${key}`, "content-type": "application/json", ...(init.headers as Record<string, string> | undefined) },
+    headers: { ...cabecalhosDoBanco(key), ...(init.headers as Record<string, string> | undefined) },
     signal: AbortSignal.timeout(8000),
   });
   // A mensagem leva só o código: o corpo do erro pode repetir o que foi enviado.
