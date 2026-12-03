@@ -23,7 +23,7 @@ export const FAQ_LOJA: FaqItem[] = [
   },
   {
     q: "Quais são as formas de pagamento?",
-    a: "Pix ou cartão de crédito parcelado (as condições aparecem no checkout). O Pix dá 5% OFF nos produtos sem outra oferta e nos combos, e não soma com cupom nem com Leve 2 ou Leve 3. No checkout da loja também há boleto bancário à vista, e o pedido é confirmado após a compensação. Os pagamentos são processados em ambiente seguro, pela Appmax ou, na compra de 1 unidade, pela YouShop.",
+    a: "Pix ou cartão de crédito em até 3x sem juros. O Pix dá 5% OFF nos produtos sem outra oferta e nos combos, e não soma com cupom nem com Leve 2 ou Leve 3. No checkout da loja também há boleto bancário à vista, e o pedido é confirmado após a compensação. Os pagamentos são processados em ambiente seguro, pela Appmax ou, na compra de 1 unidade, pela YouShop.",
   },
   {
     q: "Quanto ganho levando mais de um produto?",

@@ -1,3 +1,4 @@
+import { foraDaVitrine } from "@/lib/store";
 import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import products from "@/data/products.json";
@@ -33,7 +34,7 @@ export function QuemUsa({ className = "" }: { className?: string }) {
   const items = useMemo(() => {
     const fotos: Item[] = [];
     for (const p of products as { slug: string; name: string; images: string[] }[]) {
-      if (!p.slug.startsWith("combo-")) continue;
+      if (!p.slug.startsWith("combo-") || foraDaVitrine(p.slug)) continue;
       p.images.slice(1).forEach((img, i) => {
         fotos.push({ tipo: "foto", id: `${p.slug}-${i}`, thumb: img.replace(/\.jpg$/, "-480.webp"), slug: p.slug, nome: p.name });
       });

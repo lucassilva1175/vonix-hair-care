@@ -78,8 +78,8 @@ describe("ambiente e preços dos cards", () => {
 });
 
 describe("regras comerciais", () => {
-  it("catálogo tem 96 produtos (solos, kits antigos escondidos da vitrine e os 22 combos para donas de salão)", () =>
-    expect(products.length).toBe(96));
+  it("catálogo tem 97 produtos (solos, kits antigos escondidos da vitrine e os 23 combos para donas de salão)", () =>
+    expect(products.length).toBe(97));
   it("com o teste encerrado (14/11) valem os preços de products.json", () => {
     expect(getProduct("progressiva-fio-de-luz")!.variants[0]?.price).toBe(179.9);
     expect(getProduct("kit-cachos")!.variants.map((v) => v.price)).toEqual([70.9, 155.9]);

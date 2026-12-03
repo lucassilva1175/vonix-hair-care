@@ -65,7 +65,19 @@ const SOLTOS_OCULTOS = (p: Product) =>
   p.category === "avulsos" || (p.category === "kits" && !p.slug.startsWith("combo-") && !KITS_NA_VITRINE.has(p.slug));
 /** Linha Whey Protein fora da vitrine (24/11/2026): o dono não vende mais. */
 const SEM_WHEY = (p: Product) => !/whey/i.test(p.slug);
-export const vitrine = products.filter((p) => !SOLTOS_OCULTOS(p) && SEM_WHEY(p));
+/** Combos e kits que o dono mandou tirar (02 e 03/12/2026): saem das listas e sugestões; a página de cada um continua abrindo. Para voltar, é só tirar daqui. */
+export const COMBOS_FORA_DA_VITRINE: ReadonlySet<string> = new Set([
+  "kit-matizador-shampoo-e-mascara", "combo-fio-de-luz-completo", "combo-fio-de-luz-serum", "combo-diamond-shampoo-anti-residuo",
+  "combo-diamond-defrizante", "combo-lift-em-gel-shampoo", "combo-lift-em-gel-serum", "combo-special-matizadora-shampoo",
+  "combo-special-matizadora-reparador", "combo-botox-vonix-shampoo", "combo-botox-vonix-nutri-repair", "combo-botox-line-shampoo",
+  "combo-sos-shampoo", "combo-sos-queratina-cistina", "combo-sos-reconstrutor", "combo-teia-coco-nutri-shampoo",
+  "combo-teia-anabolizante-shampoo", "combo-queratina-em-massa-shampoo", "combo-selagem-diamond-shampoo", "combo-finalizacao-serum",
+  "combo-perfume-e-serum", "combo-trio-shampoos-hidratantes",
+]);
+export const foraDaVitrine = (slug: string) => COMBOS_FORA_DA_VITRINE.has(slug);
+/** Lista do catálogo da Meta: mantém os combos escondidos, para não quebrar anúncio antigo. */
+export const vitrineCatalogo = products.filter((p) => !SOLTOS_OCULTOS(p) && SEM_WHEY(p));
+export const vitrine = vitrineCatalogo.filter((p) => !foraDaVitrine(p.slug));
 
 /** Parcelas sem juros: até 3x, igual ao que a YouShop cobra sem acréscimo (conferido em 02/12/2026). */
 export const MAX_INSTALLMENTS = 3;
@@ -141,6 +153,7 @@ export const discountPct =(compare: number | null, price: number) =>
  * Everything else is "both" (home + professional).
  */
 export const PRO_ONLY = new Set([
+  "combo-botox-vonix-anti-residuo",
   "combo-fio-de-luz-shampoo-anti-residuo", "combo-fio-de-luz-completo", "combo-fio-de-luz-serum", "combo-diamond-shampoo-anti-residuo", "combo-diamond-defrizante", "combo-lift-em-gel-shampoo", "combo-lift-em-gel-serum", "combo-special-matizadora-shampoo", "combo-special-matizadora-reparador", "combo-selagem-diamond-shampoo", "combo-botox-vonix-shampoo", "combo-botox-vonix-nutri-repair",
   "progressiva-fio-de-luz",
   "progressiva-diamond",
@@ -336,7 +349,7 @@ export const TYPES: Record<string, (p: Product) => boolean> = {
   Avulsos: (p) => p.category === "avulsos",
   Finalizadores: (p) => p.category === "finalizadores",
 };
-export const BEST_SELLERS = ["combo-fio-de-luz-shampoo-anti-residuo", "combo-sos-shampoo", "combo-botox-vonix-shampoo", "combo-botox-vonix-nutri-repair", "combo-botox-line-shampoo", "mascara-efeito-teia-coco-nutri"];
+export const BEST_SELLERS = ["combo-fio-de-luz-shampoo-anti-residuo", "progressiva-fio-de-luz", "botox-vonix", "mascara-efeito-teia-coco-nutri"];
 
 export const MAX_DISCOUNT = Math.max(...products.map((p) => discountPct(p.compareBase, p.variants[0].price)));
 
@@ -506,7 +519,7 @@ export function complementsFor(cartSlugs: string[], max = 3): Product[] {
     if (seen.has(s) || inCart.has(s)) continue;
     seen.add(s);
     const p = getProduct(s);
-    if (p && p.category !== "kits") out.push(p);
+    if (p && p.category !== "kits" && !foraDaVitrine(p.slug)) out.push(p);
     if (out.length >= max) break;
   }
   return out;

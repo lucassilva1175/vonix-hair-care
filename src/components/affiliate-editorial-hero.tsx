@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { AffiliateProgramShare } from "@/components/affiliate-program-share";
 import { AffiliateApplyLink } from "@/components/affiliate-apply-link";
 import reviews from "@/data/reviews.json";
-import { vitrine } from "@/lib/store";
+import { vitrineCatalogo as vitrine } from "@/lib/store";
 
 export type RecruitmentStatus = "loading" | "open" | "limited" | "closed" | "unavailable";
 

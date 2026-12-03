@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { renderToStaticMarkup } from "react-dom/server";
 import { existsSync } from "node:fs";
 import { AffiliateCurrentCombos } from "@/components/affiliate-current-combos";
-import { isProOnly, vitrine } from "@/lib/store";
+import { isProOnly, vitrineCatalogo as vitrine } from "@/lib/store";
 import packagingImages from "@/data/sacolinhas.json";
 import { matchesAffiliateSearch } from "@/lib/affiliate-catalog-search";
 const analytics = vi.hoisted(() => ({ track: vi.fn() }));

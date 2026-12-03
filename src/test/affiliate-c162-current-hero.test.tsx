@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { existsSync } from "node:fs";
 import { AffiliateEditorialHero } from "@/components/affiliate-editorial-hero";
-import { vitrine } from "@/lib/store";
+import { vitrineCatalogo as vitrine } from "@/lib/store";
 afterEach(cleanup);
 describe("C162 current storefront hero", () => {
   it.each(["open", "closed", "unavailable"] as const)(
