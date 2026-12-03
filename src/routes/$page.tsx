@@ -1,4 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
+import { EscolhaJornada } from "@/components/aviso-jornada";
 import { Md, Page, Shell } from "@/components/site";
 import pages from "@/data/pages.json";
 import { SITE_URL } from "@/lib/store";
@@ -47,11 +48,12 @@ export const Route = createFileRoute("/$page")({
 });
 
 function InfoPage() {
-  const { text } = Route.useLoaderData();
+  const { slug, text } = Route.useLoaderData();
   return (
     <Shell>
       <Page>
         <Md text={text} />
+        {slug === "politica-de-privacidade" && <EscolhaJornada />}
       </Page>
     </Shell>
   );

@@ -1,6 +1,7 @@
 import { useLocation } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { getRef, normalizeRef } from "@/lib/affiliate-ref";
+import { JORNADA_EVENT, marcarLink } from "@/lib/jornada";
 
 const CAMPAIGN_KEY = "vonix-youshop-campaign";
 
@@ -222,6 +223,14 @@ export function useYouShopCheckout(
   const search = useLocation({ select: (location) => location.searchStr });
   const [savedCampaign, setSavedCampaign] = useState("");
   const [hasAffiliate, setHasAffiliate] = useState(false);
+  // O aceite do aviso muda o link: redesenha quando a pessoa responde e depois de ler o navegador.
+  const [jornada, setJornada] = useState(0);
+  useEffect(() => {
+    const redesenhar = () => setJornada((n) => n + 1);
+    redesenhar();
+    window.addEventListener(JORNADA_EVENT, redesenhar);
+    return () => window.removeEventListener(JORNADA_EVENT, redesenhar);
+  }, []);
   useEffect(() => {
     setHasAffiliate(Boolean(getRef()));
     try {
@@ -238,5 +247,5 @@ export function useYouShopCheckout(
   const checkout = new URL(offer.code, "https://pay.youshop.com.br/");
   const campaign = campaignFrom(search);
   checkout.search = (campaign.size ? campaign : campaignFrom(savedCampaign)).toString();
-  return checkout.href;
+  return jornada ? marcarLink(checkout.href) : checkout.href;
 }

@@ -16,6 +16,7 @@ import interFont from "../assets/fonts/inter-latin.woff2?url";
 import playfairFont from "../assets/fonts/playfair-display-latin.woff2?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
+import { AvisoJornada } from "@/components/aviso-jornada";
 import { META_PIXEL_ID } from "@/lib/analytics";
 import { affiliateDocumentCheckScript, affiliateDocumentNeedsReload, affiliateTrackersAllowed, isAffiliateDocumentPath } from "@/lib/affiliate-document-privacy";
 import { captureRef } from "@/lib/affiliate-ref";
@@ -221,6 +222,7 @@ function RootComponent() {
         <>
           <Outlet />
           <Toaster />
+          <AvisoJornada />
         </>
       )}
     </QueryClientProvider>
