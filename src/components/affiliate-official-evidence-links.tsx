@@ -1,3 +1,5 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
+import { AffiliateStorefrontProof } from "@/components/affiliate-storefront-proof";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
   EDITORIAL_REFERENCE_LIMIT,
@@ -88,11 +90,14 @@ export function AffiliateOfficialEvidenceLinks({
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   const selectedReferences = referenceSelection?.[0] ?? [];
-  const selectedCount = resolveEditorialReferences(selectedReferences).length;
+  const selectedItems = resolveEditorialReferences(selectedReferences);
+  const selectedCount = selectedItems.length;
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [currentOnly, setCurrentOnly] = useState(false);
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [order, setOrder] = useState<"featured" | "videos" | "name">("featured");
   const [packagingView, setPackagingView] = useState(false);
   const [failedPackaging, setFailedPackaging] = useState<string[]>([]);
   const [photoAttempts, setPhotoAttempts] = useState<Record<string, number>>({});
@@ -130,26 +135,58 @@ export function AffiliateOfficialEvidenceLinks({
         : [];
     });
   const products = videos || compact ? catalogProducts(videoProducts) : [];
-  const additionalProducts = videos || compact ? catalogProducts(additionalVideoProducts) : [];
+  // Automatically discover eligible first-party associations, while retaining editorial ordering.
+  const knownSlugs = new Set<string>(
+    [...videoProducts, ...additionalVideoProducts].map(({ slug }) => slug),
+  );
+  const discovered = [...new Set(publishedMedia.flatMap((media) => media.slugs))]
+    .filter((slug) => !knownSlugs.has(slug) && /^[a-z0-9-]+$/.test(slug))
+    .map((slug) => ({
+      slug,
+      idea: "Consulte a apresentação e as orientações oficiais antes de criar seu conteúdo.",
+    }));
+  const additionalProducts =
+    videos || compact ? catalogProducts([...additionalVideoProducts, ...discovered]) : [];
   const allProducts = [...products, ...additionalProducts];
   const categories = [...new Set(allProducts.map((product) => product.category))].sort((a, b) =>
     a.localeCompare(b, "pt-BR"),
   );
   const searchRef = useRef<HTMLInputElement>(null);
   const currentCount = allProducts.filter((product) => product.current).length;
-  const searching = Boolean(affiliateSearchTerms(query).length || category || currentOnly);
-  const visibleProducts = searching
+  const selectedVideoCount = allProducts.filter((product) =>
+    selectedReferences.includes(product.slug),
+  ).length;
+  const searching = Boolean(
+    affiliateSearchTerms(query).length ||
+    category ||
+    currentOnly ||
+    savedOnly ||
+    order !== "featured",
+  );
+  const filteredProducts = searching
     ? allProducts.filter(
         (product) =>
           (!currentOnly || product.current) &&
+          (!savedOnly || selectedReferences.includes(product.slug)) &&
           (!category || product.category === category) &&
           matchesAffiliateSearch(product.name + " " + product.category + " " + product.slug, query),
       )
     : expanded
       ? allProducts
       : products;
+  const visibleProducts =
+    order === "featured"
+      ? filteredProducts
+      : [...filteredProducts].sort((a, b) =>
+          order === "videos"
+            ? b.count - a.count || a.name.localeCompare(b.name, "pt-BR")
+            : a.name.localeCompare(b.name, "pt-BR"),
+        );
   const summary = summarizeAffiliateProductReviews(reviews, "botox-vonix");
   const reviewCount = summary.count;
+  const reviewMedia = reviews.filter((review) => review.slug === "botox-vonix");
+  const videoReviewCount = reviewMedia.filter((review) => review.media.type === "video").length;
+  const photoReviewCount = reviewMedia.filter((review) => review.media.type === "image").length;
   const ratingLabel = summary.average?.toLocaleString("pt-BR", {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
@@ -160,30 +197,30 @@ export function AffiliateOfficialEvidenceLinks({
       data-testid={"affiliate-c156-source-" + variant}
       className={
         compact
-          ? "scroll-mt-32 bg-[#fbf5f2] px-5 py-5 sm:py-8"
-          : "scroll-mt-32 border-y border-[#e8d8d6] bg-[#fbf5f2] px-5 py-8 sm:py-12"
+          ? "scroll-mt-32 bg-[var(--vx-surface)] px-5 py-5 sm:py-8"
+          : "scroll-mt-32 border-y border-[var(--vx-rule)] bg-[var(--vx-surface)] px-5 py-8 sm:py-12"
       }
       aria-label={
         videos ? "Demonstrações no catálogo oficial" : "Avaliações de produtos na loja oficial"
       }
     >
-      <div className="mx-auto max-w-6xl rounded-2xl border border-[#e3ccc9] bg-white p-4 sm:p-6">
+      <div className="mx-auto max-w-6xl rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4 sm:p-6">
         <div className="flex items-start gap-4">
-          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#f3e3e1] text-[#854b5f]">
+          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[var(--vx-paper)] text-[var(--vx-ink)]">
             {videos ? <Film aria-hidden="true" /> : <MessageSquareText aria-hidden="true" />}
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#89586a]">
+            <p className="text-xs font-bold normal-case tracking-normal text-[var(--vx-muted)]">
               Direto da loja Vonix Hair
             </p>
-            <h2 className="mt-1 font-display text-xl text-[#523342] sm:text-2xl">
+            <h2 className="mt-1 font-display text-xl text-[var(--vx-ink)] sm:text-2xl">
               {videos
                 ? "Inspire-se com os produtos em ação"
                 : compact
                   ? "Uma marca real para seu próximo conteúdo"
                   : "Conheça as avaliações de quem usa Vonix"}
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#755d66]">
+            <p className="mt-2 text-sm leading-relaxed text-[var(--vx-muted)]">
               {videos
                 ? "Explore as demonstrações disponíveis nas páginas oficiais dos produtos, inclusive materiais de linhas anteriores. Consulte a vitrine atual para conhecer os combos disponíveis. São conteúdos de produto, não resultados de afiliadas."
                 : compact
@@ -194,16 +231,16 @@ export function AffiliateOfficialEvidenceLinks({
         </div>
         {videos ? (
           <>
-            <div className="mt-5 grid gap-3 rounded-2xl border border-[#e5d2d4] bg-[#fff9f6] p-3 sm:grid-cols-[1fr_auto] sm:p-4">
+            <div className="mt-5 grid gap-3 rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3 sm:grid-cols-[1fr_auto] sm:p-4">
               <div className="min-w-0">
                 <label
                   htmlFor="affiliate-media-search"
-                  className="block text-xs font-bold text-[#724155]"
+                  className="block text-xs font-bold text-[var(--vx-ink)]"
                 >
                   Encontre inspirações por produto
                 </label>
-                <div className="mt-2 flex items-center gap-2 rounded-xl border border-[#d8bfc5] bg-white px-3">
-                  <Search aria-hidden="true" className="size-4 shrink-0 text-[#89586a]" />
+                <div className="mt-2 flex items-center gap-2 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3">
+                  <Search aria-hidden="true" className="size-4 shrink-0 text-[var(--vx-muted)]" />
                   <input
                     ref={searchRef}
                     id="affiliate-media-search"
@@ -212,14 +249,14 @@ export function AffiliateOfficialEvidenceLinks({
                     maxLength={80}
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder="Ex.: cachos, Botox, shampoo"
-                    className="min-h-12 w-full min-w-0 bg-transparent text-sm text-[#523342] focus-visible:outline-2"
+                    className="min-h-12 w-full min-w-0 bg-transparent text-sm text-[var(--vx-ink)] focus-visible:outline-2"
                   />
                 </div>
               </div>
               <div className="min-w-0">
                 <label
                   htmlFor="affiliate-media-category"
-                  className="block text-xs font-bold text-[#724155]"
+                  className="block text-xs font-bold text-[var(--vx-ink)]"
                 >
                   Categoria do catálogo
                 </label>
@@ -227,7 +264,7 @@ export function AffiliateOfficialEvidenceLinks({
                   id="affiliate-media-category"
                   value={category}
                   onChange={(event) => setCategory(event.target.value)}
-                  className="mt-2 min-h-12 w-full max-w-full rounded-xl border border-[#d8bfc5] bg-white px-3 text-sm text-[#523342] focus-visible:outline-2"
+                  className="mt-2 min-h-12 w-full max-w-full rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 text-sm text-[var(--vx-ink)] focus-visible:outline-2"
                 >
                   <option value="">Todas as categorias</option>
                   {categories.map((value) => (
@@ -242,11 +279,23 @@ export function AffiliateOfficialEvidenceLinks({
                   type="button"
                   aria-pressed={currentOnly}
                   onClick={() => setCurrentOnly((value) => !value)}
-                  className="min-h-11 rounded-full border border-[#d8bfc5] bg-white px-3 text-xs font-bold text-[#724155] aria-pressed:border-[#784254] aria-pressed:bg-[#784254] aria-pressed:text-white focus-visible:outline-2 focus-visible:outline-offset-2"
+                  className="min-h-11 rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 text-xs font-bold text-[var(--vx-ink)] aria-pressed:border-[var(--vx-rule-strong)] aria-pressed:bg-[var(--vx-accent)] aria-pressed:text-[var(--vx-on-accent)] focus-visible:outline-2 focus-visible:outline-offset-2"
                 >
                   Somente vitrine atual ({currentCount})
                 </button>
-                <span className="text-xs font-semibold text-[#795e69]">Ideias para começar:</span>
+                {referenceSelection && (
+                  <button
+                    type="button"
+                    aria-pressed={savedOnly}
+                    onClick={() => setSavedOnly((value) => !value)}
+                    className="min-h-11 rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 text-xs font-bold text-[var(--vx-ink)] aria-pressed:border-[var(--vx-rule-strong)] aria-pressed:bg-[var(--vx-accent)] aria-pressed:text-[var(--vx-on-accent)] focus-visible:outline-2 focus-visible:outline-offset-2"
+                  >
+                    Minhas referências ({selectedVideoCount})
+                  </button>
+                )}
+                <span className="text-xs font-semibold text-[var(--vx-muted)]">
+                  Ideias para começar:
+                </span>
                 {[
                   { label: "Rotina de cachos", term: "cachos" },
                   { label: "Conteúdo profissional", term: "progressiva" },
@@ -260,7 +309,31 @@ export function AffiliateOfficialEvidenceLinks({
                       setCategory("");
                       setQuery(query === term && !category ? "" : term);
                     }}
-                    className="min-h-11 rounded-full border border-[#d8bfc5] bg-white px-3 text-xs font-bold text-[#724155] aria-pressed:border-[#784254] aria-pressed:bg-[#784254] aria-pressed:text-white focus-visible:outline-2 focus-visible:outline-offset-2"
+                    className="min-h-11 rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 text-xs font-bold text-[var(--vx-ink)] aria-pressed:border-[var(--vx-rule-strong)] aria-pressed:bg-[var(--vx-accent)] aria-pressed:text-[var(--vx-on-accent)] focus-visible:outline-2 focus-visible:outline-offset-2"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div
+                role="group"
+                aria-label="Ordenação do acervo"
+                className="flex flex-wrap items-center gap-2 sm:col-span-2"
+              >
+                <span className="text-xs font-semibold text-[var(--vx-muted)]">Ordenar por:</span>
+                {(
+                  [
+                    ["featured", "Destaques"],
+                    ["videos", "Mais vídeos"],
+                    ["name", "Nome A–Z"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={order === value}
+                    onClick={() => setOrder(value)}
+                    className="min-h-11 rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 text-xs font-bold text-[var(--vx-ink)] aria-pressed:border-[var(--vx-rule-strong)] aria-pressed:bg-[var(--vx-accent)] aria-pressed:text-[var(--vx-on-accent)] focus-visible:outline-2 focus-visible:outline-offset-2"
                   >
                     {label}
                   </button>
@@ -273,31 +346,33 @@ export function AffiliateOfficialEvidenceLinks({
                     setQuery("");
                     setCategory("");
                     setCurrentOnly(false);
+                    setSavedOnly(false);
+                    setOrder("featured");
                     searchRef.current?.focus();
                   }}
-                  className="min-h-11 justify-self-start text-sm font-bold text-[#724155] underline underline-offset-4 focus-visible:outline-2"
+                  className="min-h-11 justify-self-start text-sm font-bold text-[var(--vx-ink)] underline underline-offset-4 focus-visible:outline-2"
                 >
                   Limpar filtros do acervo
                 </button>
               )}
             </div>
             <p
-              className="mt-4 text-xs font-semibold text-[#795e69]"
+              className="mt-4 text-xs font-semibold text-[var(--vx-muted)]"
               aria-live="polite"
               data-testid="affiliate-c157-video-count"
             >
               {visibleProducts.length} linhas ·{" "}
               {visibleProducts.reduce((total, product) => total + product.count, 0)} vínculos de
-              vídeos no acervo oficial ·{" "}
+              vídeos no acervo oficial;{" "}
               {visibleProducts.filter((product) => product.current).length} na vitrine atual. Abra a
               loja em outra aba para manter sua candidatura aqui.
             </p>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e5d2d4] bg-[#fff9f6] p-3 sm:p-4">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3 sm:p-4">
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold text-[#724155]">
+                <p className="text-sm font-bold text-[var(--vx-ink)]">
                   Explore a apresentação dos produtos
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-[#795e69]">
+                <p className="mt-1 text-xs leading-relaxed text-[var(--vx-muted)]">
                   Fotos de catálogo ou embalagens oficiais, para inspirar sua criação.
                 </p>
               </div>
@@ -307,13 +382,13 @@ export function AffiliateOfficialEvidenceLinks({
                 aria-controls="affiliate-c158-catalog-grid"
                 data-testid="affiliate-c159-packaging"
                 onClick={() => setPackagingView((value) => !value)}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#d8bfc5] bg-white px-4 py-2 text-xs font-bold text-[#724155] focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 py-2 text-xs font-bold text-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <Images aria-hidden="true" className="size-4" />
                 {packagingView ? "Ver fotos dos produtos" : "Ver embalagens oficiais"}
               </button>
               {packagingView && (
-                <p role="status" className="w-full text-xs leading-relaxed text-[#795e69]">
+                <p role="status" className="w-full text-xs leading-relaxed text-[var(--vx-muted)]">
                   Imagens de apresentação da loja. Produtos sem uma embalagem correspondente mantêm
                   a foto original. Não são kits de afiliadas, brindes ou promessa de recebimento.
                 </p>
@@ -344,14 +419,14 @@ export function AffiliateOfficialEvidenceLinks({
                 return (
                   <article
                     key={slug}
-                    className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#e5d2d4] bg-white shadow-[0_6px_20px_rgba(83,42,58,.05)]"
+                    className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] shadow-none"
                   >
                     <a
-                      href={"/produto/" + slug}
+                      href={affiliateStorefrontHref("/produto/" + slug)}
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => trackAffiliateFunnel("affiliate_catalog_source_open")}
-                      className="group flex min-h-24 min-w-0 flex-1 items-start gap-3 rounded-2xl bg-white p-3 text-sm font-bold text-[#724155] hover:bg-[#fff8f6] focus-visible:outline-2 focus-visible:outline-offset-[-2px] sm:flex-col sm:gap-2 sm:p-4"
+                      className="group flex min-h-24 min-w-0 flex-1 items-start gap-3 rounded-2xl bg-[var(--vx-surface)] p-3 text-sm font-bold text-[var(--vx-ink)] hover:bg-[var(--vx-surface)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] sm:flex-col sm:gap-2 sm:p-4"
                     >
                       {showPackaging || productPhoto ? (
                         <img
@@ -374,31 +449,31 @@ export function AffiliateOfficialEvidenceLinks({
                           height={480}
                           loading="lazy"
                           decoding="async"
-                          className="size-24 shrink-0 rounded-xl bg-[#fbf5f2] object-contain sm:aspect-square sm:h-auto sm:w-full"
+                          className="size-24 shrink-0 rounded-xl bg-[var(--vx-surface)] object-contain sm:aspect-square sm:h-auto sm:w-full"
                         />
                       ) : (
                         <span
-                          className="grid size-24 shrink-0 place-items-center rounded-xl bg-[#fbf5f2] text-[#89586a] sm:aspect-square sm:h-auto sm:w-full"
+                          className="grid size-24 shrink-0 place-items-center rounded-xl bg-[var(--vx-surface)] text-[var(--vx-muted)] sm:aspect-square sm:h-auto sm:w-full"
                           aria-hidden="true"
                         >
                           <Images className="size-8" />
                         </span>
                       )}
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#89586a]">
+                        <span className="block text-xs font-semibold normal-case tracking-normal text-[var(--vx-muted)]">
                           {category}
                         </span>
                         <span className="mt-1 block leading-tight sm:text-base">{name}</span>
-                        <span className="mt-1 inline-block rounded-md border border-[#e5d2d4] bg-[#fff9f6] px-2 py-1 text-[10px] font-semibold text-[#724155]">
+                        <span className="mt-1 inline-block rounded-md border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-2 py-1 text-xs font-semibold text-[var(--vx-ink)]">
                           {current ? "Vitrine atual" : "Referência de linha anterior"}
                         </span>
-                        <span className="mt-1 block text-[11px] font-semibold text-[#89586a]">
+                        <span className="mt-1 block text-xs font-semibold text-[var(--vx-muted)]">
                           {count} {count === 1 ? "vídeo associado" : "vídeos associados"}
                         </span>
-                        <span className="mt-1 block text-xs font-normal leading-relaxed text-[#795e69]">
+                        <span className="mt-1 block text-xs font-normal leading-relaxed text-[var(--vx-muted)]">
                           {idea}
                         </span>
-                        <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#724155] underline underline-offset-4">
+                        <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[var(--vx-ink)] underline underline-offset-4">
                           Ver demonstrações na loja (nova aba){" "}
                           <ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0" />
                         </span>
@@ -421,7 +496,7 @@ export function AffiliateOfficialEvidenceLinks({
                             toggleEditorialReference(previous, slug),
                           )
                         }
-                        className="mx-3 mb-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#d8bfc5] bg-[#fff9f6] px-3 py-2 text-xs font-bold text-[#724155] aria-pressed:border-[#784254] aria-pressed:bg-[#784254] aria-pressed:text-white disabled:opacity-50 focus-visible:outline-2 sm:mx-4"
+                        className="mx-3 mb-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 py-2 text-xs font-bold text-[var(--vx-ink)] aria-pressed:border-[var(--vx-rule-strong)] aria-pressed:bg-[var(--vx-accent)] aria-pressed:text-[var(--vx-on-accent)] disabled:opacity-50 focus-visible:outline-2 sm:mx-4"
                       >
                         {selected ? (
                           <Check aria-hidden="true" className="size-4" />
@@ -432,7 +507,7 @@ export function AffiliateOfficialEvidenceLinks({
                       </button>
                     )}
                     {referenceSelection && !selectable && (
-                      <p className="mx-3 mb-3 rounded-lg bg-[#fbf5f2] p-2 text-xs leading-relaxed text-[#795e69] sm:mx-4">
+                      <p className="mx-3 mb-3 rounded-lg bg-[var(--vx-surface)] p-2 text-xs leading-relaxed text-[var(--vx-muted)] sm:mx-4">
                         Acervo de linhas anteriores. Consulte como inspiração; a lista de
                         planejamento aceita apenas itens da vitrine atual.
                       </p>
@@ -441,22 +516,99 @@ export function AffiliateOfficialEvidenceLinks({
                 );
               })}
             </div>
-            {referenceSelection && selectedCount > 0 && (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e5d2d4] bg-[#fff9f6] p-4">
-                <p aria-live="polite" className="text-sm font-semibold text-[#724155]">
-                  {selectedCount} de {EDITORIAL_REFERENCE_LIMIT} referências selecionadas.
-                </p>
-                <a
-                  href="#planejamento-criativo"
-                  className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#724155] underline underline-offset-4 focus-visible:outline-2"
-                >
-                  Abrir meu planejamento <ArrowUpRight aria-hidden="true" className="size-4" />
-                </a>
-              </div>
+            {referenceSelection && (
+              <section
+                aria-labelledby="affiliate-research-basket-title"
+                className="mt-4 rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-paper)] p-4 sm:p-5"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3
+                      id="affiliate-research-basket-title"
+                      className="font-display text-xl text-[var(--vx-ink)]"
+                    >
+                      Minha lista de inspiração
+                    </h3>
+                    <p
+                      aria-live="polite"
+                      className="mt-1 text-sm font-semibold text-[var(--vx-ink)]"
+                    >
+                      {selectedCount} de {EDITORIAL_REFERENCE_LIMIT} referências selecionadas.
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--vx-muted)]">
+                      Organize os produtos que pretende pesquisar. Esta lista não é um pedido, kit
+                      recebido nem inscrição. {selectedVideoCount} referências têm demonstrações
+                      neste acervo.
+                    </p>
+                  </div>
+                  {selectedCount > 0 && (
+                    <a
+                      href="#planejamento-criativo"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--vx-accent)] px-4 text-sm font-bold text-[var(--vx-on-accent)] focus-visible:outline-2 focus-visible:outline-offset-4"
+                    >
+                      Abrir meu planejamento <ArrowUpRight aria-hidden="true" className="size-4" />
+                    </a>
+                  )}
+                </div>
+                {selectedCount > selectedVideoCount && (
+                  <a
+                    href="#vitrine-afiliadas"
+                    className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-bold text-[var(--vx-ink)] underline underline-offset-4"
+                  >
+                    Ver referências sem demonstração na vitrine{" "}
+                    <ArrowUpRight aria-hidden="true" className="size-4" />
+                  </a>
+                )}
+                {selectedItems.length ? (
+                  <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+                    {selectedItems.map((item) => (
+                      <li
+                        key={item.slug}
+                        className="flex min-w-0 items-center gap-2 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <a
+                            href={affiliateStorefrontHref(item.href)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 break-words text-sm font-bold text-[var(--vx-ink)] underline underline-offset-4 focus-visible:outline-2"
+                          >
+                            {item.name}{" "}
+                            <ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0" />
+                            <span className="sr-only"> (nova aba)</span>
+                          </a>
+                          <p className="mt-1 text-xs text-[var(--vx-muted)]">
+                            {item.category}
+                            {item.professional ? " · Uso exclusivamente profissional" : ""}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          aria-label={"Remover referência: " + item.name}
+                          onClick={() =>
+                            referenceSelection[1]((previous) =>
+                              previous.filter((slug) => slug !== item.slug),
+                            )
+                          }
+                          className="min-h-11 shrink-0 rounded-lg border border-[var(--vx-rule)] px-2 text-xs font-bold text-[var(--vx-ink)] focus-visible:outline-2"
+                        >
+                          Remover
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-3 text-sm text-[var(--vx-muted)]">
+                    Selecione produtos do catálogo para montar sua lista.
+                  </p>
+                )}
+              </section>
             )}
             {searching && visibleProducts.length === 0 && (
-              <p className="mt-4 rounded-xl bg-[#fff8f6] p-4 text-sm text-[#755d66]">
-                Nenhuma inspiração encontrada. Tente outro produto ou categoria.
+              <p className="mt-4 rounded-xl bg-[var(--vx-surface)] p-4 text-sm text-[var(--vx-muted)]">
+                {savedOnly
+                  ? "Nenhuma referência corresponde aos filtros. Salve produtos ou limpe os filtros."
+                  : "Nenhuma inspiração encontrada. Tente outro produto ou categoria."}
               </p>
             )}
             {!searching && additionalProducts.length > 0 && (
@@ -465,7 +617,7 @@ export function AffiliateOfficialEvidenceLinks({
                 aria-expanded={expanded}
                 aria-controls="affiliate-c158-catalog-grid"
                 onClick={() => setExpanded((value) => !value)}
-                className="mt-4 min-h-12 w-full rounded-full border border-[#d8bfc5] bg-[#fff8f6] px-5 py-3 text-sm font-bold text-[#724155] focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="mt-4 min-h-12 w-full rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-5 py-3 text-sm font-bold text-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 {expanded
                   ? "Mostrar apenas as linhas em destaque"
@@ -476,7 +628,7 @@ export function AffiliateOfficialEvidenceLinks({
         ) : (
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <span
-              className="inline-flex min-h-11 flex-wrap items-center gap-3 rounded-xl border border-[#e5d2d4] bg-[#fff8f6] px-3 py-2 text-xs font-bold text-[#724155]"
+              className="inline-flex min-h-11 flex-wrap items-center gap-3 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 py-2 text-xs font-bold text-[var(--vx-ink)]"
               data-testid="affiliate-c157-review-count"
             >
               <img
@@ -489,15 +641,18 @@ export function AffiliateOfficialEvidenceLinks({
                 className="size-11 shrink-0 rounded-lg object-contain"
               />
               <span className="min-w-0">
-                <span className="block text-[10px] font-semibold uppercase tracking-wide">
-                  Botox Vonix · avaliações do produto
+                <span className="block text-xs font-semibold normal-case tracking-wide">
+                  Botox Vonix; avaliações do produto
                 </span>
                 {ratingLabel !== undefined && (
                   <span
                     data-testid="affiliate-c160-rating"
                     className="mt-1 flex items-center gap-1.5 text-base font-bold"
                   >
-                    <Star aria-hidden="true" className="size-4 fill-[#b48142] text-[#b48142]" />
+                    <Star
+                      aria-hidden="true"
+                      className="size-4 fill-[var(--vx-muted)] text-[var(--vx-muted)]"
+                    />
                     <span>{ratingLabel} de 5</span>
                   </span>
                 )}
@@ -508,21 +663,28 @@ export function AffiliateOfficialEvidenceLinks({
               </span>
             </span>
             <a
-              href="/produto/botox-vonix"
+              href={affiliateStorefrontHref("/produto/botox-vonix")}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => trackAffiliateFunnel("affiliate_review_source_open")}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#784254] px-5 py-2 text-sm font-bold text-white hover:bg-[#603746] focus-visible:outline-2 focus-visible:outline-offset-4"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--vx-accent)] px-5 py-2 text-sm font-bold text-[var(--vx-on-accent)] hover:bg-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-offset-4"
             >
               Ver avaliações na loja oficial (nova aba){" "}
               <ArrowUpRight aria-hidden="true" className="size-4" />
             </a>
+            {!compact && (videoReviewCount > 0 || photoReviewCount > 0) && (
+              <p className="w-full rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-paper)] p-3 text-sm leading-relaxed text-[var(--vx-ink)]">
+                No catálogo editorial: {videoReviewCount} avaliações com vídeo e {photoReviewCount}{" "}
+                com foto. Consulte a página oficial para assistir e conferir os comentários
+                originais.
+              </p>
+            )}
             {compact && (
               <div
                 data-testid="affiliate-c170-early-brand-evidence"
                 className="grid w-full min-w-0 gap-3 sm:grid-cols-2"
               >
-                <article className="flex min-w-0 items-center gap-3 rounded-2xl border border-[#e4d1d1] bg-gradient-to-br from-[#f7e8e7] to-[#fffaf7] p-3 sm:p-4">
+                <article className="flex min-w-0 items-center gap-3 rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-paper)] p-3 sm:p-4">
                   <img
                     src="/images/sacolinhas/botox-vonix-480.webp"
                     alt=""
@@ -530,24 +692,24 @@ export function AffiliateOfficialEvidenceLinks({
                     height={480}
                     loading="lazy"
                     decoding="async"
-                    className="size-20 shrink-0 rounded-xl bg-white/80 object-contain sm:size-28"
+                    className="size-20 shrink-0 rounded-xl bg-[var(--vx-surface)]/80 object-contain sm:size-28"
                   />
                   <div className="min-w-0">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#89586a]">
+                    <p className="text-xs font-bold normal-case tracking-normal text-[var(--vx-muted)]">
                       A história da Vonix
                     </p>
-                    <strong className="mt-1 block font-display text-3xl leading-none text-[#784254] sm:text-4xl">
+                    <strong className="mt-1 block font-display text-3xl leading-none text-[var(--vx-ink)] sm:text-4xl">
                       {affiliateInstitutionalEvidence.minimumLabel}
                     </strong>
-                    <p className="mt-1 text-xs leading-relaxed text-[#755d66]">
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--vx-muted)]">
                       {affiliateInstitutionalEvidence.description}, segundo a marca. Não é número de
                       afiliadas.
                     </p>
                     <a
-                      href={affiliateInstitutionalEvidence.sourceHref}
+                      href={affiliateStorefrontHref(affiliateInstitutionalEvidence.sourceHref)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs font-bold text-[#724155] underline underline-offset-4 focus-visible:outline-2"
+                      className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs font-bold text-[var(--vx-ink)] underline underline-offset-4 focus-visible:outline-2"
                     >
                       Conhecer a história (nova aba)
                       <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
@@ -555,7 +717,7 @@ export function AffiliateOfficialEvidenceLinks({
                   </div>
                 </article>
                 {allProducts.length > 0 && (
-                  <article className="flex min-w-0 items-center gap-3 rounded-2xl border border-[#e4d1d1] bg-[#fff9f6] p-3 sm:p-4">
+                  <article className="flex min-w-0 items-center gap-3 rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3 sm:p-4">
                     <img
                       src="/images/products/combo-finalizacao-serum-480.webp"
                       alt=""
@@ -563,29 +725,29 @@ export function AffiliateOfficialEvidenceLinks({
                       height={480}
                       loading="lazy"
                       decoding="async"
-                      className="size-20 shrink-0 rounded-xl bg-white object-contain sm:size-28"
+                      className="size-20 shrink-0 rounded-xl bg-[var(--vx-surface)] object-contain sm:size-28"
                     />
                     <div className="min-w-0">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#89586a]">
+                      <p className="text-xs font-bold normal-case tracking-normal text-[var(--vx-muted)]">
                         Inspiração para criar
                       </p>
-                      <strong className="mt-1 block font-display text-2xl leading-tight text-[#784254] sm:text-3xl">
+                      <strong className="mt-1 block font-display text-2xl leading-tight text-[var(--vx-ink)] sm:text-3xl">
                         {allProducts.length} linhas do acervo
                       </strong>
-                      <p className="mt-1 text-xs leading-relaxed text-[#755d66]">
+                      <p className="mt-1 text-xs leading-relaxed text-[var(--vx-muted)]">
                         {allProducts.reduce((total, product) => total + product.count, 0)} vínculos
                         de vídeos nas páginas de produtos, para explorar ideias.
                       </p>
                       <a
                         href="#catalogo-em-video"
-                        className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs font-bold text-[#724155] underline underline-offset-4 focus-visible:outline-2"
+                        className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs font-bold text-[var(--vx-ink)] underline underline-offset-4 focus-visible:outline-2"
                       >
                         Explorar inspirações
                         <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
                       </a>
                       <a
                         href="#vitrine-afiliadas"
-                        className="inline-flex min-h-11 items-center gap-1 text-xs font-bold text-[#724155] underline underline-offset-4 focus-visible:outline-2"
+                        className="inline-flex min-h-11 items-center gap-1 text-xs font-bold text-[var(--vx-ink)] underline underline-offset-4 focus-visible:outline-2"
                       >
                         Ver vitrine atual
                         <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
@@ -595,10 +757,11 @@ export function AffiliateOfficialEvidenceLinks({
                 )}
               </div>
             )}
+            {compact && <AffiliateStorefrontProof />}
             {compact && marketEvidence.length > 0 && (
               <a
                 href="#avaliacoes-produtos"
-                className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-[#e5d2d4] bg-[#fff9f6] px-4 py-3 text-sm font-bold text-[#724155] hover:bg-[#f7e8e7] focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 py-3 text-sm font-bold text-[var(--vx-ink)] hover:bg-[var(--vx-paper)] focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <span>Veja os dados de vendas dos produtos e as avaliações do catálogo</span>
                 <ArrowUpRight aria-hidden="true" className="size-5 shrink-0" />
@@ -608,18 +771,18 @@ export function AffiliateOfficialEvidenceLinks({
               <section
                 aria-labelledby="affiliate-market-evidence-title"
                 data-testid="affiliate-market-evidence"
-                className="w-full rounded-2xl border border-[#e5d2d4] bg-[#fffaf7] p-4 sm:p-5"
+                className="w-full rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4 sm:p-5"
               >
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#89586a]">
+                <p className="text-xs font-bold normal-case tracking-normal text-[var(--vx-muted)]">
                   Conheça a presença dos produtos no mercado
                 </p>
                 <h3
                   id="affiliate-market-evidence-title"
-                  className="mt-1 font-display text-xl text-[#523342]"
+                  className="mt-1 font-display text-xl text-[var(--vx-ink)]"
                 >
                   Produtos com vendas registradas no catálogo
                 </h3>
-                <p className="mt-2 text-xs leading-relaxed text-[#755d66]">
+                <p className="mt-2 text-xs leading-relaxed text-[var(--vx-muted)]">
                   Dados de unidades vendidas informados pela própria loja. Não representam vendas,
                   ganhos ou desempenho de afiliadas, nem uma previsão de resultados.
                 </p>
@@ -627,12 +790,12 @@ export function AffiliateOfficialEvidenceLinks({
                   {marketEvidence.map(({ slug, name, units }) => (
                     <a
                       key={slug}
-                      href={"/produto/" + slug}
+                      href={affiliateStorefrontHref("/produto/" + slug)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex min-w-0 flex-col rounded-xl border border-[#e5d2d4] bg-white p-3 text-[#724155] hover:bg-[#fbf5f2] focus-visible:outline-2 focus-visible:outline-offset-2"
+                      className="flex min-w-0 flex-col rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3 text-[var(--vx-ink)] hover:bg-[var(--vx-surface)] focus-visible:outline-2 focus-visible:outline-offset-2"
                     >
-                      <strong className="font-display text-3xl text-[#784254]">
+                      <strong className="font-display text-3xl text-[var(--vx-ink)]">
                         {units.toLocaleString("pt-BR")}
                       </strong>
                       <span className="text-xs font-medium">unidades vendidas no catálogo</span>
@@ -649,14 +812,17 @@ export function AffiliateOfficialEvidenceLinks({
             {!compact && summary.count > 0 && (
               <div
                 data-testid="affiliate-c160-rating-distribution"
-                className="w-full rounded-xl border border-[#e5d2d4] bg-[#fffaf7] p-3 sm:p-4"
+                className="w-full rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3 sm:p-4"
               >
-                <p className="text-xs font-bold text-[#724155]">
+                <p className="text-xs font-bold text-[var(--vx-ink)]">
                   Distribuição das notas do catálogo
                 </p>
                 <div className="mt-2 grid gap-1.5">
                   {summary.distribution.map(({ stars, count }) => (
-                    <div key={stars} className="flex items-center gap-2 text-xs text-[#755d66]">
+                    <div
+                      key={stars}
+                      className="flex items-center gap-2 text-xs text-[var(--vx-muted)]"
+                    >
                       <span className="w-16 shrink-0">
                         {stars} {stars === 1 ? "estrela" : "estrelas"}
                       </span>
@@ -664,13 +830,13 @@ export function AffiliateOfficialEvidenceLinks({
                         aria-label={stars + (stars === 1 ? " estrela" : " estrelas")}
                         value={count}
                         max={summary.count}
-                        className="h-2 min-w-0 flex-1 accent-[#784254]"
+                        className="h-2 min-w-0 flex-1 accent-[var(--vx-focus)]"
                       />
                       <span className="w-5 text-right tabular-nums">{count}</span>
                     </div>
                   ))}
                 </div>
-                <p className="mt-3 text-xs leading-relaxed text-[#795e69]">
+                <p className="mt-3 text-xs leading-relaxed text-[var(--vx-muted)]">
                   Resumo das avaliações de Botox Vonix incluídas no catálogo editorial. A página da
                   loja pode ter avaliações adicionais. Não é uma avaliação do programa de afiliadas.
                 </p>

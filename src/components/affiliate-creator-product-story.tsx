@@ -1,3 +1,4 @@
+import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { useRef, useState } from "react";
 import { ArrowUpRight, BookOpenCheck, Clapperboard, ClipboardCopy, Images } from "lucide-react";
 import { buildCreativeBrief } from "@/lib/affiliate-creative-brief";
@@ -47,11 +48,11 @@ export function AffiliateCreatorProductStory({
     <section
       data-testid="affiliate-c113-product-story"
       aria-label={"Inspiração editorial com " + story.name}
-      className="mt-3 overflow-hidden rounded-[1.5rem] border border-[#dec4c8] bg-white shadow-[0_20px_44px_rgba(67,37,52,.08)]"
+      className="mt-3 overflow-hidden rounded-[1.5rem] border border-[var(--vx-rule)] bg-[var(--vx-surface)] shadow-none"
     >
       <div className="grid min-w-0 gap-0 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
-        <div className="relative isolate flex min-h-60 min-w-0 flex-col justify-between overflow-hidden bg-gradient-to-br from-[#f3dfd9] via-[#fbf4ed] to-[#eee0e6] p-5 sm:min-h-72 sm:p-7">
-          <span className="relative z-10 inline-flex w-fit items-center gap-2 rounded-full border border-[#d8b8c5] bg-white/90 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.09em] text-[#75445a]">
+        <div className="relative isolate flex min-h-60 min-w-0 flex-col justify-between overflow-hidden bg-[var(--vx-paper)] p-5 sm:min-h-72 sm:p-7">
+          <span className="relative z-10 inline-flex w-fit items-center gap-2 rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)]/90 px-3 py-1.5 text-xs font-bold normal-case tracking-normal text-[var(--vx-ink)]">
             <BookOpenCheck aria-hidden="true" className="size-3.5" />
             Produto real · catálogo Vonix
           </span>
@@ -70,13 +71,13 @@ export function AffiliateCreatorProductStory({
                 decoding="async"
                 width={600}
                 height={600}
-                className="h-full w-full object-contain px-12 pb-10 pt-12 drop-shadow-[0_15px_22px_rgba(74,40,47,.19)] sm:px-16"
+                className="h-full w-full object-contain px-12 pb-10 pt-12 drop-shadow-none sm:px-16"
               />
             ) : (
               <span
                 role="img"
                 aria-label={"Foto indisponível de " + story.name}
-                className="text-[#89586a]"
+                className="text-[var(--vx-muted)]"
               >
                 <Images aria-hidden="true" className="size-16" />
               </span>
@@ -84,41 +85,41 @@ export function AffiliateCreatorProductStory({
           </div>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#f0e2e0]/95 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-[var(--vx-paper)]"
           />
-          <div className="relative z-10 self-end rounded-xl border border-white/80 bg-white/90 px-3 py-2 text-right text-[11px] font-semibold text-[#75505f] shadow-sm">
+          <div className="relative z-10 self-end rounded-xl border border-[var(--vx-rule)]/80 bg-[var(--vx-surface)]/90 px-3 py-2 text-right text-xs font-semibold text-[var(--vx-ink)] shadow-none">
             Acervo oficial da marca
           </div>
         </div>
-        <div className="min-w-0 px-5 py-6 text-[#553745] sm:px-7 sm:py-7">
-          <p className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.11em] text-[#955f75]">
+        <div className="min-w-0 px-5 py-6 text-[var(--vx-ink)] sm:px-7 sm:py-7">
+          <p className="inline-flex items-center gap-2 text-xs font-bold normal-case tracking-normal text-[var(--vx-muted)]">
             <Clapperboard aria-hidden="true" className="size-4" /> Seu primeiro roteiro visual
           </p>
           <h4 className="mt-2 font-display text-2xl leading-tight sm:text-3xl">
             {story.eyebrow}
-            <span className="text-[#875068]">.</span>
+            <span className="text-[var(--vx-ink)]">.</span>
           </h4>
-          <p className="mt-2 text-sm leading-[1.6] text-[#705562]">{story.intro}</p>
+          <p className="mt-2 text-sm leading-[1.6] text-[var(--vx-ink)]">{story.intro}</p>
           <ol data-testid="affiliate-c113-story-steps" className="mt-5 grid gap-2 sm:grid-cols-3">
             {story.takes.map((take, index) => (
               <li
                 key={take.label}
-                className="min-w-0 rounded-xl border border-[#ead9d8] bg-[#fcf8f5] p-3.5"
+                className="min-w-0 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3.5"
               >
-                <span className="block text-[10px] font-bold uppercase tracking-[.12em] text-[#965f72]">
+                <span className="block text-xs font-bold normal-case tracking-normal text-[var(--vx-muted)]">
                   0{index + 1} / {take.label}
                 </span>
-                <span className="mt-2 block text-xs leading-[1.6] text-[#614a54]">{take.text}</span>
+                <span className="mt-2 block text-xs leading-[1.6] text-[var(--vx-ink)]">{take.text}</span>
               </li>
             ))}
           </ol>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
             <a
               data-testid="affiliate-c113-official-product-link"
-              href={story.href}
+              href={affiliateStorefrontHref(story.href)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#b88f9d] bg-white px-4 py-2.5 text-sm font-bold text-[#784356] transition-colors hover:bg-[#f6ecea] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#784356]"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--vx-rule-strong)] bg-[var(--vx-surface)] px-4 py-2.5 text-sm font-bold text-[var(--vx-ink)] transition-colors hover:bg-[var(--vx-paper)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--vx-focus)]"
             >
               Conhecer {story.name} na loja
               <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
@@ -127,7 +128,7 @@ export function AffiliateCreatorProductStory({
               type="button"
               onClick={() => void copyStory()}
               disabled={copyState === "copying"}
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#784356] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--vx-accent)] px-4 py-2.5 text-sm font-bold text-[var(--vx-on-accent)] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4"
             >
               <ClipboardCopy aria-hidden="true" className="size-4" />
               {copyState === "copying" ? "Copiando..." : "Copiar roteiro com fonte"}
@@ -146,14 +147,14 @@ export function AffiliateCreatorProductStory({
                   )
                     onRecommend?.(story.profileId, story.href.slice("/produto/".length));
                 }}
-                className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#784356] underline underline-offset-4 focus-visible:outline-2"
+                className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--vx-ink)] underline underline-offset-4 focus-visible:outline-2"
               >
                 Montar minha semana criativa <ArrowUpRight aria-hidden="true" className="size-4" />
               </a>
             )}
           </div>
           {copyState === "copied" && (
-            <p role="status" className="mt-3 text-xs font-semibold text-[#58734f]">
+            <p role="status" className="mt-3 text-xs font-semibold text-[var(--vx-muted)]">
               Roteiro e link oficial copiados.
             </p>
           )}
@@ -168,13 +169,13 @@ export function AffiliateCreatorProductStory({
                 rows={6}
                 aria-label="Roteiro com fonte para copiar"
                 onFocus={(event) => event.currentTarget.select()}
-                className="mt-2 w-full rounded-lg border border-[#d8bfc5] p-3 text-sm focus-visible:outline-2"
+                className="mt-2 w-full rounded-lg border border-[var(--vx-rule)] p-3 text-sm focus-visible:outline-2"
               />
             </div>
           )}
         </div>
       </div>
-      <p className="border-t border-[#e7d4d7] bg-[#fff9f7] px-5 py-3 text-[11px] leading-[1.6] text-[#795f68] sm:px-7">
+      <p className="border-t border-[var(--vx-rule)] bg-[var(--vx-surface)] px-5 py-3 text-xs leading-[1.6] text-[var(--vx-muted)] sm:px-7">
         Inspiração editorial com fotos do catálogo da Vonix Hair, não publicação de afiliada ou
         testemunho de uso. Não é necessário comprar produtos para se candidatar; nenhum kit, cupom,
         aprovação ou remuneração é garantido.

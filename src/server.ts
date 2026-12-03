@@ -9,6 +9,7 @@ import {
 import { renderErrorPage } from "./lib/error-page";
 import { blockedResponse, isBlockedCountry } from "./lib/bot-block";
 import { applyAffiliatePrivatePageHeaders } from "./lib/affiliate-private-page-headers";
+import { applyAffiliateReleaseMarker } from "./lib/affiliate-release-marker.server";
 import {
   isAffiliateDocumentPath,
   isPrivateAffiliateDocumentPath,
@@ -125,7 +126,10 @@ export default {
     return withRequestErrorContext(isAffiliateErrorSurface(request), async () => {
       try {
         const handler = await getServerEntry();
-        const response = await handler.fetch(request, env, ctx);
+        const response = applyAffiliateReleaseMarker(
+          request,
+          await handler.fetch(request, env, ctx),
+        );
         return applyPrivateServerFunctionHeaders(
           request,
           applyAffiliatePrivatePageHeaders(

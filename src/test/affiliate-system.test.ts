@@ -441,6 +441,112 @@ describe("Acesso e decisões", () => {
     }
   });
 
+  it("returns the oldest global pending queue with exact count, stable database ordering and safe projection", async () => {
+    const stats = {
+      pendente: 41,
+      aprovada: 0,
+      recusada: 0,
+      email_pendente: 0,
+      email_processando: 0,
+      email_enviado: 0,
+      email_falhou: 0,
+      email_incerto: 0,
+    };
+    const row = {
+      ...listedCandidate,
+      status: "pendente",
+      questionnaire_encrypted: null,
+      cpf: "DO_NOT_EXPOSE",
+      vonix_affiliate_mail_outbox: [],
+    };
+    const mock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json([row], { status: 206, headers: { "content-range": "40-40/41" } }),
+      )
+      .mockResolvedValueOnce(Response.json(stats));
+    vi.stubGlobal("fetch", mock);
+    const result = await listAffiliateApplications({
+      status: "pendente",
+      page: 1,
+      order: "oldest",
+    });
+    const url = new URL(String(mock.mock.calls[0]![0]));
+    expect(url.pathname).toBe("/rest/v1/vonix_affiliate_applications");
+    expect(url.searchParams.get("status")).toBe("eq.pendente");
+    expect(url.searchParams.get("order")).toBe("created_at.asc,id.asc");
+    expect(url.searchParams.get("offset")).toBe("40");
+    expect(url.searchParams.get("limit")).toBe("40");
+    expect(url.searchParams.has("vonix_affiliate_mail_outbox")).toBe(false);
+    expect(mock.mock.calls[0]![1]).toMatchObject({
+      method: "GET",
+      headers: { Prefer: "count=exact" },
+      redirect: "manual",
+    });
+    expect(result.total).toBe(41);
+    expect(result.applications).toHaveLength(1);
+    expect(JSON.stringify(result)).not.toContain("DO_NOT_EXPOSE");
+  });
+  it("fails closed for oldest queue with invalid combinations, count, status, duplicates or reversed timestamps", async () => {
+    const stats = {
+      pendente: 2,
+      aprovada: 0,
+      recusada: 0,
+      email_pendente: 0,
+      email_processando: 0,
+      email_enviado: 0,
+      email_falhou: 0,
+      email_incerto: 0,
+    };
+    const a = {
+      ...listedCandidate,
+      status: "pendente",
+      id: "00000000-0000-4000-8000-000000000001",
+      created_at: "2026-11-10T12:00:00Z",
+    };
+    const b = {
+      ...a,
+      id: "00000000-0000-4000-8000-000000000002",
+      created_at: "2026-11-11T12:00:00Z",
+    };
+    const mock = vi.fn();
+    vi.stubGlobal("fetch", mock);
+    for (const input of [
+      { status: "aprovada" as const, page: 0, order: "oldest" as const },
+      { status: "pendente" as const, page: 0, order: "oldest" as const, search: "qa" },
+      {
+        status: "pendente" as const,
+        page: 0,
+        order: "oldest" as const,
+        mailStatus: "incerto" as const,
+      },
+    ])
+      await expect(listAffiliateApplications(input)).rejects.toThrow();
+    expect(mock).not.toHaveBeenCalled();
+    for (const res of [
+      Response.json([a, b], { headers: { "content-range": "0-1/*" } }),
+      Response.json([a, b], { headers: { "content-range": "1-2/2" } }),
+      Response.json([a, { ...b, status: "aprovada" }], { headers: { "content-range": "0-1/2" } }),
+      Response.json([a, a], { headers: { "content-range": "0-1/2" } }),
+      Response.json([b, a], { headers: { "content-range": "0-1/2" } }),
+      Response.json([a], { headers: { "content-range": "0-0/2" } }),
+      Response.json({ code: "PGRST103" }, { status: 416, headers: { "content-range": "*/2" } }),
+    ]) {
+      mock.mockResolvedValueOnce(res).mockResolvedValueOnce(Response.json(stats));
+      await expect(
+        listAffiliateApplications({ status: "pendente", page: 0, order: "oldest" }),
+      ).rejects.toThrow();
+    }
+    mock
+      .mockResolvedValueOnce(
+        Response.json({ code: "PGRST103" }, { status: 416, headers: { "content-range": "*/2" } }),
+      )
+      .mockResolvedValueOnce(Response.json(stats));
+    expect(
+      await listAffiliateApplications({ status: "pendente", page: 1, order: "oldest" }),
+    ).toMatchObject({ total: 2, applications: [] });
+  });
+
   it("projects only approved triage fields, even if the privileged RPC returns extra PII", async () => {
     const raw = {
       ...listedCandidate,

@@ -4,6 +4,7 @@ const auth = vi.hoisted(() => ({
   sameOrigin: vi.fn(),
   validTotp: vi.fn(),
   createSession: vi.fn(),
+  replace: vi.fn(),
   validPassword: vi.fn(),
   allowed: vi.fn(),
   consume: vi.fn(),
@@ -13,6 +14,7 @@ vi.mock("@/lib/affiliate-admin-session.server", () => ({
   affiliateAdminSameOrigin: auth.sameOrigin,
   affiliateAdminSecondFactorValid: auth.validTotp,
   createAffiliateAdminSession: auth.createSession,
+  prepareAffiliateAdminSessionReplacement: auth.replace,
 }));
 vi.mock("@/lib/affiliate-applications.server", () => ({
   affiliateAdminAuthorized: auth.validPassword,
@@ -30,6 +32,7 @@ beforeEach(() => {
   auth.validTotp.mockReturnValue(true);
   auth.validPassword.mockReturnValue(true);
   auth.createSession.mockReturnValue(true);
+  auth.replace.mockResolvedValue(true);
   auth.allowed.mockResolvedValue(true);
   auth.consume.mockResolvedValue(true);
 });
@@ -40,6 +43,17 @@ describe("Vonix affiliate admin login failure quota", () => {
     expect(auth.allowed).toHaveBeenCalledOnce();
     expect(auth.consume).not.toHaveBeenCalled();
     expect(auth.createSession).toHaveBeenCalledOnce();
+    expect(auth.replace).toHaveBeenCalledWith("legacy");
+    expect(auth.replace.mock.invocationCallOrder[0]).toBeLessThan(
+      auth.createSession.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it("refuses replacement when previous revocation is unconfirmed", async () => {
+    auth.replace.mockResolvedValue(false);
+    expect((await attemptAffiliateAdminLogin("valid-pass", "123456")).ok).toBe(false);
+    expect(auth.createSession).not.toHaveBeenCalled();
+    expect(auth.consume).not.toHaveBeenCalled();
   });
 
   it("counts bad password but never issues a session", async () => {

@@ -160,6 +160,37 @@ describe("Local project restoration across the commercial journey", () => {
       /Botox/i,
     );
   });
+  it("previews, restores and exports a dated project, and clears date when restoring older undated project", async () => {
+    vi.spyOn(URL, "createObjectURL").mockImplementation(() => {
+      throw Error("blocked");
+    });
+    render(<AffiliateLandingDiscovery sourceLinked recruitmentStatus="open" />);
+    const planner = screen.getByTestId("affiliate-editorial-planner");
+    const input = within(planner).getByLabelText("Abrir arquivo de projeto (.json)");
+    const date = within(planner).getByLabelText("Segunda-feira da semana");
+    fireEvent.change(date, { target: { value: "2026-11-30" } });
+    const dated = { ...project, version: 2, weekStart: "2026-12-28" };
+    fireEvent.change(input, { target: { files: [file(JSON.stringify(dated))] } });
+    const group = await within(planner).findByRole("group", {
+      name: "Confirmar restauração do planejamento",
+    });
+    expect(within(group).getByText(/Semana de 28\/12\/2026/)).toBeInTheDocument();
+    expect(date).toHaveValue("2026-11-30");
+    fireEvent.click(within(group).getByRole("button", { name: "Restaurar projeto" }));
+    expect(date).toHaveValue("2026-12-28");
+    expect(within(planner).getByText("01/01/2027 · Sexta")).toBeInTheDocument();
+    fireEvent.click(within(planner).getByRole("button", { name: "Guardar arquivo do projeto" }));
+    const raw = (within(planner).getByLabelText("Conteúdo JSON do projeto") as HTMLTextAreaElement)
+      .value;
+    expect(JSON.parse(raw)).toEqual(dated);
+    fireEvent.change(input, { target: { files: [file(JSON.stringify(project))] } });
+    await within(planner).findByRole("group", { name: "Confirmar restauração do planejamento" });
+    fireEvent.click(within(planner).getByRole("button", { name: "Restaurar projeto" }));
+    expect(date).toHaveValue("");
+    expect(
+      within(planner).getByRole("button", { name: "Baixar calendário (.ics)" }),
+    ).toBeDisabled();
+  });
   it("keeps an existing plan after malformed import or explicit cancellation", async () => {
     render(<AffiliateLandingDiscovery sourceLinked recruitmentStatus="open" />);
     const planner = screen.getByTestId("affiliate-editorial-planner");

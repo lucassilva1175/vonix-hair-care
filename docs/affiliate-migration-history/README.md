@@ -1,0 +1,3 @@
+# Histórico administrativo recuperado — somente referência
+
+Estes três arquivos .sql.txt foram recuperados do catálogo de migrações do Supabase dedicado e seus MD5 conferidos com a origem no R26. São registros históricos já aplicados, não novas migrações. Não executar automaticamente. A migração de provisionamento exclusivo de proprietários 20261118114018 não foi copiada: contém endereços pessoais. O manifesto registra o identificador e hash histórico, não os endereços. A cópia de QA anonimizada permanece fora do Git. Para reconstruir uma origem autorizada, recuperar a cadeia completa pelo histórico oficial, conferir hashes e usar uma instância isolada; não usar os arquivos de QA ou bootstrap no banco real. Não há confirmação de backup real neste registro.
