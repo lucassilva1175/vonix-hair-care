@@ -36,6 +36,7 @@ import {
   maskCep,
   products,
   vitrine,
+  foraDaVitrine,
   saveCep,
   shippingText,
   useAudience,
@@ -288,7 +289,7 @@ function KitCross({ p }: { p: NonNullable<ReturnType<typeof getProduct>> }) {
     );
   }
   const kit = p.kit ? getProduct(p.kit) : undefined;
-  if (!kit) return null;
+  if (!kit || foraDaVitrine(kit.slug)) return null;
   const n = kitItems(kit.slug).length;
   const price = kit.variants[0]!.price;
   return (
@@ -313,6 +314,7 @@ function KitCross({ p }: { p: NonNullable<ReturnType<typeof getProduct>> }) {
 /** Produto solo cujo combo ganha destaque logo abaixo do preço (a progressiva pede o anti-resíduo antes). */
 const COMBO_EM_DESTAQUE: Record<string, string> = {
   "progressiva-fio-de-luz": "combo-fio-de-luz-shampoo-anti-residuo",
+  "botox-vonix": "combo-botox-vonix-anti-residuo",
 };
 
 function ComboDestaque({ slug }: { slug: string }) {

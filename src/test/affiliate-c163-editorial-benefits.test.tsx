@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { existsSync } from "node:fs";
 import { AffiliateCreatorOpportunity } from "@/components/affiliate-creator-opportunity";
-import { vitrine } from "@/lib/store";
+import { vitrineCatalogo as vitrine } from "@/lib/store";
 
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
 afterEach(cleanup);

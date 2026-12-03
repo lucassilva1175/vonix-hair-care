@@ -12,7 +12,7 @@ describe("upsellPlan (leve também, personalizado pelo carrinho)", () => {
   });
   it("progressiva Diamond sugere o anti-resíduo Diamond; botox também recebe o combo completo", () => {
     expect(slugs(["progressiva-diamond"])[0]).toBe("shampoo-diamond-anti-residuo");
-    expect(slugs(["botox-vonix"])[0]).toBe("combo-botox-vonix-shampoo");
+    expect(slugs(["botox-vonix"])[0]).toBe("combo-botox-vonix-anti-residuo");
     expect(slugs(["botox-line-matizador"])).toContain("perfume-capilar-vonix-rubi");
   });
   it("nunca repete o que já está no carrinho e os 4 itens são distintos", () => {

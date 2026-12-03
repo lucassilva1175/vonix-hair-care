@@ -1,4 +1,4 @@
-import { isProOnly, vitrine } from "@/lib/store";
+import { isProOnly, vitrineCatalogo as vitrine } from "@/lib/store";
 
 export const EDITORIAL_REFERENCE_LIMIT = 6;
 export function resolveEditorialReferences(slugs: readonly string[]) {

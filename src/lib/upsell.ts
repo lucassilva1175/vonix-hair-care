@@ -1,4 +1,4 @@
-import { getProduct, incluidosNosCombos, products, type Product } from "@/lib/store";
+import { foraDaVitrine, getProduct, incluidosNosCombos, products, type Product } from "@/lib/store";
 
 const ANTI_RESIDUO: Record<string, string> = {
   "progressiva-diamond": "shampoo-diamond-anti-residuo",
@@ -32,7 +32,7 @@ const COMBOS_DO_ITEM: Record<string, string[]> = {
   "progressiva-vonix-special-matizadora": ["combo-special-matizadora-shampoo", "combo-special-matizadora-reparador"],
   "selagem-termica-diamond": ["combo-selagem-diamond-shampoo", "combo-diamond-defrizante"],
   "sos-reconstrutor-capilar": ["combo-sos-shampoo", "combo-sos-reconstrutor"],
-  "botox-vonix": ["combo-botox-vonix-shampoo", "combo-botox-vonix-nutri-repair"],
+  "botox-vonix": ["combo-botox-vonix-anti-residuo"],
   "botox-line": ["combo-botox-line-shampoo", "combo-botox-vonix-nutri-repair"],
 };
 const FINALIZACAO = ["combo-finalizacao-serum", "combo-perfume-e-serum", "combo-trio-shampoos-hidratantes"];
@@ -109,7 +109,7 @@ export function upsellPlan(cartSlugs: string[], count = 4): UpsellPlan {
   const items: Extra[] = [];
   for (const slug of picks) {
     const p = getProduct(slug);
-    if (!p || inCart.has(p.slug) || incluidos.has(p.slug) || !p.images[0] || items.some((i) => i.product.slug === p.slug)) continue;
+    if (!p || foraDaVitrine(p.slug) || inCart.has(p.slug) || incluidos.has(p.slug) || !p.images[0] || items.some((i) => i.product.slug === p.slug)) continue;
     items.push({ product: p, reason: REASON[slug] ?? p.short });
     if (items.length >= count) break;
   }

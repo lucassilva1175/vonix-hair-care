@@ -6,7 +6,7 @@ import {
 } from "@/lib/affiliate-editorial-references";
 import { affiliateSearchTerms, matchesAffiliateSearch } from "@/lib/affiliate-catalog-search";
 import { ArrowUpRight, Search, PackageOpen, Bookmark, Check, X, ClipboardCopy } from "lucide-react";
-import { isProOnly, vitrine } from "@/lib/store";
+import { isProOnly, vitrineCatalogo as vitrine } from "@/lib/store";
 import { thumb } from "@/lib/images";
 import packagingImages from "@/data/sacolinhas.json";
 import { trackAffiliateFunnel } from "@/lib/affiliate-funnel";

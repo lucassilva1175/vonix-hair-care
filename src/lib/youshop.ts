@@ -55,6 +55,9 @@ const YOUSHOP_OFFERS: Readonly<
   "combo-botox-line-shampoo": {
     "Combo": { code: "T6C2BO9VI5OIFIC1", priceCents: 19551 },
   },
+  "combo-botox-vonix-anti-residuo": {
+    "Combo": { code: "OZSJEOD8DD6FKHLI", priceCents: 23256 },
+  },
   "combo-botox-vonix-nutri-repair": {
     "Combo": { code: "UGCZWRQ0EIEEJJVR", priceCents: 23590 },
   },

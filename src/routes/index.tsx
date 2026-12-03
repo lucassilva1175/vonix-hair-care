@@ -12,9 +12,9 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Vonix Hair — Cosméticos Capilares Profissionais" },
-      { name: "description", content: "Site feito para cabeleireiras e donas de salão: progressivas, botox e combos profissionais. Fio de Luz, a mais vendida em São Paulo e Minas Gerais. Cartão parcelado e frete grátis em SP e MG." },
+      { name: "description", content: "Site feito para cabeleireiras e donas de salão: progressivas, botox e combos profissionais. Fio de Luz, a mais vendida em São Paulo e Minas Gerais. Cartão em até 3x sem juros e frete grátis em SP e MG." },
       { property: "og:title", content: "Vonix Hair — Cosméticos Capilares Profissionais" },
-      { property: "og:description", content: "Para donas de salão de todo o Brasil. Cartão parcelado e frete grátis em SP e MG." },
+      { property: "og:description", content: "Para donas de salão de todo o Brasil. Cartão em até 3x sem juros e frete grátis em SP e MG." },
       { property: "og:url", content: SITE_URL },
       { property: "og:image", content: `${SITE_URL}/og-vonix.jpg` },
       { name: "twitter:image", content: `${SITE_URL}/og-vonix.jpg` },
@@ -56,7 +56,7 @@ function Home() {
   const lavatorio = take(forAudience(bySales(vitrine.filter((p) => p.category === "lavatorio")), audience));
   const avulsos = take(bySales(vitrine.filter((p) => p.category === "avulsos")), 12);
   const PROVAS_HOME = ["progressiva-fio-de-luz", "botox-vonix"];
-  const provas = PROVAS_HOME.map((slug) => products.find((p) => p.slug === slug)).filter((p): p is NonNullable<typeof p> => !!p);
+  const provas = PROVAS_HOME.map((slug) => vitrine.find((p) => p.slug === slug)).filter((p): p is NonNullable<typeof p> => !!p);
   const finalizadores = take(forAudience(bySales(vitrine.filter((p) => p.category === "finalizadores")), audience));
   return (
     <Shell>
