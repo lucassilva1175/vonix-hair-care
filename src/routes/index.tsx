@@ -79,7 +79,7 @@ function Home() {
       {kits.length > 0 && (
         <section className="container-site mt-16" data-testid="home-kits">
           <Title a="Combos para o" b="seu salão" to={{ tiposProduto: "Kits" }} />
-          <p className="-mt-4 mb-4 text-body text-muted-foreground">Progressiva já com o shampoo anti-resíduo certo: você compra uma vez e atende sem improviso. Leve 2 e ganhe 12% OFF, leve 3 e ganhe 15% OFF.</p>
+          <p className="-mt-4 mb-4 text-body text-muted-foreground">Progressiva já com o shampoo anti-resíduo certo: você compra uma vez e atende sem improviso.</p>
           <Link to="/monte-seu-combo" className="mb-4 inline-flex h-11 items-center rounded-full border border-foreground px-5 text-small font-semibold">Monte o seu próprio combo</Link>
           <Grid carousel items={kits} />
         </section>
