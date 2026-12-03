@@ -33,10 +33,10 @@ function MonteSeuCombo() {
 
   const escolhidos = solos.filter((p) => (qtd[p.slug] ?? 0) > 0);
   const unidades = escolhidos.reduce((s, p) => s + (qtd[p.slug] ?? 0), 0);
-  // Combo montado (2 produtos diferentes ou mais): 5% em cada item de 1 unidade; com 2 ou 3 unidades vale o Leve 2 / Leve 3. O Pix soma mais 5%.
+  // Combo montado (2 produtos diferentes ou mais): 5% em cada item de 1 unidade. O Pix soma mais 5%.
   const comboMontado = escolhidos.length >= 2;
   const ofertaDe = (n: number) => (comboMontado && n === 1 ? ("comp5" as const) : undefined);
-  // Mesma conta do pagamento: o Pix não soma por cima do Leve 2 / Leve 3.
+  // Mesma conta do pagamento.
   const linhas = escolhidos.map((p) => {
     const offer = ofertaDe(qtd[p.slug] ?? 0);
     return { ...lineTotals(p.variants[0].price, qtd[p.slug] ?? 0, offer, p.slug), offer, slug: p.slug };
@@ -55,7 +55,7 @@ function MonteSeuCombo() {
       <div className="container-site pb-32 pt-6 md:pt-10">
         <h1 className="font-display text-h2">Monte seu combo</h1>
         <p className="mt-2 max-w-2xl text-body text-muted-foreground">
-          Escolha os produtos que você quer, na quantidade que quiser, e leve tudo em um só pedido. Monte com 2 produtos ou mais e ganhe 5% OFF nos itens de 1 unidade, mais 5% no Pix. Com 2 ou 3 unidades do mesmo produto vale o Leve 2 / Leve 3. Frete grátis em SP e MG.
+          Escolha os produtos que você quer, na quantidade que quiser, e leve tudo em um só pedido. Monte com 2 produtos ou mais e ganhe 5% OFF nos itens de 1 unidade, mais 5% no Pix. Frete grátis em SP e MG.
         </p>
 
         <div className="mt-5 flex flex-col gap-3 md:flex-row md:items-center">

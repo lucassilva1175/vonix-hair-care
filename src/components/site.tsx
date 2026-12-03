@@ -62,7 +62,6 @@ function GoldLogo({ className = "h-12" }: { className?: string }) {
 
 const MARQUEE = [
   "SITE FEITO PARA CABELEIREIRAS E DONAS DE SALÃO · COMBOS: 5% OFF + 5% NO PIX",
-  "LEVE 2 UNIDADES: 12% OFF · LEVE 3: 15% OFF",
   "FRETE GRÁTIS EM SP E MG · ENTREGAMOS PARA TODO O BRASIL",
   "CARTÃO EM ATÉ 3X SEM JUROS",
   "PIX COM 5% OFF NOS ITENS SEM OUTRA OFERTA",
@@ -613,7 +612,7 @@ export function ProductCard({ p }: { p: Product }) {
   // Peso ou volume de cada apresentação (1Kg, 300ml, 1L...). Variantes sem medida ("Kit", "Unidade") não entram.
   const sizes = p.variants.map((v) => v.label).filter((l) => /\d/.test(l)).join(" · ");
   // A sacolinha SEMPRE adiciona 1 unidade (tamanho padrão do produto) direto ao carrinho; o resto do card abre a página.
-  // Escolher outro tamanho ou as ofertas Leve 2 / Leve 3 continua na página do produto (o aviso diz qual tamanho entrou).
+  // Escolher outro tamanho ou a quantidade continua na página do produto (o aviso diz qual tamanho entrou).
   const bag = () => {
     const v = p.variants[0];
     cart.add(p.slug, v.label, 1);
@@ -648,9 +647,6 @@ export function ProductCard({ p }: { p: Product }) {
         {sizes && <div className="mt-0.5 text-[12px] text-[#505052]" data-testid="card-peso">{sizes}</div>}
         <div className="mt-1"><Stars slug={p.slug} hideEmpty /></div>
         <div className="mt-1.5 flex min-h-[22px] flex-wrap items-center gap-1">
-          {pricing.professional && (
-            <span className="rounded bg-muted px-1 py-px text-[12px] font-semibold">Leve 2: 12% · Leve 3: 15%</span>
-          )}
           {comboOff > 0 && <span className="rounded bg-[#e7fbfa] px-1 py-px text-[12px] font-semibold text-[#007979]">{comboOff}% OFF no combo + 5% no Pix</span>}
           {comboOff === 0 && pricing.pix < pricing.price && (
             <span className="rounded bg-[#e7fbfa] px-1 py-px text-[12px] font-semibold text-[#007979]">5% OFF no Pix</span>

@@ -179,13 +179,9 @@ function Cart() {
                         </div>
                       ) : l.pct > 0 ? (
                         <div className="mt-1 inline-block rounded-full bg-[#eef8f2] px-2.5 py-0.5 text-small font-medium text-[#2c6e55]">
-                          {l.slug.startsWith("combo-") && l.qty < 2 ? `Desconto do combo: ${l.pct}% OFF` : `${l.pct}% OFF por levar ${l.qty} unidades`}
+                          {l.slug.startsWith("combo-") ? `Desconto do combo: ${l.pct}% OFF` : `${l.pct}% OFF`}
                         </div>
-                      ) : (
-                        <div className="mt-1 text-small text-[#2c6e55]">
-                          Leve 2 e ganhe 12% OFF · leve 3 ou mais e ganhe 15% OFF
-                        </div>
-                      )}
+                      ) : null}
                       <div className="mt-2 flex items-center gap-2">
                         <button
                           aria-label="Diminuir"

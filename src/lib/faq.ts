@@ -15,7 +15,7 @@ export const FAQ_LOJA: FaqItem[] = [
   },
   {
     q: "Como funcionam os combos?",
-    a: "Cada combo já sai com 5% OFF no preço e, no Pix, você ganha mais 5% por cima (o Pix não soma com cupom nem com Leve 2 ou Leve 3). Na página \"Monte seu combo\" você escolhe os produtos do seu salão e o desconto também vale.",
+    a: "Cada combo já sai com 5% OFF no preço e, no Pix, você ganha mais 5% por cima (o Pix não soma com cupom). Na página \"Monte seu combo\" você escolhe os produtos do seu salão e o desconto também vale.",
   },
   {
     q: "Para onde vocês entregam?",
@@ -23,11 +23,7 @@ export const FAQ_LOJA: FaqItem[] = [
   },
   {
     q: "Quais são as formas de pagamento?",
-    a: "Pix ou cartão de crédito em até 3x sem juros. O Pix dá 5% OFF nos produtos sem outra oferta e nos combos, e não soma com cupom nem com Leve 2 ou Leve 3. No checkout da loja também há boleto bancário à vista, e o pedido é confirmado após a compensação. Os pagamentos são processados em ambiente seguro, pela Appmax ou, na compra de 1 unidade, pela YouShop.",
-  },
-  {
-    q: "Quanto ganho levando mais de um produto?",
-    a: "Leve 2 unidades com 12% OFF e leve 3 com 15% OFF. Vale sempre o maior desconto, sem somar com o desconto do combo.",
+    a: "Pix ou cartão de crédito em até 3x sem juros. O Pix dá 5% OFF nos produtos sem outra oferta e nos combos, e não soma com cupom. No checkout da loja também há boleto bancário à vista, e o pedido é confirmado após a compensação. Os pagamentos são processados em ambiente seguro, pela Appmax ou, na compra de 1 unidade, pela YouShop.",
   },
   {
     q: "Qual a diferença entre os botox?",
