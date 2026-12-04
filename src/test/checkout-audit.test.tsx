@@ -100,7 +100,7 @@ const fillContact = () => {
 const showDelivery = async () => {
   await screen.findByRole("group", { name: "Entrega" });
   // Antes do CEP não há promessa de frete grátis (vale só para SP e MG).
-  expect(screen.getByTestId("checkout-total-topo")).toHaveTextContent(localStorage.getItem("vonix-cep") ? "Frete grátis" : "frete pelo CEP");
+  expect(screen.getByTestId("checkout-total-topo")).toHaveTextContent(localStorage.getItem("vonix-cep") ? /Frete\s*Grátis/ : /frete pelo CEP/);
   fillContact();
   expect(screen.getByLabelText("CEP")).toBeVisible();
 };
@@ -396,7 +396,7 @@ describe("C86 — parcela em destaque e total informado no cartão do checkout",
       new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })
         .format(v)
         .replace(/\u00a0/g, " ");
-    expect(tile.parentElement?.className).toContain("grid-cols-2");
+    expect(tile.parentElement?.className).toContain("grid-cols-1");
     expect(screen.getByTestId("pay-option-pix").parentElement).toBe(tile.parentElement);
     expect(text.indexOf("3x de")).toBeLessThan(text.indexOf(money(price)));
     expect(text).toContain("Valor total");
@@ -467,10 +467,10 @@ it("cada caixa só abre depois da anterior; corrigir o CEP mantém os dados e tr
   await screen.findByText(/4 a 5 dias úteis/);
   fireEvent.change(screen.getByLabelText("Número"), { target: { value: "10" } });
   showPayment();
-  expect(screen.getByRole("button", { name: /Finalizar pedido/ })).toBeEnabled();
+  expect(screen.getByRole("button", { name: /Finalizar compra/ })).toBeEnabled();
   fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "123" } });
   showPayment();
-  expect(screen.getByRole("button", { name: /Finalizar pedido/ })).toBeDisabled();
+  expect(screen.getByRole("button", { name: /Finalizar compra/ })).toBeDisabled();
   expect(screen.getByLabelText("Nome completo")).toHaveValue("Pessoa Teste");
   expect(mocks.payment).not.toHaveBeenCalled();
 });
@@ -524,7 +524,7 @@ describe("resumo quando o valor já dá frete grátis", () => {
     Object.assign(line, lineTotals(line.price, 3), { qty: 3 });
     render(<Checkout />);
     await screen.findByRole("group", { name: "Entrega" });
-    expect(screen.getByTestId("checkout-total-topo")).toHaveTextContent("Frete grátis");
+    expect(screen.getByTestId("checkout-total-topo")).toHaveTextContent(/Frete\s*Grátis/);
     expect(screen.getByTestId("summary")).not.toHaveTextContent("A calcular");
   });
 });

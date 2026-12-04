@@ -51,23 +51,23 @@ export const Route = createFileRoute("/checkout")({
 });
 
 const inp =
-  "h-12 w-full rounded-full border border-neutral-500 bg-white px-5 text-body outline-none transition placeholder:text-neutral-500 focus:border-[var(--ck)] focus:ring-1 focus:ring-[var(--ck)] max-sm:text-[16px]";
+  "h-12 w-full rounded-[10px] border border-[#d8d4ca] bg-white px-3.5 text-body outline-none transition placeholder:text-neutral-500 focus:border-[var(--ck)] focus:ring-1 focus:ring-[var(--ck)] max-sm:text-[16px]";
 
 const tint = "border-emerald-200 bg-emerald-50";
 
 const panel =
-  "min-w-0 space-y-4 rounded-[30px] border-2 border-[#f1f1f1] bg-white p-5";
+  "min-w-0 space-y-3 rounded-[14px] border border-[#e6e3dc] bg-white p-4";
 
 const payTile = (on: boolean) =>
-  `relative flex min-w-0 cursor-pointer flex-col gap-1 rounded-2xl border-2 bg-white p-3 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--ck)] ${
-    on ? "border-[var(--ck)] text-[var(--ck)]" : "border-neutral-200 text-neutral-600 hover:border-neutral-400"
+  `relative flex min-w-0 cursor-pointer flex-col gap-1 rounded-xl border-2 p-3 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--ck)] ${
+    on ? "border-[var(--ck)] bg-[#f0f7f3] text-neutral-900" : "border-[#d8d4ca] bg-white text-neutral-700 hover:border-neutral-400"
   }`;
 
 /** Título numerado de cada caixa; apagado enquanto a etapa anterior não foi preenchida. */
 const StepTitle = ({ n, aberto = true, children }: { n: number; aberto?: boolean; children: React.ReactNode }) => (
   <>
-    <legend className={`float-left mb-3 flex w-full items-center gap-2 text-name font-bold uppercase tracking-tight ${aberto ? "text-neutral-900" : "text-neutral-500"}`} data-step={n}>
-      <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-full bg-[var(--ck)] text-small font-bold text-white ${aberto ? "" : "opacity-55"}`}>{n}</span>
+    <legend className={`float-left mb-3 flex w-full items-center gap-2 text-name font-semibold ${aberto ? "text-neutral-900" : "text-neutral-500"}`} data-step={n}>
+      <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-full bg-[#0e1716] text-small font-bold text-white ${aberto ? "" : "opacity-55"}`}>{n}</span>
       {children}
     </legend>
     <div className="clear-both" />
@@ -865,9 +865,9 @@ function Checkout() {
         form="checkout-form"
         disabled={payDisabled}
         data-testid="checkout-pay-float"
-        className="sticky bottom-4 z-30 flex min-h-[60px] w-full shrink-0 flex-col shadow-lg lg:static items-center justify-center rounded-full bg-[var(--ck)] px-6 py-2.5 text-center text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ck)] disabled:cursor-not-allowed disabled:opacity-100"
+        className="sticky bottom-4 z-30 flex min-h-[60px] w-full shrink-0 flex-col shadow-lg lg:static items-center justify-center rounded-xl bg-[var(--ck)] px-6 py-2.5 text-center text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ck)] disabled:cursor-not-allowed disabled:opacity-100"
       >
-        <span className="text-name font-bold uppercase tracking-wide">{busy ? "Processando…" : "Finalizar pedido"}</span>
+        <span className="text-name font-bold">{busy ? "Processando…" : "Finalizar compra"}</span>
         <span className="sr-only">
           {pay === "pix" ? `Gerar Pix · ${brl(total)}` : pay === "boleto" ? `Gerar boleto · ${brl(total)}` : `Pagar ${installmentText(total, parcels, parcels > 1)} no cartão`}
         </span>
@@ -881,12 +881,12 @@ function Checkout() {
     ? `Total ${pay === "pix" ? "no Pix" : pay === "boleto" ? "no boleto" : "no cartão"}`
     : `Produtos ${pay === "pix" ? "no Pix" : pay === "boleto" ? "no boleto" : "no cartão"}`;
   const totalBox = (
-    <div className="rounded bg-[#f4f6f8] px-3 py-3.5">
+    <div className="border-t border-[#e6e3dc] pt-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <span className="min-w-0 text-body font-bold text-[var(--ck)]">{rotuloTotal}</span>
-        <span className="money text-name font-bold text-[var(--ck)]">{brl(total)}</span>
+        <span className="min-w-0 text-name font-bold text-neutral-900">{rotuloTotal}</span>
+        <span className="money text-name font-bold text-neutral-900">{brl(total)}</span>
       </div>
-      <p className="text-right text-small font-semibold text-[var(--ck)]">
+      <p className="text-right text-small text-neutral-600">
         {pay === "card" ? `ou ${brl(tPix.net + shipping)} no Pix` : `ou ${cardMax.count} x ${brl(cardMax.value)} (sem juros)`}
       </p>
     </div>
@@ -902,49 +902,8 @@ function Checkout() {
 
   const summaryCard = (
     <section aria-label="Resumo do pedido" data-testid="order-summary-body" className={panel}>
-      <h2 className="font-sans text-name font-medium uppercase text-neutral-700">Resumo</h2>
+      <h2 className="font-sans text-name font-semibold text-neutral-900">Seu pedido</h2>
       {couponBox}
-      <div className="space-y-3" data-testid="summary">
-        {totalBox}
-        <div className="space-y-1.5 px-1 text-small text-neutral-600">
-                <div className="flex justify-between">
-                  <span>Produtos</span>
-                  <span>{brl(t.gross)}</span>
-                </div>
-                {t.offerDiscount > 0 && (
-                  <div className="flex justify-between text-[#2c6e55]">
-                    <span>Desconto do combo e das ofertas</span>
-                    <span>− {brl(t.offerDiscount)}</span>
-                  </div>
-                )}
-                {t.couponDiscount > 0 && applied && (
-                  <div className="flex justify-between text-[#2c6e55]">
-                    <span>Cupom {applied.code}</span>
-                    <span>− {brl(t.couponDiscount)}</span>
-                  </div>
-                )}
-                {t.pixDiscount > 0 && (
-                  <div className="flex justify-between text-[#2c6e55]">
-                    <span>Desconto no Pix</span>
-                    <span>− {brl(t.pixDiscount)}</span>
-                  </div>
-                )}
-                <div className="flex justify-between">
-                  <span>Frete</span>
-                  <span className="text-right">{chosen ? (chosen.free ? "Grátis" : brl(chosen.price)) : freeShip ? "Grátis" : "A calcular"}</span>
-                </div>
-                {!(chosen ? chosen.free : freeShip) && (
-                  <p className="text-small text-muted-foreground">
-                    {chosen ? "Total com o frete escolhido." : "Total final após calcular o frete."}
-                  </p>
-                )}
-                {pay === "card" && (
-                  <div className="min-w-0 break-words text-small text-muted-foreground" aria-live="polite">
-                    Parcelamento escolhido: {selectedInstallments}
-                  </div>
-                )}
-        </div>
-      </div>
       <div data-testid="checkout-review">
         <ul className="space-y-3">
           {c.lines.map((l) => (
@@ -969,6 +928,47 @@ function Checkout() {
           <Link to="/carrinho" className="text-small text-[var(--ck)] underline">Editar pedido</Link>
         </div>
       </div>
+      <div className="space-y-2" data-testid="summary">
+        <div className="space-y-1.5 text-body text-neutral-700">
+                <div className="flex justify-between">
+                  <span>Produtos</span>
+                  <span>{brl(t.gross)}</span>
+                </div>
+                {t.offerDiscount > 0 && (
+                  <div className="flex justify-between text-[#2c6e55]">
+                    <span>Desconto do combo e das ofertas</span>
+                    <span>− {brl(t.offerDiscount)}</span>
+                  </div>
+                )}
+                {t.couponDiscount > 0 && applied && (
+                  <div className="flex justify-between text-[#2c6e55]">
+                    <span>Cupom {applied.code}</span>
+                    <span>− {brl(t.couponDiscount)}</span>
+                  </div>
+                )}
+                {t.pixDiscount > 0 && (
+                  <div className="flex justify-between text-[#2c6e55]">
+                    <span>Desconto no Pix</span>
+                    <span>− {brl(t.pixDiscount)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between gap-3" data-testid="checkout-total-topo">
+                  <span>Frete</span>
+                  <span className={`text-right ${(chosen ? chosen.free : freeShip) ? "font-semibold text-[#2c6e55]" : ""}`}>{chosen ? (chosen.free ? "Grátis" : brl(chosen.price)) : freeShip ? "Grátis" : "frete pelo CEP"}</span>
+                </div>
+                {!(chosen ? chosen.free : freeShip) && (
+                  <p className="text-small text-muted-foreground">
+                    {chosen ? "Total com o frete escolhido." : "Total final após calcular o frete."}
+                  </p>
+                )}
+                {pay === "card" && (
+                  <div className="min-w-0 break-words text-small text-muted-foreground" aria-live="polite">
+                    Parcelamento escolhido: {selectedInstallments}
+                  </div>
+                )}
+        </div>
+        {totalBox}
+      </div>
     </section>
   );
 
@@ -980,33 +980,24 @@ function Checkout() {
   const caixa = (aberto: boolean) => (aberto ? panel : `${panel} !bg-[#fbf9f7]`);
 
   const body = (
-    <div style={{ "--ck": "#5a0e4d" } as React.CSSProperties} className="bg-[#fdf8f4]">
-    <div className={lateral ? "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 p-3" : "mx-auto flex w-full min-w-0 max-w-xl flex-col gap-6 px-5 py-5 lg:grid lg:max-w-[1122px] lg:grid-cols-3 lg:items-start lg:gap-[22px] lg:pb-5 lg:pt-14"}>
-      <h1 className="sr-only">Finalizar compra</h1>
-      <CheckoutBanner className={lateral ? "" : "lg:col-span-3"} />
-      <section data-testid="checkout-total-topo" aria-label="Resumo rápido" className={`space-y-4 rounded-[30px] border-2 border-[#f1f1f1] bg-white p-5 ${lateral ? "" : "lg:hidden"}`}>
-        <p className="text-name font-medium uppercase text-neutral-700">Resumo</p>
-        <div className="rounded bg-[#f4f6f8] px-3 py-3.5 text-[var(--ck)]">
-          <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-body font-bold">
-            <span>Total </span>
-            <span className="money">{cardMax.count} x {brl(cardMax.value)} (sem juros)</span>
-          </p>
-          <p className="mt-1 text-right text-small">ou {brl(tPix.net + shipping)} no Pix · {brl(tCard.net + shipping)} no cartão</p>
-          <p className="text-right text-small text-neutral-600">{chosen ? (chosen.free ? "Frete grátis" : "com frete") : freeShip ? "Frete grátis" : "frete pelo CEP"}</p>
+    <div style={{ "--ck": "#2c6e55" } as React.CSSProperties} className="bg-[#f5f4f1]">
+    {!lateral && (
+      <header className="border-b border-[#e6e3dc] bg-white">
+        <div className="mx-auto flex max-w-[1068px] items-center justify-between gap-3 px-4 py-3.5">
+          <img src={LOGO} alt="Vonix Hair" className="h-10 w-auto" />
+          <span className="text-small font-semibold text-[#2c6e55]">Compra segura</span>
         </div>
-        <ul className="space-y-3">
-          {c.lines.map((l) => (
-            <li key={l.slug + l.variant + (l.offer ?? "")} className="grid grid-cols-[72px_minmax(0,1fr)] items-center gap-4">
-              <img src={l.product.images[0]} alt="" width={72} height={72} className="h-[72px] w-[72px] object-contain" />
-              <span className="min-w-0 break-words text-body font-bold leading-snug text-neutral-700">{l.product.name} <span className="font-medium text-neutral-500">• {l.variant} · Qtd: {l.qty}</span></span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
+      </header>
+    )}
+    <div className={lateral ? "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 p-3" : "mx-auto grid w-full min-w-0 max-w-xl grid-cols-[minmax(0,1fr)] gap-3.5 px-3.5 py-3.5 lg:max-w-[1068px] lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start"}>
+      <h1 className="sr-only">Finalizar compra</h1>
+      {/* No celular o pedido vem primeiro; no computador ele fica na coluna da direita, abaixo do banner. */}
+      <div className={lateral ? "min-w-0" : "min-w-0 lg:order-last"}>{summaryCard}</div>
+      <CheckoutBanner className={lateral ? "" : "lg:order-first lg:col-span-2"} />
+      <div className="flex min-w-0 flex-col gap-3.5">
       <form id="checkout-form" noValidate className="flex min-w-0 flex-col gap-4" onSubmit={onSubmit}>
         <fieldset data-checkout-step="dados" className={panel}>
-          <StepTitle n={1}>Dados pessoais</StepTitle>
+          <StepTitle n={1}>Seus dados</StepTitle>
           <p className="text-body text-neutral-700">Pedimos só o que é preciso para concluir a sua compra.</p>
           <input required aria-label="Nome completo" placeholder="Nome completo*" value={f.nome} onChange={set("nome")} autoComplete="name" className={inp} />
           <input required type="email" inputMode="email" aria-label="E-mail" placeholder="E-mail*" value={f.email} onChange={set("email")} autoComplete="email" className={inp} />
@@ -1170,7 +1161,7 @@ function Checkout() {
                   options.map((o) => (
                     <label
                       key={o.id}
-                      className={`flex items-center justify-between rounded-lg border-2 p-3.5 text-body ${serviceId === o.id ? "border-action bg-card font-medium" : "border-border"}`}
+                      className={`flex items-center justify-between gap-3 rounded-xl border-2 p-3.5 text-body ${serviceId === o.id ? "border-[#2c6e55] bg-[#f0f7f3] font-medium" : "border-[#d8d4ca] bg-white"}`}
                     >
                       <span className="flex gap-2">
                         <input
@@ -1204,7 +1195,29 @@ function Checkout() {
           <StepTitle n={3} aberto={abriuPagamento}>Pagamento</StepTitle>
           {!abriuPagamento && travado("Com os dados e a entrega preenchidos, você escolhe como pagar.")}
           <div hidden={!abriuPagamento}>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2">
+                <label data-testid="pay-option-pix" className={payTile(pay === "pix")}>
+                  <span className="flex min-w-0 items-center justify-between gap-2 text-body font-semibold">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <input
+                        type="radio" form="checkout-form"
+                        name="pay"
+                        aria-label="Pix"
+                        className="h-5 w-5 shrink-0 accent-[var(--ck)]"
+                        checked={pay === "pix"}
+                        onChange={() => setPay("pix")}
+                      />
+                      <span className="truncate">Pix</span>
+                    </span>
+                    <PixMark />
+                  </span>
+                  <span className="min-w-0 leading-tight">
+                    <span className="money block text-name font-semibold lg:text-body">{brl(chosen ? tPix.net + shipping : tPix.net)}</span>
+                    {tPix.pixDiscount > 0 && <span className={`block text-small font-semibold text-[var(--ck)]`}>5% OFF no Pix</span>}
+                    {applied && tPix.pixDiscount === 0 && <span className={`block text-small text-muted-foreground`}>Com cupom, o Pix não tem 5% OFF</span>}
+                    {(!chosen || chosen.free) && <span className={`block text-small text-muted-foreground`}>{chosen?.free || freeShip ? "Frete grátis" : "sem frete"}</span>}
+                  </span>
+                </label>
                 <label data-testid="pay-option-card" className={payTile(pay === "card")}>
                   <span className="flex min-w-0 items-center justify-between gap-2 text-body font-semibold">
                     <span className="flex min-w-0 items-center gap-2">
@@ -1235,30 +1248,8 @@ function Checkout() {
                     </span>
                   </span>
                 </label>
-                <label data-testid="pay-option-pix" className={payTile(pay === "pix")}>
-                  <span className="flex min-w-0 items-center justify-between gap-2 text-body font-semibold">
-                    <span className="flex min-w-0 items-center gap-2">
-                      <input
-                        type="radio" form="checkout-form"
-                        name="pay"
-                        aria-label="Pix"
-                        className="h-5 w-5 shrink-0 accent-[var(--ck)]"
-                        checked={pay === "pix"}
-                        onChange={() => setPay("pix")}
-                      />
-                      <span className="truncate">Pix</span>
-                    </span>
-                    <PixMark />
-                  </span>
-                  <span className="min-w-0 leading-tight">
-                    <span className="money block text-name font-semibold lg:text-body">{brl(chosen ? tPix.net + shipping : tPix.net)}</span>
-                    {tPix.pixDiscount > 0 && <span className={`block text-small font-semibold text-[var(--ck)]`}>5% OFF no Pix</span>}
-                    {applied && tPix.pixDiscount === 0 && <span className={`block text-small text-muted-foreground`}>Com cupom, o Pix não tem 5% OFF</span>}
-                    {(!chosen || chosen.free) && <span className={`block text-small text-muted-foreground`}>{chosen?.free || freeShip ? "Frete grátis" : "sem frete"}</span>}
-                  </span>
-                </label>
                 {cfg?.boletoEnabled && (
-                  <label data-testid="pay-option-boleto" className={`col-span-2 ${payTile(pay === "boleto")}`}>
+                  <label data-testid="pay-option-boleto" className={payTile(pay === "boleto")}>
                     <span className="flex min-w-0 items-center justify-between gap-2 text-body font-semibold">
                       <span className="flex min-w-0 items-center gap-2">
                         <input type="radio" form="checkout-form" name="pay" aria-label="Boleto bancário" className="h-5 w-5 shrink-0 accent-[var(--ck)]" checked={pay === "boleto"} onChange={() => setPay("boleto")} />
@@ -1392,8 +1383,6 @@ function Checkout() {
 
       </div>
 
-      <div className={lateral ? "min-w-0 space-y-4" : "contents lg:block lg:min-w-0 lg:space-y-4"}>
-        {summaryCard}
         <div data-testid="checkout-pay-bar" className={lateral ? "space-y-2" : "contents lg:block lg:space-y-2"}>{paymentButton}</div>
         <ul className="space-y-4 px-5 text-small text-neutral-500">
           <li className="flex items-center gap-4"><Lock className="size-6 shrink-0 text-[var(--ck)] opacity-60" strokeWidth={1.8} aria-hidden="true" />Conexão criptografada entre o seu aparelho e o site.</li>
