@@ -1,45 +1,26 @@
-import { Leaf, ShieldCheck, Truck } from "lucide-react";
-import { FREE_SHIPPING_MIN, FREE_SHIPPING_STATES_LABEL } from "@/lib/free-shipping-region";
+import { FREE_SHIPPING_MIN } from "@/lib/free-shipping-region";
 import { brl } from "@/lib/store";
 
-const SELOS = [
-  { icone: ShieldCheck, texto: "Compra segura" },
-  { icone: Leaf, texto: "Cosméticos originais" },
-  { icone: Truck, texto: "Entrega para todo o Brasil" },
-];
-
 /**
- * Banner de frete grátis do checkout (arte enviada pelo dono em 04/12/2026). A foto não leva texto (docs/TIPOGRAFIA.md):
- * o valor vem da mesma regra que o servidor usa, então muda sozinho se o mínimo mudar.
+ * Banner de frete grátis do checkout: a arte do dono, idêntica (pedido de 04/12/2026). Só o valor saiu da imagem:
+ * ele é escrito por cima, no mesmo lugar, a partir da regra que o servidor usa. As coordenadas são as da arte (2000 x 667).
  */
 export function CheckoutBanner({ className = "" }: { className?: string }) {
+  const valor = brl(FREE_SHIPPING_MIN).replace(/ /g, " ");
   return (
-    <section data-testid="banner-frete-checkout" aria-label="Frete grátis" className={`@container w-full overflow-hidden rounded-2xl bg-[#b52c78] text-white ${className}`}>
-      <div className="relative">
-        <img
-          src="/images/banners/checkout-frete-foto.webp"
-          alt=""
-          width={520}
-          height={534}
-          className="absolute inset-y-0 right-0 h-full w-[40%] object-cover object-top [mask-image:linear-gradient(to_right,transparent,black_35%)] @2xl:right-[6%] @2xl:w-[23%] @2xl:object-[center_30%] @2xl:[mask-image:linear-gradient(to_right,transparent,black_30%,black_80%,transparent)]"
-        />
-        <div className="relative flex w-[66%] flex-col items-center gap-1 px-3 py-4 text-center @2xl:py-6">
-          <Truck className="size-7 @2xl:size-9" aria-hidden="true" />
-          <p className="font-display text-h2 font-bold uppercase leading-tight">Frete grátis</p>
-          <p className="rounded-full bg-white px-3 py-0.5 text-body font-semibold uppercase text-[#8f1c5c]">
-            a partir de {brl(FREE_SHIPPING_MIN).replace(",00", "")}
-          </p>
-          <p className="text-small">Em {FREE_SHIPPING_STATES_LABEL}, em qualquer valor</p>
-        </div>
-      </div>
-      <ul className="grid grid-cols-3 divide-x divide-white/30 bg-[#8f1c5c] py-2">
-        {SELOS.map(({ icone: Icone, texto }) => (
-          <li key={texto} className="flex flex-col items-center justify-center gap-1 px-1 text-center text-small leading-tight @2xl:flex-row @2xl:gap-2">
-            <Icone className="size-4 shrink-0" aria-hidden="true" />
-            <span>{texto}</span>
-          </li>
-        ))}
-      </ul>
+    <section data-testid="banner-frete-checkout" aria-label="Frete grátis" className={`relative w-full overflow-hidden rounded-2xl ${className}`}>
+      <img
+        src="/images/banners/checkout-frete.webp"
+        alt="Frete grátis. Compra segura, cosméticos originais e entrega para todo o Brasil."
+        width={2000}
+        height={667}
+        className="block h-auto w-full"
+      />
+      <svg viewBox="0 0 2000 667" className="absolute inset-0 h-full w-full" role="img" aria-label={`Acima de ${valor}`}>
+        <text x="796.5" y="456" textAnchor="middle" textLength="270" lengthAdjust="spacingAndGlyphs" fontSize="55" fontWeight="700" fill="#fff" className="font-sans">
+          {valor}
+        </text>
+      </svg>
     </section>
   );
 }

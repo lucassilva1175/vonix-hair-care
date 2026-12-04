@@ -6,12 +6,10 @@ import { CheckoutBanner } from "@/components/checkout-banner";
 afterEach(cleanup);
 
 describe("banner de frete do checkout", () => {
-  it("mostra o mínimo atual em texto e a regra de SP e MG", () => {
+  it("usa a arte do dono e escreve o mínimo atual por cima", () => {
     render(<CheckoutBanner />);
-    const t = (screen.getByTestId("banner-frete-checkout").textContent ?? "").replace(/ /g, " ");
-    expect(t).toContain("Frete grátis");
-    expect(t).toContain("a partir de R$ 250");
-    expect(t).toContain("Em SP e MG, em qualquer valor");
-    expect(t).not.toContain("229");
+    const banner = screen.getByTestId("banner-frete-checkout");
+    expect(banner.querySelector("img")?.getAttribute("src")).toBe("/images/banners/checkout-frete.webp");
+    expect(banner.textContent).toBe("R$ 250,00");
   });
 });
