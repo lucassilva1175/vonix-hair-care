@@ -18,7 +18,7 @@ describe("Read-only readiness actions", () => {
         }}
       />,
     );
-    expect(screen.getByText(/1 de 3 verificações/)).toBeInTheDocument();
+    expect(screen.getByText(/0 de 2 verificações/)).toBeInTheDocument();
     expect(screen.getByText("Consulta ao banco não confirmada.")).toBeInTheDocument();
     expect(screen.getByText("Governança não confirmada.")).toBeInTheDocument();
     expect(screen.getByText(/Homologue remetente, worker e caixa de teste/)).toBeInTheDocument();
@@ -125,7 +125,10 @@ describe("Read-only readiness actions", () => {
     render(
       <AffiliateReadinessActions
         readiness={{
-          checks: [{ id: "launch", label: "Abertura", ok: true }],
+          checks: [
+            { id: "database", label: "Banco", ok: true },
+            { id: "launch", label: "Abertura", ok: true },
+          ],
           databaseResponding: true,
           governanceResponding: true,
           recruitmentOpen: true,
@@ -135,4 +138,33 @@ describe("Read-only readiness actions", () => {
     expect(screen.getByText("Configuração e consultas responderam.")).toBeInTheDocument();
     expect(screen.getByText(/antes de declarar a operação homologada/)).toBeInTheDocument();
   });
+});
+
+it("binds the worksheet to a valid server revision and does not count closed intake as a failure", () => {
+  const marker = "r77-" + "a".repeat(64);
+  const readiness = {
+    checks: [
+      { id: "database", label: "Banco", ok: true },
+      { id: "launch", label: "Abertura", ok: false },
+    ],
+    databaseResponding: true,
+    governanceResponding: true,
+    recruitmentOpen: false,
+    checkedAt: Date.UTC(2026, 11, 4),
+    releaseMarker: marker,
+  };
+  render(<AffiliateReadinessActions readiness={readiness} />);
+  expect(screen.getByText(marker)).toBeInTheDocument();
+  expect(screen.getByText(/1 de 1 verificações/)).toBeInTheDocument();
+  expect(screen.queryByText("Pendência: Abertura")).toBeNull();
+  const report = buildAffiliateAcceptanceWorksheet(readiness);
+  expect(report).toContain("Identificador da revisão consultada: " + marker);
+  expect(report).toContain("Configuração de abertura: bloqueada");
+  expect(report.match(/Resultado: PENDENTE DE VERIFICAÇÃO/g)).toHaveLength(6);
+  const unsafe = buildAffiliateAcceptanceWorksheet({
+    ...readiness,
+    releaseMarker: "private@example.invalid",
+  });
+  expect(unsafe).toContain("Identificador da revisão não confirmado.");
+  expect(unsafe).not.toContain("private@example.invalid");
 });

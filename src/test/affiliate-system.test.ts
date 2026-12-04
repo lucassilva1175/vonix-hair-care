@@ -966,6 +966,9 @@ describe("Diagnóstico de preparação sem segredos", () => {
     vi.stubGlobal("fetch", fake);
     const result = await affiliateOperationalReadiness();
     expect(result.recruitmentOpen).toBe(false);
+    expect(result.releaseMarker).toMatch(/^r77-[a-f0-9]{64}$/);
+    expect(result.checkedAt).toBeGreaterThan(0);
+    expect(result.checkedAt).toBeLessThanOrEqual(Date.now());
     expect(result.checks.some((c) => c.id === "migration" && !c.ok)).toBe(true);
     expect(result.databaseResponding).toBe(true);
     expect(result.governanceResponding).toBe(true);

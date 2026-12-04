@@ -269,7 +269,8 @@ export function AffiliateAdminPage() {
     databaseResponding: boolean;
     governanceResponding: boolean;
     recruitmentOpen: boolean;
-    checkedAt: number;
+    checkedAt?: number;
+    releaseMarker?: string;
   } | null>(null);
   const [retentionPendingDays, setRetentionPendingDays] = useState(90);
   const [retentionRejectedDays, setRetentionRejectedDays] = useState(180);
@@ -1045,7 +1046,7 @@ export function AffiliateAdminPage() {
         if (!sessionExpired(result.reason)) setError(result.reason);
         return;
       }
-      setReadiness({ ...result, checkedAt: Date.now() });
+      setReadiness(result);
     } catch {
       if (isCurrent()) setError("Não foi possível verificar a preparação do programa.");
     } finally {
@@ -2475,7 +2476,13 @@ export function AffiliateAdminPage() {
                                 : "font-semibold text-[var(--vx-warning)]"
                             }
                           >
-                            {item.ok ? "Configurado" : "Pendente"}
+                            {item.id === "launch"
+                              ? item.ok
+                                ? "Habilitada"
+                                : "Fechada"
+                              : item.ok
+                                ? "Configurado"
+                                : "Pendente"}
                           </span>
                         </div>
                       ))}

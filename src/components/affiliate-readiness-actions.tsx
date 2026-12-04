@@ -8,6 +8,8 @@ import {
   type AcceptancePreparation,
   buildAffiliateAcceptanceWorksheet,
   validReadinessTime,
+  validReadinessMarker,
+  readinessConfigurationChecks,
   type AffiliateReadiness,
 } from "@/lib/affiliate-readiness-worksheet";
 
@@ -62,11 +64,12 @@ export function AffiliateReadinessActions({ readiness }: { readiness: AffiliateR
       }
     }
   }
-  const unresolved = readiness.checks.filter((check) => !check.ok);
+  const configuration = readinessConfigurationChecks(readiness);
+  const unresolved = configuration.filter((check) => !check.ok);
   const priority = unresolved.filter(
     (check) => !["resend", "totp", "admin", "launch"].includes(check.id),
   );
-  const configured = readiness.checks.length - unresolved.length;
+  const configured = configuration.length - unresolved.length;
   return (
     <div
       data-testid="affiliate-readiness-actions"
@@ -75,13 +78,30 @@ export function AffiliateReadinessActions({ readiness }: { readiness: AffiliateR
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-[var(--vx-ink)]">Próximas ações de homologação</h3>
         <span className="text-xs font-semibold tabular-nums text-[var(--vx-muted)]">
-          {configured} de {readiness.checks.length} verificações de configuração positivas
+          {configured} de {configuration.length} verificações de configuração positivas
         </span>
       </div>
       <p className="mt-2 text-xs leading-relaxed text-[var(--vx-muted)]">
         A abertura configurada e a saúde das consultas são verificações diferentes. Nenhum indicador
         confirma entrega de e-mail ou aceite operacional completo.
       </p>
+      <div className="mt-3 rounded-lg border border-[var(--vx-rule)] p-3">
+        <p className="text-xs font-semibold text-[var(--vx-ink)]">
+          {readiness.recruitmentOpen
+            ? "Inscrições habilitadas na configuração efetiva."
+            : "Inscrições fechadas; preserve este estado durante a homologação."}
+        </p>
+        <p className="mt-2 text-xs text-[var(--vx-muted)]">Revisão consultada no servidor</p>
+        {validReadinessMarker(readiness.releaseMarker) ? (
+          <code className="mt-1 block break-all text-xs text-[var(--vx-ink)]">
+            {readiness.releaseMarker}
+          </code>
+        ) : (
+          <p role="status" className="mt-1 text-xs text-[var(--vx-warning)]">
+            Revisão não confirmada. Atualize antes de vincular evidências.
+          </p>
+        )}
+      </div>
       <ul className="mt-3 space-y-2 text-xs leading-relaxed text-[var(--vx-ink)]">
         {!readiness.databaseResponding && (
           <li className="rounded-lg bg-[var(--vx-surface)] p-3">
@@ -103,13 +123,16 @@ export function AffiliateReadinessActions({ readiness }: { readiness: AffiliateR
             </span>
           </li>
         ))}
-        {!unresolved.length && readiness.databaseResponding && readiness.governanceResponding && (
-          <li className="rounded-lg bg-[var(--vx-surface)] p-3">
-            <strong>Configuração e consultas responderam.</strong> Execute o aceite controlado de
-            candidatura, decisão, entrega de e-mail e conta da equipe antes de declarar a operação
-            homologada.
-          </li>
-        )}
+        {configuration.length > 0 &&
+          !unresolved.length &&
+          readiness.databaseResponding &&
+          readiness.governanceResponding && (
+            <li className="rounded-lg bg-[var(--vx-surface)] p-3">
+              <strong>Configuração e consultas responderam.</strong> Execute o aceite controlado de
+              candidatura, decisão, entrega de e-mail e conta da equipe antes de declarar a operação
+              homologada.
+            </li>
+          )}
       </ul>
       <details className="mt-4 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4">
         <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold text-[var(--vx-ink)] focus-visible:outline-2">

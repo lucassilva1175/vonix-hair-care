@@ -2,6 +2,7 @@ import { privateStatusRowSchema } from "./affiliate-private-status-contract";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { env } from "./env.server";
+import { AFFILIATE_RELEASE_MARKER } from "./affiliate-release-id.server";
 import { affiliateResendApiKey } from "./affiliate-resend-config.server";
 import { affiliateSessionNotRevoked } from "./affiliate-session-revocation.server";
 import {
@@ -569,6 +570,8 @@ export async function affiliateOperationalReadiness() {
     databaseResponding,
     governanceResponding,
     providerDeliveryVerifiedByThisCheck: false,
+    releaseMarker: AFFILIATE_RELEASE_MARKER,
+    checkedAt: Date.now(),
   };
 }
 

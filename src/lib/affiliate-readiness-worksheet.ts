@@ -4,6 +4,7 @@ export type AffiliateReadiness = {
   governanceResponding: boolean;
   recruitmentOpen: boolean;
   checkedAt?: number;
+  releaseMarker?: string;
 };
 
 export const acceptanceGates = [
@@ -43,6 +44,13 @@ export function validReadinessTime(value: number | undefined): value is number {
   return typeof value === "number" && Number.isFinite(value) && value > 0 && value <= 8.64e15;
 }
 
+export function validReadinessMarker(value: unknown): value is string {
+  return typeof value === "string" && /^r77-[a-f0-9]{64}$/.test(value);
+}
+export function readinessConfigurationChecks(readiness: AffiliateReadiness) {
+  // Closed intake is a deliberate launch state, not a configuration error.
+  return readiness.checks.filter((check) => check.id !== "launch");
+}
 export type AcceptancePreparation = "pending" | "ready" | "blocked";
 export const acceptancePreparationLabels: Record<AcceptancePreparation, string> = {
   pending: "A organizar",
@@ -67,11 +75,16 @@ export function buildAffiliateAcceptanceWorksheet(
 ): string {
   const review = summarizeAcceptancePreparation(preparation);
   const checkedAt = readiness.checkedAt;
+  const configuration = readinessConfigurationChecks(readiness);
   return [
     "VONIX HAIR — ROTEIRO DE HOMOLOGAÇÃO CONTROLADA",
     validReadinessTime(checkedAt)
       ? "Diagnóstico consultado (UTC): " + new Date(checkedAt).toISOString()
       : "Horário da consulta não informado.",
+    validReadinessMarker(readiness.releaseMarker)
+      ? "Identificador da revisão consultada: " + readiness.releaseMarker
+      : "Identificador da revisão não confirmado.",
+    "Compare a revisão com a candidata aprovada; o diagnóstico não atesta a hospedagem pública.",
     "Configuração de abertura: " + (readiness.recruitmentOpen ? "habilitada" : "bloqueada"),
     "Consulta ao banco: " + (readiness.databaseResponding ? "respondeu" : "não confirmada"),
     "Consulta de governança: " + (readiness.governanceResponding ? "respondeu" : "não confirmada"),
@@ -82,9 +95,9 @@ export function buildAffiliateAcceptanceWorksheet(
           ? "não confirmada"
           : "não consultada"),
     "Configuração: " +
-      readiness.checks.filter((check) => check.ok).length +
+      configuration.filter((check) => check.ok).length +
       " de " +
-      readiness.checks.length +
+      configuration.length +
       " verificações positivas",
     "",
     "Todos os itens abaixo exigem evidência própria. Não constituem testes já aprovados.",
@@ -106,5 +119,6 @@ export function buildAffiliateAcceptanceWorksheet(
     "",
     "Não incluir nomes, contatos, senhas, códigos privados ou links de ativação neste roteiro.",
     "Não abrir inscrições nem acionar notificações reais apenas para completar a lista.",
+    "Registre o aceite real separadamente, vinculando cada evidência à revisão consultada.",
   ].join("\n");
 }
