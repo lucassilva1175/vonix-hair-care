@@ -432,12 +432,36 @@ function Checkout() {
       );
     } catch { /* sem armazenamento */ }
   }, [f.nome, f.email, f.whatsapp]);
+  useEffect(() => {
+    const cep = f.cep.replace(/\D/g, "");
+    if (cep.length !== 8 || !(f.rua || f.numero || f.complemento)) return;
+    try {
+      localStorage.setItem(
+        "vonix-checkout-endereco",
+        JSON.stringify({ cep, rua: f.rua, numero: f.numero, complemento: f.complemento, bairro: f.bairro, cidade: f.cidade, uf: f.uf }),
+      );
+    } catch { /* sem armazenamento */ }
+  }, [f.cep, f.rua, f.numero, f.complemento, f.bairro, f.cidade, f.uf]);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setF((old) => ({ ...old, [k]: e.target.value }));
 
   useEffect(() => {
     const saved = getSavedCep();
     if (saved) setF((old) => (old.cep ? old : { ...old, cep: saved }));
+    try {
+      const e = JSON.parse(localStorage.getItem("vonix-checkout-endereco") || "{}");
+      const txt = (v: unknown) => (typeof v === "string" ? v : "");
+      if (saved && e.cep === saved.replace(/\D/g, ""))
+        setF((old) => ({
+          ...old,
+          rua: old.rua || txt(e.rua),
+          numero: old.numero || txt(e.numero),
+          complemento: old.complemento || txt(e.complemento),
+          bairro: old.bairro || txt(e.bairro),
+          cidade: old.cidade || txt(e.cidade),
+          uf: old.uf || txt(e.uf),
+        }));
+    } catch { /* sem armazenamento */ }
     // Quem volta ao checkout não redigita: nome, e-mail e WhatsApp ficam só neste aparelho (nunca CPF nem cartão).
     try {
       const d = JSON.parse(localStorage.getItem("vonix-checkout-contato") || "{}");
@@ -491,10 +515,10 @@ function Checkout() {
     (address: { street: string; district: string; city: string; uf: string }) => {
       setF((old) => ({
         ...old,
-        rua: address.street,
-        bairro: address.district,
-        cidade: address.city,
-        uf: address.uf,
+        rua: address.street || old.rua,
+        bairro: address.district || old.bairro,
+        cidade: address.city || old.cidade,
+        uf: address.uf || old.uf,
       }));
       if (document.activeElement?.getAttribute("aria-label") === "CEP") {
         numeroRef.current?.focus();
@@ -532,7 +556,8 @@ function Checkout() {
           setOptions(picked);
           setServiceId((current) => {
             if (picked.length === 1) return picked[0]?.id ?? null;
-            return picked.some((option) => option.id === current) ? current : null;
+            if (picked.some((option) => option.id === current)) return current;
+            return picked.find((option) => option.free)?.id ?? null;
           });
           if (!r.options.length)
             setQuoteErr("Nenhuma transportadora atende este CEP. Fale com a gente no WhatsApp.");
@@ -584,7 +609,7 @@ function Checkout() {
 
   // Cada caixa abre quando a anterior está preenchida e continua aberta se a cliente voltar para corrigir.
   const fone = f.whatsapp.replace(/\D/g, "");
-  const dadosOk = f.nome.trim().length >= 3 && /\S+@\S+\.\S+/.test(f.email) && fone.length >= 10 && fone.length <= 13 && isValidCpf(f.cpf);
+  const dadosOk = f.nome.trim().length >= 3 && /\S+@\S+\.\S+/.test(f.email) && fone.length >= 10 && fone.length <= 13;
   const entregaOk = !!(chosen && f.rua.trim() && f.numero.trim() && f.bairro.trim() && f.cidade.trim() && f.uf.trim().length === 2);
   const [abriuEntrega, setAbriuEntrega] = useState(false);
   const [abriuPagamento, setAbriuPagamento] = useState(false);
@@ -751,13 +776,13 @@ function Checkout() {
     if (f.nome.trim().length < 3) return fail("Digite seu nome completo.", "Nome completo");
     if (phone.length < 10 || phone.length > 13)
       return fail("Digite seu WhatsApp com DDD, por exemplo (31) 99999-9999.", "WhatsApp com DDD");
-    if (!isValidCpf(f.cpf)) return fail("CPF inválido. Confira os números.", "CPF");
     if (f.cep.replace(/\D/g, "").length !== 8) return fail("Digite um CEP com 8 números.", "CEP");
     if (!valid("entrega")) return;
     if (!f.rua.trim() || !f.numero.trim() || !f.bairro.trim() || !f.cidade.trim() || f.uf.trim().length !== 2) {
       setError("Confira os dados do endereço antes de finalizar.");
       return;
     }
+    if (!isValidCpf(f.cpf)) return fail("CPF inválido. Confira os números.", "CPF");
     if (busy || quoting || !chosen || !cfg?.pixEnabled) return;
     track("add_payment_info", { payment_type: pay, value: total });
     if (pay === "boleto" && !cfg.boletoEnabled) return setError("Boleto indisponível no momento. Escolha cartão ou Pix.");
@@ -865,7 +890,7 @@ function Checkout() {
         form="checkout-form"
         disabled={payDisabled}
         data-testid="checkout-pay-float"
-        className="sticky bottom-4 z-30 flex min-h-[60px] w-full shrink-0 flex-col shadow-lg lg:static items-center justify-center rounded-xl bg-[var(--ck)] px-6 py-2.5 text-center text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ck)] disabled:cursor-not-allowed disabled:opacity-100"
+        className="flex min-h-[60px] w-full shrink-0 flex-col items-center justify-center rounded-xl bg-[var(--ck)] px-6 py-2.5 text-center text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ck)] disabled:cursor-not-allowed disabled:opacity-100"
       >
         <span className="text-name font-bold">{busy ? "Processando…" : "Finalizar compra"}</span>
         <span className="sr-only">
@@ -992,17 +1017,16 @@ function Checkout() {
     <div className={lateral ? "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 p-3" : "mx-auto grid w-full min-w-0 max-w-xl grid-cols-[minmax(0,1fr)] gap-3.5 px-3.5 py-3.5 lg:max-w-[1068px] lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start"}>
       <h1 className="sr-only">Finalizar compra</h1>
       {/* No celular o pedido vem primeiro; no computador ele fica na coluna da direita, abaixo do banner. */}
+      <CheckoutBanner className={lateral ? "" : "lg:col-span-2"} />
       <div className={lateral ? "min-w-0" : "min-w-0 lg:order-last"}>{summaryCard}</div>
-      <CheckoutBanner className={lateral ? "" : "lg:order-first lg:col-span-2"} />
       <div className="flex min-w-0 flex-col gap-3.5">
       <form id="checkout-form" noValidate className="flex min-w-0 flex-col gap-4" onSubmit={onSubmit}>
         <fieldset data-checkout-step="dados" className={panel}>
           <StepTitle n={1}>Seus dados</StepTitle>
           <p className="text-body text-neutral-700">Pedimos só o que é preciso para concluir a sua compra.</p>
-          <input required aria-label="Nome completo" placeholder="Nome completo*" value={f.nome} onChange={set("nome")} autoComplete="name" className={inp} />
-          <input required type="email" inputMode="email" aria-label="E-mail" placeholder="E-mail*" value={f.email} onChange={set("email")} autoComplete="email" className={inp} />
-          <input required inputMode="tel" aria-label="WhatsApp com DDD" placeholder="WhatsApp com DDD*" value={f.whatsapp} onChange={set("whatsapp")} autoComplete="tel" className={inp} />
-          <input required inputMode="numeric" aria-label="CPF" placeholder="CPF*" value={f.cpf} maxLength={14} onChange={(e) => setF((old) => ({ ...old, cpf: maskCpf(e.target.value) }))} className={inp} />
+          <input required name="name" aria-label="Nome completo" placeholder="Nome completo*" value={f.nome} onChange={set("nome")} autoComplete="name" className={inp} />
+          <input required type="email" name="email" inputMode="email" aria-label="E-mail" placeholder="E-mail*" value={f.email} onChange={set("email")} autoComplete="email" className={inp} />
+          <input required type="tel" name="tel" inputMode="tel" aria-label="WhatsApp com DDD" placeholder="WhatsApp com DDD*" value={f.whatsapp} onChange={set("whatsapp")} autoComplete="tel" className={inp} />
           <p className="flex items-start gap-2 text-small text-muted-foreground" data-testid="dados-confianca">
             <span>Usamos seus dados para emitir o pedido e enviar atualizações da entrega.</span>
           </p>
@@ -1022,6 +1046,7 @@ function Checkout() {
                   required
                   inputMode="numeric"
                   aria-label="CEP"
+                  name="postal-code"
                   placeholder="CEP*"
                   value={f.cep}
                   maxLength={9}
@@ -1094,6 +1119,7 @@ function Checkout() {
               <input
                 required
                 aria-label="Rua"
+                  name="address-line1"
                 placeholder="Endereço*"
                 value={f.rua}
                 onChange={set("rua")}
@@ -1104,6 +1130,7 @@ function Checkout() {
 <input
                 required
                 aria-label="Bairro"
+                  name="address-level3"
                 placeholder="Bairro*"
                 value={f.bairro}
                 onChange={set("bairro")}
@@ -1123,6 +1150,7 @@ function Checkout() {
 <input
                   required
                   aria-label="Cidade"
+                  name="address-level2"
                   placeholder="Cidade*"
                   value={f.cidade}
                   onChange={set("cidade")}
@@ -1132,6 +1160,7 @@ function Checkout() {
 <input
                   required
                   aria-label="UF"
+                  name="address-level1"
                   placeholder="UF*"
                   value={f.uf}
                   onChange={set("uf")}
@@ -1171,10 +1200,7 @@ function Checkout() {
                           onChange={() => setServiceId(o.id)}
                         />
                         {o.free ? (
-                          <span>
-                            {shippingText(o).title}
-                            <span className="block text-[0.75rem] font-normal text-muted-foreground">Prazo: {shippingText(o).eta}</span>
-                          </span>
+                          <span>{shippingText(o).title}</span>
                         ) : (
                           <span>
                             {shippingText(o).title}{" "}
@@ -1193,7 +1219,7 @@ function Checkout() {
       <div className="min-w-0 space-y-4">
         <fieldset className={caixa(abriuPagamento)}>
           <StepTitle n={3} aberto={abriuPagamento}>Pagamento</StepTitle>
-          {!abriuPagamento && travado("Com os dados e a entrega preenchidos, você escolhe como pagar.")}
+          {!abriuPagamento && travado("Com os dados e a entrega preenchidos, você escolhe como pagar e informa o CPF.")}
           <div hidden={!abriuPagamento}>
               <div className="grid grid-cols-1 gap-2">
                 <label data-testid="pay-option-pix" className={payTile(pay === "pix")}>
@@ -1377,13 +1403,17 @@ function Checkout() {
                 ))}
               </select>
             </form>
+            <div className="space-y-1.5">
+              <input required form="checkout-form" name="cpf" inputMode="numeric" aria-label="CPF" placeholder="CPF*" value={f.cpf} maxLength={14} onChange={(e) => setF((old) => ({ ...old, cpf: maskCpf(e.target.value) }))} className={inp} />
+              <p className="text-small text-muted-foreground">Por último, o CPF para emitir o pedido. Ele não fica salvo neste aparelho.</p>
+            </div>
             <form data-appmax-customer hidden />
           </div>
         </fieldset>
 
       </div>
 
-        <div data-testid="checkout-pay-bar" className={lateral ? "space-y-2" : "contents lg:block lg:space-y-2"}>{paymentButton}</div>
+        <div data-testid="checkout-pay-bar" className="space-y-2">{paymentButton}</div>
         <ul className="space-y-4 px-5 text-small text-neutral-500">
           <li className="flex items-center gap-4"><Lock className="size-6 shrink-0 text-[var(--ck)] opacity-60" strokeWidth={1.8} aria-hidden="true" />Conexão criptografada entre o seu aparelho e o site.</li>
           <li className="flex items-center gap-4"><ShieldCheck className="size-6 shrink-0 text-[var(--ck)] opacity-60" strokeWidth={1.8} aria-hidden="true" />Pagamento processado pela Appmax. Você tem 7 dias para desistir da compra, conforme a lei.</li>

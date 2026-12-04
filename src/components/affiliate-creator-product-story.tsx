@@ -8,7 +8,7 @@ import {
   Download,
   Images,
 } from "lucide-react";
-import { buildCreativeBrief } from "@/lib/affiliate-creative-brief";
+import { buildCreativeBrief, creativeBriefDownload } from "@/lib/affiliate-creative-brief";
 import { affiliateCreatorProductStories } from "@/data/affiliate-creator-product-stories";
 
 type ProductStory = (typeof affiliateCreatorProductStories)[number];
@@ -143,8 +143,7 @@ export function AffiliateCreatorProductStory({
               {copyState === "copying" ? "Copiando..." : "Copiar roteiro com fonte"}
             </button>
             <a
-              href={"data:text/plain;charset=utf-8," + encodeURIComponent(brief)}
-              download={"vonix-roteiro-" + story.profileId + ".txt"}
+              {...creativeBriefDownload(brief, story.profileId)}
               className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--vx-rule)] px-4 py-2.5 text-sm font-bold text-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-offset-4"
             >
               <Download aria-hidden="true" className="size-4" />

@@ -1,7 +1,7 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AffiliateCreativeKitAction } from "@/components/affiliate-creative-kit-action";
-import { buildCreativeBrief } from "@/lib/affiliate-creative-brief";
+import { buildCreativeBrief, creativeBriefDownload } from "@/lib/affiliate-creative-brief";
 import { AffiliateApplicationBridge } from "@/components/affiliate-application-bridge";
 
 const input = {
@@ -76,4 +76,45 @@ describe("C141 — kit de ideias para criadoras sem simular parceria", () => {
       "min-h-11",
     );
   });
+});
+
+it("exports the exact local script and production checklist without clipboard or network", () => {
+  const fetchSpy = vi.spyOn(globalThis, "fetch");
+  render(<AffiliateCreativeKitAction {...input} />);
+  const link = screen.getByRole("link", { name: "Baixar ideia de roteiro (.txt)" });
+  expect(link).toHaveAttribute("download", "vonix-roteiro-unboxing.txt");
+  const text = decodeURIComponent(link.getAttribute("href")!.split(",")[1]!);
+  expect(text).toBe(buildCreativeBrief(input));
+  expect(text).toContain("CHECKLIST DE PRODUÇÃO");
+  expect(text).toContain("Confirmar autorização de imagens de terceiros");
+  expect(fetchSpy).not.toHaveBeenCalled();
+  expect(creativeBriefDownload("teste", "../Rotina & ação").download).toBe(
+    "vonix-roteiro-rotina-acao.txt",
+  );
+});
+it("does not show old clipboard confirmation when the creative brief changes during a copy", async () => {
+  let finish!: () => void;
+  const writeText = vi
+    .fn()
+    .mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    )
+    .mockResolvedValue(undefined);
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  const { rerender } = render(<AffiliateCreativeKitAction {...input} />);
+  fireEvent.click(screen.getByRole("button", { name: /copiar ideia de roteiro/i }));
+  const next = { ...input, name: "Rotina", opening: "Outra abertura" };
+  rerender(<AffiliateCreativeKitAction {...next} />);
+  await act(async () => finish());
+  expect(screen.queryByText(/roteiro copiado/i)).toBeNull();
+  expect(screen.getByRole("link", { name: "Baixar ideia de roteiro (.txt)" })).toHaveAttribute(
+    "download",
+    "vonix-roteiro-rotina.txt",
+  );
+  fireEvent.click(screen.getByRole("button", { name: /copiar ideia de roteiro/i }));
+  await screen.findByText(/roteiro copiado/i);
+  expect(writeText.mock.lastCall?.[0]).toBe(buildCreativeBrief(next));
 });

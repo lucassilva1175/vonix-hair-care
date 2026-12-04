@@ -81,6 +81,7 @@ describe("C100 — descoberta criativa compacta antes da inscrição", () => {
     const content = decodeURIComponent(download.getAttribute("href")!.split(",")[1]!);
     expect(content).toContain("https://vonixhair.com/produto/mascara-reparacao-nutri-repair");
     expect(content).toContain("Não simule uso de produto");
+    expect(content).toContain("CHECKLIST DE PRODUÇÃO");
   });
 
   it("recupera a foto e permite copiar o roteiro com a fonte oficial", async () => {

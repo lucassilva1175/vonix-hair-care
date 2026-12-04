@@ -1,7 +1,11 @@
-import { useState } from "react";
-import { ArrowUpRight, Check, ClipboardCopy } from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { ArrowUpRight, Check, ClipboardCopy, Download } from "lucide-react";
 import { AffiliateApplyLink } from "@/components/affiliate-apply-link";
-import { buildCreativeBrief, type AffiliateCreativeBrief } from "@/lib/affiliate-creative-brief";
+import {
+  buildCreativeBrief,
+  creativeBriefDownload,
+  type AffiliateCreativeBrief,
+} from "@/lib/affiliate-creative-brief";
 
 type Props = AffiliateCreativeBrief & {
   recruitmentOpen?: boolean;
@@ -17,19 +21,30 @@ export function AffiliateCreativeKitAction({
 }: Props) {
   const [copyState, setCopyState] = useState<"idle" | "copying" | "copied" | "failed">("idle");
   const brief = buildCreativeBrief({ name, opening, takes });
+  const revision = useRef({ valid: false });
+  const copying = useRef(false);
+  useLayoutEffect(() => {
+    const current = { valid: true };
+    revision.current = current;
+    setCopyState("idle");
+    return () => {
+      current.valid = false;
+    };
+  }, [brief]);
 
   async function copyBrief() {
-    if (copyState === "copying") return;
+    if (copying.current) return;
+    const version = revision.current;
+    copying.current = true;
     setCopyState("copying");
     try {
-      if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
-        setCopyState("failed");
-        return;
-      }
+      if (!navigator.clipboard?.writeText) throw Error("clipboard unavailable");
       await navigator.clipboard.writeText(brief);
-      setCopyState("copied");
+      if (version.valid) setCopyState("copied");
     } catch {
-      setCopyState("failed");
+      if (version.valid) setCopyState("failed");
+    } finally {
+      copying.current = false;
     }
   }
 
@@ -63,6 +78,13 @@ export function AffiliateCreativeKitAction({
               ? "Copiar novamente"
               : "Copiar ideia de roteiro"}
         </button>
+        <a
+          {...creativeBriefDownload(brief, name)}
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 py-2 text-center text-xs font-bold text-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          <Download aria-hidden="true" className="size-4" />
+          Baixar ideia de roteiro (.txt)
+        </a>
         <AffiliateApplyLink
           recruitmentOpen={recruitmentOpen}
           onSafePreview={onSafePreview}
@@ -73,7 +95,11 @@ export function AffiliateCreativeKitAction({
         </AffiliateApplyLink>
       </div>
       {copyState === "copied" && (
-        <p role="status" aria-live="polite" className="mt-3 text-xs font-semibold text-[var(--vx-muted)]">
+        <p
+          role="status"
+          aria-live="polite"
+          className="mt-3 text-xs font-semibold text-[var(--vx-muted)]"
+        >
           Roteiro copiado. Adapte à sua experiência real antes de usar.
         </p>
       )}

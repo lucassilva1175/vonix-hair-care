@@ -250,8 +250,8 @@ export function ShippingCalc({
             {opts.map((o) => (
               <li key={o.id} className="flex justify-between gap-3">
                 <span>
-                  {shippingText(o).title}{" "}
-                  <span className="text-muted-foreground">· {shippingText(o).eta}</span>
+                  {shippingText(o).title}
+                  {!o.free && <span className="text-muted-foreground"> · {shippingText(o).eta}</span>}
                 </span>
                 <b>{o.free ? "Grátis" : brl(o.price)}</b>
               </li>
