@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, Barcode, CreditCard, Lock, ShieldCheck } from "lucide-react";
+import { CheckoutBanner } from "@/components/checkout-banner";
 import { LOGO, Shell } from "@/components/site";
 import { PaymentLogos } from "@/components/payment-logos";
 import { useCepAddress } from "@/hooks/use-cep-address";
@@ -982,6 +983,7 @@ function Checkout() {
     <div style={{ "--ck": "#5a0e4d" } as React.CSSProperties} className="bg-[#fdf8f4]">
     <div className={lateral ? "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 p-3" : "mx-auto flex w-full min-w-0 max-w-xl flex-col gap-6 px-5 py-5 lg:grid lg:max-w-[1122px] lg:grid-cols-3 lg:items-start lg:gap-[22px] lg:pb-5 lg:pt-14"}>
       <h1 className="sr-only">Finalizar compra</h1>
+      <CheckoutBanner className={lateral ? "" : "lg:col-span-3"} />
       <section data-testid="checkout-total-topo" aria-label="Resumo rápido" className={`space-y-4 rounded-[30px] border-2 border-[#f1f1f1] bg-white p-5 ${lateral ? "" : "lg:hidden"}`}>
         <p className="text-name font-medium uppercase text-neutral-700">Resumo</p>
         <div className="rounded bg-[#f4f6f8] px-3 py-3.5 text-[var(--ck)]">
