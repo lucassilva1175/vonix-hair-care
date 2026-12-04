@@ -1851,7 +1851,12 @@ describe("Admin browser history privacy", () => {
     await screen.findByText(candidate.full_name);
     let finish!: (x: { authenticated: boolean }) => void;
     server.getAffiliateAdminSession.mockImplementationOnce(() => new Promise((r) => (finish = r)));
-    act(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
+    // Browser lifecycle is outside React event batching. Assert the DOM is
+    // already masked inside the same event turn, before a BFCache snapshot.
+    act(() => {
+      window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+      expect(screen.queryByText(candidate.full_name)).toBeNull();
+    });
     expect(screen.queryByText(candidate.full_name)).toBeNull();
     act(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
     expect(screen.getByText("Protegendo dados das candidatas")).toBeInTheDocument();
@@ -1861,6 +1866,28 @@ describe("Admin browser history privacy", () => {
     expect(await screen.findByText(/Sua sessão expirou/)).toBeInTheDocument();
     expect(server.reviewAffiliateApplication).not.toHaveBeenCalled();
     visibility.mockRestore();
+  });
+  it("masks a list response arriving after pagehide until the visible session is confirmed", async () => {
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    let finishList!: (x: ReturnType<typeof list>) => void;
+    let finishSession!: (x: { authenticated: boolean }) => void;
+    server.getAffiliateApplications.mockImplementationOnce(
+      () => new Promise((r) => (finishList = r)),
+    );
+    render(<Page />);
+    await waitFor(() => expect(server.getAffiliateApplications).toHaveBeenCalledOnce());
+    visibility.mockReturnValue("hidden");
+    act(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
+    await act(async () => finishList(list()));
+    expect(screen.queryByText(candidate.full_name)).toBeNull();
+    server.getAffiliateAdminSession.mockImplementationOnce(
+      () => new Promise((r) => (finishSession = r)),
+    );
+    visibility.mockReturnValue("visible");
+    act(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+    expect(screen.queryByText(candidate.full_name)).toBeNull();
+    await act(async () => finishSession({ authenticated: true }));
+    expect(await screen.findByText(candidate.full_name)).toBeInTheDocument();
   });
   it("clears unsubmitted legacy credentials on pagehide even before authorization", async () => {
     server.getAffiliateAdminSession.mockResolvedValue({ authenticated: false });

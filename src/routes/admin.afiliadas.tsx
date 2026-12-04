@@ -1,6 +1,7 @@
 import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import {
   ArrowRight,
   CheckCircle2,
@@ -305,6 +306,14 @@ export function AffiliateAdminPage() {
 
   const concealTransientData = useCallback(() => {
     requiresVisibleSessionCheck.current = true;
+    // The always-installed listener must mask private rows even before the
+    // authorized listener has committed, including the initial login/list race.
+    privateDetailVersion.current++;
+    setPrivateDetail(null);
+    setPrivateDetailLoading(null);
+    setPrivateDetailError(null);
+    setSessionRechecking(true);
+    setSessionRecheckFailed(false);
     legacyLoginEpoch.current++;
     readinessVersion.current++;
     readinessInFlight.current = null;
@@ -326,15 +335,17 @@ export function AffiliateAdminPage() {
     setOtp("");
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    // A page can enter BFCache before a scheduled React render commits.
+    const onPageHide = () => flushSync(concealTransientData);
     const onVisibilityChange = () => {
-      if (document.visibilityState === "hidden") concealTransientData();
+      if (document.visibilityState === "hidden") onPageHide();
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
-    window.addEventListener("pagehide", concealTransientData);
+    window.addEventListener("pagehide", onPageHide);
     return () => {
       document.removeEventListener("visibilitychange", onVisibilityChange);
-      window.removeEventListener("pagehide", concealTransientData);
+      window.removeEventListener("pagehide", onPageHide);
     };
   }, [concealTransientData]);
 
@@ -492,10 +503,8 @@ export function AffiliateAdminPage() {
       // A background tab may finish its initial list request before the
       // visibility listener is installed. Never expose candidate details
       // until the tab becomes visible and its signed session is revalidated.
-      if (document.visibilityState === "hidden") {
-        requiresVisibleSessionCheck.current = true;
-        setSessionRechecking(true);
-      }
+      if (document.visibilityState === "hidden") requiresVisibleSessionCheck.current = true;
+      if (requiresVisibleSessionCheck.current) setSessionRechecking(true);
       setStatus(nextStatus);
       setMailFilter(nextMailFilter);
       setPage(nextPage);
@@ -569,7 +578,7 @@ export function AffiliateAdminPage() {
   // A tab left open can outlive the signed two-hour admin session. Recheck
   // authorization when it becomes active rather than leaving applicant data
   // visible until the operator attempts a new action.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!authorized) return;
     let active = true;
     let inFlight = false;
