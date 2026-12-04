@@ -134,3 +134,44 @@ describe("Calendário editorial portátil", () => {
     expect(screen.getByText("30/11/2026 · Segunda")).toBeInTheDocument();
   });
 });
+
+it("exports only unfinished ideas with stable event identities and disables an empty pending export", async () => {
+  const all = buildEditorialCalendar("rotina", 3, "misto", "2026-12-07", [], 0);
+  const pending = buildEditorialCalendar(
+    "rotina",
+    3,
+    "misto",
+    "2026-12-07",
+    [],
+    0,
+    ["Segunda"],
+    "pending",
+  );
+  expect(pending.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+  expect(pending).not.toContain("DTSTART;VALUE=DATE:20261207");
+  for (const uid of pending.match(/^UID:.+$/gm)!) expect(all).toContain(uid);
+  expect(() =>
+    buildEditorialCalendar(
+      "rotina",
+      3,
+      "misto",
+      "2026-12-07",
+      [],
+      0,
+      ["Segunda", "Quarta", "Sexta"],
+      "pending",
+    ),
+  ).toThrow();
+  render(<AffiliateEditorialPlanner />);
+  fireEvent.change(screen.getByLabelText("Segunda-feira da semana"), {
+    target: { value: "2026-12-07" },
+  });
+  fireEvent.click(screen.getAllByRole("checkbox")[0]!);
+  fireEvent.change(screen.getByLabelText("Ideias no calendário"), { target: { value: "pending" } });
+  expect(screen.queryByText("07/12/2026 · Segunda")).toBeNull();
+  expect(screen.getByText("2 de 3 lembretes serão incluídos no arquivo.")).toBeInTheDocument();
+  for (const box of screen.getAllByRole("checkbox").slice(1)) fireEvent.click(box);
+  expect(screen.getByRole("button", { name: "Baixar calendário (.ics)" })).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("Ideias no calendário"), { target: { value: "all" } });
+  expect(screen.getByRole("button", { name: "Baixar calendário (.ics)" })).toBeEnabled();
+});

@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { CalendarDays, Download } from "lucide-react";
-import { buildEditorialCalendar, editorialCalendarDates } from "@/lib/affiliate-editorial-calendar";
+import {
+  buildEditorialCalendar,
+  editorialCalendarDates,
+  editorialCalendarSelection,
+  type EditorialCalendarScope,
+} from "@/lib/affiliate-editorial-calendar";
 import type {
   EditorialCadence,
   EditorialFormat,
@@ -15,6 +20,7 @@ export function AffiliateEditorialCalendar({
   references,
   monday,
   onMondayChange,
+  done = [],
 }: {
   ready: boolean;
   profile: EditorialProfile;
@@ -23,11 +29,14 @@ export function AffiliateEditorialCalendar({
   references: readonly string[];
   monday: string;
   onMondayChange: (value: string) => void;
+  done?: readonly string[];
 }) {
   const [error, setError] = useState(false);
+  const [scope, setScope] = useState<EditorialCalendarScope>("all");
   const entries = editorialCalendarDates(profile, cadence, format, monday);
+  const selected = editorialCalendarSelection(profile, cadence, format, monday, done, scope);
   function download() {
-    if (!ready || !entries.length) return;
+    if (!ready || !selected.length) return;
     let url: string | undefined;
     let anchor: HTMLAnchorElement | undefined;
     setError(false);
@@ -39,6 +48,8 @@ export function AffiliateEditorialCalendar({
         monday,
         references,
         Date.now(),
+        done,
+        scope,
       );
       url = URL.createObjectURL(new Blob([calendar], { type: "text/calendar;charset=utf-8" }));
       anchor = document.createElement("a");
@@ -96,8 +107,37 @@ export function AffiliateEditorialCalendar({
         </p>
       )}
       {!!entries.length && (
+        <div className="mt-4 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-paper)] p-3">
+          <label className="block text-xs font-bold text-[var(--vx-ink)]">
+            Ideias no calendário
+            <select
+              value={scope}
+              disabled={!ready}
+              onChange={(e) => {
+                setScope(e.currentTarget.value === "pending" ? "pending" : "all");
+                setError(false);
+              }}
+              className="mt-2 block min-h-11 w-full rounded-lg border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 text-sm"
+            >
+              <option value="all">Todas as ideias ({entries.length})</option>
+              <option value="pending">
+                Somente a preparar ({entries.filter((item) => !done.includes(item.day)).length})
+              </option>
+            </select>
+          </label>
+          <p aria-live="polite" className="mt-2 text-xs text-[var(--vx-muted)]">
+            {selected.length} de {entries.length} lembretes serão incluídos no arquivo.
+          </p>
+          {!selected.length && (
+            <p role="status" className="mt-2 text-xs font-semibold">
+              Todas as ideias já foram preparadas. Selecione todas para exportar novamente.
+            </p>
+          )}
+        </div>
+      )}
+      {!!selected.length && (
         <ol aria-label="Datas das ideias" className="mt-4 grid gap-2 sm:grid-cols-2">
-          {entries.map((item) => (
+          {selected.map((item) => (
             <li
               key={item.day}
               className="rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3 text-xs text-[var(--vx-ink)]"
@@ -106,13 +146,16 @@ export function AffiliateEditorialCalendar({
                 {item.date.split("-").reverse().join("/")} · {item.day}
               </strong>
               <span className="mt-1 block">{item.title}</span>
+              {done.includes(item.day) && (
+                <span className="mt-1 block font-semibold text-[var(--vx-muted)]">Preparada</span>
+              )}
             </li>
           ))}
         </ol>
       )}
       <button
         type="button"
-        disabled={!ready || !entries.length}
+        disabled={!ready || !selected.length}
         onClick={download}
         className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--vx-accent)] px-4 text-xs font-bold text-[var(--vx-on-accent)] disabled:opacity-50 focus-visible:outline-2"
       >
@@ -126,7 +169,8 @@ export function AffiliateEditorialCalendar({
       <p className="mt-3 text-xs leading-relaxed text-[var(--vx-muted)]">
         O arquivo contém somente datas, ideias e referências oficiais. A semana pode ser incluída no
         arquivo de projeto que você guardar, sem armazenamento automático pelo portal. Reimportações
-        podem duplicar eventos conforme o aplicativo de agenda.
+        podem duplicar eventos conforme o aplicativo de agenda. Exportar somente pendências não
+        remove eventos já importados.
       </p>
     </aside>
   );

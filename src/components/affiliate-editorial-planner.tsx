@@ -13,7 +13,7 @@ import { AffiliateApplyLink } from "@/components/affiliate-apply-link";
 import { AffiliateEditorialProjectActions } from "@/components/affiliate-editorial-project-actions";
 import { AffiliateEditorialCalendar } from "@/components/affiliate-editorial-calendar";
 import type { EditorialProject } from "@/lib/affiliate-editorial-project";
-import { editorialWeekStart } from "@/lib/affiliate-editorial-calendar";
+import { editorialWeekStart, editorialCalendarDates } from "@/lib/affiliate-editorial-calendar";
 import {
   appendEditorialReferences,
   EDITORIAL_REFERENCE_LIMIT,
@@ -63,12 +63,21 @@ export function AffiliateEditorialPlanner({
     ? resolveEditorialReferences([suggestion.slug])[0]
     : undefined;
   const suggestedAlreadySaved = references.some((item) => item.slug === suggestedReference?.slug);
-  const checklist = plan.entries.map(
-    (item) => (done.includes(item.day) ? "[x] " : "[ ] ") + item.day + ": " + item.title,
-  );
+  const dated = editorialCalendarDates(profile, cadence, format, monday);
+  const checklist = plan.entries.map((item) => {
+    const date = dated.find((entry) => entry.day === item.day)?.date;
+    return (
+      (done.includes(item.day) ? "[x] " : "[ ] ") +
+      (date ? date.split("-").reverse().join("/") + " · " : "") +
+      item.day +
+      ": " +
+      item.title
+    );
+  });
   const copyText =
     appendEditorialReferences(plan.text, referenceSlugs) +
     "\n\nMINHA LISTA DE PREPARAÇÃO\n" +
+    (dated.length ? "Semana de " + monday.split("-").reverse().join("/") + "\n" : "") +
     checklist.join("\n");
   // Changing catalog selections invalidates any previous clipboard feedback.
   const referenceKey = references.map((item) => item.slug).join("|");
@@ -76,7 +85,7 @@ export function AffiliateEditorialPlanner({
   useEffect(() => {
     copyVersion.current++;
     if (!copying.current) setCopy("idle");
-  }, [referenceKey, checklistKey]);
+  }, [referenceKey, checklistKey, monday]);
   function change(update: () => void) {
     if (!ready) return;
     update();
@@ -487,7 +496,14 @@ export function AffiliateEditorialPlanner({
             format={format}
             references={referenceSlugs}
             monday={monday}
-            onMondayChange={setMonday}
+            done={done}
+            onMondayChange={(value) => {
+              if (value === monday) return;
+              copyVersion.current++;
+              if (!copying.current) setCopy("idle");
+              setMonday(value);
+              setDownloadError(false);
+            }}
           />
           {onRestoreReferences && (
             <AffiliateEditorialProjectActions

@@ -55,6 +55,18 @@ export function editorialCalendarDates(
     date: new Date(start + offsets[item.day]! * DAY).toISOString().slice(0, 10),
   }));
 }
+export type EditorialCalendarScope = "all" | "pending";
+export function editorialCalendarSelection(
+  profile: EditorialProfile,
+  cadence: EditorialCadence,
+  format: EditorialFormat,
+  monday: string,
+  done: readonly string[],
+  scope: EditorialCalendarScope,
+) {
+  const entries = editorialCalendarDates(profile, cadence, format, monday);
+  return scope === "pending" ? entries.filter((item) => !done.includes(item.day)) : entries;
+}
 export function buildEditorialCalendar(
   profile: EditorialProfile,
   cadence: EditorialCadence,
@@ -62,8 +74,11 @@ export function buildEditorialCalendar(
   monday: string,
   references: readonly string[],
   now: number,
+  done: readonly string[] = [],
+  scope: EditorialCalendarScope = "all",
 ) {
-  const entries = editorialCalendarDates(profile, cadence, format, monday);
+  if (scope !== "all" && scope !== "pending") throw Error("invalid calendar scope");
+  const entries = editorialCalendarSelection(profile, cadence, format, monday, done, scope);
   if (!entries.length || !Number.isFinite(now) || now < 0 || now > 4102444799999)
     throw Error("invalid calendar");
   const stamp = new Date(now)

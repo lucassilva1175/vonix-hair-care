@@ -182,3 +182,26 @@ describe("Vonix editorial planner", () => {
     expect(preview).toHaveBeenCalledOnce();
   });
 });
+
+it("includes the chosen week in copied text and invalidates feedback when the date changes", async () => {
+  const write = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: write } });
+  render(<AffiliateEditorialPlanner />);
+  fireEvent.change(screen.getByLabelText("Segunda-feira da semana"), {
+    target: { value: "2026-12-07" },
+  });
+  fireEvent.click(screen.getAllByRole("checkbox")[0]!);
+  fireEvent.click(screen.getByRole("button", { name: "Copiar meu plano editorial" }));
+  await screen.findByText(/Plano copiado/);
+  expect(write.mock.calls[0]![0]).toContain("Semana de 07/12/2026");
+  expect(write.mock.calls[0]![0]).toContain("[x] 07/12/2026 · Segunda");
+  fireEvent.change(screen.getByLabelText("Segunda-feira da semana"), {
+    target: { value: "2026-12-14" },
+  });
+  expect(screen.queryByText(/Plano copiado/)).toBeNull();
+  expect(screen.getByText("1 de 3 ideias preparadas")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Copiar meu plano editorial" }));
+  await screen.findByText(/Plano copiado/);
+  expect(write.mock.calls[1]![0]).toContain("[x] 14/12/2026 · Segunda");
+  expect(write.mock.calls[1]![0]).not.toContain("07/12/2026");
+});
