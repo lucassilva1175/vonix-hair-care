@@ -48,12 +48,14 @@ function CartShipping({
   const [opts, setOpts] = useState<CartOpt[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [aberto, setAberto] = useState(false);
   const request = useRef(0);
   const key = JSON.stringify(items);
   const run = async (value: string) => {
     const d = value.replace(/\D/g, "");
     const current = ++request.current;
     setOpts([]);
+    setAberto(false);
     setErr(null);
     if (d.length !== 8 || !items.length) return;
     saveCep(value);
@@ -104,7 +106,7 @@ function CartShipping({
       {err && <p className="mt-2 text-small text-red-700">{err}</p>}
       {opts.length > 0 && (
         <ul className="mt-3 space-y-2">
-          {opts.map((o, i) => (
+          {(aberto ? opts : opts.slice(0, 1)).map((o, i) => (
             <li
               key={o.id}
               className="flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2 text-small"
@@ -117,6 +119,11 @@ function CartShipping({
             </li>
           ))}
         </ul>
+      )}
+      {opts.length > 1 && (
+        <button type="button" aria-expanded={aberto} onClick={() => setAberto((v) => !v)} className="mt-2 min-h-11 w-full rounded-lg text-small font-semibold underline">
+          {aberto ? "Ocultar opções de frete" : `Ver todas as opções de frete (${opts.length})`}
+        </button>
       )}
     </div>
   );

@@ -104,6 +104,9 @@ const showDelivery = async () => {
   fillContact();
   expect(screen.getByLabelText("CEP")).toBeVisible();
 };
+// À vista fica só uma entrega; o resto abre quando a cliente toca.
+const abrirFretes = async () =>
+  fireEvent.click(await screen.findByRole("button", { name: /Outras opções de entrega|Ver opções/ }));
 const showPayment = () => {
   expect(screen.getByRole("group", { name: "Pagamento" })).toBeVisible();
   expect(screen.getByRole("radio", { name: "Pix" })).toBeVisible();
@@ -284,6 +287,7 @@ describe("checkout auditado sem chamadas reais", () => {
     render(<Checkout />);
     await showDelivery();
     fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "30140010" } });
+    await abrirFretes();
     await screen.findByText(/Correios SEDEX/);
     const radios = () => screen.getAllByRole("radio", { name: /Correios (PAC|SEDEX)/ });
     // 2 mais baratas + 1 intermediária (até 3 dias); a mais cara fica de fora; nenhuma vem marcada
@@ -296,11 +300,13 @@ describe("checkout auditado sem chamadas reais", () => {
     await waitFor(() =>
       expect(radios().find((r) => (r as HTMLInputElement).checked)?.closest("label")).toHaveTextContent("PAC"),
     );
+    // fica só a escolhida; para trocar, abre de novo
+    expect(radios()).toHaveLength(1);
+    await abrirFretes();
     // o cliente escolhe o SEDEX e a escolha se mantém
     fireEvent.click(radios().find((r) => r.closest("label")?.textContent?.includes("SEDEX")) as HTMLElement);
-    await waitFor(() =>
-      expect(radios().find((r) => (r as HTMLInputElement).checked)?.closest("label")).toHaveTextContent("SEDEX"),
-    );
+    await waitFor(() => expect(screen.getByRole("radio", { name: /Correios SEDEX/ })).toBeChecked());
+    expect(screen.queryByRole("radio", { name: /Correios PAC/ })).toBeNull();
     // falha passageira: aparece o botão e ele refaz a cotação
     mocks.quote.mockResolvedValueOnce({ ok: false, message: "Não foi possível calcular o frete agora. Toque em “Tentar de novo”." });
     fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "01310100" } });
@@ -455,11 +461,11 @@ describe("C86 — transparência dos centavos na parcela escolhida", () => {
   });
 });
 
-it("cada caixa só abre depois da anterior; corrigir o CEP mantém os dados e trava o botão sem frete", async () => {
+it("o CEP fica sempre à mão e o pagamento só abre depois; corrigir o CEP mantém os dados e trava o botão sem frete", async () => {
   render(<Checkout />);
   expect(screen.queryByRole("timer")).not.toBeInTheDocument();
   expect(screen.getByLabelText("Nome completo")).toBeVisible();
-  expect(screen.getByLabelText("CEP")).not.toBeVisible();
+  expect(screen.getByLabelText("CEP")).toBeVisible();
   expect(screen.getByRole("radio", { name: "Pix", hidden: true })).not.toBeVisible();
   await showDelivery();
   expect(screen.getByRole("radio", { name: "Pix", hidden: true })).not.toBeVisible();
@@ -496,13 +502,13 @@ describe("ordem do checkout: dados, entrega e CPF só no pagamento", () => {
     expect(screen.getByLabelText("CPF")).not.toBeVisible();
   });
 
-  it("o banner vem no topo, antes do resumo, e o botão não flutua sobre a página", async () => {
+  it("o banner vem no topo, antes do resumo, e a barra de finalizar flutua no celular", async () => {
     render(<Checkout />);
     await tick();
     const banner = screen.getByTestId("banner-frete-checkout");
     const resumo = screen.getByTestId("checkout-total-topo");
     expect(banner.compareDocumentPosition(resumo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByTestId("checkout-pay-float").className).not.toMatch(/sticky|fixed/);
+    expect(screen.getByTestId("checkout-pay-bar").className).toMatch(/fixed inset-x-0 bottom-0.*lg:static/);
   });
 
   it("o frete grátis não mostra prazo em dias; o pago mostra", async () => {
@@ -513,6 +519,7 @@ describe("ordem do checkout: dados, entrega e CPF só no pagamento", () => {
     render(<Checkout />);
     await tick();
     await cepPronto();
+    await abrirFretes();
     expect(screen.getByRole("radio", { name: /Frete grátis/ }).closest("label")).not.toHaveTextContent(/dia|Prazo/);
     expect(screen.getByRole("radio", { name: /SEDEX/ }).closest("label")).toHaveTextContent("até 3 dias úteis");
   });
@@ -557,7 +564,24 @@ describe("ordem do checkout: dados, entrega e CPF só no pagamento", () => {
     contato();
     fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "30140010" } });
     expect(await screen.findByRole("radio", { name: /Frete grátis/ })).toBeChecked();
+    expect(screen.queryByRole("radio", { name: /SEDEX/ })).toBeNull();
+    await abrirFretes();
     expect(screen.getByRole("radio", { name: /SEDEX/ })).not.toBeChecked();
+  });
+
+  it("o carrinho mostra só o frete mais barato e abre todos no clique", async () => {
+    mocks.quote.mockResolvedValue({
+      ok: true,
+      options: [{ ...option, id: 2, name: "SEDEX", price: 60, days: 3, free: false }, { ...option, price: 15, free: false }],
+    });
+    render(<Cart />);
+    fireEvent.change(screen.getByLabelText("CEP para calcular o frete"), { target: { value: "78005370" } });
+    expect(await screen.findByText(/PAC/)).toBeInTheDocument();
+    expect(screen.queryByText(/SEDEX/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Ver todas as opções de frete/ }));
+    expect(screen.getByText(/SEDEX/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Ocultar opções de frete" }));
+    expect(screen.queryByText(/SEDEX/)).toBeNull();
   });
 
   it("entre opções pagas, nenhuma é marcada sozinha", async () => {
@@ -572,7 +596,10 @@ describe("ordem do checkout: dados, entrega e CPF só no pagamento", () => {
     await tick();
     contato();
     fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "01310100" } });
+    // à vista só o frete mais barato; o outro fica oculto até tocar
     expect(await screen.findByRole("radio", { name: /PAC/ })).not.toBeChecked();
+    expect(screen.queryByRole("radio", { name: /SEDEX/ })).toBeNull();
+    await abrirFretes();
     expect(screen.getByRole("radio", { name: /SEDEX/ })).not.toBeChecked();
   });
 

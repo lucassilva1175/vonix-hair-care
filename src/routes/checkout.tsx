@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight, Barcode, CreditCard, Lock, ShieldCheck } from "lucide-react";
+import { ArrowRight, Barcode, ChevronDown, CreditCard, Lock, ShieldCheck } from "lucide-react";
 import { CheckoutBanner } from "@/components/checkout-banner";
+import { OrderBump } from "@/components/order-bump";
 import { LOGO, Shell } from "@/components/site";
 import { PaymentLogos } from "@/components/payment-logos";
 import { useCepAddress } from "@/hooks/use-cep-address";
@@ -51,12 +52,12 @@ export const Route = createFileRoute("/checkout")({
 });
 
 const inp =
-  "h-12 w-full rounded-[10px] border border-[#d8d4ca] bg-white px-3.5 text-body outline-none transition placeholder:text-neutral-500 focus:border-[var(--ck)] focus:ring-1 focus:ring-[var(--ck)] max-sm:text-[16px]";
+  "h-11 w-full rounded-[10px] border border-[#d8d4ca] bg-white px-3.5 text-body outline-none transition placeholder:text-neutral-500 focus:border-[var(--ck)] focus:ring-1 focus:ring-[var(--ck)] max-sm:text-[16px]";
 
 const tint = "border-emerald-200 bg-emerald-50";
 
 const panel =
-  "min-w-0 space-y-3 rounded-[14px] border border-[#e6e3dc] bg-white p-4";
+  "min-w-0 space-y-2.5 rounded-[14px] border border-[#e6e3dc] bg-white p-3.5";
 
 const payTile = (on: boolean) =>
   `relative flex min-w-0 cursor-pointer flex-col gap-1 rounded-xl border-2 p-3 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--ck)] ${
@@ -66,7 +67,7 @@ const payTile = (on: boolean) =>
 /** Título numerado de cada caixa; apagado enquanto a etapa anterior não foi preenchida. */
 const StepTitle = ({ n, aberto = true, children }: { n: number; aberto?: boolean; children: React.ReactNode }) => (
   <>
-    <legend className={`float-left mb-3 flex w-full items-center gap-2 text-name font-semibold ${aberto ? "text-neutral-900" : "text-neutral-500"}`} data-step={n}>
+    <legend className={`float-left mb-2.5 flex w-full items-center gap-2 text-name font-semibold ${aberto ? "text-neutral-900" : "text-neutral-500"}`} data-step={n}>
       <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-full bg-[#0e1716] text-small font-bold text-white ${aberto ? "" : "opacity-55"}`}>{n}</span>
       {children}
     </legend>
@@ -403,6 +404,8 @@ function Checkout() {
   const [quoting, setQuoting] = useState(false);
   const [quoteErr, setQuoteErr] = useState<string | null>(null);
   const [serviceId, setServiceId] = useState<number | null>(null);
+  // À vista fica só o frete da loja (o mais barato, ou o escolhido); o mediano e o rápido abrem quando a cliente toca.
+  const [verFretes, setVerFretes] = useState(false);
   const [card, setCard] = useState({ number: "", holder: "", month: "", year: "", cvv: "" });
   const [parcels, setParcels] = useState(1);
   const [busy, setBusy] = useState(false);
@@ -535,6 +538,7 @@ function Checkout() {
     // CEP novo escolhe o frete de novo; cupom ou carrinho novo mantêm o que o cliente já tinha escolhido (se ainda existir).
     if (lastQuotedCep.current !== d) setServiceId(null);
     lastQuotedCep.current = d;
+    setVerFretes(false);
     setQuoteErr(null);
     if (d.length !== 8 || !items.length) {
       setQuoting(false);
@@ -548,10 +552,10 @@ function Checkout() {
       .then((r) => {
         if (cancelled) return;
         if (r.ok) {
-          // 3 opções: as 2 mais baratas + 1 intermediária mais rápida (a mais barata que chega em até 3 dias; senão a do meio).
+          // 3 opções: a mais barata (frete da loja), a mediana e uma rápida (a mais barata em até 3 dias; senão a mais barata que chega antes da mediana).
           const byPrice = [...r.options].sort((a, b) => a.price - b.price || a.days - b.days);
           const rest = byPrice.slice(2);
-          const medium = rest.find((o) => o.days <= 3) ?? rest[Math.floor((rest.length - 1) / 2)];
+          const medium = rest.find((o) => o.days <= 3) ?? rest.find((o) => o.days < (byPrice[1]?.days ?? 0)) ?? rest[Math.floor((rest.length - 1) / 2)];
           const picked = [...byPrice.slice(0, 2), ...(medium ? [medium] : [])];
           setOptions(picked);
           setServiceId((current) => {
@@ -607,14 +611,12 @@ function Checkout() {
   const shipping = chosen ? chosen.price : 0;
   const total = t.net + shipping;
 
-  // Cada caixa abre quando a anterior está preenchida e continua aberta se a cliente voltar para corrigir.
+  // A Entrega fica sempre aberta, para o CEP estar à mão; o Pagamento abre quando dados e entrega estão completos.
   const fone = f.whatsapp.replace(/\D/g, "");
   const dadosOk = f.nome.trim().length >= 3 && /\S+@\S+\.\S+/.test(f.email) && fone.length >= 10 && fone.length <= 13;
   const entregaOk = !!(chosen && f.rua.trim() && f.numero.trim() && f.bairro.trim() && f.cidade.trim() && f.uf.trim().length === 2);
-  const [abriuEntrega, setAbriuEntrega] = useState(false);
   const [abriuPagamento, setAbriuPagamento] = useState(false);
   useEffect(() => {
-    if (dadosOk) setAbriuEntrega(true);
     if (dadosOk && entregaOk) setAbriuPagamento(true);
   }, [dadosOk, entregaOk]);
 
@@ -890,7 +892,7 @@ function Checkout() {
         form="checkout-form"
         disabled={payDisabled}
         data-testid="checkout-pay-float"
-        className="flex min-h-[60px] w-full shrink-0 flex-col items-center justify-center rounded-xl bg-[var(--ck)] px-6 py-2.5 text-center text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ck)] disabled:cursor-not-allowed disabled:opacity-100"
+        className="flex min-h-[52px] w-full shrink-0 flex-col items-center justify-center rounded-xl bg-[var(--ck)] px-6 py-2.5 text-center text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ck)] disabled:cursor-not-allowed disabled:opacity-100"
       >
         <span className="text-name font-bold">{busy ? "Processando…" : "Finalizar compra"}</span>
         <span className="sr-only">
@@ -930,10 +932,10 @@ function Checkout() {
       <h2 className="font-sans text-name font-semibold text-neutral-900">Seu pedido</h2>
       {couponBox}
       <div data-testid="checkout-review">
-        <ul className="space-y-3">
+        <ul className="space-y-2">
           {c.lines.map((l) => (
-            <li key={l.slug + l.variant + (l.offer ?? "")} className="grid grid-cols-[64px_minmax(0,1fr)] items-center gap-3">
-              <img src={l.product.images[0]} alt={l.product.name} width={64} height={64} className="h-16 w-16 object-contain" />
+            <li key={l.slug + l.variant + (l.offer ?? "")} className="grid grid-cols-[48px_minmax(0,1fr)] items-center gap-2.5">
+              <img src={l.product.images[0]} alt={l.product.name} width={48} height={48} className="h-12 w-12 object-contain" />
               <div className="min-w-0">
                 <b className="block break-words text-body font-bold leading-snug text-neutral-800">{l.product.name} <span className="font-medium text-muted-foreground">• {l.variant}</span></b>
                 <div className="mt-1 flex items-center justify-between gap-2 text-small text-neutral-600">
@@ -949,12 +951,12 @@ function Checkout() {
             </li>
           ))}
         </ul>
-        <div className="mt-2 text-right">
+        <div className="mt-1 text-right">
           <Link to="/carrinho" className="text-small text-[var(--ck)] underline">Editar pedido</Link>
         </div>
       </div>
       <div className="space-y-2" data-testid="summary">
-        <div className="space-y-1.5 text-body text-neutral-700">
+        <div className="space-y-1 text-body text-neutral-700">
                 <div className="flex justify-between">
                   <span>Produtos</span>
                   <span>{brl(t.gross)}</span>
@@ -1008,22 +1010,21 @@ function Checkout() {
     <div style={{ "--ck": "#2c6e55" } as React.CSSProperties} className="bg-[#f5f4f1]">
     {!lateral && (
       <header className="border-b border-[#e6e3dc] bg-white">
-        <div className="mx-auto flex max-w-[1068px] items-center justify-between gap-3 px-4 py-3.5">
-          <img src={LOGO} alt="Vonix Hair" className="h-10 w-auto" />
+        <div className="mx-auto flex max-w-[1068px] items-center justify-between gap-3 px-4 py-2">
+          <img src={LOGO} alt="Vonix Hair" className="h-8 w-auto" />
           <span className="text-small font-semibold text-[#2c6e55]">Compra segura</span>
         </div>
       </header>
     )}
-    <div className={lateral ? "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 p-3" : "mx-auto grid w-full min-w-0 max-w-xl grid-cols-[minmax(0,1fr)] gap-3.5 px-3.5 py-3.5 lg:max-w-[1068px] lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start"}>
+    <div className={lateral ? "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 p-3" : "mx-auto grid w-full min-w-0 max-w-xl grid-cols-[minmax(0,1fr)] gap-2.5 px-3 py-2.5 lg:max-w-[1068px] lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start"}>
       <h1 className="sr-only">Finalizar compra</h1>
       {/* No celular o pedido vem primeiro; no computador ele fica na coluna da direita, abaixo do banner. */}
-      <CheckoutBanner className={lateral ? "" : "lg:col-span-2"} />
+      <CheckoutBanner className={lateral ? "" : "lg:col-span-2 lg:mx-auto lg:max-w-[640px]"} />
       <div className={lateral ? "min-w-0" : "min-w-0 lg:order-last"}>{summaryCard}</div>
-      <div className="flex min-w-0 flex-col gap-3.5">
-      <form id="checkout-form" noValidate className="flex min-w-0 flex-col gap-4" onSubmit={onSubmit}>
+      <div className="flex min-w-0 flex-col gap-2.5">
+      <form id="checkout-form" noValidate className="flex min-w-0 flex-col gap-2.5" onSubmit={onSubmit}>
         <fieldset data-checkout-step="dados" className={panel}>
           <StepTitle n={1}>Seus dados</StepTitle>
-          <p className="text-body text-neutral-700">Pedimos só o que é preciso para concluir a sua compra.</p>
           <input required name="name" aria-label="Nome completo" placeholder="Nome completo*" value={f.nome} onChange={set("nome")} autoComplete="name" className={inp} />
           <input required type="email" name="email" inputMode="email" aria-label="E-mail" placeholder="E-mail*" value={f.email} onChange={set("email")} autoComplete="email" className={inp} />
           <input required type="tel" name="tel" inputMode="tel" aria-label="WhatsApp com DDD" placeholder="WhatsApp com DDD*" value={f.whatsapp} onChange={set("whatsapp")} autoComplete="tel" className={inp} />
@@ -1032,15 +1033,14 @@ function Checkout() {
           </p>
         </fieldset>
 
-        <fieldset data-checkout-step="entrega" className={caixa(abriuEntrega)}>
-          <StepTitle n={2} aberto={abriuEntrega}>Entrega</StepTitle>
+        <fieldset data-checkout-step="entrega" className={caixa(true)}>
+          <StepTitle n={2} aberto>Entrega</StepTitle>
           {ganhouFrete && (
             <p role="status" data-testid="faixa-frete-gratis" className="rounded-lg bg-[#2c6e55] px-3.5 py-3 text-center text-body font-bold text-white">
               Você ganhou frete grátis!
             </p>
           )}
-          {!abriuEntrega && travado("Preencha seus dados acima para informar o endereço e escolher o frete.")}
-          <div hidden={!abriuEntrega} className="space-y-3">
+          <div className="space-y-3">
               <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.65fr)] gap-2">
                 <input
                   required
@@ -1187,10 +1187,10 @@ function Checkout() {
                   </div>
                 )}
                 {!quoting &&
-                  options.map((o) => (
+                  (verFretes ? options : [chosen ?? options[0]].filter((o) => o !== undefined)).map((o) => (
                     <label
                       key={o.id}
-                      className={`flex items-center justify-between gap-3 rounded-xl border-2 p-3.5 text-body ${serviceId === o.id ? "border-[#2c6e55] bg-[#f0f7f3] font-medium" : "border-[#d8d4ca] bg-white"}`}
+                      className={`flex items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-2.5 text-body ${serviceId === o.id ? "border-[#2c6e55] bg-[#f0f7f3] font-medium" : "border-[#d8d4ca] bg-white"}`}
                     >
                       <span className="flex gap-2">
                         <input
@@ -1198,6 +1198,7 @@ function Checkout() {
                           name="frete"
                           checked={serviceId === o.id}
                           onChange={() => setServiceId(o.id)}
+                          onClick={() => setVerFretes(false)}
                         />
                         {o.free ? (
                           <span>{shippingText(o).title}</span>
@@ -1211,12 +1212,25 @@ function Checkout() {
                       <b>{o.free ? "Grátis" : brl(o.price)}</b>
                     </label>
                   ))}
+                {!quoting && !verFretes && options.length > 1 && (
+                  <button
+                    type="button"
+                    aria-expanded={false}
+                    onClick={() => setVerFretes(true)}
+                    className="flex items-center gap-1 text-small underline"
+                  >
+                    {!chosen || chosen.id === options[0]?.id ? "Quer receber mais rápido? Ver opções" : "Outras opções de entrega"}
+                    <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  </button>
+                )}
               </div>
           </div>
         </fieldset>
       </form>
 
-      <div className="min-w-0 space-y-4">
+      <OrderBump />
+
+      <div className="min-w-0 space-y-2.5">
         <fieldset className={caixa(abriuPagamento)}>
           <StepTitle n={3} aberto={abriuPagamento}>Pagamento</StepTitle>
           {!abriuPagamento && travado("Com os dados e a entrega preenchidos, você escolhe como pagar e informa o CPF.")}
@@ -1325,7 +1339,7 @@ function Checkout() {
                       number: e.target.value.replace(/[^\d ]/g, "").slice(0, 23),
                     }))
                   }
-                  className={`${inp} h-12 pr-12`}
+                  className={`${inp} pr-12`}
                 />
                 <CreditCard className="pointer-events-none absolute right-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-400" strokeWidth={1.5} aria-hidden="true" />
               </div>
@@ -1338,7 +1352,7 @@ function Checkout() {
                 placeholder="Nome do titular do cartão*"
                 value={card.holder}
                 onChange={(e) => setCard((o) => ({ ...o, holder: e.target.value }))}
-                className={`${inp} h-12`}
+                className={`${inp}`}
               />
               <div className="grid grid-cols-2 gap-3">
                 <input
@@ -1354,7 +1368,7 @@ function Checkout() {
                   onChange={(e) =>
                     setCard((o) => ({ ...o, month: e.target.value.replace(/\D/g, "") }))
                   }
-                  className={`${inp} h-12`}
+                  className={`${inp}`}
                 />
                 <input
                   form="card-form"
@@ -1369,7 +1383,7 @@ function Checkout() {
                   onChange={(e) =>
                     setCard((o) => ({ ...o, year: e.target.value.replace(/\D/g, "") }))
                   }
-                  className={`${inp} h-12`}
+                  className={`${inp}`}
                 />
                 <div className="relative col-span-2">
                   <input
@@ -1385,7 +1399,7 @@ function Checkout() {
                     onChange={(e) =>
                       setCard((o) => ({ ...o, cvv: e.target.value.replace(/\D/g, "") }))
                     }
-                    className={`${inp} h-12 pr-9`}
+                    className={`${inp} pr-9`}
                   />
                   <CreditCard className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" strokeWidth={1.5} aria-hidden="true" />
                 </div>
@@ -1394,7 +1408,7 @@ function Checkout() {
                 aria-label="Parcelas"
                 value={parcels}
                 onChange={(e) => setParcels(Number(e.target.value))}
-                className={`${inp} h-12`}
+                className={`${inp}`}
               >
                 {Array.from({ length: MAX_INSTALLMENTS }, (_, k) => k + 1).map((n) => (
                   <option key={n} value={n}>
@@ -1413,15 +1427,16 @@ function Checkout() {
 
       </div>
 
-        <div data-testid="checkout-pay-bar" className="space-y-2">{paymentButton}</div>
-        <ul className="space-y-4 px-5 text-small text-neutral-500">
+        {/* No celular a barra de finalizar flutua na base da tela (pedido do dono, 04/12/2026). */}
+        <div data-testid="checkout-pay-bar" className={lateral ? "space-y-2" : "fixed inset-x-0 bottom-0 z-40 space-y-1.5 border-t border-[#e6e3dc] bg-white px-3 py-2 shadow-[0_-6px_18px_-12px_rgba(0,0,0,0.35)] lg:static lg:space-y-2 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"}>{paymentButton}</div>
+        <ul className="space-y-2 px-3 text-small text-neutral-500">
           <li className="flex items-center gap-4"><Lock className="size-6 shrink-0 text-[var(--ck)] opacity-60" strokeWidth={1.8} aria-hidden="true" />Conexão criptografada entre o seu aparelho e o site.</li>
           <li className="flex items-center gap-4"><ShieldCheck className="size-6 shrink-0 text-[var(--ck)] opacity-60" strokeWidth={1.8} aria-hidden="true" />Pagamento processado pela Appmax. Você tem 7 dias para desistir da compra, conforme a lei.</li>
         </ul>
       </div>
     </div>
 
-    <footer className="space-y-4 bg-[#f3f3f3] px-4 py-9 text-center text-small text-neutral-600">
+    <footer className={`${lateral ? "pb-5" : "pb-32 lg:pb-5"} space-y-2.5 bg-[#f3f3f3] px-4 pt-5 text-center text-small text-neutral-600`}>
       <p>Formas de pagamento</p>
       <div className="flex justify-center"><PaymentLogos /></div>
       <p><a href={WHATSAPP} target="_blank" rel="noreferrer" className="text-[var(--ck)]">Precisa de ajuda?</a></p>
@@ -1433,8 +1448,8 @@ function Checkout() {
       </p>
       <p><Link to="/carrinho" className="underline">Voltar ao carrinho</Link></p>
       <p className="pt-2">© Vonix Hair · Todos os direitos reservados<br />CNPJ 68.272.005/0001-07</p>
-      <p className="pt-3 uppercase tracking-wide text-neutral-500">Vendido por</p>
-      <img src={LOGO} alt="Vonix Hair" className="mx-auto h-11 w-auto" />
+      <p className="pt-1 uppercase tracking-wide text-neutral-500">Vendido por</p>
+      <img src={LOGO} alt="Vonix Hair" className="mx-auto h-8 w-auto" />
     </footer>
     </div>
   );
