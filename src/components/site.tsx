@@ -33,6 +33,7 @@ import {
   type Audience,
   type Product,
 } from "@/lib/store";
+import { FREE_SHIPPING_MIN, FREE_SHIPPING_STATES_LABEL } from "@/lib/free-shipping-region";
 
 export const LOGO = logoUrl;
 
@@ -470,7 +471,7 @@ function Footer() {
         <span>Entregamos para todo o Brasil</span>
         <span>Compra 100% segura</span>
         <span>Cartão em até 3x sem juros</span>
-        <span>Frete grátis em SP e MG · prazo pelo CEP</span>
+        <span>Frete grátis para {FREE_SHIPPING_STATES_LABEL} · demais estados acima de {brl(FREE_SHIPPING_MIN).replace(",00", "")}</span>
       </div>
       <div className="container-site grid gap-8 py-8 text-body sm:grid-cols-4">
         <div>
