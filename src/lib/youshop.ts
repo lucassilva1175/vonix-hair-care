@@ -32,6 +32,21 @@ export function rememberYouShopCampaign(search: string): void {
   }
 }
 
+/**
+ * Para a saída automática do /checkout: ela dispara antes de a origem guardada na aba ser lida pela tela,
+ * então a origem é conferida de novo na hora de sair.
+ */
+export function comOrigemGuardada(href: string): string {
+  const url = new URL(href);
+  if (campaignFrom(url.search).size) return href;
+  try {
+    campaignFrom(sessionStorage.getItem(CAMPAIGN_KEY) ?? "").forEach((v, k) => url.searchParams.set(k, v));
+  } catch {
+    return href;
+  }
+  return url.href;
+}
+
 type YouShopOffer = { code: string; priceCents: number };
 
 // Official offer links verified against the YouShop catalog.
