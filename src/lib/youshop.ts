@@ -12,6 +12,12 @@ const CAMPAIGN_KEY = "vonix-youshop-campaign";
  */
 export const DIRECT_BUY_FROM_PRODUCT = false;
 
+/**
+ * Decisão do dono (04/12/2026): a YouShop sai inteira do site; toda compra, até de 1 unidade, paga no checkout da loja (Appmax).
+ * Com a chave desligada, nenhum botão, sacola, carrinho ou checkout leva para pay.youshop. Para voltar, troque para true.
+ */
+export const youShopNoSite = { ligada: false };
+
 function campaignFrom(search: string): URLSearchParams {
   const campaign = new URLSearchParams();
   for (const [key, value] of new URLSearchParams(search)) {
@@ -256,7 +262,7 @@ export function useYouShopCheckout(
   }, [search]);
 
   const offer = YOUSHOP_OFFERS[slug]?.[label];
-  if (!canBuyDirectly || !offer || offer.priceCents !== Math.round(price * 100)) return;
+  if (!youShopNoSite.ligada || !canBuyDirectly || !offer || offer.priceCents !== Math.round(price * 100)) return;
   if (hasAffiliate || normalizeRef(new URLSearchParams(search).get("ref"))) return;
 
   const checkout = new URL(offer.code, "https://pay.youshop.com.br/");
