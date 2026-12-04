@@ -78,7 +78,7 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
-// Impede que o site seja embutido em sites de terceiros (clique escondido) e limita recursos do aparelho; não afeta GTM, Clarity, Pixel nem a Appmax.
+// Impede que o site seja embutido em sites de terceiros (clique escondido) e limita recursos do aparelho; não afeta GTM, Clarity nem Pixel.
 // A prévia do editor da Lovable embute o site, por isso o domínio dela fica liberado (e não se usa X-Frame-Options, que não aceita lista).
 const SECURITY_HEADERS: Record<string, string> = {
   "Content-Security-Policy":

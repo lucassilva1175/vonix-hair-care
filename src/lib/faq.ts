@@ -11,7 +11,7 @@ export const FAQ_LOJA: FaqItem[] = [
   },
   {
     q: "Posso comprar com um vendedor ou só pelo site?",
-    a: "Você escolhe. Pode comprar direto no site, com Pix ou cartão (no checkout da loja também há boleto), ou pedir para falar com um vendedor da Vonix pelo botão verde do WhatsApp, no canto da tela. O vendedor tira suas dúvidas e ajuda a montar o seu pedido.",
+    a: "Você escolhe. Pode comprar pelo site, com Pix ou cartão, ou pedir para falar com um vendedor da Vonix pelo botão verde do WhatsApp, no canto da tela. O vendedor tira suas dúvidas e ajuda a montar o seu pedido.",
   },
   {
     q: "Como funcionam os combos?",
@@ -19,11 +19,11 @@ export const FAQ_LOJA: FaqItem[] = [
   },
   {
     q: "Para onde vocês entregam?",
-    a: "Entregamos para todo o Brasil. O frete é grátis em São Paulo e Minas Gerais; nos demais estados o frete é de R$ 15, e em qualquer lugar é grátis nas compras a partir de R$ 250 (vale o valor do carrinho antes do cupom). No checkout da loja (compras de 2 ou mais itens) você também pode escolher uma entrega mais rápida (SEDEX e outras), pagando o valor mostrado. Na compra de 1 unidade, que finaliza na YouShop, vale o frete da loja.",
+    a: "Entregamos para todo o Brasil. O frete é grátis em São Paulo e Minas Gerais; nos demais estados o frete é de R$ 15, e em qualquer lugar é grátis nas compras a partir de R$ 250 (vale o valor do carrinho antes do cupom). Nos pedidos de 2 ou mais itens, fechados pelo WhatsApp, você também pode pedir uma entrega mais rápida (SEDEX e outras), pagando o valor dela. Na compra de 1 unidade, que finaliza na YouShop, vale o frete da loja.",
   },
   {
     q: "Quais são as formas de pagamento?",
-    a: "Pix ou cartão de crédito em até 3x sem juros. O Pix dá 5% OFF nos produtos sem outra oferta e nos combos, e não soma com cupom. No checkout da loja também há boleto bancário à vista, e o pedido é confirmado após a compensação. Os pagamentos são processados em ambiente seguro, pela Appmax ou, na compra de 1 unidade, pela YouShop.",
+    a: "Pix ou cartão de crédito em até 3x sem juros. O Pix dá 5% OFF nos produtos sem outra oferta e nos combos, e não soma com cupom. A compra de 1 unidade é paga em ambiente seguro na YouShop; pedidos com 2 ou mais itens são fechados com a nossa equipe pelo WhatsApp.",
   },
   {
     q: "Qual a diferença entre os botox?",

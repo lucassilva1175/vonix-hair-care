@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { purchaseFromPaidOrder } from "@/lib/capi-purchase";
 
 vi.mock("@/lib/env.server", () => ({
   env: (name: string) => (name === "META_CAPI_TOKEN" ? "token-de-teste" : undefined),
@@ -8,34 +7,7 @@ vi.mock("@/lib/env.server", () => ({
 import { phoneForMeta, sendMetaEvent } from "@/lib/meta-capi.server";
 import { SITE_URL } from "@/lib/store";
 
-/** Aviso "Pedido pago" no formato real da Appmax (mesmo exemplo do teste da etiqueta). */
-const paid = {
-  id: 132469895,
-  total: 15.8,
-  status: "aprovado",
-  bundles: [
-    {
-      products: [
-        { sku: "perfume-capilar-vonix", name: "1x Perfume Capilar Vonix (Rubi 60ml)", price: "1.00", quantity: 1 },
-        { sku: "kit-banana-e-mel-kit2", name: "2x Kit Banana e Mel (Kit)", price: "100.00", quantity: 1 },
-      ],
-    },
-  ],
-  customer: { email: "Cliente@Example.com ", telephone: "31991439228" },
-};
-
 describe("Purchase da Meta pelo servidor", () => {
-  it("monta o evento do pedido pago: mesmo eventID do pixel, valor pago e produtos do catálogo", () => {
-    const p = purchaseFromPaidOrder(paid);
-    expect(p?.eventId).toBe("purchase-132469895");
-    expect(p?.customData).toMatchObject({ currency: "BRL", value: 15.8, num_items: 3 });
-    expect(p?.customData["content_ids"]).toEqual(["VONIX-PERFUME-CAPILAR-VONIX", "VONIX-KIT-BANANA-E-MEL"]);
-    expect(p?.userData).toEqual({ email: "Cliente@Example.com", phone: "31991439228", externalId: "132469895" });
-  });
-  it("ignora aviso sem número de pedido ou sem valor", () => {
-    expect(purchaseFromPaidOrder({ ...paid, id: 0 })).toBeNull();
-    expect(purchaseFromPaidOrder({ ...paid, total: 0 })).toBeNull();
-  });
   it("telefone vai com o 55 do Brasil", () => {
     expect(phoneForMeta("(31) 99143-9228")).toBe("5531991439228");
     expect(phoneForMeta("5531991439228")).toBe("5531991439228");

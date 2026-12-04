@@ -1,6 +1,6 @@
 import { thumb, webp } from "@/lib/images";
 import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
-import { ArrowLeft, Barcode, ChevronLeft, ChevronRight, CreditCard, Facebook, Heart, Star, House, Instagram, Menu, QrCode, Scissors, Search, ShieldCheck, ShoppingBag, ShoppingCart, Truck, User, X, Sparkles } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, CreditCard, Facebook, Heart, Star, House, Instagram, Menu, QrCode, Scissors, Search, ShieldCheck, ShoppingBag, ShoppingCart, Truck, User, X, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -123,7 +123,7 @@ export function PixMark({ className = "h-3.5 w-3.5" }: { className?: string }) {
   );
 }
 
-/** Payment methods implemented in the Appmax checkout. */
+/** Formas de pagamento oferecidas pela loja. */
 export function PaymentMethods({ dark = false }: { dark?: boolean }) {
   const pill = `inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-small font-semibold ${dark ? "border-marquee-foreground/35 text-marquee-foreground" : "border-border bg-white text-foreground"}`;
   return (
@@ -134,14 +134,11 @@ export function PaymentMethods({ dark = false }: { dark?: boolean }) {
       <li className={pill}>
         <CreditCard className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" /> Cartão em até 3x sem juros
       </li>
-      <li className={pill}>
-        <Barcode className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" /> Boleto bancário · à vista no checkout da loja
-      </li>
     </ul>
   );
 }
 
-/** Security seal: only facts that hold (HTTPS on the host, payment processed by Appmax, card tokenized in the browser). No third-party certification is claimed. */
+/** Security seal: only facts that hold (HTTPS on the host). No third-party certification is claimed. */
 export function SecuritySeal({ dark = false }: { dark?: boolean }) {
   return (
     <div role="group" aria-label="Compra segura" className={`inline-flex items-center gap-3 rounded-xl border px-3.5 py-2.5 ${dark ? "border-marquee-foreground/35 text-marquee-foreground" : "border-emerald-300 bg-emerald-50 text-emerald-950"}`}>
@@ -150,7 +147,7 @@ export function SecuritySeal({ dark = false }: { dark?: boolean }) {
       </span>
       <span className="leading-tight">
         <b className="block text-body">Compra 100% segura</b>
-        <span className="block text-small opacity-75">Conexão criptografada · pagamento processado pela Appmax</span>
+        <span className="block text-small opacity-75">Conexão criptografada</span>
       </span>
     </div>
   );
