@@ -87,6 +87,39 @@ describe("C96 — conteúdo extra opcional sem perder links existentes", () => {
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
+  it("reveals nested disclosures and scrolls again when the same fragment is selected", () => {
+    window.history.replaceState(null, "", "/seja-afiliada#nested-video");
+    const callbacks: FrameRequestCallback[] = [];
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      callbacks.push(callback);
+      return callbacks.length;
+    });
+    render(
+      <>
+        <a href="#nested-video">Abrir vídeo específico</a>
+        <AffiliateDiscoveryGate>
+          <details data-testid="nested-disclosure">
+            <summary>Mais vídeos</summary>
+            <div id="nested-video">Vídeo do produto</div>
+          </details>
+          <details data-testid="unrelated-disclosure">
+            <summary>Outro conteúdo</summary>
+          </details>
+        </AffiliateDiscoveryGate>
+      </>,
+    );
+    const gate = screen.getByTestId("affiliate-c96-discovery-gate") as HTMLDetailsElement;
+    const nested = screen.getByTestId("nested-disclosure") as HTMLDetailsElement;
+    expect(gate.open && nested.open).toBe(true);
+    gate.open = false;
+    nested.open = false;
+    fireEvent.click(screen.getByRole("link", { name: "Abrir vídeo específico" }));
+    expect(gate.open && nested.open).toBe(true);
+    expect((screen.getByTestId("unrelated-disclosure") as HTMLDetailsElement).open).toBe(false);
+    expect(callbacks.length).toBe(2);
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
   it("revela acesso direto por URL e hashchange sem alterar seção de candidatura", () => {
     window.history.replaceState(null, "", "/seja-afiliada#criterios");
     const { rerender } = render(<AffiliateDiscoveryGate>{fixture}</AffiliateDiscoveryGate>);

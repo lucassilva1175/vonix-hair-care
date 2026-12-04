@@ -441,6 +441,137 @@ describe("Acesso e decisões", () => {
     }
   });
 
+  it("partitions missing notification queues globally and rejects mismatched contact rows", async () => {
+    const stats = {
+      pendente: 0,
+      aprovada: 2,
+      recusada: 0,
+      email_pendente: 0,
+      email_processando: 0,
+      email_enviado: 0,
+      email_falhou: 0,
+      email_incerto: 0,
+    };
+    const row = {
+      ...listedCandidate,
+      status: "aprovada",
+      reviewed_at: "2026-11-10T12:00:00Z",
+      vonix_affiliate_mail_outbox: null,
+    };
+    const mock = vi.fn();
+    vi.stubGlobal("fetch", mock);
+    for (const [filter, email, predicate] of [
+      ["sem_registro_com_email", "candidate@example.com", "not.is.null"],
+      ["sem_registro_sem_email", null, "is.null"],
+    ] as const) {
+      mock
+        .mockClear()
+        .mockResolvedValueOnce(
+          Response.json([{ ...row, email }], { headers: { "content-range": "0-0/1" } }),
+        )
+        .mockResolvedValueOnce(Response.json(stats));
+      const result = await listAffiliateApplications({
+        status: "todas",
+        page: 0,
+        mailStatus: filter,
+      });
+      const url = new URL(String(mock.mock.calls[0]![0]));
+      expect(url.searchParams.get("email")).toBe(predicate);
+      expect(url.searchParams.get("vonix_affiliate_mail_outbox")).toBe("is.null");
+      expect(result.total).toBe(1);
+      expect(result.applications[0]?.email).toBe(email);
+      mock
+        .mockResolvedValueOnce(
+          Response.json([{ ...row, email: email === null ? "candidate@example.com" : null }], {
+            headers: { "content-range": "0-0/1" },
+          }),
+        )
+        .mockResolvedValueOnce(Response.json(stats));
+      await expect(
+        listAffiliateApplications({ status: "todas", page: 0, mailStatus: filter }),
+      ).rejects.toThrow();
+      mock.mockClear();
+      await expect(
+        listAffiliateApplications({ status: "pendente", page: 0, mailStatus: filter }),
+      ).rejects.toThrow();
+      await expect(
+        listAffiliateApplications({
+          status: "todas",
+          page: 0,
+          mailStatus: filter,
+          search: "unsafe",
+        }),
+      ).rejects.toThrow();
+      expect(mock).not.toHaveBeenCalled();
+    }
+  });
+
+  it("reconciles optional contact counts using HEAD without changing the normal list", async () => {
+    const stats = {
+      pendente: 0,
+      aprovada: 8,
+      recusada: 6,
+      email_pendente: 0,
+      email_processando: 0,
+      email_enviado: 8,
+      email_falhou: 0,
+      email_incerto: 0,
+    };
+    const mock = vi.fn();
+    vi.stubGlobal("fetch", mock);
+    const setup = (first: Response, second: Response) =>
+      mock
+        .mockClear()
+        .mockResolvedValueOnce(Response.json({ applications: [], total: 0 }))
+        .mockResolvedValueOnce(Response.json(stats))
+        .mockResolvedValueOnce(first)
+        .mockResolvedValueOnce(second);
+    setup(
+      new Response(null, { headers: { "content-range": "*/0" } }),
+      new Response(null, { headers: { "content-range": "0-0/6" } }),
+    );
+    const r = await listAffiliateApplications({
+      status: "todas",
+      page: 0,
+      includeContactBreakdown: true,
+    });
+    expect(r.contactBreakdown).toEqual({ withEmail: 0, withoutEmail: 6 });
+    for (const [i, predicate] of [
+      [2, "not.is.null"],
+      [3, "is.null"],
+    ] as const) {
+      const [url, options] = mock.mock.calls[i]!;
+      expect(options.method).toBe("HEAD");
+      expect(options.headers.Prefer).toBe("count=exact");
+      expect(new URL(String(url)).searchParams.get("email")).toBe(predicate);
+      expect(new URL(String(url)).searchParams.get("vonix_affiliate_mail_outbox")).toBe("is.null");
+    }
+    setup(
+      new Response(null, { headers: { "content-range": "*/0" } }),
+      new Response(null, { headers: { "content-range": "0-0/5" } }),
+    );
+    expect(
+      (await listAffiliateApplications({ status: "todas", page: 0, includeContactBreakdown: true }))
+        .contactBreakdown,
+    ).toBeNull();
+    setup(
+      new Response(null, { status: 503 }),
+      new Response(null, { headers: { "content-range": "0-0/6" } }),
+    );
+    expect(
+      (await listAffiliateApplications({ status: "todas", page: 0, includeContactBreakdown: true }))
+        .contactBreakdown,
+    ).toBeNull();
+    setup(
+      new Response(null, { headers: { "content-range": "*/*" } }),
+      new Response(null, { headers: { "content-range": "0-0/6" } }),
+    );
+    expect(
+      (await listAffiliateApplications({ status: "todas", page: 0, includeContactBreakdown: true }))
+        .contactBreakdown,
+    ).toBeNull();
+  });
+
   it("returns the oldest global pending queue with exact count, stable database ordering and safe projection", async () => {
     const stats = {
       pendente: 41,
@@ -835,6 +966,9 @@ describe("Diagnóstico de preparação sem segredos", () => {
     vi.stubGlobal("fetch", fake);
     const result = await affiliateOperationalReadiness();
     expect(result.recruitmentOpen).toBe(false);
+    expect(result.releaseMarker).toMatch(/^r77-[a-f0-9]{64}$/);
+    expect(result.checkedAt).toBeGreaterThan(0);
+    expect(result.checkedAt).toBeLessThanOrEqual(Date.now());
     expect(result.checks.some((c) => c.id === "migration" && !c.ok)).toBe(true);
     expect(result.databaseResponding).toBe(true);
     expect(result.governanceResponding).toBe(true);

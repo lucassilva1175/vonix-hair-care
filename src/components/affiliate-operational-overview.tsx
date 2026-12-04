@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDownToLine, BarChart3, ChevronDown, Copy } from "lucide-react";
 import type { AffiliateStatus } from "@/lib/affiliate-application";
-import type { AffiliateMailCounters } from "@/lib/affiliate-applications.server";
+import type {
+  AffiliateContactBreakdown,
+  AffiliateMailCounters,
+} from "@/lib/affiliate-applications.server";
 import {
   affiliateOperationsReport,
   formatAffiliatePercent,
@@ -17,6 +20,9 @@ export function AffiliateOperationalOverview({
   onPending,
   onDecisions,
   onMissing,
+  contactBreakdown,
+  onMissingWithEmail,
+  onMissingWithoutEmail,
   onUncertain,
   onFailed,
 }: {
@@ -28,6 +34,9 @@ export function AffiliateOperationalOverview({
   onPending: () => void;
   onDecisions: () => void;
   onMissing: () => void;
+  contactBreakdown?: AffiliateContactBreakdown | null;
+  onMissingWithEmail?: () => void;
+  onMissingWithoutEmail?: () => void;
   onUncertain: () => void;
   onFailed: () => void;
 }) {
@@ -38,8 +47,11 @@ export function AffiliateOperationalOverview({
   } | null>(null);
   useEffect(() => {
     setExportNotice(null);
-  }, [fresh, checkedAt, loading]);
-  const summary = fresh && checkedAt !== null ? summarizeAffiliateOperations(stats, mail) : null;
+  }, [fresh, checkedAt, loading, contactBreakdown]);
+  const summary =
+    fresh && checkedAt !== null
+      ? summarizeAffiliateOperations(stats, mail, contactBreakdown)
+      : null;
   const report =
     summary && checkedAt !== null ? affiliateOperationsReport(summary, checkedAt) : null;
   const activeReport = useRef({ report, checkedAt, loading });
@@ -218,6 +230,20 @@ export function AffiliateOperationalOverview({
                 { count: summary.uncertain, label: "Notificações incertas", action: onUncertain },
                 { count: summary.failed, label: "Notificações com falha", action: onFailed },
                 { count: summary.missing, label: "Decisões sem registro", action: onMissing },
+                ...(summary.contactBreakdown && onMissingWithEmail && onMissingWithoutEmail
+                  ? [
+                      {
+                        count: summary.contactBreakdown.withEmail,
+                        label: "Sem registro com e-mail",
+                        action: onMissingWithEmail,
+                      },
+                      {
+                        count: summary.contactBreakdown.withoutEmail,
+                        label: "Sem registro sem e-mail",
+                        action: onMissingWithoutEmail,
+                      },
+                    ]
+                  : []),
               ].map((item) => (
                 <button
                   type="button"
@@ -239,8 +265,9 @@ export function AffiliateOperationalOverview({
               </button>
             </div>
             <p className="mt-3 text-xs leading-relaxed text-[var(--vx-muted)]">
-              Priorize a revisão de pendências e concilie envios incertos antes de reenviar.
-              Cobertura de registros não comprova entrega de e-mail.
+              Priorize pendências e envios incertos. Decisões sem registro podem incluir pessoas sem
+              e-mail; use a conciliação por contato em Notificações para separar os casos. Cobertura
+              de registros não comprova entrega de e-mail.
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--vx-rule)] pt-4">
               <p className="max-w-lg text-xs leading-relaxed text-[var(--vx-muted)]">

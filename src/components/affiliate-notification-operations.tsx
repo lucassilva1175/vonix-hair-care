@@ -1,7 +1,13 @@
 import type { AffiliateMailStatus, AffiliateStatus } from "@/lib/affiliate-application";
-import type { AffiliateMailCounters } from "@/lib/affiliate-applications.server";
+import type {
+  AffiliateContactBreakdown,
+  AffiliateMailCounters,
+} from "@/lib/affiliate-applications.server";
 
-import { summarizeNotificationCoverage } from "@/lib/affiliate-notification-coverage";
+import {
+  reconciledContactBreakdown,
+  summarizeNotificationCoverage,
+} from "@/lib/affiliate-notification-coverage";
 import { validReadinessTime } from "@/lib/affiliate-readiness-worksheet";
 
 export function AffiliateNotificationOperations({
@@ -13,7 +19,14 @@ export function AffiliateNotificationOperations({
   onReviewAll,
   onReviewMissing,
   missingSelected,
+  missingWithEmailSelected,
+  missingWithoutEmailSelected,
+  onReviewMissingWithEmail,
+  onReviewMissingWithoutEmail,
   checkedAt,
+  contactBreakdown,
+  contactBreakdownRequested,
+  onCheckContactBreakdown,
 }: {
   decisions: Pick<Record<AffiliateStatus, number>, "aprovada" | "recusada">;
   mail: AffiliateMailCounters;
@@ -23,9 +36,17 @@ export function AffiliateNotificationOperations({
   onReviewAll: () => void;
   onReviewMissing: () => void;
   missingSelected: boolean;
+  missingWithEmailSelected: boolean;
+  missingWithoutEmailSelected: boolean;
+  onReviewMissingWithEmail: () => void;
+  onReviewMissingWithoutEmail: () => void;
   checkedAt?: number | null;
+  contactBreakdown?: AffiliateContactBreakdown | null;
+  contactBreakdownRequested?: boolean;
+  onCheckContactBreakdown?: () => void;
 }) {
   const summary = fresh ? summarizeNotificationCoverage(decisions, mail) : null;
+  const split = summary ? reconciledContactBreakdown(contactBreakdown, summary.missing) : null;
   return (
     <div
       data-testid="affiliate-c174-notification-operations"
@@ -77,9 +98,14 @@ export function AffiliateNotificationOperations({
               ["Sem registro na fila", summary.missing],
               ["Falhas ou incertos", summary.attention],
             ].map(([label, value]) => (
-              <div key={label} className="min-w-0 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3">
+              <div
+                key={label}
+                className="min-w-0 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3"
+              >
                 <dt className="text-xs text-[var(--vx-muted)]">{label}</dt>
-                <dd className="mt-1 font-display text-2xl tabular-nums text-[var(--vx-ink)]">{value}</dd>
+                <dd className="mt-1 font-display text-2xl tabular-nums text-[var(--vx-ink)]">
+                  {value}
+                </dd>
               </div>
             ))}
           </dl>
@@ -87,7 +113,75 @@ export function AffiliateNotificationOperations({
             Sem registro pode incluir candidaturas antigas ou sem e-mail. Não significa falha de
             envio. Confira a decisão e o contato antes de qualquer comunicação.
           </p>
+          <div className="mt-4 rounded-xl border border-[var(--vx-rule)] p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="text-xs font-bold text-[var(--vx-ink)]">Conciliação por contato</h4>
+              {onCheckContactBreakdown && (
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={onCheckContactBreakdown}
+                  className="min-h-11 rounded-full border border-[var(--vx-rule)] px-3 text-xs font-bold disabled:opacity-50"
+                >
+                  Conferir contagens por contato
+                </button>
+              )}
+            </div>
+            {split ? (
+              <dl
+                className="mt-3 grid grid-cols-2 gap-2"
+                aria-label="Contagens conciliadas por contato"
+              >
+                <div className="rounded-lg bg-[var(--vx-paper)] p-3">
+                  <dt className="text-xs text-[var(--vx-muted)]">Com e-mail · revisar</dt>
+                  <dd className="font-display text-2xl tabular-nums">{split.withEmail}</dd>
+                </div>
+                <div className="rounded-lg bg-[var(--vx-paper)] p-3">
+                  <dt className="text-xs text-[var(--vx-muted)]">Sem e-mail · contato distinto</dt>
+                  <dd className="font-display text-2xl tabular-nums">{split.withoutEmail}</dd>
+                </div>
+              </dl>
+            ) : (
+              <p role="status" className="mt-2 text-xs text-[var(--vx-muted)]">
+                {contactBreakdownRequested
+                  ? "Contagens indisponíveis ou divergentes. Atualize antes de interpretar."
+                  : "Consulte as contagens globais separadas quando precisar priorizar a equipe."}
+              </p>
+            )}
+            <p className="mt-2 text-xs leading-relaxed text-[var(--vx-muted)]">
+              As consultas são somente leitura e podem mudar durante a operação. Não confirmam
+              entrega nem iniciam envio.
+            </p>
+          </div>
           <div className="mt-2 flex flex-wrap gap-3">
+            {[
+              {
+                label: "Sem registro · com e-mail",
+                selected: missingWithEmailSelected,
+                action: onReviewMissingWithEmail,
+              },
+              {
+                label: "Sem registro · sem e-mail",
+                selected: missingWithoutEmailSelected,
+                action: onReviewMissingWithoutEmail,
+              },
+            ].map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                disabled={loading}
+                aria-pressed={item.selected}
+                onClick={item.action}
+                className={
+                  "min-h-11 rounded-full border px-4 text-sm font-bold focus-visible:outline-2 disabled:opacity-50 " +
+                  (item.selected
+                    ? "border-[var(--vx-rule-strong)] bg-[var(--vx-accent)] text-[var(--vx-on-accent)]"
+                    : "border-[var(--vx-rule)] bg-[var(--vx-surface)] text-[var(--vx-ink)]")
+                }
+              >
+                {item.label}
+              </button>
+            ))}
             <button
               type="button"
               disabled={loading}

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { evaluateAffiliateLaunch } from "./check-affiliate-launch.mjs";
 const entry = "index-test.js";
+const marker = "r77-" + "a".repeat(64);
 function fixture(change = () => {}) {
   const calls = [];
   const fetchImpl = async (input, options) => {
@@ -23,6 +24,7 @@ function fixture(change = () => {}) {
       "x-robots-tag": "noindex, nofollow, noarchive",
       "referrer-policy": "no-referrer",
       allow: "POST, HEAD",
+      "x-vonix-affiliate-release": marker,
       "content-type": "text/html; charset=utf-8",
     };
     const row = {
@@ -42,7 +44,11 @@ function fixture(change = () => {}) {
 }
 test("requires both gates and exact matching revision, never approves production", async () => {
   const f = fixture();
-  const r = await evaluateAffiliateLaunch({ expectedEntry: entry, fetchImpl: f.fetchImpl });
+  const r = await evaluateAffiliateLaunch({
+    expectedEntry: entry,
+    expectedMarker: marker,
+    fetchImpl: f.fetchImpl,
+  });
   assert.equal(r.status, "READY_FOR_AUTHORIZED_OPERATIONAL_ACCEPTANCE");
   assert.equal(r.productionApproved, false);
   assert.equal(r.realDeliveryTested, false);
@@ -55,7 +61,11 @@ test("blocks known provider telemetry even when ordinary release audit passes", 
     if (row.body && url.pathname === "/admin/afiliadas")
       row.body += '<script src="/__l5e/events.js"></script>';
   });
-  const r = await evaluateAffiliateLaunch({ expectedEntry: entry, fetchImpl: f.fetchImpl });
+  const r = await evaluateAffiliateLaunch({
+    expectedEntry: entry,
+    expectedMarker: marker,
+    fetchImpl: f.fetchImpl,
+  });
   assert.equal(r.publicChecks.release, true);
   assert.equal(r.publicChecks.privacy, false);
   assert.equal(r.status, "BLOCKED");
@@ -65,7 +75,11 @@ test("blocks worker-only divergence even when document privacy passes", async ()
     if (url.pathname === "/api/internal/affiliate-mail-worker")
       row.headers["referrer-policy"] = "origin";
   });
-  const r = await evaluateAffiliateLaunch({ expectedEntry: entry, fetchImpl: f.fetchImpl });
+  const r = await evaluateAffiliateLaunch({
+    expectedEntry: entry,
+    expectedMarker: marker,
+    fetchImpl: f.fetchImpl,
+  });
   assert.equal(r.publicChecks.release, false);
   assert.equal(r.publicChecks.privacy, true);
   assert.equal(r.status, "BLOCKED");
@@ -75,7 +89,11 @@ test("blocks inconsistent page revision even with correct public recruitment rev
     if (row.body && url.pathname === "/admin/afiliadas")
       row.body = row.body.replace(entry, "index-stale.js");
   });
-  const r = await evaluateAffiliateLaunch({ expectedEntry: entry, fetchImpl: f.fetchImpl });
+  const r = await evaluateAffiliateLaunch({
+    expectedEntry: entry,
+    expectedMarker: marker,
+    fetchImpl: f.fetchImpl,
+  });
   assert.equal(r.publicChecks.revisionConsistent, false);
   assert.equal(r.status, "BLOCKED");
 });
@@ -88,7 +106,7 @@ test("rejects missing or invalid expected revision before network", async () => 
     "../index-test.js",
   ])
     await assert.rejects(
-      evaluateAffiliateLaunch({ expectedEntry, fetchImpl: f.fetchImpl }),
+      evaluateAffiliateLaunch({ expectedEntry, expectedMarker: marker, fetchImpl: f.fetchImpl }),
       /invalid_expected_entry/,
     );
   assert.equal(f.calls.length, 0);
@@ -96,10 +114,49 @@ test("rejects missing or invalid expected revision before network", async () => 
 test("fails closed on unavailable network", async () => {
   const r = await evaluateAffiliateLaunch({
     expectedEntry: entry,
+    expectedMarker: marker,
     fetchImpl: async () => {
       throw Error("offline");
     },
   });
   assert.equal(r.status, "BLOCKED");
   assert.equal(r.productionApproved, false);
+});
+
+test("rejects missing or malformed server marker before any request", async () => {
+  const f = fixture();
+  for (const expectedMarker of [undefined, "r77-short", "r77-" + "z".repeat(64)]) {
+    await assert.rejects(
+      evaluateAffiliateLaunch({ expectedEntry: entry, expectedMarker, fetchImpl: f.fetchImpl }),
+      /invalid_expected_marker/,
+    );
+  }
+  assert.equal(f.calls.length, 0);
+});
+test("rejects mixed server builds even when client entry matches on every page", async () => {
+  const f = fixture((row, url, options) => {
+    if (url.pathname === "/admin/afiliadas" && options.method === "HEAD")
+      row.headers["x-vonix-affiliate-release"] = "r77-" + "b".repeat(64);
+  });
+  const r = await evaluateAffiliateLaunch({
+    expectedEntry: entry,
+    expectedMarker: marker,
+    fetchImpl: f.fetchImpl,
+  });
+  assert.equal(r.status, "BLOCKED");
+  assert.equal(r.publicChecks.revisionConsistent, false);
+  assert.equal(r.release.candidateMarkerMatched, false);
+  assert.equal(r.privacy.candidateMarkerMatched, false);
+});
+test("rejects missing marker on a private page without reading credentials", async () => {
+  const f = fixture((row, url) => {
+    if (url.pathname === "/consultar-candidatura") delete row.headers["x-vonix-affiliate-release"];
+  });
+  const r = await evaluateAffiliateLaunch({
+    expectedEntry: entry,
+    expectedMarker: marker,
+    fetchImpl: f.fetchImpl,
+  });
+  assert.equal(r.status, "BLOCKED");
+  assert.equal(r.privacy.findings.candidate_server_marker_mismatch, 2);
 });

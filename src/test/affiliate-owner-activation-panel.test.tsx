@@ -23,7 +23,7 @@ const token = "https://vonixhair.com/acesso-equipe-afiliadas#vonix_invite=" + "a
 
 beforeEach(() => {
   vi.resetAllMocks();
-  mocks.list.mockResolvedValue({ ok: true, owners: [{ email }] });
+  mocks.list.mockResolvedValue({ ok: true, owners: [{ email }], temporaryOwners: [{ email }] });
   mocks.generate.mockResolvedValue({ ok: true, recipient: email, link: token });
   mocks.provision.mockResolvedValue({
     ok: true,
@@ -48,21 +48,28 @@ afterEach(() => {
 
 describe("owner activation control, private one-time links", () => {
   const batchEmails = [
-    "isabela.cpcontato@gmail.com",
-    "giovana.souza1.r@gmail.com",
-    "lucassiqueirahotmail22@gmail.com",
+    "owner-one@example.invalid",
+    "owner-two@example.invalid",
+    "owner-three@example.invalid",
   ];
+  const batchRoster = () =>
+    mocks.list.mockResolvedValue({
+      ok: true,
+      owners: [{ email }],
+      temporaryOwners: batchEmails.map((email) => ({ email })),
+    });
 
   it("generates all three owner credentials without caching and copies the entire set once", async () => {
+    batchRoster();
     mocks.provision.mockImplementation(async ({ data }: { data: { email: string } }) => ({
       ok: true,
       email: data.email,
       temporaryPassword: "Example-Only-C52-" + data.email.split("@")[0],
     }));
     render(<AffiliateOwnerActivationPanel />);
-    await screen.findByText(email);
+    await screen.findByText(email, { selector: "p" });
     const batchButton = screen.getByRole("button", {
-      name: "Gerar e reunir as 3 senhas temporárias",
+      name: "Gerar e reunir senhas temporárias (3)",
     });
     expect(batchButton).toBeDisabled();
     fireEvent.click(screen.getByRole("checkbox"));
@@ -86,15 +93,16 @@ describe("owner activation control, private one-time links", () => {
   });
 
   it("exposes and preserves already-generated credentials if a later batch member fails", async () => {
+    batchRoster();
     mocks.provision.mockImplementation(async ({ data }: { data: { email: string } }) =>
       data.email === batchEmails[0]
         ? { ok: true, email: data.email, temporaryPassword: "Example-Only-C52-Partial" }
         : { ok: false, reason: "limited" },
     );
     render(<AffiliateOwnerActivationPanel />);
-    await screen.findByText(email);
+    await screen.findByText(email, { selector: "p" });
     fireEvent.click(screen.getByRole("checkbox"));
-    fireEvent.click(screen.getByRole("button", { name: "Gerar e reunir as 3 senhas temporárias" }));
+    fireEvent.click(screen.getByRole("button", { name: "Gerar e reunir senhas temporárias (3)" }));
     expect(await screen.findByText("Credenciais individuais: 1 de 3")).toBeInTheDocument();
     expect(mocks.provision).toHaveBeenCalledTimes(2);
     expect(screen.getByText("Example-Only-C52-Partial")).toBeInTheDocument();
@@ -106,7 +114,33 @@ describe("owner activation control, private one-time links", () => {
     });
   });
 
+  it("synchronously conceals an untransferred password at pagehide and refreshes authorization only on restore", async () => {
+    batchRoster();
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    mocks.provision.mockImplementation(async ({ data }: { data: { email: string } }) => ({
+      ok: true,
+      email: data.email,
+      temporaryPassword: "Example-Only-R97-" + data.email.split("@")[0],
+    }));
+    render(<AffiliateOwnerActivationPanel />);
+    await screen.findByText(email, { selector: "p" });
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Gerar e reunir senhas temporárias (3)" }));
+    await screen.findByText("Credenciais individuais: 3 de 3");
+    act(() => {
+      window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+      expect(screen.queryByText(email, { selector: "p" })).toBeNull();
+      expect(screen.queryByText(/Example-Only-R97-/)).toBeNull();
+    });
+    act(() => document.dispatchEvent(new Event("visibilitychange")));
+    expect(mocks.list).toHaveBeenCalledTimes(1);
+    act(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+    expect(await screen.findByText(email, { selector: "p" })).toBeInTheDocument();
+    expect(mocks.list).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(/Example-Only-R97-/)).toBeNull();
+  });
   it("clears an untransferred batch immediately when the browser tab is hidden", async () => {
+    batchRoster();
     mocks.provision.mockImplementation(async ({ data }: { data: { email: string } }) => ({
       ok: true,
       email: data.email,
@@ -115,10 +149,10 @@ describe("owner activation control, private one-time links", () => {
     const spy = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
     try {
       render(<AffiliateOwnerActivationPanel />);
-      await screen.findByText(email);
+      await screen.findByText(email, { selector: "p" });
       fireEvent.click(screen.getByRole("checkbox"));
       fireEvent.click(
-        screen.getByRole("button", { name: "Gerar e reunir as 3 senhas temporárias" }),
+        screen.getByRole("button", { name: "Gerar e reunir senhas temporárias (3)" }),
       );
       expect(await screen.findByText("Credenciais individuais: 3 de 3")).toBeInTheDocument();
       spy.mockReturnValue("hidden");
@@ -132,7 +166,7 @@ describe("owner activation control, private one-time links", () => {
 
   it("requires owner-recipient confirmation before creating temporary credentials and clears after copying", async () => {
     render(<AffiliateOwnerActivationPanel />);
-    await screen.findByText(email);
+    await screen.findByText(email, { selector: "p" });
     const provision = screen.getByRole("button", { name: "Criar senha temporária" });
     expect(provision).toBeDisabled();
     fireEvent.click(screen.getByRole("checkbox"));
@@ -150,7 +184,7 @@ describe("owner activation control, private one-time links", () => {
     const spy = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
     try {
       render(<AffiliateOwnerActivationPanel />);
-      await screen.findByText(email);
+      await screen.findByText(email, { selector: "p" });
       fireEvent.click(screen.getByRole("checkbox"));
       fireEvent.click(screen.getByRole("button", { name: "Criar senha temporária" }));
       expect(await screen.findByText("Example-Only-C51-Temporary-Pass-2026")).toBeInTheDocument();
@@ -166,7 +200,7 @@ describe("owner activation control, private one-time links", () => {
     const spy = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
     try {
       render(<AffiliateOwnerActivationPanel />);
-      await screen.findByText(email);
+      await screen.findByText(email, { selector: "p" });
       fireEvent.click(screen.getByRole("checkbox"));
       fireEvent.click(screen.getByRole("button", { name: "Gerar link individual" }));
       expect(
@@ -197,7 +231,7 @@ describe("owner activation control, private one-time links", () => {
     const spy = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
     try {
       render(<AffiliateOwnerActivationPanel />);
-      await screen.findByText(email);
+      await screen.findByText(email, { selector: "p" });
       fireEvent.click(screen.getByRole("checkbox"));
       fireEvent.click(screen.getByRole("button", { name: "Gerar link individual" }));
       await waitFor(() => expect(mocks.generate).toHaveBeenCalledOnce());
@@ -239,7 +273,7 @@ describe("owner activation control, private one-time links", () => {
       expect(screen.queryByText(email)).not.toBeInTheDocument();
       spy.mockReturnValue("visible");
       act(() => document.dispatchEvent(new Event("visibilitychange")));
-      expect(await screen.findByText(email)).toBeInTheDocument();
+      expect(await screen.findByText(email, { selector: "p" })).toBeInTheDocument();
       expect(mocks.list).toHaveBeenCalledTimes(2);
     } finally {
       spy.mockRestore();
@@ -256,7 +290,7 @@ describe("owner activation control, private one-time links", () => {
     const spy = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
     try {
       render(<AffiliateOwnerActivationPanel />);
-      await screen.findByText(email);
+      await screen.findByText(email, { selector: "p" });
       fireEvent.click(screen.getByRole("checkbox"));
       fireEvent.click(screen.getByRole("button", { name: "Gerar link individual" }));
       fireEvent.click(
@@ -290,7 +324,7 @@ describe("owner activation control, private one-time links", () => {
 
   it("requires owner confirmation, generates only for the selected pending user, and copies once", async () => {
     render(<AffiliateOwnerActivationPanel />);
-    expect(await screen.findByText(email)).toBeInTheDocument();
+    expect(await screen.findByText(email, { selector: "p" })).toBeInTheDocument();
     const create = screen.getByRole("button", { name: "Gerar link individual" });
     expect(create).toBeDisabled();
     fireEvent.click(screen.getByRole("checkbox"));
@@ -318,7 +352,7 @@ describe("owner activation control, private one-time links", () => {
       reason: "Aguarde o intervalo de segurança antes de gerar outro link para esta conta.",
     });
     render(<AffiliateOwnerActivationPanel />);
-    await screen.findByText(email);
+    await screen.findByText(email, { selector: "p" });
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: "Gerar link individual" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Aguarde o intervalo");
@@ -342,7 +376,7 @@ it("shows a non-sensitive retry when the pending-owner list fails to load initia
   expect(screen.queryByText(email)).not.toBeInTheDocument();
   expect(mocks.generate).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Tentar consultar convites novamente" }));
-  expect(await screen.findByText(email)).toBeInTheDocument();
+  expect(await screen.findByText(email, { selector: "p" })).toBeInTheDocument();
   expect(mocks.list).toHaveBeenCalledTimes(2);
 });
 
@@ -354,7 +388,7 @@ it("does not issue repeated clipboard writes from a double-click on a private ow
     }),
   );
   render(<AffiliateOwnerActivationPanel />);
-  await screen.findByText(email);
+  await screen.findByText(email, { selector: "p" });
   fireEvent.click(screen.getByRole("checkbox"));
   fireEvent.click(screen.getByRole("button", { name: "Gerar link individual" }));
   const button = await screen.findByRole("button", {
@@ -380,7 +414,7 @@ it("offers retry for a temporary protected-roster backend failure without leakin
   );
   expect(screen.queryByText(email)).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Tentar consultar convites novamente" }));
-  expect(await screen.findByText(email)).toBeInTheDocument();
+  expect(await screen.findByText(email, { selector: "p" })).toBeInTheDocument();
 });
 
 it("retains a safe retry path if an authorized owner refreshes the roster and the server fails", async () => {
@@ -389,14 +423,14 @@ it("retains a safe retry path if an authorized owner refreshes the roster and th
     .mockResolvedValueOnce({ ok: false, owners: [], reason: "temporarily-unavailable" })
     .mockResolvedValueOnce({ ok: true, owners: [{ email }] });
   render(<AffiliateOwnerActivationPanel />);
-  expect(await screen.findByText(email)).toBeInTheDocument();
+  expect(await screen.findByText(email, { selector: "p" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Atualizar" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Não foi possível consultar os convites",
   );
   expect(screen.queryByText(email)).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Tentar consultar convites novamente" }));
-  expect(await screen.findByText(email)).toBeInTheDocument();
+  expect(await screen.findByText(email, { selector: "p" })).toBeInTheDocument();
   expect(mocks.list).toHaveBeenCalledTimes(3);
 });
 
@@ -405,7 +439,7 @@ it("shows retry without displaying stale owner addresses when refresh rejects ov
     .mockResolvedValueOnce({ ok: true, owners: [{ email }] })
     .mockRejectedValueOnce(new TypeError("provider offline"));
   render(<AffiliateOwnerActivationPanel />);
-  await screen.findByText(email);
+  await screen.findByText(email, { selector: "p" });
   fireEvent.click(screen.getByRole("button", { name: "Atualizar" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Não foi possível consultar os convites",
@@ -415,7 +449,7 @@ it("shows retry without displaying stale owner addresses when refresh rejects ov
 
 it("diagnoses verified Resend domain without sending an invitation or exposing private tokens", async () => {
   render(<AffiliateOwnerActivationPanel />);
-  await screen.findByText(email);
+  await screen.findByText(email, { selector: "p" });
   fireEvent.click(screen.getByRole("button", { name: "Verificar domínio do e-mail sem enviar" }));
   const result = await screen.findByRole("status", {
     name: "Diagnóstico do remetente de convites",
@@ -431,7 +465,7 @@ it("diagnoses verified Resend domain without sending an invitation or exposing p
 it("does not mistake a sending-only Resend key for unverified DNS", async () => {
   mocks.inspect.mockResolvedValueOnce({ ok: true, diagnosis: { status: "read-restricted" } });
   render(<AffiliateOwnerActivationPanel />);
-  await screen.findByText(email);
+  await screen.findByText(email, { selector: "p" });
   fireEvent.click(screen.getByRole("button", { name: "Verificar domínio do e-mail sem enviar" }));
   expect(
     await screen.findByRole("status", { name: "Diagnóstico do remetente de convites" }),
@@ -441,7 +475,7 @@ it("does not mistake a sending-only Resend key for unverified DNS", async () => 
 it("conceals owner roster when a protected sender diagnosis denies authorization", async () => {
   mocks.inspect.mockResolvedValueOnce({ ok: false });
   render(<AffiliateOwnerActivationPanel />);
-  await screen.findByText(email);
+  await screen.findByText(email, { selector: "p" });
   fireEvent.click(screen.getByRole("button", { name: "Verificar domínio do e-mail sem enviar" }));
   await waitFor(() => expect(screen.queryByText(email)).not.toBeInTheDocument());
   expect(
@@ -454,7 +488,7 @@ it("offers native private sharing on supported phones without writing a bearer l
   Object.defineProperty(navigator, "share", { configurable: true, value: nativeShare });
   try {
     render(<AffiliateOwnerActivationPanel />);
-    await screen.findByText(email);
+    await screen.findByText(email, { selector: "p" });
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: "Gerar link individual" }));
     const share = await screen.findByRole("button", {
@@ -486,7 +520,7 @@ it("keeps the single-use link recoverable if mobile sharing is canceled", async 
   Object.defineProperty(navigator, "share", { configurable: true, value: nativeShare });
   try {
     render(<AffiliateOwnerActivationPanel />);
-    await screen.findByText(email);
+    await screen.findByText(email, { selector: "p" });
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: "Gerar link individual" }));
     fireEvent.click(
@@ -513,7 +547,7 @@ it("refuses overlapping mobile shares and falls back to copy after unsupported s
   Object.defineProperty(navigator, "share", { configurable: true, value: nativeShare });
   try {
     render(<AffiliateOwnerActivationPanel />);
-    await screen.findByText(email);
+    await screen.findByText(email, { selector: "p" });
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: "Gerar link individual" }));
     const button = await screen.findByRole("button", {
@@ -540,7 +574,7 @@ it("C40 unlocks a new owner's link after tab hide interrupts an unresolved clipb
   const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
   try {
     render(<AffiliateOwnerActivationPanel />);
-    await screen.findByText(email);
+    await screen.findByText(email, { selector: "p" });
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: "Gerar link individual" }));
     fireEvent.click(
@@ -554,7 +588,7 @@ it("C40 unlocks a new owner's link after tab hide interrupts an unresolved clipb
     ).not.toBeInTheDocument();
     visibility.mockReturnValue("visible");
     act(() => document.dispatchEvent(new Event("visibilitychange")));
-    await screen.findByText(email);
+    await screen.findByText(email, { selector: "p" });
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: "Gerar link individual" }));
     fireEvent.click(
@@ -573,7 +607,7 @@ it("C40 allows clipboard recovery when an old native share never settles after h
   const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
   try {
     render(<AffiliateOwnerActivationPanel />);
-    await screen.findByText(email);
+    await screen.findByText(email, { selector: "p" });
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: "Gerar link individual" }));
     fireEvent.click(
@@ -584,7 +618,7 @@ it("C40 allows clipboard recovery when an old native share never settles after h
     act(() => document.dispatchEvent(new Event("visibilitychange")));
     visibility.mockReturnValue("visible");
     act(() => document.dispatchEvent(new Event("visibilitychange")));
-    await screen.findByText(email);
+    await screen.findByText(email, { selector: "p" });
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: "Gerar link individual" }));
     fireEvent.click(
@@ -606,7 +640,7 @@ it("C41 discards a pending private owner link when recipient confirmation is wit
     }),
   );
   render(<AffiliateOwnerActivationPanel />);
-  await screen.findByText(email);
+  await screen.findByText(email, { selector: "p" });
   const confirmation = screen.getByRole("checkbox");
   fireEvent.click(confirmation);
   fireEvent.click(screen.getByRole("button", { name: "Gerar link individual" }));
@@ -625,7 +659,7 @@ it("C41 discards a pending private owner link when recipient confirmation is wit
 
 it("C41 revokes a generated owner link from the UI when the recipient is unconfirmed", async () => {
   render(<AffiliateOwnerActivationPanel />);
-  await screen.findByText(email);
+  await screen.findByText(email, { selector: "p" });
   const confirmation = screen.getByRole("checkbox");
   fireEvent.click(confirmation);
   fireEvent.click(screen.getByRole("button", { name: "Gerar link individual" }));
@@ -650,7 +684,7 @@ it("C41 does not claim a private owner link was copied after recipient confirmat
     }),
   );
   render(<AffiliateOwnerActivationPanel />);
-  await screen.findByText(email);
+  await screen.findByText(email, { selector: "p" });
   const confirmation = screen.getByRole("checkbox");
   fireEvent.click(confirmation);
   fireEvent.click(screen.getByRole("button", { name: "Gerar link individual" }));
@@ -678,7 +712,7 @@ it("C41 does not publish an obsolete mobile share success after recipient confir
   Object.defineProperty(navigator, "share", { configurable: true, value: share });
   try {
     render(<AffiliateOwnerActivationPanel />);
-    await screen.findByText(email);
+    await screen.findByText(email, { selector: "p" });
     const confirmation = screen.getByRole("checkbox");
     fireEvent.click(confirmation);
     fireEvent.click(screen.getByRole("button", { name: "Gerar link individual" }));
@@ -710,14 +744,14 @@ it("C37 discards a delayed Resend diagnosis after owner tab hide and reactivatio
   const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
   try {
     render(<AffiliateOwnerActivationPanel />);
-    await screen.findByText(email);
+    await screen.findByText(email, { selector: "p" });
     fireEvent.click(screen.getByRole("button", { name: "Verificar domínio do e-mail sem enviar" }));
     expect(mocks.inspect).toHaveBeenCalledOnce();
     visibility.mockReturnValue("hidden");
     act(() => document.dispatchEvent(new Event("visibilitychange")));
     visibility.mockReturnValue("visible");
     act(() => document.dispatchEvent(new Event("visibilitychange")));
-    expect(await screen.findByText(email)).toBeInTheDocument();
+    expect(await screen.findByText(email, { selector: "p" })).toBeInTheDocument();
     await act(async () => {
       resolveInspect({ ok: true, diagnosis: { status: "verified" } });
       await Promise.resolve();
@@ -739,7 +773,7 @@ it("blocks duplicate owner provisioning and refuses a response for a different r
       }),
   );
   render(<AffiliateOwnerActivationPanel />);
-  await screen.findByText(email);
+  await screen.findByText(email, { selector: "p" });
   fireEvent.click(screen.getByRole("checkbox"));
   const button = screen.getByRole("button", { name: "Criar senha temporária" });
   act(() => {
@@ -765,7 +799,7 @@ it("does not expose or copy a link for a different recipient or untrusted origin
     link: "https://example.invalid/acesso-equipe-afiliadas#vonix_invite=" + "a".repeat(64),
   });
   render(<AffiliateOwnerActivationPanel />);
-  await screen.findByText(email);
+  await screen.findByText(email, { selector: "p" });
   fireEvent.click(screen.getByRole("checkbox"));
   fireEvent.click(screen.getByRole("button", { name: /Gerar link/ }));
   await screen.findByText(/destinatário ou o link recebido não pôde ser validado/);
@@ -774,11 +808,82 @@ it("does not expose or copy a link for a different recipient or untrusted origin
 });
 it("conceals a generated temporary password when the recipient confirmation is withdrawn", async () => {
   render(<AffiliateOwnerActivationPanel />);
-  await screen.findByText(email);
+  await screen.findByText(email, { selector: "p" });
   fireEvent.click(screen.getByRole("checkbox"));
   fireEvent.click(screen.getByRole("button", { name: "Criar senha temporária" }));
   await screen.findByText("Example-Only-C51-Temporary-Pass-2026");
   fireEvent.click(screen.getByRole("checkbox"));
   expect(screen.queryByText("Example-Only-C51-Temporary-Pass-2026")).toBeNull();
   expect(mocks.clipboard).not.toHaveBeenCalled();
+});
+
+it("does not provision an unavailable recovery roster or hide ordinary invitations", async () => {
+  mocks.list.mockResolvedValue({ ok: true, owners: [{ email }], temporaryOwners: null });
+  render(<AffiliateOwnerActivationPanel />);
+  await screen.findByText(email, { selector: "p" });
+  fireEvent.click(screen.getByRole("checkbox"));
+  expect(screen.getByRole("button", { name: "Criar senha temporária" })).toBeDisabled();
+  expect(
+    screen.getByRole("button", { name: "Gerar e reunir senhas temporárias (0)" }),
+  ).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Gerar link individual" })).toBeEnabled();
+  expect(screen.getByText(/Lista de senhas provisórias indisponível/)).toBeInTheDocument();
+  expect(mocks.provision).not.toHaveBeenCalled();
+});
+it("lists only the confirmed server recipients for a variable-size batch", async () => {
+  const recipient = "rotation@example.invalid";
+  mocks.list.mockResolvedValue({
+    ok: true,
+    owners: [{ email }],
+    temporaryOwners: [{ email: recipient }],
+  });
+  mocks.provision.mockResolvedValue({
+    ok: true,
+    email: recipient,
+    temporaryPassword: "Example-Only-R99-Rotation-Password",
+  });
+  render(<AffiliateOwnerActivationPanel />);
+  const list = await screen.findByRole("list", { name: "Destinatários do lote" });
+  expect(list).toHaveTextContent(recipient);
+  expect(list).not.toHaveTextContent(email);
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Gerar e reunir senhas temporárias (1)" }));
+  expect(await screen.findByText("Credenciais individuais: 1 de 1")).toBeInTheDocument();
+  expect(mocks.provision).toHaveBeenCalledExactlyOnceWith({ data: { email: recipient } });
+});
+
+it("invalidates recipient confirmation and blocks a changed roster until explicitly reconfirmed", async () => {
+  const replacement = "replacement@example.invalid";
+  render(<AffiliateOwnerActivationPanel />);
+  await screen.findByText(email, { selector: "p" });
+  const confirmation = screen.getByRole("checkbox");
+  fireEvent.click(confirmation);
+  expect(confirmation).toBeChecked();
+  let resolve!: (v: {
+    ok: true;
+    owners: { email: string }[];
+    temporaryOwners: { email: string }[];
+  }) => void;
+  mocks.list.mockImplementationOnce(
+    () =>
+      new Promise((r) => {
+        resolve = r;
+      }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Atualizar" }));
+  expect(confirmation).not.toBeChecked();
+  expect(confirmation).toBeDisabled();
+  expect(screen.queryByRole("list", { name: "Destinatários do lote" })).toBeNull();
+  expect(mocks.provision).not.toHaveBeenCalled();
+  await act(async () =>
+    resolve({ ok: true, owners: [], temporaryOwners: [{ email: replacement }] }),
+  );
+  expect(await screen.findByRole("list", { name: "Destinatários do lote" })).toHaveTextContent(
+    replacement,
+  );
+  const batch = screen.getByRole("button", { name: "Gerar e reunir senhas temporárias (1)" });
+  expect(batch).toBeDisabled();
+  fireEvent.click(confirmation);
+  expect(batch).toBeEnabled();
+  expect(mocks.provision).not.toHaveBeenCalled();
 });

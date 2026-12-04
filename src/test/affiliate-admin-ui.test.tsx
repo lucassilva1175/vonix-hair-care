@@ -851,6 +851,36 @@ describe("Vonix affiliate private panel", () => {
     expect(server.reviewAffiliateApplication).not.toHaveBeenCalled();
   });
 
+  it("requests contact reconciliation on demand, hides stale counts and never sends messages", async () => {
+    const reviewed = {
+      ...list([]),
+      stats: { pendente: 0, aprovada: 8, recusada: 6 },
+      mailStats: { pendente: 0, processando: 0, enviado: 8, falhou: 0, incerto: 0 },
+    };
+    server.getAffiliateApplications.mockResolvedValue(reviewed);
+    render(<Page />);
+    const operations = await screen.findByTestId("affiliate-c174-notification-operations");
+    await within(operations).findByText("Sem registro na fila");
+    expect(within(operations).queryByText("Com e-mail · revisar")).toBeNull();
+    server.getAffiliateApplications.mockResolvedValueOnce({
+      ...reviewed,
+      contactBreakdown: { withEmail: 0, withoutEmail: 6 },
+    });
+    fireEvent.click(
+      within(operations).getByRole("button", { name: "Conferir contagens por contato" }),
+    );
+    await within(operations).findByText("Com e-mail · revisar");
+    expect(within(operations).getByText("Sem e-mail · contato distinto")).toBeInTheDocument();
+    expect(server.getAffiliateApplications.mock.lastCall?.[0].data.includeContactBreakdown).toBe(
+      true,
+    );
+    fireEvent.click(within(operations).getByRole("button", { name: "Atualizar notificações" }));
+    await within(operations).findByText("Sem registro na fila");
+    expect(within(operations).queryByText("Com e-mail · revisar")).toBeNull();
+    expect(server.resendAffiliateApplicantInvite).not.toHaveBeenCalled();
+    expect(server.reviewAffiliateApplication).not.toHaveBeenCalled();
+  });
+
   it("C175 opens and clears the global missing-only filter without a textual search", async () => {
     const reviewed = {
       ...list([{ ...candidate, status: "aprovada", reviewed_at: "2026-11-10T12:00:00Z" }]),
@@ -886,6 +916,36 @@ describe("Vonix affiliate private panel", () => {
     );
     expect(await screen.findByRole("textbox", { name: /Buscar por nome/ })).toHaveValue("");
     expect(server.resendAffiliateApplicantInvite).not.toHaveBeenCalled();
+  });
+
+  it("opens separate globally paginated contact queues without triggering communications", async () => {
+    server.getAffiliateApplications.mockResolvedValue({
+      ...list([{ ...candidate, status: "aprovada", reviewed_at: "2026-11-10T12:00:00Z" }]),
+      stats: { pendente: 0, aprovada: 1, recusada: 0 },
+    });
+    render(<Page />);
+    const operations = await screen.findByTestId("affiliate-c174-notification-operations");
+    for (const [label, filter] of [
+      ["Sem registro · com e-mail", "sem_registro_com_email"],
+      ["Sem registro · sem e-mail", "sem_registro_sem_email"],
+    ] as const) {
+      const button = await within(operations).findByRole("button", { name: label });
+      fireEvent.click(button);
+      await waitFor(() =>
+        expect(server.getAffiliateApplications).toHaveBeenLastCalledWith({
+          data: { status: "todas", page: 0, search: undefined, mailStatus: filter },
+        }),
+      );
+      await waitFor(() =>
+        expect(within(operations).getByRole("button", { name: label })).toHaveAttribute(
+          "aria-pressed",
+          "true",
+        ),
+      );
+      expect(screen.queryByRole("textbox", { name: /Buscar por nome/ })).not.toBeInTheDocument();
+    }
+    expect(server.resendAffiliateApplicantInvite).not.toHaveBeenCalled();
+    expect(server.reviewAffiliateApplication).not.toHaveBeenCalled();
   });
 
   it("does not show stale coverage after failed refresh or inconsistent totals", async () => {
@@ -1821,7 +1881,12 @@ describe("Admin browser history privacy", () => {
     await screen.findByText(candidate.full_name);
     let finish!: (x: { authenticated: boolean }) => void;
     server.getAffiliateAdminSession.mockImplementationOnce(() => new Promise((r) => (finish = r)));
-    act(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
+    // Browser lifecycle is outside React event batching. Assert the DOM is
+    // already masked inside the same event turn, before a BFCache snapshot.
+    act(() => {
+      window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+      expect(screen.queryByText(candidate.full_name)).toBeNull();
+    });
     expect(screen.queryByText(candidate.full_name)).toBeNull();
     act(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
     expect(screen.getByText("Protegendo dados das candidatas")).toBeInTheDocument();
@@ -1831,6 +1896,28 @@ describe("Admin browser history privacy", () => {
     expect(await screen.findByText(/Sua sessão expirou/)).toBeInTheDocument();
     expect(server.reviewAffiliateApplication).not.toHaveBeenCalled();
     visibility.mockRestore();
+  });
+  it("masks a list response arriving after pagehide until the visible session is confirmed", async () => {
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    let finishList!: (x: ReturnType<typeof list>) => void;
+    let finishSession!: (x: { authenticated: boolean }) => void;
+    server.getAffiliateApplications.mockImplementationOnce(
+      () => new Promise((r) => (finishList = r)),
+    );
+    render(<Page />);
+    await waitFor(() => expect(server.getAffiliateApplications).toHaveBeenCalledOnce());
+    visibility.mockReturnValue("hidden");
+    act(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
+    await act(async () => finishList(list()));
+    expect(screen.queryByText(candidate.full_name)).toBeNull();
+    server.getAffiliateAdminSession.mockImplementationOnce(
+      () => new Promise((r) => (finishSession = r)),
+    );
+    visibility.mockReturnValue("visible");
+    act(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+    expect(screen.queryByText(candidate.full_name)).toBeNull();
+    await act(async () => finishSession({ authenticated: true }));
+    expect(await screen.findByText(candidate.full_name)).toBeInTheDocument();
   });
   it("clears unsubmitted legacy credentials on pagehide even before authorization", async () => {
     server.getAffiliateAdminSession.mockResolvedValue({ authenticated: false });

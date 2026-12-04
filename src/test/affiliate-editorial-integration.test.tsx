@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AffiliateLandingDiscovery } from "@/components/affiliate-landing";
 import {
   appendEditorialReferences,
+  editorialReferenceDownload,
+  moveEditorialReference,
   resolveEditorialReferences,
 } from "@/lib/affiliate-editorial-references";
 import { isProOnly, vitrine } from "@/lib/store";
@@ -251,4 +253,55 @@ describe("Local project restoration across the commercial journey", () => {
     expect(storage).not.toHaveBeenCalled();
     noDownload.mockRestore();
   });
+});
+
+it("prioritizes and exports only validated official references in the shared planner order", async () => {
+  const first = vitrine.find(
+    (p) => p.slug !== "botox-vonix" && resolveEditorialReferences([p.slug]).length,
+  )!.slug;
+  const slugs = [first, "botox-vonix"];
+  expect(moveEditorialReference([...slugs, "invalid", "botox-vonix"], "botox-vonix", -1)).toEqual(
+    [...slugs].reverse(),
+  );
+  expect(moveEditorialReference(slugs, first, -1)).toEqual(slugs);
+  expect(editorialReferenceDownload(["invalid"])).toBeNull();
+  render(<AffiliateLandingDiscovery sourceLinked recruitmentStatus="open" />);
+  const videos = screen.getByTestId("affiliate-c156-source-videos");
+  const planner = screen.getByTestId("affiliate-editorial-planner");
+  expect(within(videos).queryByRole("link", { name: "Baixar referências (.txt)" })).toBeNull();
+  fireEvent.click(within(planner).getAllByRole("checkbox")[0]!);
+  const buttons = within(videos).getAllByRole("button", { name: /Adicionar .* ao planejamento/ });
+  fireEvent.click(buttons[0]!);
+  fireEvent.click(buttons[1]!);
+  const list = within(videos).getByRole("list", { name: "Referências em ordem de prioridade" });
+  const links = () =>
+    within(list)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"));
+  const original = links();
+  expect(original).toHaveLength(2);
+  expect(within(list).getAllByRole("button", { name: /Subir prioridade/ })[0]).toBeDisabled();
+  fireEvent.click(within(list).getAllByRole("button", { name: /Subir prioridade/ })[1]!);
+  expect(links()).toEqual([...original].reverse());
+  const refs = within(planner).getByRole("complementary", {
+    name: "Referências do seu planejamento",
+  });
+  expect(
+    within(refs)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"))
+      .filter((href) => href?.startsWith("/produto/")),
+  ).toEqual(links());
+  const link = within(videos).getByRole("link", { name: "Baixar referências (.txt)" });
+  expect(link).toHaveAttribute("download", "vonix-referencias-oficiais.txt");
+  const content = decodeURIComponent(link.getAttribute("href")!.split(",")[1]!);
+  expect(content.indexOf("https://vonixhair.com" + original[1])).toBeLessThan(
+    content.indexOf("https://vonixhair.com" + original[0]),
+  );
+  expect(content).toContain("não são produtos recebidos");
+  expect(content).not.toMatch(/\/provas\/|\/depoimentos\//);
+  expect(within(planner).getByText("1 de 3 ideias preparadas")).toBeInTheDocument();
+  fireEvent.click(within(list).getAllByRole("button", { name: /Remover referência:/ })[0]!);
+  fireEvent.click(within(list).getAllByRole("button", { name: /Remover referência:/ })[0]!);
+  expect(within(videos).queryByRole("link", { name: "Baixar referências (.txt)" })).toBeNull();
 });

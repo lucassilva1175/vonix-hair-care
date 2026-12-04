@@ -34,6 +34,8 @@ const remediation = {
     "Conferir a revisão publicada contra o identificador da compilação candidata.",
   domain_entry_mismatch: "Eliminar divergência de revisões entre os domínios.",
   release_marker_missing: "Conferir se a página publicada contém os marcadores da versão esperada.",
+  server_release_marker_mismatch:
+    "Conferir a versão do servidor em cada resposta HTML, inclusive HEAD.",
   worker_allow_missing: "Conferir o contrato HTTP de leitura do worker sem executar POST.",
   anonymous_probe_marker:
     "Revisar o isolamento da sonda autenticada; não utilizar credenciais nesta auditoria.",
@@ -118,10 +120,13 @@ async function readLandingMarker(response) {
 export async function checkAffiliatePublicRelease({
   fetchImpl = globalThis.fetch,
   expectedEntry,
+  expectedMarker,
   strictReferrer = false,
 } = {}) {
   if (expectedEntry !== undefined && !entryPattern.test(expectedEntry))
     throw new Error("invalid_expected_entry");
+  if (expectedMarker !== undefined && !/^r77-[a-f0-9]{64}$/.test(expectedMarker))
+    throw new Error("invalid_expected_marker");
   const results = [];
   let deployedEntry = null;
   for (const domain of [official, ...aliases]) {
@@ -150,6 +155,11 @@ export async function checkAffiliatePublicRelease({
               (strictReferrer ? row.issues : row.warnings).push("alias_not_canonical");
             const expected = route === worker ? (method === "GET" ? 405 : 401) : 200;
             if (response.status !== expected) row.issues.push("unexpected_status");
+            if (route !== worker && response.status === 200) {
+              row.serverReleaseMarker = header(response, "x-vonix-affiliate-release");
+              if (expectedMarker && row.serverReleaseMarker !== expectedMarker)
+                row.issues.push("server_release_marker_mismatch");
+            }
             if (route !== landing) {
               const cache = directives(header(response, "cache-control"));
               if (
@@ -211,6 +221,12 @@ export async function checkAffiliatePublicRelease({
     strictReferrer,
     strictPublicChecksPassed: strictReferrer && results.every((row) => row.ok),
     candidateEntryMatched: expectedEntry !== undefined && expectedEntry === deployedEntry,
+    candidateMarkerMatched:
+      expectedMarker !== undefined &&
+      results.filter((r) => r.domain === official && r.route !== worker).length === 10 &&
+      results
+        .filter((r) => r.domain === official && r.route !== worker)
+        .every((r) => r.status === 200 && r.serverReleaseMarker === expectedMarker),
     releaseGate: summarizeReleaseGate(results, expectedEntry, deployedEntry, strictReferrer),
     productionAcceptanceVerified: false,
     deployedEntry,
@@ -226,14 +242,21 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     const args = process.argv.slice(2);
     let expectedEntry;
+    let expectedMarker;
     let strictReferrer = false;
     for (const arg of args) {
       if (arg === "--strict-referrer") strictReferrer = true;
       else if (arg.startsWith("--expected-entry=") && expectedEntry === undefined)
         expectedEntry = arg.slice("--expected-entry=".length);
+      else if (arg.startsWith("--expected-marker=") && expectedMarker === undefined)
+        expectedMarker = arg.slice("--expected-marker=".length);
       else throw new Error("invalid_argument");
     }
-    const report = await checkAffiliatePublicRelease({ expectedEntry, strictReferrer });
+    const report = await checkAffiliatePublicRelease({
+      expectedEntry,
+      expectedMarker,
+      strictReferrer,
+    });
     console.log(JSON.stringify(report, null, 2));
     if (!report.ok) process.exitCode = 1;
   } catch {

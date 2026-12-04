@@ -1,10 +1,17 @@
 import type { AffiliateStatus } from "@/lib/affiliate-application";
-import type { AffiliateMailCounters } from "@/lib/affiliate-applications.server";
-import { summarizeNotificationCoverage } from "@/lib/affiliate-notification-coverage";
+import type {
+  AffiliateContactBreakdown,
+  AffiliateMailCounters,
+} from "@/lib/affiliate-applications.server";
+import {
+  reconciledContactBreakdown,
+  summarizeNotificationCoverage,
+} from "@/lib/affiliate-notification-coverage";
 
 export function summarizeAffiliateOperations(
   stats: Record<AffiliateStatus, number>,
   mail: AffiliateMailCounters,
+  contactBreakdown?: AffiliateContactBreakdown | null,
 ) {
   if (
     [stats.pendente, stats.aprovada, stats.recusada].some(
@@ -25,6 +32,7 @@ export function summarizeAffiliateOperations(
     decided: coverage.decided,
     recorded: coverage.recorded,
     missing: coverage.missing,
+    contactBreakdown: reconciledContactBreakdown(contactBreakdown, coverage.missing),
     attention: coverage.attention,
     queued: mail.pendente,
     processing: mail.processando,
@@ -66,6 +74,13 @@ export function affiliateOperationsReport(summary: AffiliateOperationsSummary, c
     "NOTIFICAÇÕES",
     "Decisões com registro na fila: " + summary.recorded,
     "Decisões sem registro na fila: " + summary.missing,
+    ...(summary.contactBreakdown
+      ? [
+          "Sem registro, com e-mail cadastrado: " + summary.contactBreakdown.withEmail,
+          "Sem registro, sem e-mail cadastrado: " + summary.contactBreakdown.withoutEmail,
+          "Contagens por contato reconciliadas com o total da consulta; não atestam entrega.",
+        ]
+      : ["Divisão por contato: não confirmada nesta consulta."]),
     "Cobertura de registros / decisões: " + formatAffiliatePercent(summary.notificationPercent),
     "Aguardando processamento: " + summary.queued,
     "Em processamento: " + summary.processing,

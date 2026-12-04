@@ -43,3 +43,23 @@ export function appendEditorialReferences(plan: string, slugs: readonly string[]
     "Referências para pesquisa editorial, não são produtos recebidos, pedidos ou kit de inscrição. Confira o rótulo e as orientações oficiais; não simule uso.",
   ].join("\n\n");
 }
+
+/** Reorder only the current, validated catalogue selection, retaining its limit. */
+export function moveEditorialReference(slugs: readonly string[], slug: string, offset: -1 | 1) {
+  const valid = resolveEditorialReferences(slugs).map((item) => item.slug);
+  const index = valid.indexOf(slug);
+  const target = index + offset;
+  if (index < 0 || target < 0 || target >= valid.length || (offset !== -1 && offset !== 1))
+    return valid;
+  const [item] = valid.splice(index, 1);
+  valid.splice(target, 0, item!);
+  return valid;
+}
+export function editorialReferenceDownload(slugs: readonly string[]) {
+  if (!resolveEditorialReferences(slugs).length) return null;
+  const text = appendEditorialReferences("VONIX HAIR · LISTA DE PESQUISA EDITORIAL", slugs);
+  return {
+    href: "data:text/plain;charset=utf-8," + encodeURIComponent(text),
+    download: "vonix-referencias-oficiais.txt",
+  };
+}

@@ -1,9 +1,17 @@
 import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { useEffect, useState } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Download, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AffiliateApplyLink } from "@/components/affiliate-apply-link";
-import { illustrativeEarnings, parseIllustrativeSales } from "@/lib/affiliate-marketing-math";
+import {
+  illustrativeEarnings,
+  parseIllustrativeSales,
+  illustrativeScenarioKey,
+  addIllustrativeScenario,
+  illustrativeScenarioReport,
+  ILLUSTRATIVE_SCENARIO_LIMIT,
+  type IllustrativeScenario,
+} from "@/lib/affiliate-marketing-math";
 
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -14,6 +22,7 @@ export function AffiliateEarningsSimulator({ compact = false }: { compact?: bool
   const [includeBonus, setIncludeBonus] = useState(false);
   const [salesText, setSalesText] = useState("2500");
   const [invalidSales, setInvalidSales] = useState(false);
+  const [scenarios, setScenarios] = useState<IllustrativeScenario[]>([]);
   function amountText(value: number) {
     return String(value).replace(".", ",");
   }
@@ -27,6 +36,11 @@ export function AffiliateEarningsSimulator({ compact = false }: { compact?: bool
   const result = illustrativeEarnings(sales);
   const bonus = includeBonus ? result.bonus : 0;
   const total = includeBonus ? result.total : result.commission;
+  const current = { sales: result.sales, includeBonus };
+  const duplicate = scenarios.some(
+    (s) => illustrativeScenarioKey(s) === illustrativeScenarioKey(current),
+  );
+  const atLimit = scenarios.length >= ILLUSTRATIVE_SCENARIO_LIMIT;
   return (
     <div
       className={compact ? "py-5 sm:py-7" : "mt-12 border-y border-border py-8 sm:py-12"}
@@ -230,6 +244,143 @@ export function AffiliateEarningsSimulator({ compact = false }: { compact?: bool
           </p>
         </output>
       </div>
+      <section
+        aria-labelledby="illustrative-comparison-title"
+        data-testid="affiliate-scenario-comparison"
+        className="mt-8 rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4 sm:p-6"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold text-[var(--vx-muted)]">Planejamento pessoal</p>
+            <h4
+              id="illustrative-comparison-title"
+              className="mt-2 font-display text-2xl text-[var(--vx-ink)]"
+            >
+              Compare até três hipóteses
+            </h4>
+            <p className="mt-2 text-xs leading-relaxed text-[var(--vx-muted)]">
+              Guarde cenários de cálculo independentes para comparar. A lista é temporária, não
+              prevê renda e não é enviada à Vonix.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={!ready || invalidSales || duplicate || atLimit}
+            onClick={() => setScenarios((previous) => addIllustrativeScenario(previous, current))}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--vx-accent)] px-4 text-sm font-bold text-[var(--vx-on-accent)] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            <Plus aria-hidden="true" className="size-4" /> Guardar cenário atual
+          </button>
+        </div>
+        <p aria-live="polite" className="mt-3 text-xs font-semibold text-[var(--vx-muted)]">
+          {scenarios.length} de {ILLUSTRATIVE_SCENARIO_LIMIT} cenários ·{" "}
+          {invalidSales
+            ? "corrija o valor antes de guardar"
+            : duplicate
+              ? "cenário atual já guardado"
+              : atLimit
+                ? "remova um cenário para guardar outro"
+                : "pronto para comparar"}
+        </p>
+        {scenarios.length > 0 && (
+          <>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {scenarios.map((scenario, index) => {
+                const calculation = illustrativeEarnings(scenario.sales);
+                const key = illustrativeScenarioKey(scenario);
+                return (
+                  <article
+                    key={key}
+                    aria-label={"Cenário " + (index + 1)}
+                    className="min-w-0 rounded-xl border border-[var(--vx-rule)] p-4"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <h5 className="text-xs font-bold text-[var(--vx-muted)]">
+                        Cenário {index + 1}
+                      </h5>
+                      <button
+                        type="button"
+                        aria-label={"Remover cenário " + (index + 1)}
+                        onClick={() =>
+                          setScenarios((previous) =>
+                            previous.filter((s) => illustrativeScenarioKey(s) !== key),
+                          )
+                        }
+                        className="grid size-11 shrink-0 place-items-center rounded-lg border border-[var(--vx-rule)] focus-visible:outline-2"
+                      >
+                        <X aria-hidden="true" className="size-4" />
+                      </button>
+                    </div>
+                    <dl className="mt-3 space-y-2 text-sm">
+                      <div>
+                        <dt className="text-xs text-[var(--vx-muted)]">Vendas hipotéticas</dt>
+                        <dd className="font-semibold tabular-nums">
+                          {money.format(calculation.sales)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-[var(--vx-muted)]">Comissão · 8%</dt>
+                        <dd className="font-semibold tabular-nums">
+                          {money.format(calculation.commission)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-[var(--vx-muted)]">Bônus condicional</dt>
+                        <dd>
+                          {scenario.includeBonus
+                            ? money.format(calculation.bonus) + " (se elegível)"
+                            : "Não incluído"}
+                        </dd>
+                      </div>
+                      <div className="border-t border-[var(--vx-rule)] pt-3">
+                        <dt className="text-xs text-[var(--vx-muted)]">Total ilustrativo</dt>
+                        <dd className="font-display text-2xl tabular-nums">
+                          {money.format(
+                            scenario.includeBonus ? calculation.total : calculation.commission,
+                          )}
+                        </dd>
+                      </div>
+                    </dl>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        chooseSales(scenario.sales);
+                        setIncludeBonus(scenario.includeBonus);
+                      }}
+                      className="mt-3 min-h-11 text-xs font-bold underline underline-offset-4 focus-visible:outline-2"
+                    >
+                      Usar cenário {index + 1} no simulador
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <a
+                href={
+                  "data:text/plain;charset=utf-8," +
+                  encodeURIComponent(illustrativeScenarioReport(scenarios))
+                }
+                download="vonix-cenarios-ilustrativos.txt"
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--vx-rule)] px-3 text-xs font-bold focus-visible:outline-2"
+              >
+                <Download aria-hidden="true" className="size-4" /> Baixar comparação (.txt)
+              </a>
+              <button
+                type="button"
+                onClick={() => setScenarios([])}
+                className="min-h-11 text-xs font-bold underline underline-offset-4 focus-visible:outline-2"
+              >
+                Limpar comparação
+              </button>
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-[var(--vx-muted)]">
+              Não some os cenários como se fossem rendimentos acumulados. O bônus é somente uma
+              hipótese de elegibilidade.
+            </p>
+          </>
+        )}
+      </section>
     </div>
   );
 }

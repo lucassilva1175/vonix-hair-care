@@ -54,7 +54,9 @@ describe("C100 — descoberta criativa compacta antes da inscrição", () => {
       "#inscricao",
     ]);
     fireEvent.click(screen.getAllByTestId("affiliate-c100-path-button")[1]!);
-    const hrefs = Array.from(container.querySelectorAll("a")).map((a) => a.getAttribute("href"));
+    const hrefs = Array.from(container.querySelectorAll("a:not([download])")).map((a) =>
+      a.getAttribute("href"),
+    );
     expect(hrefs).toEqual([
       "#inscricao",
       "#inscricao",
@@ -74,6 +76,12 @@ describe("C100 — descoberta criativa compacta antes da inscrição", () => {
     const productLink = screen.getByTestId("affiliate-c113-official-product-link");
     expect(productLink).toHaveAttribute("target", "_blank");
     expect(productLink).toHaveAttribute("rel", "noopener noreferrer");
+    const download = screen.getByRole("link", { name: "Baixar roteiro" });
+    expect(download.getAttribute("download")).toMatch(/^vonix-roteiro-[a-z]+\.txt$/);
+    const content = decodeURIComponent(download.getAttribute("href")!.split(",")[1]!);
+    expect(content).toContain("https://vonixhair.com/produto/mascara-reparacao-nutri-repair");
+    expect(content).toContain("Não simule uso de produto");
+    expect(content).toContain("CHECKLIST DE PRODUÇÃO");
   });
 
   it("recupera a foto e permite copiar o roteiro com a fonte oficial", async () => {

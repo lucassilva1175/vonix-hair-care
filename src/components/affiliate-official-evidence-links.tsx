@@ -3,12 +3,17 @@ import { AffiliateStorefrontProof } from "@/components/affiliate-storefront-proo
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
   EDITORIAL_REFERENCE_LIMIT,
+  editorialReferenceDownload,
+  moveEditorialReference,
   resolveEditorialReferences,
   toggleEditorialReference,
 } from "@/lib/affiliate-editorial-references";
 import { affiliateSearchTerms, matchesAffiliateSearch } from "@/lib/affiliate-catalog-search";
 import {
   ArrowUpRight,
+  ArrowUp,
+  ArrowDown,
+  Download,
   Bookmark,
   Check,
   Film,
@@ -92,6 +97,7 @@ export function AffiliateOfficialEvidenceLinks({
   const selectedReferences = referenceSelection?.[0] ?? [];
   const selectedItems = resolveEditorialReferences(selectedReferences);
   const selectedCount = selectedItems.length;
+  const referenceDownload = editorialReferenceDownload(selectedReferences);
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
@@ -542,12 +548,24 @@ export function AffiliateOfficialEvidenceLinks({
                     </p>
                   </div>
                   {selectedCount > 0 && (
-                    <a
-                      href="#planejamento-criativo"
-                      className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--vx-accent)] px-4 text-sm font-bold text-[var(--vx-on-accent)] focus-visible:outline-2 focus-visible:outline-offset-4"
-                    >
-                      Abrir meu planejamento <ArrowUpRight aria-hidden="true" className="size-4" />
-                    </a>
+                    <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+                      {referenceDownload && (
+                        <a
+                          {...referenceDownload}
+                          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 text-xs font-bold text-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-offset-2"
+                        >
+                          <Download aria-hidden="true" className="size-4" /> Baixar referências
+                          (.txt)
+                        </a>
+                      )}
+                      <a
+                        href="#planejamento-criativo"
+                        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--vx-accent)] px-4 text-sm font-bold text-[var(--vx-on-accent)] focus-visible:outline-2 focus-visible:outline-offset-4"
+                      >
+                        Abrir meu planejamento{" "}
+                        <ArrowUpRight aria-hidden="true" className="size-4" />
+                      </a>
+                    </div>
                   )}
                 </div>
                 {selectedCount > selectedVideoCount && (
@@ -560,13 +578,19 @@ export function AffiliateOfficialEvidenceLinks({
                   </a>
                 )}
                 {selectedItems.length ? (
-                  <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-                    {selectedItems.map((item) => (
+                  <ul
+                    aria-label="Referências em ordem de prioridade"
+                    className="mt-4 grid gap-2 sm:grid-cols-2"
+                  >
+                    {selectedItems.map((item, index) => (
                       <li
                         key={item.slug}
                         className="flex min-w-0 items-center gap-2 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3"
                       >
                         <div className="min-w-0 flex-1">
+                          <span className="mb-1 block text-xs font-semibold text-[var(--vx-muted)]">
+                            Prioridade {index + 1}
+                          </span>
                           <a
                             href={affiliateStorefrontHref(item.href)}
                             target="_blank"
@@ -581,6 +605,34 @@ export function AffiliateOfficialEvidenceLinks({
                             {item.category}
                             {item.professional ? " · Uso exclusivamente profissional" : ""}
                           </p>
+                        </div>
+                        <div className="flex shrink-0 flex-col gap-1">
+                          <button
+                            type="button"
+                            disabled={index === 0}
+                            aria-label={"Subir prioridade: " + item.name}
+                            onClick={() =>
+                              referenceSelection[1]((previous) =>
+                                moveEditorialReference(previous, item.slug, -1),
+                              )
+                            }
+                            className="grid size-11 place-items-center rounded-lg border border-[var(--vx-rule)] disabled:opacity-40 focus-visible:outline-2"
+                          >
+                            <ArrowUp aria-hidden="true" className="size-4" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={index === selectedItems.length - 1}
+                            aria-label={"Descer prioridade: " + item.name}
+                            onClick={() =>
+                              referenceSelection[1]((previous) =>
+                                moveEditorialReference(previous, item.slug, 1),
+                              )
+                            }
+                            className="grid size-11 place-items-center rounded-lg border border-[var(--vx-rule)] disabled:opacity-40 focus-visible:outline-2"
+                          >
+                            <ArrowDown aria-hidden="true" className="size-4" />
+                          </button>
                         </div>
                         <button
                           type="button"

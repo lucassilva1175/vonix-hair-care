@@ -1,7 +1,14 @@
 import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { useRef, useState } from "react";
-import { ArrowUpRight, BookOpenCheck, Clapperboard, ClipboardCopy, Images } from "lucide-react";
-import { buildCreativeBrief } from "@/lib/affiliate-creative-brief";
+import {
+  ArrowUpRight,
+  BookOpenCheck,
+  Clapperboard,
+  ClipboardCopy,
+  Download,
+  Images,
+} from "lucide-react";
+import { buildCreativeBrief, creativeBriefDownload } from "@/lib/affiliate-creative-brief";
 import { affiliateCreatorProductStories } from "@/data/affiliate-creator-product-stories";
 
 type ProductStory = (typeof affiliateCreatorProductStories)[number];
@@ -109,7 +116,9 @@ export function AffiliateCreatorProductStory({
                 <span className="block text-xs font-bold normal-case tracking-normal text-[var(--vx-muted)]">
                   0{index + 1} / {take.label}
                 </span>
-                <span className="mt-2 block text-xs leading-[1.6] text-[var(--vx-ink)]">{take.text}</span>
+                <span className="mt-2 block text-xs leading-[1.6] text-[var(--vx-ink)]">
+                  {take.text}
+                </span>
               </li>
             ))}
           </ol>
@@ -133,6 +142,13 @@ export function AffiliateCreatorProductStory({
               <ClipboardCopy aria-hidden="true" className="size-4" />
               {copyState === "copying" ? "Copiando..." : "Copiar roteiro com fonte"}
             </button>
+            <a
+              {...creativeBriefDownload(brief, story.profileId)}
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--vx-rule)] px-4 py-2.5 text-sm font-bold text-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-offset-4"
+            >
+              <Download aria-hidden="true" className="size-4" />
+              Baixar roteiro
+            </a>
             {plannerAvailable && (
               <a
                 href="#planejamento-criativo"

@@ -232,7 +232,10 @@ describe("Team access lifecycle and duplicate protection", () => {
     fireEvent.change(screen.getByLabelText("Confirmar nova senha"), {
       target: { value: "NewSyntheticPassword2026!" },
     });
-    act(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
+    act(() => {
+      window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+      expect(screen.queryByDisplayValue("NewSyntheticPassword2026!")).toBeNull();
+    });
     expect(screen.queryByDisplayValue("NewSyntheticPassword2026!")).toBeNull();
     act(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
     await screen.findByLabelText("Senha pessoal");

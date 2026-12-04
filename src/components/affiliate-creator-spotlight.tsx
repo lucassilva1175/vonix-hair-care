@@ -27,9 +27,10 @@ export function AffiliateCreatorSpotlight({
 
   return (
     <section
+      id="estilos-criativos"
       data-testid="affiliate-c100-creator-spotlight"
       aria-labelledby="affiliate-c100-title"
-      className="border-b border-[var(--vx-rule)] bg-[var(--vx-surface)] px-5 py-6 text-[var(--vx-ink)] sm:py-9"
+      className="scroll-mt-32 border-b border-[var(--vx-rule)] bg-[var(--vx-surface)] px-5 py-6 text-[var(--vx-ink)] sm:py-9"
     >
       <div className="mx-auto max-w-7xl">
         <div className="flex flex-wrap items-end justify-between gap-5">
@@ -41,7 +42,8 @@ export function AffiliateCreatorSpotlight({
               id="affiliate-c100-title"
               className="mt-2 font-display text-3xl leading-tight sm:text-4xl"
             >
-              Três caminhos. <span className="not-italic text-[var(--vx-ink)]">Um começo possível.</span>
+              Três caminhos.{" "}
+              <span className="not-italic text-[var(--vx-ink)]">Um começo possível.</span>
             </h2>
             <p className="mt-3 text-sm leading-[1.7] text-[var(--vx-ink)]">
               Escolha um estilo e veja um roteiro visual criado com produtos reais do catálogo.
@@ -64,7 +66,7 @@ export function AffiliateCreatorSpotlight({
           aria-expanded={mobileStylesExpanded}
           onClick={() => {
             setMobileStylesExpanded((expanded) => !expanded);
-            setSelected(null);
+            // Keep the selected inspiration available when collapsing the options.
           }}
           className="mt-3 flex min-h-12 w-full items-center justify-between gap-2 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 py-2.5 text-left text-xs font-bold text-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--vx-focus)] sm:hidden"
         >
@@ -118,7 +120,7 @@ export function AffiliateCreatorSpotlight({
               aria-controls={selected === index ? "affiliate-c100-selected-path" : undefined}
               onClick={() => setSelected((previous) => (previous === index ? null : index))}
               className={
-                "group relative isolate flex min-h-36 min-w-0 overflow-hidden rounded-[1.35rem] border-2 text-left shadow-none transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-none motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--vx-focus)] sm:min-h-64 " +
+                "group grid min-h-36 min-w-0 grid-cols-[minmax(5.5rem,.75fr)_minmax(0,1.25fr)] overflow-hidden rounded-[1.35rem] border-2 bg-[var(--vx-ink)] text-left shadow-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--vx-focus)] sm:grid-cols-1 sm:grid-rows-[minmax(10rem,1fr)_auto] " +
                 (selected === index ? "border-[var(--vx-rule-strong)]" : "border-transparent")
               }
             >
@@ -130,14 +132,10 @@ export function AffiliateCreatorSpotlight({
                 height={480}
                 loading="lazy"
                 decoding="async"
-                className="absolute inset-0 h-full w-full object-cover transition-transform duration-500  motion-reduce:transition-none"
+                className="block h-full min-h-36 w-full object-cover sm:min-h-44 sm:max-h-56"
               />
-              <span
-                aria-hidden="true"
-                className="absolute inset-0 bg-[var(--vx-ink)]"
-              />
-              <span className="relative flex min-h-36 w-full flex-col justify-between gap-4 p-4 text-[var(--vx-on-accent)] sm:min-h-64 sm:p-5">
-                <span className="flex items-center justify-between gap-2">
+              <span className="flex min-w-0 flex-col justify-between gap-3 bg-[var(--vx-ink)] p-3 text-[var(--vx-on-accent)] sm:p-5">
+                <span className="flex flex-wrap items-center justify-between gap-1.5">
                   <span className="rounded-full border border-[var(--vx-rule)]/60 bg-[var(--vx-ink)]/50 px-3 py-1.5 text-xs font-bold tracking-normal">
                     0{index + 1} / 03
                   </span>
@@ -152,7 +150,7 @@ export function AffiliateCreatorSpotlight({
                   <span className="block text-xs font-semibold normal-case tracking-normal text-[var(--vx-on-accent)]/85">
                     Uma ideia para seu perfil
                   </span>
-                  <span className="mt-1 block font-display text-2xl leading-tight sm:text-[1.6rem]">
+                  <span className="mt-1 block break-words font-display text-xl leading-tight sm:text-[1.6rem]">
                     {path.shortLabel}
                   </span>
                   <span className="mt-2 block text-xs font-medium text-[var(--vx-on-accent)]/90">

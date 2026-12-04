@@ -1,6 +1,7 @@
 import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import {
   ArrowRight,
   CheckCircle2,
@@ -48,6 +49,7 @@ import type {
 } from "@/lib/affiliate-application";
 import type {
   AffiliateMailCounters,
+  AffiliateContactBreakdown,
   AffiliateListStatus,
   AffiliateMailFilter as AffiliateQueueFilter,
 } from "@/lib/affiliate-applications.server";
@@ -230,6 +232,8 @@ export function AffiliateAdminPage() {
     incerto: 0,
   });
   const [notificationStatsFresh, setNotificationStatsFresh] = useState(false);
+  const [contactBreakdown, setContactBreakdown] = useState<AffiliateContactBreakdown | null>(null);
+  const [contactBreakdownRequested, setContactBreakdownRequested] = useState(false);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [listError, setListError] = useState("");
@@ -265,7 +269,8 @@ export function AffiliateAdminPage() {
     databaseResponding: boolean;
     governanceResponding: boolean;
     recruitmentOpen: boolean;
-    checkedAt: number;
+    checkedAt?: number;
+    releaseMarker?: string;
   } | null>(null);
   const [retentionPendingDays, setRetentionPendingDays] = useState(90);
   const [retentionRejectedDays, setRetentionRejectedDays] = useState(180);
@@ -305,6 +310,14 @@ export function AffiliateAdminPage() {
 
   const concealTransientData = useCallback(() => {
     requiresVisibleSessionCheck.current = true;
+    // The always-installed listener must mask private rows even before the
+    // authorized listener has committed, including the initial login/list race.
+    privateDetailVersion.current++;
+    setPrivateDetail(null);
+    setPrivateDetailLoading(null);
+    setPrivateDetailError(null);
+    setSessionRechecking(true);
+    setSessionRecheckFailed(false);
     legacyLoginEpoch.current++;
     readinessVersion.current++;
     readinessInFlight.current = null;
@@ -326,15 +339,17 @@ export function AffiliateAdminPage() {
     setOtp("");
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    // A page can enter BFCache before a scheduled React render commits.
+    const onPageHide = () => flushSync(concealTransientData);
     const onVisibilityChange = () => {
-      if (document.visibilityState === "hidden") concealTransientData();
+      if (document.visibilityState === "hidden") onPageHide();
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
-    window.addEventListener("pagehide", concealTransientData);
+    window.addEventListener("pagehide", onPageHide);
     return () => {
       document.removeEventListener("visibilitychange", onVisibilityChange);
-      window.removeEventListener("pagehide", concealTransientData);
+      window.removeEventListener("pagehide", onPageHide);
     };
   }, [concealTransientData]);
 
@@ -362,6 +377,8 @@ export function AffiliateAdminPage() {
     setStats({ pendente: 0, aprovada: 0, recusada: 0 });
     setMailStats({ pendente: 0, processando: 0, enviado: 0, falhou: 0, incerto: 0 });
     setNotificationStatsFresh(false);
+    setContactBreakdown(null);
+    setContactBreakdownRequested(false);
     setListError("");
     setTotal(0);
     mutationInFlight.current = null;
@@ -411,6 +428,7 @@ export function AffiliateAdminPage() {
     nextMailFilter: AffiliateQueueFilter | null = mailFilter,
     internalAfterMutation = false,
     requestedOrder = queueOrder,
+    includeContactBreakdown = false,
   ) {
     const nextOrder =
       nextStatus === "pendente" && !nextSearch.trim() && nextMailFilter === null
@@ -429,6 +447,8 @@ export function AffiliateAdminPage() {
     setApplications([]);
     setTotal(0);
     setNotificationStatsFresh(false);
+    setContactBreakdown(null);
+    setContactBreakdownRequested(includeContactBreakdown);
     setListCheckedAt(null);
     setListError("");
     setErasureId(null);
@@ -465,6 +485,7 @@ export function AffiliateAdminPage() {
             search: nextSearch || undefined,
             mailStatus: nextMailFilter,
             ...(nextOrder === "oldest" ? { order: "oldest" as const } : {}),
+            ...(includeContactBreakdown ? { includeContactBreakdown: true } : {}),
           },
         }),
       );
@@ -485,6 +506,7 @@ export function AffiliateAdminPage() {
           nextMailFilter,
           internalAfterMutation,
           nextOrder,
+          includeContactBreakdown,
         );
         return;
       }
@@ -492,10 +514,8 @@ export function AffiliateAdminPage() {
       // A background tab may finish its initial list request before the
       // visibility listener is installed. Never expose candidate details
       // until the tab becomes visible and its signed session is revalidated.
-      if (document.visibilityState === "hidden") {
-        requiresVisibleSessionCheck.current = true;
-        setSessionRechecking(true);
-      }
+      if (document.visibilityState === "hidden") requiresVisibleSessionCheck.current = true;
+      if (requiresVisibleSessionCheck.current) setSessionRechecking(true);
       setStatus(nextStatus);
       setMailFilter(nextMailFilter);
       setPage(nextPage);
@@ -517,6 +537,7 @@ export function AffiliateAdminPage() {
       }
       setStats(response.stats);
       setMailStats(response.mailStats);
+      setContactBreakdown(response.contactBreakdown ?? null);
       setNotificationStatsFresh(true);
       setListCheckedAt(Date.now());
       setTotal(response.total);
@@ -569,7 +590,7 @@ export function AffiliateAdminPage() {
   // A tab left open can outlive the signed two-hour admin session. Recheck
   // authorization when it becomes active rather than leaving applicant data
   // visible until the operator attempts a new action.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!authorized) return;
     let active = true;
     let inFlight = false;
@@ -1025,7 +1046,7 @@ export function AffiliateAdminPage() {
         if (!sessionExpired(result.reason)) setError(result.reason);
         return;
       }
-      setReadiness({ ...result, checkedAt: Date.now() });
+      setReadiness(result);
     } catch {
       if (isCurrent()) setError("Não foi possível verificar a preparação do programa.");
     } finally {
@@ -1127,7 +1148,7 @@ export function AffiliateAdminPage() {
 
   async function applySearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (mailFilter === "sem_registro" || mutationInFlight.current || loading) return;
+    if (mailFilter?.startsWith("sem_registro") || mutationInFlight.current || loading) return;
     await load(status, 0, searchText.trim());
   }
 
@@ -1430,6 +1451,9 @@ export function AffiliateAdminPage() {
               onPending={() => openOperationalQueue("pendente", null)}
               onDecisions={() => openOperationalQueue("todas", null)}
               onMissing={() => openOperationalQueue("todas", "sem_registro")}
+              contactBreakdown={contactBreakdown}
+              onMissingWithEmail={() => openOperationalQueue("todas", "sem_registro_com_email")}
+              onMissingWithoutEmail={() => openOperationalQueue("todas", "sem_registro_sem_email")}
               onUncertain={() => openOperationalQueue("todas", "incerto")}
               onFailed={() => openOperationalQueue("todas", "falhou")}
             />
@@ -1490,7 +1514,36 @@ export function AffiliateAdminPage() {
                 loading={loading || workingId !== null}
                 checkedAt={listCheckedAt}
                 onRefresh={() => void load(status, page, search, mailFilter)}
+                contactBreakdown={contactBreakdown}
+                contactBreakdownRequested={contactBreakdownRequested}
+                onCheckContactBreakdown={() => {
+                  if (loading || mutationInFlight.current || document.visibilityState === "hidden")
+                    return;
+                  void load(status, page, search, mailFilter, false, queueOrder, true);
+                }}
                 missingSelected={mailFilter === "sem_registro"}
+                missingWithEmailSelected={mailFilter === "sem_registro_com_email"}
+                missingWithoutEmailSelected={mailFilter === "sem_registro_sem_email"}
+                onReviewMissingWithEmail={() => {
+                  setSearchText("");
+                  setNotice("");
+                  void load(
+                    "todas",
+                    0,
+                    "",
+                    mailFilter === "sem_registro_com_email" ? null : "sem_registro_com_email",
+                  );
+                }}
+                onReviewMissingWithoutEmail={() => {
+                  setSearchText("");
+                  setNotice("");
+                  void load(
+                    "todas",
+                    0,
+                    "",
+                    mailFilter === "sem_registro_sem_email" ? null : "sem_registro_sem_email",
+                  );
+                }}
                 onReviewMissing={() => {
                   setSearchText("");
                   setNotice("");
@@ -1516,7 +1569,11 @@ export function AffiliateAdminPage() {
                     " — " +
                       (mailFilter === "sem_registro"
                         ? "Sem registro"
-                        : MAIL_STATUS.find((item) => item.key === mailFilter)?.label)}
+                        : mailFilter === "sem_registro_com_email"
+                          ? "Sem registro · com e-mail"
+                          : mailFilter === "sem_registro_sem_email"
+                            ? "Sem registro · sem e-mail"
+                            : MAIL_STATUS.find((item) => item.key === mailFilter)?.label)}
                 </h2>
                 <p className="mt-1 text-xs text-[var(--vx-muted)]">
                   {loading
@@ -1552,7 +1609,7 @@ export function AffiliateAdminPage() {
                   </button>
                 )}
               </div>
-              {mailFilter === "sem_registro" ? (
+              {mailFilter?.startsWith("sem_registro") ? (
                 <p className="max-w-sm text-xs leading-relaxed text-[var(--vx-muted)]">
                   Fila global paginada, sem busca textual. Para buscar uma candidata pelo nome ou
                   perfil, use todas as decisões analisadas.
@@ -2419,7 +2476,13 @@ export function AffiliateAdminPage() {
                                 : "font-semibold text-[var(--vx-warning)]"
                             }
                           >
-                            {item.ok ? "Configurado" : "Pendente"}
+                            {item.id === "launch"
+                              ? item.ok
+                                ? "Habilitada"
+                                : "Fechada"
+                              : item.ok
+                                ? "Configurado"
+                                : "Pendente"}
                           </span>
                         </div>
                       ))}

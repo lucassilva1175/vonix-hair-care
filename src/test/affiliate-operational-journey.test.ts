@@ -297,6 +297,35 @@ class Fixture {
         },
       });
     }
+    if (route === "vonix_affiliate_applications" && method === "HEAD") {
+      expect(headers.get("prefer")).toBe("count=exact");
+      expect(url.searchParams.get("select")).toBe("id,vonix_affiliate_mail_outbox()");
+      expect(url.searchParams.get("status")).toBe("in.(aprovada,recusada)");
+      expect(url.searchParams.get("vonix_affiliate_mail_outbox")).toBe("is.null");
+      expect(url.searchParams.get("limit")).toBe("1");
+      const predicate = url.searchParams.get("email");
+      if (predicate !== "is.null" && predicate !== "not.is.null")
+        throw Error("Unexpected contact predicate");
+      const withEmail = predicate === "not.is.null";
+      const count = useSql
+        ? Number(
+            sql(
+              "SELECT count(*) FROM public.vonix_affiliate_applications a WHERE a.status IN ('aprovada','recusada') AND a.email IS " +
+                (withEmail ? "NOT NULL" : "NULL") +
+                " AND NOT EXISTS (SELECT 1 FROM public.vonix_affiliate_mail_outbox m WHERE m.application_id=a.id);",
+            ).text,
+          )
+        : this.rows.filter(
+            (r) =>
+              ["aprovada", "recusada"].includes(r.status) &&
+              (r.email !== null) === withEmail &&
+              !this.mail.some((m) => m.application_id === r.id),
+          ).length;
+      return new Response(null, {
+        status: count > 1 ? 206 : 200,
+        headers: { "content-range": (count ? "0-0" : "*") + "/" + count },
+      });
+    }
     if (route === "vonix_affiliate_applications" && method === "GET") {
       const columns = (url.searchParams.get("select") ?? "").split(",");
       const allowed = [
@@ -955,6 +984,39 @@ describe(
         }),
       ).toMatchObject({ ok: true, emailSent: false, notification: "review" });
       expect(fixture.outbox(missing.id)).toHaveLength(0);
+      expect(fixture.provider).toHaveLength(0);
+      const before = fixture.requests.length;
+      boundary.session = false;
+      expect(
+        (
+          await getAffiliateApplications({
+            data: { status: "pendente", page: 0, order: "oldest", includeContactBreakdown: true },
+          })
+        ).ok,
+      ).toBe(false);
+      expect(fixture.requests).toHaveLength(before);
+      boundary.session = true;
+      boundary.origin = false;
+      expect(
+        (
+          await getAffiliateApplications({
+            data: { status: "pendente", page: 0, order: "oldest", includeContactBreakdown: true },
+          })
+        ).ok,
+      ).toBe(false);
+      expect(fixture.requests).toHaveLength(before);
+      boundary.origin = true;
+      const counts = await getAffiliateApplications({
+        data: { status: "pendente", page: 0, order: "oldest", includeContactBreakdown: true },
+      });
+      expect(counts.ok).toBe(true);
+      if (!counts.ok) throw Error("contact reconciliation unavailable");
+      expect(counts.contactBreakdown).toEqual({ withEmail: 1, withoutEmail: 1 });
+      expect(
+        fixture.requests
+          .slice(before)
+          .filter((x) => x === "HEAD /rest/v1/vonix_affiliate_applications"),
+      ).toHaveLength(2);
       expect(fixture.provider).toHaveLength(0);
       expect(
         await getAffiliateStatusByCode({ data: { code: another.trackingCode } }),

@@ -421,7 +421,11 @@ describe("Legacy tracker history and read recovery", () => {
     }));
     render(<AffiliateApplicationTracker />);
     await screen.findByText("Candidatura aprovada");
-    act(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
+    act(() => {
+      window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+      expect(screen.queryByText("private@example.invalid")).toBeNull();
+      expect(screen.queryByText("Candidatura aprovada")).toBeNull();
+    });
     expect(screen.queryByText("private@example.invalid")).toBeNull();
     expect(screen.queryByText("Candidatura aprovada")).toBeNull();
     await act(async () => {

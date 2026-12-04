@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "zod";
 import { legacyOwnApplicationSchema } from "@/lib/affiliate-private-status-contract";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import {
   ArrowRight,
   CheckCircle2,
@@ -174,7 +175,7 @@ export function AffiliateApplicationTracker() {
     }
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     let active = true;
     mounted.current = true;
     const versionRef = refreshVersion;
@@ -207,17 +208,17 @@ export function AffiliateApplicationTracker() {
     };
     const onVisibilityChange = () => {
       if (!active) return;
-      if (trackerTabHidden()) conceal();
+      if (trackerTabHidden()) flushSync(conceal);
       else if (!suspended.current) void refresh();
     };
     const onPageHide = () => {
       suspended.current = true;
-      conceal();
+      flushSync(conceal);
     };
     const onPageShow = (event: PageTransitionEvent) => {
       if (!event.persisted && !suspended.current) return;
       suspended.current = false;
-      conceal();
+      flushSync(conceal);
       if (!trackerTabHidden()) void refresh();
     };
     document.addEventListener("visibilitychange", onVisibilityChange);

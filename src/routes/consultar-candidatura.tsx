@@ -1,7 +1,8 @@
 import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { createFileRoute } from "@tanstack/react-router";
 import { privateStatusResponseSchema } from "@/lib/affiliate-private-status-contract";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import { ClipboardCheck, LockKeyhole, CheckCircle2, Clock3, XCircle } from "lucide-react";
 import { AffiliateShell } from "@/components/affiliate-shell";
 import { AffiliateStatusGuidance } from "@/components/affiliate-status-guidance";
@@ -295,7 +296,7 @@ export function AffiliateTrackingCodePage() {
 
   // Private statuses should not remain visible when a shared device changes tabs.
   // Retain the code for the applicant, but mask it and require another explicit lookup.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const lookupRef = lookupVersion;
     const importRef = importEpoch;
     const clipboardRef = clipboardEpoch;
@@ -314,20 +315,21 @@ export function AffiliateTrackingCodePage() {
       setCopied(false);
       setCodeRevealed(false);
     };
+    const onPageHide = () => flushSync(concealPrivateResult);
     const onVisibilityChange = () => {
-      if (document.visibilityState === "hidden") concealPrivateResult();
+      if (document.visibilityState === "hidden") onPageHide();
       else setPendingAvailable(Boolean(readPendingReceiptCode()));
     };
     const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) concealPrivateResult();
+      if (event.persisted) onPageHide();
       setPendingAvailable(Boolean(readPendingReceiptCode()));
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
-    window.addEventListener("pagehide", concealPrivateResult);
+    window.addEventListener("pagehide", onPageHide);
     window.addEventListener("pageshow", onPageShow);
     return () => {
       document.removeEventListener("visibilitychange", onVisibilityChange);
-      window.removeEventListener("pagehide", concealPrivateResult);
+      window.removeEventListener("pagehide", onPageHide);
       window.removeEventListener("pageshow", onPageShow);
       lookupRef.current++;
       importRef.current++;
@@ -483,7 +485,10 @@ export function AffiliateTrackingCodePage() {
               )}
             </form>
             {error && (
-              <p role="alert" className="mt-5 rounded-xl bg-[var(--vx-error-surface)] p-4 text-sm text-[var(--vx-error)]">
+              <p
+                role="alert"
+                className="mt-5 rounded-xl bg-[var(--vx-error-surface)] p-4 text-sm text-[var(--vx-error)]"
+              >
                 {error}
               </p>
             )}
