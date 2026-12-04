@@ -21,6 +21,8 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("@/components/site", () => ({
   Shell: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   SecuritySeal: () => null,
+  LOGO: "logo.webp",
+  PixMark: () => null,
 }));
 vi.mock("@/components/cart-summary", () => ({ ShippingBar: () => null, Summary: () => null }));
 vi.mock("@/components/reviews", () => ({ ProductReviews: () => null, reviewsFor: () => [] }));
@@ -393,7 +395,7 @@ describe("C86 — parcela em destaque e total informado no cartão do checkout",
       new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })
         .format(v)
         .replace(/\u00a0/g, " ");
-    expect(tile.parentElement?.className).toContain("grid-cols-1");
+    expect(tile.parentElement?.className).toContain("grid-cols-2");
     expect(screen.getByTestId("pay-option-pix").parentElement).toBe(tile.parentElement);
     expect(text.indexOf("3x de")).toBeLessThan(text.indexOf(money(price)));
     expect(text).toContain("Valor total");
@@ -457,9 +459,9 @@ it("cada caixa só abre depois da anterior; corrigir o CEP mantém os dados e tr
   expect(screen.queryByRole("timer")).not.toBeInTheDocument();
   expect(screen.getByLabelText("Nome completo")).toBeVisible();
   expect(screen.getByLabelText("CEP")).not.toBeVisible();
-  expect(screen.getByLabelText("Pix")).not.toBeVisible();
+  expect(screen.getByRole("radio", { name: "Pix", hidden: true })).not.toBeVisible();
   await showDelivery();
-  expect(screen.getByLabelText("Pix")).not.toBeVisible();
+  expect(screen.getByRole("radio", { name: "Pix", hidden: true })).not.toBeVisible();
   fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "30140010" } });
   await screen.findByText(/4 a 5 dias úteis/);
   fireEvent.change(screen.getByLabelText("Número"), { target: { value: "10" } });

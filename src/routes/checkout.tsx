@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight, Barcode, CreditCard, Lock } from "lucide-react";
-import { Shell } from "@/components/site";
+import { ArrowRight, Barcode, CreditCard, Lock, ShieldCheck } from "lucide-react";
+import { LOGO, Shell } from "@/components/site";
+import { PaymentLogos } from "@/components/payment-logos";
 import { useCepAddress } from "@/hooks/use-cep-address";
 import { isFreeShippingCep } from "@/lib/free-shipping-region";
 import { toItem, track } from "@/lib/analytics";
@@ -49,23 +50,23 @@ export const Route = createFileRoute("/checkout")({
 });
 
 const inp =
-  "h-12 w-full rounded-full border border-neutral-300 bg-white px-5 text-body outline-none transition placeholder:text-neutral-600 focus:border-black focus:bg-white focus:ring-2 focus:ring-black/20 max-sm:text-[16px]";
+  "h-12 w-full rounded-full border border-neutral-500 bg-white px-5 text-body outline-none transition placeholder:text-neutral-500 focus:border-[var(--ck)] focus:ring-1 focus:ring-[var(--ck)] max-sm:text-[16px]";
 
 const tint = "border-emerald-200 bg-emerald-50";
 
 const panel =
-  "min-w-0 space-y-3 rounded-3xl border border-neutral-200 bg-white p-5 shadow-[0_10px_30px_-22px_rgba(0,0,0,0.35)]";
+  "min-w-0 space-y-4 rounded-[28px] border border-neutral-200/60 bg-white p-6 shadow-[0_10px_34px_-20px_rgba(0,0,0,0.22)]";
 
 const payTile = (on: boolean) =>
-  `relative flex min-w-0 cursor-pointer flex-col gap-1 rounded-xl border-2 p-3.5 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-black/50 ${
-    on ? "border-black bg-black text-white shadow-sm" : "border-neutral-200 bg-white text-black hover:border-neutral-500"
+  `relative flex min-w-0 cursor-pointer flex-col gap-1 rounded-2xl border-2 bg-white p-3 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--ck)] ${
+    on ? "border-[var(--ck)] text-[var(--ck)]" : "border-neutral-200 text-neutral-600 hover:border-neutral-400"
   }`;
 
 /** Título numerado de cada caixa; apagado enquanto a etapa anterior não foi preenchida. */
 const StepTitle = ({ n, aberto = true, children }: { n: number; aberto?: boolean; children: React.ReactNode }) => (
   <>
-    <legend className={`float-left mb-3 flex w-full items-center gap-3 font-display text-name font-semibold uppercase tracking-wide ${aberto ? "text-black" : "text-neutral-500"}`} data-step={n}>
-      <span aria-hidden="true" className={`grid size-8 shrink-0 place-items-center rounded-full font-sans text-body font-bold ${aberto ? "bg-black text-[#e2c27a]" : "bg-neutral-300 text-white"}`}>{n}</span>
+    <legend className={`float-left mb-3 flex w-full items-center gap-2 text-name font-bold uppercase tracking-tight ${aberto ? "text-neutral-900" : "text-neutral-500"}`} data-step={n}>
+      <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-full bg-[var(--ck)] text-small font-bold text-white ${aberto ? "" : "opacity-55"}`}>{n}</span>
       {children}
     </legend>
     <div className="clear-both" />
@@ -877,34 +878,29 @@ function Checkout() {
         form="checkout-form"
         disabled={payDisabled}
         data-testid="checkout-pay-float"
-        className="btn-compra group flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left shadow-[0_14px_28px_-14px_rgba(0,0,0,0.55)] disabled:shadow-none"
+        className="flex min-h-[60px] w-full flex-col items-center justify-center rounded-full bg-[var(--ck)] px-6 py-2.5 text-center text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ck)] disabled:cursor-not-allowed disabled:opacity-80"
       >
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#2b2b2b]/40 bg-white/25 text-[#2b2b2b] group-disabled:border-neutral-400 group-disabled:bg-transparent group-disabled:text-neutral-500">
-          <Lock className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
+        <span className="text-name font-bold uppercase tracking-wide">{busy ? "Processando…" : "Finalizar pedido"}</span>
+        <span className="text-[0.75rem] font-normal text-white/85">
+          {pay === "pix" ? `Gerar Pix · ${brl(total)}` : pay === "boleto" ? `Gerar boleto · ${brl(total)}` : `Pagar ${installmentText(total, parcels, parcels > 1)} no cartão`}
         </span>
-        <span className="min-w-0 flex-1 leading-tight">
-          <span className="block text-name font-bold uppercase tracking-wide">{busy ? "Processando…" : "Finalizar pedido"}</span>
-          <span className="mt-0.5 block text-[0.78rem] font-medium">
-            {pay === "pix" ? `Gerar Pix · ${brl(total)}` : pay === "boleto" ? `Gerar boleto · ${brl(total)}` : `Pagar ${installmentText(total, parcels, parcels > 1)} no cartão`}
-          </span>
-        </span>
-        <ArrowRight className="h-5 w-5 shrink-0 text-white transition group-hover:translate-x-0.5 group-disabled:text-neutral-400" strokeWidth={2} aria-hidden="true" />
       </button>
     </>
   );
 
 
 
+  const rotuloTotal = chosen || freeShip
+    ? `Total ${pay === "pix" ? "no Pix" : pay === "boleto" ? "no boleto" : "no cartão"}`
+    : `Produtos ${pay === "pix" ? "no Pix" : pay === "boleto" ? "no boleto" : "no cartão"}`;
   const totalBox = (
-    <div className="rounded-2xl bg-muted px-4 py-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-name font-bold text-black">
-        <span className="min-w-0">
-          {chosen || freeShip ? `Total ${pay === "pix" ? "no Pix" : pay === "boleto" ? "no boleto" : "no cartão"}` : `Produtos ${pay === "pix" ? "no Pix" : pay === "boleto" ? "no boleto" : "no cartão"}`}
-        </span>
-        <span className="money text-h2">{brl(total)}</span>
+    <div className="rounded-lg bg-neutral-100/80 px-3.5 py-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <span className="min-w-0 text-body font-bold text-neutral-900">{rotuloTotal}</span>
+        <span className="money text-name font-bold text-[var(--ck)]">{brl(total)}</span>
       </div>
-      <p className="text-right text-small text-muted-foreground">
-        {pay === "card" ? `ou ${brl(tPix.net + shipping)} no Pix` : `ou ${cardMax.count}x de ${brl(cardMax.value)} sem juros no cartão`}
+      <p className="text-right text-small font-semibold text-[var(--ck)]">
+        {pay === "card" ? `ou ${brl(tPix.net + shipping)} no Pix` : `ou ${cardMax.count} x ${brl(cardMax.value)} (sem juros)`}
       </p>
     </div>
   );
@@ -912,8 +908,8 @@ function Checkout() {
   const couponBox = (
     <div className="space-y-2">
       <div className="flex gap-2">
-        <input aria-label="Código do cupom" placeholder="Cupom de desconto" value={coupon} onChange={(e) => setCoupon(e.target.value)} className={inp} />
-        <button type="button" onClick={applyCoupon} className="shrink-0 rounded-full border border-black bg-black px-5 text-body font-semibold text-white">Aplicar</button>
+        <input aria-label="Código do cupom" placeholder="Cupom" value={coupon} onChange={(e) => setCoupon(e.target.value)} className={inp} />
+        <button type="button" onClick={applyCoupon} className="shrink-0 rounded-full px-4 text-body font-bold uppercase text-[var(--ck)] hover:bg-neutral-100">Adicionar</button>
       </div>
       {couponMsg && <p role="alert" className="text-small text-muted-foreground">{couponMsg}</p>}
       {applied && (
@@ -924,10 +920,11 @@ function Checkout() {
 
   const summaryCard = (
     <section aria-label="Resumo do pedido" data-testid="order-summary-body" className={panel}>
-      <h2 className="font-display text-name font-semibold uppercase tracking-wide text-black">Resumo do pedido</h2>
+      <h2 className="font-sans text-name font-medium uppercase text-neutral-700">Resumo</h2>
       {couponBox}
-      <div className="space-y-2 text-body" data-testid="summary">
+      <div className="space-y-3" data-testid="summary">
         {totalBox}
+        <div className="space-y-1.5 px-1 text-small text-neutral-600">
                 <div className="flex justify-between">
                   <span>Produtos</span>
                   <span>{brl(t.gross)}</span>
@@ -964,49 +961,31 @@ function Checkout() {
                     Parcelamento escolhido: {selectedInstallments}
                   </div>
                 )}
-      </div>
-      <div data-testid="checkout-review" className="border-t border-border pt-3">
-        <div className="flex justify-end">
-          <Link to="/carrinho" className="shrink-0 text-small font-medium text-black underline">Editar pedido</Link>
         </div>
-              <ul className="divide-y divide-border">
-                {c.lines.map((l) => (
-                  <li
-                    key={l.slug + l.variant + (l.offer ?? "")}
-                    className="grid grid-cols-[92px_minmax(0,1fr)] items-center gap-4 py-3 first:pt-0 last:pb-0"
-                  >
-                    <img
-                      src={l.product.images[0]}
-                      alt={l.product.name}
-                      width={104}
-                      height={104}
-                      className="h-[92px] w-[92px] rounded-2xl bg-card-image object-contain p-2 shadow-[inset_0_0_0_1px_rgba(201,164,92,0.28)]"
-                    />
-                    <div className="min-w-0 space-y-3">
-                      <b className="block break-words text-name font-semibold leading-snug">
-                        {l.product.name} <span className="font-medium text-muted-foreground">• {l.variant}</span>
-                      </b>
-                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                        <div className="inline-flex items-center rounded-lg border border-border bg-white" role="group" aria-label={`Quantidade de ${l.product.name}`}>
-                          <button
-                            type="button"
-                            aria-label="Diminuir quantidade"
-                            disabled={l.qty <= 1}
-                            onClick={() => c.setQty(l.slug, l.variant, l.qty - 1, l.offer)}
-                            className="grid h-9 w-9 place-items-center text-name disabled:opacity-35"
-                          >
-                            −
-                          </button>
-                          <span className="min-w-8 text-center text-body font-semibold" aria-live="polite">
-                            {l.qty}
-                          </span>
-                        </div>
-                        <span className="money whitespace-nowrap text-name font-bold">{brl(l.net)}</span>
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+      </div>
+      <div data-testid="checkout-review">
+        <ul className="space-y-3">
+          {c.lines.map((l) => (
+            <li key={l.slug + l.variant + (l.offer ?? "")} className="grid grid-cols-[64px_minmax(0,1fr)] items-center gap-3">
+              <img src={l.product.images[0]} alt={l.product.name} width={64} height={64} className="h-16 w-16 object-contain" />
+              <div className="min-w-0">
+                <b className="block break-words text-body font-bold leading-snug text-neutral-800">{l.product.name} <span className="font-medium text-muted-foreground">• {l.variant}</span></b>
+                <div className="mt-1 flex items-center justify-between gap-2 text-small text-neutral-600">
+                  <span role="group" aria-label={`Quantidade de ${l.product.name}`} className="flex items-center gap-2">
+                    Qtd: <span aria-live="polite">{l.qty}</span>
+                    {l.qty > 1 && (
+                      <button type="button" aria-label="Diminuir quantidade" onClick={() => c.setQty(l.slug, l.variant, l.qty - 1, l.offer)} className="grid size-6 place-items-center rounded-full border border-neutral-300">−</button>
+                    )}
+                  </span>
+                  <span className="money whitespace-nowrap font-semibold">{brl(l.net)}</span>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-2 text-right">
+          <Link to="/carrinho" className="text-small text-[var(--ck)] underline">Editar pedido</Link>
+        </div>
       </div>
     </section>
   );
@@ -1017,26 +996,28 @@ function Checkout() {
       <span>{texto}</span>
     </p>
   );
-  const caixa = (aberto: boolean) => (aberto ? panel : `${panel} !bg-white/50 !shadow-none`);
+  const caixa = (aberto: boolean) => (aberto ? panel : `${panel} !bg-white/45 !shadow-none`);
 
   const body = (
-    <div className={lateral ? "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 p-3" : "mx-auto grid w-full min-w-0 max-w-xl grid-cols-[minmax(0,1fr)] gap-4 px-4 pb-32 pt-3 lg:max-w-[1180px] lg:grid-cols-3 lg:items-start lg:gap-6 lg:pb-8 lg:pt-8"}>
+    <div style={{ "--ck": "#6b1e3a" } as React.CSSProperties}>
+    <div className={lateral ? "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 p-3" : "mx-auto grid w-full min-w-0 max-w-xl grid-cols-[minmax(0,1fr)] gap-4 px-4 py-4 lg:max-w-[1122px] lg:grid-cols-3 lg:items-start lg:gap-[22px] lg:pb-5 lg:pt-14"}>
       <h1 className="sr-only">Finalizar compra</h1>
-      <p data-testid="checkout-total-topo" className={`flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-2xl bg-black px-5 py-3 text-body text-white ${lateral ? "" : "lg:hidden"}`}>
+      <p data-testid="checkout-total-topo" className={`flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-2xl bg-white px-5 py-3 text-body shadow-sm ${lateral ? "" : "lg:hidden"}`}>
         <span>
-          Total <b className="money text-name text-[#e2c27a]">{brl(tPix.net + shipping)}</b> no Pix
-          <span className="block text-small text-white/80">ou {brl(tCard.net + shipping)} no cartão</span>
+          Total <b className="money text-name text-[var(--ck)]">{brl(tPix.net + shipping)}</b> no Pix
+          <span className="block text-small text-muted-foreground">ou {brl(tCard.net + shipping)} no cartão</span>
         </span>
-        <span className="text-small font-semibold">{chosen ? (chosen.free ? "Frete grátis" : "com frete") : freeShip ? "Frete grátis" : "frete pelo CEP"}</span>
+        <span className="text-small font-semibold text-[var(--ck)]">{chosen ? (chosen.free ? "Frete grátis" : "com frete") : freeShip ? "Frete grátis" : "frete pelo CEP"}</span>
       </p>
 
       <form id="checkout-form" noValidate className="flex min-w-0 flex-col gap-4" onSubmit={onSubmit}>
         <fieldset data-checkout-step="dados" className={panel}>
-          <StepTitle n={1}>Seus dados</StepTitle>
-          <input required aria-label="Nome completo" placeholder="Nome completo" value={f.nome} onChange={set("nome")} autoComplete="name" className={inp} />
-          <input required type="email" inputMode="email" aria-label="E-mail" placeholder="E-mail" value={f.email} onChange={set("email")} autoComplete="email" className={inp} />
-          <input required inputMode="tel" aria-label="WhatsApp com DDD" placeholder="WhatsApp com DDD" value={f.whatsapp} onChange={set("whatsapp")} autoComplete="tel" className={inp} />
-          <input required inputMode="numeric" aria-label="CPF" placeholder="CPF" value={f.cpf} maxLength={14} onChange={(e) => setF((old) => ({ ...old, cpf: maskCpf(e.target.value) }))} className={inp} />
+          <StepTitle n={1}>Dados pessoais</StepTitle>
+          <p className="text-body text-neutral-700">Pedimos só o que é preciso para concluir a sua compra.</p>
+          <input required aria-label="Nome completo" placeholder="Nome completo*" value={f.nome} onChange={set("nome")} autoComplete="name" className={inp} />
+          <input required type="email" inputMode="email" aria-label="E-mail" placeholder="E-mail*" value={f.email} onChange={set("email")} autoComplete="email" className={inp} />
+          <input required inputMode="tel" aria-label="WhatsApp com DDD" placeholder="WhatsApp com DDD*" value={f.whatsapp} onChange={set("whatsapp")} autoComplete="tel" className={inp} />
+          <input required inputMode="numeric" aria-label="CPF" placeholder="CPF*" value={f.cpf} maxLength={14} onChange={(e) => setF((old) => ({ ...old, cpf: maskCpf(e.target.value) }))} className={inp} />
           <p className="flex items-start gap-2 text-small text-muted-foreground" data-testid="dados-confianca">
             <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
             <span>Usamos seus dados para emitir o pedido e enviar atualizações da entrega.</span>
@@ -1052,7 +1033,7 @@ function Checkout() {
                   required
                   inputMode="numeric"
                   aria-label="CEP"
-                  placeholder="CEP"
+                  placeholder="CEP*"
                   value={f.cep}
                   maxLength={9}
                   onChange={(e) => {
@@ -1073,7 +1054,7 @@ function Checkout() {
                 required
                 inputMode="numeric"
                 aria-label="Número"
-                placeholder="Número"
+                placeholder="Número*"
                 value={f.numero}
                 onChange={set("numero")}
                 autoComplete="off"
@@ -1124,7 +1105,7 @@ function Checkout() {
               <input
                 required
                 aria-label="Rua"
-                placeholder="Rua"
+                placeholder="Endereço*"
                 value={f.rua}
                 onChange={set("rua")}
                 autoComplete="address-line1"
@@ -1134,7 +1115,7 @@ function Checkout() {
 <input
                 required
                 aria-label="Bairro"
-                placeholder="Bairro"
+                placeholder="Bairro*"
                 value={f.bairro}
                 onChange={set("bairro")}
                 autoComplete="address-level3"
@@ -1153,7 +1134,7 @@ function Checkout() {
 <input
                   required
                   aria-label="Cidade"
-                  placeholder="Cidade"
+                  placeholder="Cidade*"
                   value={f.cidade}
                   onChange={set("cidade")}
                   autoComplete="address-level2"
@@ -1162,7 +1143,7 @@ function Checkout() {
 <input
                   required
                   aria-label="UF"
-                  placeholder="UF"
+                  placeholder="UF*"
                   value={f.uf}
                   onChange={set("uf")}
                   maxLength={2}
@@ -1218,29 +1199,7 @@ function Checkout() {
           <StepTitle n={3} aberto={abriuPagamento}>Pagamento</StepTitle>
           {!abriuPagamento && travado("Com os dados e a entrega preenchidos, você escolhe como pagar.")}
           <div hidden={!abriuPagamento}>
-              <div className="grid grid-cols-1 gap-2">
-                <label data-testid="pay-option-pix" className={payTile(pay === "pix")}>
-                  <span className="flex min-w-0 items-center justify-between gap-2 text-body font-semibold">
-                    <span className="flex min-w-0 items-center gap-2">
-                      <input
-                        type="radio" form="checkout-form"
-                        name="pay"
-                        aria-label="Pix"
-                        className="h-5 w-5 shrink-0 accent-neutral-500"
-                        checked={pay === "pix"}
-                        onChange={() => setPay("pix")}
-                      />
-                      <span className="truncate">Pix</span>
-                    </span>
-                    <PixMark />
-                  </span>
-                  <span className="min-w-0 leading-tight">
-                    <span className="money block text-name font-semibold">{brl(chosen ? tPix.net + shipping : tPix.net)}</span>
-                    {tPix.pixDiscount > 0 && <span className={`block text-small font-semibold ${pay === "pix" ? "text-white" : "text-black"}`}>5% OFF no Pix</span>}
-                    {applied && tPix.pixDiscount === 0 && <span className={`block text-small ${pay === "pix" ? "text-white/80" : "text-muted-foreground"}`}>Com cupom, o Pix não tem 5% OFF</span>}
-                    {(!chosen || chosen.free) && <span className={`block text-small ${pay === "pix" ? "text-white/70" : "text-muted-foreground"}`}>{chosen?.free || freeShip ? "Frete grátis" : "sem frete"}</span>}
-                  </span>
-                </label>
+              <div className="grid grid-cols-2 gap-2">
                 <label data-testid="pay-option-card" className={payTile(pay === "card")}>
                   <span className="flex min-w-0 items-center justify-between gap-2 text-body font-semibold">
                     <span className="flex min-w-0 items-center gap-2">
@@ -1248,20 +1207,20 @@ function Checkout() {
                         type="radio" form="checkout-form"
                         name="pay"
                         aria-label="Cartão de crédito"
-                        className="h-5 w-5 shrink-0 accent-neutral-500"
+                        className="h-5 w-5 shrink-0 accent-[var(--ck)]"
                         checked={pay === "card"}
                         onChange={() => setPay("card")}
                       />
                       <span className="truncate">Cartão</span>
                     </span>
-                    <CreditCard className={`h-6 w-6 shrink-0 ${pay === "card" ? "text-white" : "text-neutral-500"}`} strokeWidth={1.6} aria-hidden="true" />
+                    <CreditCard className={`h-6 w-6 shrink-0 `} strokeWidth={1.6} aria-hidden="true" />
                   </span>
                   <span
                     className="grid min-w-0 grid-cols-1 items-start gap-y-1 leading-tight"
                     aria-live="polite"
                   >
                     <span className="min-w-0">
-                      <span className="block text-name font-bold leading-snug tabular-nums">
+                      <span className="block text-name font-bold leading-snug tabular-nums lg:text-body">
                         {cardMax.count}x de {brl(cardMax.value)}
                       </span>
                       <span className="block text-small">sem juros</span>
@@ -1271,11 +1230,33 @@ function Checkout() {
                     </span>
                   </span>
                 </label>
+                <label data-testid="pay-option-pix" className={payTile(pay === "pix")}>
+                  <span className="flex min-w-0 items-center justify-between gap-2 text-body font-semibold">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <input
+                        type="radio" form="checkout-form"
+                        name="pay"
+                        aria-label="Pix"
+                        className="h-5 w-5 shrink-0 accent-[var(--ck)]"
+                        checked={pay === "pix"}
+                        onChange={() => setPay("pix")}
+                      />
+                      <span className="truncate">Pix</span>
+                    </span>
+                    <PixMark />
+                  </span>
+                  <span className="min-w-0 leading-tight">
+                    <span className="money block text-name font-semibold lg:text-body">{brl(chosen ? tPix.net + shipping : tPix.net)}</span>
+                    {tPix.pixDiscount > 0 && <span className={`block text-small font-semibold text-[var(--ck)]`}>5% OFF no Pix</span>}
+                    {applied && tPix.pixDiscount === 0 && <span className={`block text-small text-muted-foreground`}>Com cupom, o Pix não tem 5% OFF</span>}
+                    {(!chosen || chosen.free) && <span className={`block text-small text-muted-foreground`}>{chosen?.free || freeShip ? "Frete grátis" : "sem frete"}</span>}
+                  </span>
+                </label>
                 {cfg?.boletoEnabled && (
                   <label data-testid="pay-option-boleto" className={payTile(pay === "boleto")}>
                     <span className="flex min-w-0 items-center justify-between gap-2 text-body font-semibold">
                       <span className="flex min-w-0 items-center gap-2">
-                        <input type="radio" form="checkout-form" name="pay" aria-label="Boleto bancário" className="h-5 w-5 shrink-0 accent-neutral-500" checked={pay === "boleto"} onChange={() => setPay("boleto")} />
+                        <input type="radio" form="checkout-form" name="pay" aria-label="Boleto bancário" className="h-5 w-5 shrink-0 accent-[var(--ck)]" checked={pay === "boleto"} onChange={() => setPay("boleto")} />
                         Boleto bancário
                       </span>
                       <Barcode className="h-6 w-6 shrink-0" strokeWidth={1.6} aria-hidden="true" />
@@ -1286,30 +1267,26 @@ function Checkout() {
                 )}
               </div>
           </div>
-        </fieldset>
-
-        {/* The card form remains a sibling so Appmax can tokenize it. */}
-        <div hidden={!abriuPagamento}>
+          <div hidden={!abriuPagamento} className="space-y-3">
+            <div hidden={pay !== "card"} aria-hidden="true" className="mx-auto aspect-[1.6] w-full max-w-[270px] rounded-2xl bg-[var(--ck)] bg-gradient-to-br from-white/20 to-black/30 p-5 text-white shadow-lg">
+              <div className="flex h-full flex-col justify-end gap-3">
+                <span className="h-7 w-10 rounded-md bg-[#d9b45b]" />
+                <span className="whitespace-nowrap text-body tracking-[0.12em] tabular-nums">**** **** **** {card.number.replace(/\D/g, "").length >= 13 ? card.number.replace(/\D/g, "").slice(-4) : "****"}</span>
+                <span className="flex justify-between gap-3 text-small uppercase">
+                  <span className="truncate">{card.holder || "Nome no cartão"}</span>
+                  <span className="tabular-nums">{card.month || "**"}/{card.year || "****"}</span>
+                </span>
+              </div>
+            </div>
             {/* Dados do cartão: caixa própria logo abaixo da escolha de pagamento (só aparece com o cartão marcado). */}
             <form
               id="card-form"
               data-appmax-checkout
               hidden={pay !== "card"}
               data-testid="card-form"
-              className="min-w-0 space-y-3 rounded-2xl border border-neutral-400/60 bg-white p-4 shadow-[0_6px_18px_-14px_rgba(60,40,10,0.35)]"
+              className="min-w-0 space-y-3"
               onSubmit={(e) => e.preventDefault()}
             >
-              <input
-                form="card-form"
-                required
-                name="card-holder-name"
-                aria-label="Nome no cartão"
-                autoComplete="cc-name"
-                placeholder="Nome no cartão"
-                value={card.holder}
-                onChange={(e) => setCard((o) => ({ ...o, holder: e.target.value }))}
-                className={`${inp} h-12`}
-              />
               <div className="relative">
                 <input
                   form="card-form"
@@ -1318,7 +1295,7 @@ function Checkout() {
                   aria-label="Número do cartão"
                   inputMode="numeric"
                   autoComplete="cc-number"
-                  placeholder="1234 1234 1234 1234"
+                  placeholder="Número do cartão*"
                   value={card.number}
                   onChange={(e) =>
                     setCard((o) => ({
@@ -1330,7 +1307,18 @@ function Checkout() {
                 />
                 <CreditCard className="pointer-events-none absolute right-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-400" strokeWidth={1.5} aria-hidden="true" />
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <input
+                form="card-form"
+                required
+                name="card-holder-name"
+                aria-label="Nome no cartão"
+                autoComplete="cc-name"
+                placeholder="Nome do titular do cartão*"
+                value={card.holder}
+                onChange={(e) => setCard((o) => ({ ...o, holder: e.target.value }))}
+                className={`${inp} h-12`}
+              />
+              <div className="grid grid-cols-2 gap-3">
                 <input
                   form="card-form"
                   required
@@ -1338,7 +1326,7 @@ function Checkout() {
                   aria-label="Mês de validade"
                   inputMode="numeric"
                   autoComplete="cc-exp-month"
-                  placeholder="MM"
+                  placeholder="Mês (MM)*"
                   maxLength={2}
                   value={card.month}
                   onChange={(e) =>
@@ -1353,7 +1341,7 @@ function Checkout() {
                   aria-label="Ano de validade"
                   inputMode="numeric"
                   autoComplete="cc-exp-year"
-                  placeholder="AAAA"
+                  placeholder="Ano (AAAA)*"
                   maxLength={4}
                   value={card.year}
                   onChange={(e) =>
@@ -1361,7 +1349,7 @@ function Checkout() {
                   }
                   className={`${inp} h-12`}
                 />
-                <div className="relative">
+                <div className="relative col-span-2">
                   <input
                     form="card-form"
                     required
@@ -1369,7 +1357,7 @@ function Checkout() {
                     aria-label="CVV"
                     inputMode="numeric"
                     autoComplete="cc-csc"
-                    placeholder="CVV"
+                    placeholder="Código de segurança (CVV)*"
                     maxLength={4}
                     value={card.cvv}
                     onChange={(e) =>
@@ -1394,45 +1382,39 @@ function Checkout() {
               </select>
             </form>
             <form data-appmax-customer hidden />
-        </div>
+          </div>
+        </fieldset>
+
       </div>
 
       <div className="min-w-0 space-y-4">
         {summaryCard}
-        <div
-          data-testid="checkout-pay-bar"
-          className={lateral
-            ? "sticky bottom-0 z-20 -mx-3 space-y-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur"
-            : "fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_20px_-12px_rgba(0,0,0,0.3)] lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"}
-        >
-          <div className="mx-auto w-full max-w-xl space-y-2">{paymentButton}</div>
-        </div>
-        <ul className="space-y-2 text-small text-muted-foreground">
-          <li className="flex gap-2"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />Conexão criptografada entre o seu aparelho e o site.</li>
-          <li className="flex gap-2"><CreditCard className="mt-0.5 size-4 shrink-0" aria-hidden="true" />Pagamento processado pela Appmax.</li>
-          <li className="flex gap-2"><ArrowRight className="mt-0.5 size-4 shrink-0" aria-hidden="true" />7 dias para desistir da compra, conforme a lei.</li>
+        <div data-testid="checkout-pay-bar" className="space-y-2">{paymentButton}</div>
+        <ul className="space-y-4 px-1 text-small text-neutral-500">
+          <li className="flex items-center gap-4"><Lock className="size-6 shrink-0" strokeWidth={1.6} aria-hidden="true" />Conexão criptografada entre o seu aparelho e o site.</li>
+          <li className="flex items-center gap-4"><ShieldCheck className="size-6 shrink-0" strokeWidth={1.6} aria-hidden="true" />Pagamento processado pela Appmax. Você tem 7 dias para desistir da compra, conforme a lei.</li>
         </ul>
       </div>
+    </div>
 
-      <footer className={`space-y-3 border-t border-border pt-5 text-center text-small text-muted-foreground ${lateral ? "" : "lg:col-span-3"}`}>
-        <p className="font-semibold text-black">Formas de pagamento</p>
-        <ul className="flex flex-wrap justify-center gap-2">
-          {["Pix", `Cartão em até ${cardMax.count}x sem juros`, ...(cfg?.boletoEnabled ? ["Boleto"] : [])].map((label) => (
-            <li key={label} className="rounded-full border border-neutral-300 bg-white px-3 py-1 text-black">{label}</li>
-          ))}
-        </ul>
-        <p>Precisa de ajuda? <a href={WHATSAPP} target="_blank" rel="noreferrer" className="underline">Fale no WhatsApp</a></p>
-        <p className="flex flex-wrap justify-center gap-x-4 gap-y-1">
-          <Link to="/$page" params={{ page: "politica-de-privacidade" }} className="underline">Privacidade</Link>
-          <Link to="/$page" params={{ page: "termos-de-uso" }} className="underline">Termos de uso</Link>
-          <Link to="/$page" params={{ page: "politica-de-trocas-e-devolucoes" }} className="underline">Trocas e devoluções</Link>
-        </p>
-        <p>Vonix Hair · CNPJ 68.272.005/0001-07</p>
-      </footer>
+    <footer className="space-y-4 bg-[#f2f0ed] px-4 py-7 text-center text-small text-neutral-600">
+      <p>Formas de pagamento</p>
+      <div className="flex justify-center"><PaymentLogos /></div>
+      <p><a href={WHATSAPP} target="_blank" rel="noreferrer" className="text-[var(--ck)]">Precisa de ajuda?</a></p>
+      <p>
+        Ao continuar nesta compra, você concorda com os{" "}
+        <Link to="/$page" params={{ page: "termos-de-uso" }} className="text-[var(--ck)] underline">Termos de uso</Link>, a{" "}
+        <Link to="/$page" params={{ page: "politica-de-privacidade" }} className="text-[var(--ck)] underline">Política de privacidade</Link> e a{" "}
+        <Link to="/$page" params={{ page: "politica-de-trocas-e-devolucoes" }} className="text-[var(--ck)] underline">Política de trocas</Link>.
+      </p>
+      <p><Link to="/carrinho" className="underline">Voltar ao carrinho</Link></p>
+      <p>© Vonix Hair · CNPJ 68.272.005/0001-07</p>
+      <img src={LOGO} alt="Vonix Hair" className="mx-auto h-11 w-auto" />
+    </footer>
     </div>
   );
   return lateral ? <Drawer>{body}</Drawer> : (
-    <Shell compactCheckout onBack={() => {
+    <Shell compactCheckout semTopo onBack={() => {
       if (busy) return;
       void navigate({ to: "/carrinho" });
     }}>

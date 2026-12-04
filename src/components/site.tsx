@@ -254,7 +254,7 @@ function useNaoCobrirCompra(path: string) {
   return ref;
 }
 
-export function Shell({ children, onBack, compactCheckout = false }: { children: ReactNode; onBack?: () => void; compactCheckout?: boolean }) {
+export function Shell({ children, onBack, compactCheckout = false, semTopo = false }: { children: ReactNode; onBack?: () => void; compactCheckout?: boolean; semTopo?: boolean }) {
   const { count } = useCart();
   const { audience, set: setAudience } = useAudience();
   const campaignSearch = useLocation({ select: (location) => location.searchStr });
@@ -286,7 +286,7 @@ export function Shell({ children, onBack, compactCheckout = false }: { children:
       )}
       <TesteRelogio />
       {/* Acompanham a rolagem: logo (com menu, entrar e carrinho), a busca e a escolha "Para mim / Cabeleireiras". O resto rola com a página. */}
-      <div className="sticky top-0 z-40 border-b border-border bg-background">
+      <div hidden={semTopo} className="sticky top-0 z-40 border-b border-border bg-background">
         <div className="container-site grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 py-2 lg:flex lg:gap-4">
           {isCheckout ? (
             // No checkout o topo é mínimo: o espaço do menu fica reservado para o logo continuar centralizado.
@@ -425,7 +425,7 @@ export function Shell({ children, onBack, compactCheckout = false }: { children:
           </aside>
         </div>
       )}
-      {path !== "/" && (
+      {path !== "/" && !semTopo && (
         <div className="container-site pt-3">
           <button
             type="button"
