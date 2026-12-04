@@ -40,9 +40,6 @@ const groups = {
   "src/lib/checkout.functions.ts": [
     "lookupCoupon",
     "quoteShipping",
-    "getOrderStatus",
-    "createPayment",
-    "getPaymentConfig",
   ],
   "src/lib/address.functions.ts": ["lookupAddress"],
   "src/lib/jornada.functions.ts": ["getJornada"],
@@ -112,7 +109,7 @@ function inventory(readSource) {
     }
   }
   invariant(
-    entries.length === 38 &&
+    entries.length === 35 &&
       entries.filter((e) => e.affiliate).length === 23 &&
       entries.filter((e) => e.affiliate && e.validator).length === 17,
     "inventory_totals",
@@ -306,7 +303,7 @@ async function main() {
     rows.push({ fn, scenario: "malformed-json", ...r });
   }
   const failed = rows.filter((r) => !r.ok);
-  const ok = rows.length === 95 && failed.length === 0 && externalFetchAttempts === 0;
+  const ok = rows.length === 89 && failed.length === 0 && externalFetchAttempts === 0;
   console.log(
     JSON.stringify({
       ok,

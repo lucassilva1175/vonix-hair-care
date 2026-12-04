@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { PixMark } from "@/components/site";
 
 /**
- * Meios de pagamento no rodapé: bandeiras de cartão de crédito e Pix (o checkout aceita Pix e cartão pela Appmax).
+ * Meios de pagamento no rodapé: bandeiras de cartão de crédito e Pix (a loja aceita Pix e cartão).
  * Boleto NÃO entra aqui porque o checkout não tem boleto; acrescente só depois de existir.
  * Visa, American Express e Diners usam os desenhos do Simple Icons (CC0); Elo e Hipercard são marcas simples feitas à mão.
  * Para tirar uma bandeira, apague a linha dela em BRANDS.

@@ -13,7 +13,7 @@ const id = (file: string, name: string) =>
     .digest("hex");
 const rpc = "/_serverFn/";
 const affiliate = rpc + id("src/lib/affiliate-functions.ts", "submitSimpleAffiliateApplication");
-const checkout = rpc + id("src/lib/checkout.functions.ts", "createPayment");
+const checkout = rpc + id("src/lib/checkout.functions.ts", "quoteShipping");
 const req = (path: string, method = "GET", headers: HeadersInit = {}) =>
   new Request("https://vonix.invalid" + path, { method, headers });
 const strict = (r: Response) => {
@@ -23,11 +23,11 @@ const strict = (r: Response) => {
 };
 
 describe("server function privacy classification", () => {
-  it("matches all fourteen pinned commerce functions without changing their responses", () => {
+  it("matches all eleven pinned commerce functions without changing their responses", () => {
     const paths = Object.entries(commerceServerFunctions).flatMap(([file, names]) =>
       names.map((name) => rpc + id(file, name)),
     );
-    expect(new Set(paths).size).toBe(14);
+    expect(new Set(paths).size).toBe(11);
     for (const p of paths) {
       expect(isPrivateServerFunctionPath(p)).toBe(false);
       const r = new Response("synthetic commerce", { headers: { "cache-control": "no-store" } });

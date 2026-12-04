@@ -7,7 +7,7 @@ export const CAPI_EVENTS = new Set([
   "PageView", "ViewContent", "AddToCart", "InitiateCheckout", "Purchase", "Lead",
 ]);
 
-/** Eventos que só o servidor pode mandar, depois de conferir o pagamento na Appmax. O navegador nunca consegue criar uma venda. */
+/** Eventos que só o servidor pode mandar, depois de conferir o pagamento. O navegador nunca consegue criar uma venda. */
 export const SERVER_ONLY_EVENTS = new Set(["Purchase"]);
 
 const CUSTOM_DATA_KEYS = ["currency", "value", "content_type", "content_ids", "contents", "num_items"] as const;
@@ -21,7 +21,7 @@ export type CapiInput = {
   customData?: Record<string, unknown> | undefined;
   ip?: string | undefined;
   userAgent?: string | undefined;
-  /** Dados do comprador (só no Purchase vindo do aviso de pagamento da Appmax). Vão para a Meta já com hash SHA-256, como ela exige. */
+  /** Dados do comprador (só no Purchase vindo de um aviso de pagamento conferido). Vão para a Meta já com hash SHA-256, como ela exige. */
   userData?: { email?: string | undefined; phone?: string | undefined; externalId?: string | undefined } | undefined;
   /** true só quando o próprio servidor mandou o evento (nunca vem do navegador). Necessário para eventos de SERVER_ONLY_EVENTS. */
   trusted?: boolean | undefined;

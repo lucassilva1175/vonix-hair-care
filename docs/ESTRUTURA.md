@@ -1,7 +1,7 @@
 # Vonix Hair: estrutura do site novo e regras de negócio
 
 Repositório: `lucassilva1175/vonix-hair-care` (branch `feat/clarity-analytics`, pull request 1, ainda sem merge).
-Site publicado: `vonixhair.com` (o `vonixhaircosmeticos.com.br` redireciona para ele). O checkout fica travado até a Appmax liberar as chaves.
+Site publicado: `vonixhair.com` (o `vonixhaircosmeticos.com.br` redireciona para ele). Pagamento: YouShop (1 unidade) ou WhatsApp (demais carrinhos); ver `INTEGRACOES.md`.
 
 ## Como rodar a prévia
 `npm install` e `npm run dev -- --port 5173`. Os testes: `npx vitest run` (38 testes).
@@ -12,8 +12,7 @@ Site publicado: `vonixhair.com` (o `vonixhaircosmeticos.com.br` redireciona para
 | `routes/index.tsx` | Página inicial: banner, vantagens, Mais Desejados, Todos os Combos, tratamento ideal, depoimentos |
 | `routes/loja.tsx` | Loja: fileiras por categoria (carrossel); grade quando há busca ou filtro |
 | `routes/produto.$slug.tsx` | Página do produto: galeria com lupa, preços, Leve 2/3, frete, abas de detalhes, avaliações |
-| `routes/carrinho.tsx`, `checkout.tsx` | Carrinho e checkout (frete Melhor Envio, Pix e cartão Appmax, cupons) |
-| `routes/api.public.appmax-webhook.ts` | Recebe avisos da Appmax (reconfirma o pedido na API) |
+| `routes/carrinho.tsx`, `checkout.tsx` | Carrinho (frete Melhor Envio, cupons) e saída para a YouShop ou o WhatsApp |
 | `routes/sitemap[.]xml.ts`, `public/robots.txt` | SEO |
 | `components/site.tsx` | Cabeçalho, rodapé, cartão de produto, carrossel, estrelas, formas de pagamento |
 | `components/product-details.tsx` | Grade de informações e abas do produto |
@@ -22,7 +21,7 @@ Site publicado: `vonixhair.com` (o `vonixhaircosmeticos.com.br` redireciona para
 | `components/prize-wheel.tsx` | Roleta de ofertas |
 | `lib/store.ts` | Regras de preço, áreas casa/salão, ordem dos produtos, carrinho |
 | `lib/coupons.ts` | Cupons e chances da roleta |
-| `lib/checkout.functions.ts` + `*.server.ts` | Servidor: recalcula preços, cupom, frete, pagamento |
+| `lib/checkout.functions.ts` + `*.server.ts` | Servidor: recalcula preços, cupom, frete |
 | `lib/analytics.ts` | Eventos do Google Analytics e do Clarity |
 | `data/products.json` | 43 produtos (textos profissionais) |
 | `data/reviews.json` | Avaliações reais (só as que têm vídeo ou foto) |
@@ -48,12 +47,12 @@ Site publicado: `vonixhair.com` (o `vonixhaircosmeticos.com.br` redireciona para
 - Textos de produto: só fatos do guia do atendente e do catálogo; ingredientes (INCI) ficam no rótulo.
 
 ## Pendências antes de publicar
-1. Segredos no Lovable: `APPMAX_*`, `MELHORENVIO_TOKEN`, `STORE_ORIGIN_CEP` (ver `.env.example` e `INTEGRACOES.md`) e teste em sandbox.
+1. Segredos no Lovable: `MELHORENVIO_TOKEN`, `STORE_ORIGIN_CEP` (ver `.env.example` e `INTEGRACOES.md`).
 2. Confirmar com a fábrica: quais produtos têm formol, lista INCI e notificação Anvisa de cada um.
 3. Medidas e pesos reais das embalagens (frete).
 4. Autorização escrita de quem aparece nos depoimentos. **Contrato da Bela Tiozzo:** não republicar vídeos dela (cláusulas 5.2 e 6); o cupom **BT10** (10% para o cliente, sem mínimo, fora da roleta) vale só para o tráfego e os criativos dela.
 5. Subir o preço do Combo Monovonix (planilha `precificacao-vonix.xlsx`).
 6. Migrar Meta Pixel e Utmify do site antigo.
 7. Confirmar com o contador a regra da roleta (promoção com sorteio).
-8. Bandeiras de cartão e boleto: confirmar na Appmax antes de mostrar.
+8. Bandeiras de cartão: conferir quais a YouShop aceita antes de mostrar.
 9. Banner do Kera+ (precisa da arte).
