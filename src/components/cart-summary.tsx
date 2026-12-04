@@ -41,7 +41,7 @@ export function Summary({ lines, youshop = false }: { lines: { gross: number; ne
       {tPix.pixDiscount > 0 && (
         <div>
           <div className="flex justify-between gap-3 font-semibold text-emerald-700"><span>Total no Pix (5% OFF, sem frete)</span><span className="whitespace-nowrap">{brl(tPix.net)}</span></div>
-          <div className="text-muted-foreground">O 5% do Pix vale nos combos, mas não nos itens em oferta.</div>
+          {lines.some((l) => l.offer && !l.combo) && <div className="text-muted-foreground">Os 5% do Pix não valem para os itens com oferta de quantidade.</div>}
         </div>
       )}
       <div className="text-muted-foreground">No cartão: até {i.count}x sem juros</div>

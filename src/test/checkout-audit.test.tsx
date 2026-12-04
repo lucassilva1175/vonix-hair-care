@@ -584,6 +584,28 @@ describe("ordem do checkout: dados, entrega e CPF só no pagamento", () => {
     expect(screen.queryByText(/SEDEX/)).toBeNull();
   });
 
+  it("fora de SP e MG avisa quanto falta para o frete grátis; em SP não", async () => {
+    mocks.quote.mockResolvedValue({ ok: true, options: [{ ...option, price: 15, free: false }] });
+    render(<Checkout />);
+    await tick();
+    expect(screen.queryByTestId("faixa-falta-frete")).toBeNull();
+    fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "69005070" } });
+    const falta = 250 - mocks.cart.netSubtotal;
+    expect(screen.getByTestId("faixa-falta-frete").textContent?.replace(/ /g, " ")).toContain(`R$ ${falta.toFixed(2).replace(".", ",")}`);
+    fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "01310100" } });
+    expect(screen.queryByTestId("faixa-falta-frete")).toBeNull();
+  });
+
+  it("no celular o resumo começa fechado e abre no toque", async () => {
+    render(<Checkout />);
+    await tick();
+    const botao = screen.getByRole("button", { name: /Seu pedido/ });
+    expect(botao).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByTestId("resumo-detalhes").className).toContain("max-lg:hidden");
+    fireEvent.click(botao);
+    expect(screen.getByTestId("resumo-detalhes").className).not.toContain("max-lg:hidden");
+  });
+
   it("entre opções pagas, nenhuma é marcada sozinha", async () => {
     mocks.quote.mockResolvedValue({
       ok: true,
