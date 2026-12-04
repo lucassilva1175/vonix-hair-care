@@ -270,8 +270,10 @@ export function Shell({ children, onBack, compactCheckout = false, semTopo = fal
   const router = useRouter();
   const whatsappRef = useNaoCobrirCompra(path);
   // No formulário "Falar com a Vonix" o WhatsApp só abre depois das perguntas, então o botão flutuante some.
-  const hideWhatsApp = path === "/carrinho" || path === "/checkout" || path === "/falar-com-a-vonix";
+  const hideWhatsApp = path === "/falar-com-a-vonix";
   const isProduct = path.startsWith("/produto/");
+  // Nas telas com barra de compra fixa na base, o WhatsApp sobe para ficar acima dela.
+  const zapAcima = isProduct || path === "/carrinho" || path === "/checkout";
   const isCheckout = path === "/checkout";
   const [searchOpen, setSearchOpen] = useState(false);
   return (
@@ -455,7 +457,7 @@ export function Shell({ children, onBack, compactCheckout = false, semTopo = fal
           rel="noreferrer"
           aria-label="Falar no WhatsApp"
           ref={whatsappRef}
-          className={`fixed right-5 z-40 grid ${isProduct ? "bottom-24 max-lg:hidden lg:bottom-5" : "bottom-5"} h-14 w-14 place-items-center rounded-full bg-whatsapp text-whatsapp-foreground shadow-lg`}
+          className={`fixed right-4 z-40 grid ${path === "/checkout" ? "bottom-36 lg:bottom-5" : zapAcima ? "bottom-24 lg:bottom-5" : "bottom-5"} h-14 w-14 place-items-center rounded-full bg-whatsapp text-whatsapp-foreground shadow-lg`}
         >
           <WhatsAppIcon className="h-8 w-8" />
         </a>

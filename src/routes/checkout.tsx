@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight, Barcode, CreditCard, Lock, ShieldCheck } from "lucide-react";
+import { ArrowRight, Barcode, ChevronDown, CreditCard, Lock, ShieldCheck } from "lucide-react";
 import { CheckoutBanner } from "@/components/checkout-banner";
 import { OrderBump } from "@/components/order-bump";
 import { LOGO, Shell } from "@/components/site";
@@ -404,6 +404,7 @@ function Checkout() {
   const [quoting, setQuoting] = useState(false);
   const [quoteErr, setQuoteErr] = useState<string | null>(null);
   const [serviceId, setServiceId] = useState<number | null>(null);
+  // À vista fica só o frete da loja (o mais barato, ou o escolhido); o mediano e o rápido abrem quando a cliente toca.
   const [verFretes, setVerFretes] = useState(false);
   const [card, setCard] = useState({ number: "", holder: "", month: "", year: "", cvv: "" });
   const [parcels, setParcels] = useState(1);
@@ -537,6 +538,7 @@ function Checkout() {
     // CEP novo escolhe o frete de novo; cupom ou carrinho novo mantêm o que o cliente já tinha escolhido (se ainda existir).
     if (lastQuotedCep.current !== d) setServiceId(null);
     lastQuotedCep.current = d;
+    setVerFretes(false);
     setQuoteErr(null);
     if (d.length !== 8 || !items.length) {
       setQuoting(false);
@@ -550,10 +552,10 @@ function Checkout() {
       .then((r) => {
         if (cancelled) return;
         if (r.ok) {
-          // 3 opções: as 2 mais baratas + 1 intermediária mais rápida (a mais barata que chega em até 3 dias; senão a do meio).
+          // 3 opções: a mais barata (frete da loja), a mediana e uma rápida (a mais barata em até 3 dias; senão a mais barata que chega antes da mediana).
           const byPrice = [...r.options].sort((a, b) => a.price - b.price || a.days - b.days);
           const rest = byPrice.slice(2);
-          const medium = rest.find((o) => o.days <= 3) ?? rest[Math.floor((rest.length - 1) / 2)];
+          const medium = rest.find((o) => o.days <= 3) ?? rest.find((o) => o.days < (byPrice[1]?.days ?? 0)) ?? rest[Math.floor((rest.length - 1) / 2)];
           const picked = [...byPrice.slice(0, 2), ...(medium ? [medium] : [])];
           setOptions(picked);
           setServiceId((current) => {
@@ -609,14 +611,12 @@ function Checkout() {
   const shipping = chosen ? chosen.price : 0;
   const total = t.net + shipping;
 
-  // Cada caixa abre quando a anterior está preenchida e continua aberta se a cliente voltar para corrigir.
+  // A Entrega fica sempre aberta, para o CEP estar à mão; o Pagamento abre quando dados e entrega estão completos.
   const fone = f.whatsapp.replace(/\D/g, "");
   const dadosOk = f.nome.trim().length >= 3 && /\S+@\S+\.\S+/.test(f.email) && fone.length >= 10 && fone.length <= 13;
   const entregaOk = !!(chosen && f.rua.trim() && f.numero.trim() && f.bairro.trim() && f.cidade.trim() && f.uf.trim().length === 2);
-  const [abriuEntrega, setAbriuEntrega] = useState(false);
   const [abriuPagamento, setAbriuPagamento] = useState(false);
   useEffect(() => {
-    if (dadosOk) setAbriuEntrega(true);
     if (dadosOk && entregaOk) setAbriuPagamento(true);
   }, [dadosOk, entregaOk]);
 
@@ -1033,15 +1033,14 @@ function Checkout() {
           </p>
         </fieldset>
 
-        <fieldset data-checkout-step="entrega" className={caixa(abriuEntrega)}>
-          <StepTitle n={2} aberto={abriuEntrega}>Entrega</StepTitle>
+        <fieldset data-checkout-step="entrega" className={caixa(true)}>
+          <StepTitle n={2} aberto>Entrega</StepTitle>
           {ganhouFrete && (
             <p role="status" data-testid="faixa-frete-gratis" className="rounded-lg bg-[#2c6e55] px-3.5 py-3 text-center text-body font-bold text-white">
               Você ganhou frete grátis!
             </p>
           )}
-          {!abriuEntrega && travado("Preencha seus dados acima para informar o endereço e escolher o frete.")}
-          <div hidden={!abriuEntrega} className="space-y-3">
+          <div className="space-y-3">
               <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.65fr)] gap-2">
                 <input
                   required
@@ -1188,7 +1187,7 @@ function Checkout() {
                   </div>
                 )}
                 {!quoting &&
-                  options.filter((o) => verFretes || !options.some((x) => x.id === serviceId) || o.id === serviceId).map((o) => (
+                  (verFretes ? options : [chosen ?? options[0]].filter((o) => o !== undefined)).map((o) => (
                     <label
                       key={o.id}
                       className={`flex items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-2.5 text-body ${serviceId === o.id ? "border-[#2c6e55] bg-[#f0f7f3] font-medium" : "border-[#d8d4ca] bg-white"}`}
@@ -1198,7 +1197,8 @@ function Checkout() {
                           type="radio"
                           name="frete"
                           checked={serviceId === o.id}
-                          onChange={() => { setServiceId(o.id); setVerFretes(false); }}
+                          onChange={() => setServiceId(o.id)}
+                          onClick={() => setVerFretes(false)}
                         />
                         {o.free ? (
                           <span>{shippingText(o).title}</span>
@@ -1212,9 +1212,15 @@ function Checkout() {
                       <b>{o.free ? "Grátis" : brl(o.price)}</b>
                     </label>
                   ))}
-                {!quoting && options.length > 1 && options.some((x) => x.id === serviceId) && (
-                  <button type="button" aria-expanded={verFretes} onClick={() => setVerFretes((v) => !v)} className="min-h-11 w-full rounded-lg text-small font-semibold text-[var(--ck)] underline">
-                    {verFretes ? "Ocultar opções de frete" : `Ver todas as opções de frete (${options.length})`}
+                {!quoting && !verFretes && options.length > 1 && (
+                  <button
+                    type="button"
+                    aria-expanded={false}
+                    onClick={() => setVerFretes(true)}
+                    className="flex items-center gap-1 text-small underline"
+                  >
+                    {!chosen || chosen.id === options[0]?.id ? "Quer receber mais rápido? Ver opções" : "Outras opções de entrega"}
+                    <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
                   </button>
                 )}
               </div>
@@ -1421,7 +1427,8 @@ function Checkout() {
 
       </div>
 
-        <div data-testid="checkout-pay-bar" className="space-y-2">{paymentButton}</div>
+        {/* No celular a barra de finalizar flutua na base da tela (pedido do dono, 04/12/2026). */}
+        <div data-testid="checkout-pay-bar" className={lateral ? "space-y-2" : "fixed inset-x-0 bottom-0 z-40 space-y-1.5 border-t border-[#e6e3dc] bg-white px-3 py-2 shadow-[0_-6px_18px_-12px_rgba(0,0,0,0.35)] lg:static lg:space-y-2 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"}>{paymentButton}</div>
         <ul className="space-y-2 px-3 text-small text-neutral-500">
           <li className="flex items-center gap-4"><Lock className="size-6 shrink-0 text-[var(--ck)] opacity-60" strokeWidth={1.8} aria-hidden="true" />Conexão criptografada entre o seu aparelho e o site.</li>
           <li className="flex items-center gap-4"><ShieldCheck className="size-6 shrink-0 text-[var(--ck)] opacity-60" strokeWidth={1.8} aria-hidden="true" />Pagamento processado pela Appmax. Você tem 7 dias para desistir da compra, conforme a lei.</li>
@@ -1429,7 +1436,7 @@ function Checkout() {
       </div>
     </div>
 
-    <footer className="space-y-2.5 bg-[#f3f3f3] px-4 py-5 text-center text-small text-neutral-600">
+    <footer className={`${lateral ? "pb-5" : "pb-32 lg:pb-5"} space-y-2.5 bg-[#f3f3f3] px-4 pt-5 text-center text-small text-neutral-600`}>
       <p>Formas de pagamento</p>
       <div className="flex justify-center"><PaymentLogos /></div>
       <p><a href={WHATSAPP} target="_blank" rel="noreferrer" className="text-[var(--ck)]">Precisa de ajuda?</a></p>

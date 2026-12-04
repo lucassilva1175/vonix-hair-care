@@ -65,11 +65,17 @@ export const createOrder = async (o: {
   products: AppmaxProduct[];
 }) => (await appmax<{ data: { order: { id: number } } }>("POST", "/v1/orders", o)).data.order.id;
 
+/** Prazo do Pix (pedido do dono, 04/12/2026). */
+export const PIX_MINUTES = 15;
+/** Formato da Appmax: "AAAA-MM-DD HH:mm:ss" no horário de Brasília. */
+export const pixExpiration = (now = Date.now()) =>
+  new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "medium" }).format(now + PIX_MINUTES * 60_000);
+
 export const payWithPix = async (orderId: number, document: string) => {
   const r = await appmax<{ data: { payment: { pix_qrcode: string; pix_emv: string; pix_expiration_date: string } } }>(
     "POST",
     "/v1/payments/pix",
-    { order_id: orderId, payment_data: { pix: { document_number: document } } },
+    { order_id: orderId, payment_data: { pix: { document_number: document, expiration_date: pixExpiration() } } },
   );
   return r.data.payment;
 };
