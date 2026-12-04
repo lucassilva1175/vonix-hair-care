@@ -406,6 +406,7 @@ function Checkout() {
   const [serviceId, setServiceId] = useState<number | null>(null);
   // À vista fica só o frete da loja (o mais barato, ou o escolhido); o mediano e o rápido abrem quando a cliente toca.
   const [verFretes, setVerFretes] = useState(false);
+  const [resumoAberto, setResumoAberto] = useState(false);
   const [card, setCard] = useState({ number: "", holder: "", month: "", year: "", cvv: "" });
   const [parcels, setParcels] = useState(1);
   const [busy, setBusy] = useState(false);
@@ -870,6 +871,8 @@ function Checkout() {
   // Faixa verde: some se a cliente escolher uma entrega paga ou se a cotação falhar.
   const ganhouFrete = chosen ? chosen.free : freeShip && !quoteErr;
   const shipNote = chosen ? (chosen.free ? "frete grátis" : "com frete") : freeShip ? "frete grátis" : "sem frete";
+  // Só aparece com CEP completo fora de SP e MG e sem frete grátis: quanto falta em produtos (mesma regra do servidor).
+  const faltaFrete = f.cep.replace(/\D/g, "").length === 8 && !freeShip ? FREE_SHIPPING_MIN - checkoutTotals(c.lines, "card").net : 0;
   const selectedInstallments = installmentText(total, parcels);
   const payDisabled = busy || quoting || !chosen || !cfg || !cfg.pixEnabled || (pay === "boleto" && !cfg.boletoEnabled);
   const paymentButton = (
@@ -929,7 +932,16 @@ function Checkout() {
 
   const summaryCard = (
     <section aria-label="Resumo do pedido" data-testid="order-summary-body" className={panel}>
-      <h2 className="font-sans text-name font-semibold text-neutral-900">Seu pedido</h2>
+      {/* No celular o pedido começa fechado numa linha, para o primeiro campo aparecer logo. */}
+      <button type="button" aria-expanded={resumoAberto} onClick={() => setResumoAberto((v) => !v)} className="flex min-h-9 w-full items-center justify-between gap-3 text-left lg:hidden">
+        <span className="flex min-w-0 items-center gap-1.5 text-body font-semibold text-neutral-900">
+          Seu pedido ({c.lines.reduce((n, l) => n + l.qty, 0)})
+          <ChevronDown className={`size-4 shrink-0 transition-transform ${resumoAberto ? "rotate-180" : ""}`} aria-hidden="true" />
+        </span>
+        <span className="money whitespace-nowrap text-name font-bold text-neutral-900">{brl(total)}<span className="ml-1 text-small font-normal text-neutral-600">{pay === "pix" ? "no Pix" : pay === "boleto" ? "no boleto" : "no cartão"}</span></span>
+      </button>
+      <h2 className="font-sans text-name font-semibold text-neutral-900 max-lg:hidden">Seu pedido</h2>
+      <div className={`space-y-2.5 ${resumoAberto ? "" : "max-lg:hidden"}`} data-testid="resumo-detalhes">
       {couponBox}
       <div data-testid="checkout-review">
         <ul className="space-y-2">
@@ -996,6 +1008,7 @@ function Checkout() {
         </div>
         {totalBox}
       </div>
+      </div>
     </section>
   );
 
@@ -1019,7 +1032,7 @@ function Checkout() {
     <div className={lateral ? "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 p-3" : "mx-auto grid w-full min-w-0 max-w-xl grid-cols-[minmax(0,1fr)] gap-2.5 px-3 py-2.5 lg:max-w-[1068px] lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start"}>
       <h1 className="sr-only">Finalizar compra</h1>
       {/* No celular o pedido vem primeiro; no computador ele fica na coluna da direita, abaixo do banner. */}
-      <CheckoutBanner className={lateral ? "" : "lg:col-span-2 lg:mx-auto lg:max-w-[640px]"} />
+      <CheckoutBanner className={lateral ? "" : "mx-auto max-w-[300px] lg:col-span-2 lg:max-w-[640px]"} />
       <div className={lateral ? "min-w-0" : "min-w-0 lg:order-last"}>{summaryCard}</div>
       <div className="flex min-w-0 flex-col gap-2.5">
       <form id="checkout-form" noValidate className="flex min-w-0 flex-col gap-2.5" onSubmit={onSubmit}>
@@ -1035,6 +1048,11 @@ function Checkout() {
 
         <fieldset data-checkout-step="entrega" className={caixa(true)}>
           <StepTitle n={2} aberto>Entrega</StepTitle>
+          {faltaFrete > 0 && (
+            <p role="status" data-testid="faixa-falta-frete" className="rounded-lg border border-[#c9a45c] bg-[#fffaf0] px-3.5 py-2.5 text-center text-body text-neutral-800">
+              Faltam <b className="money">{brl(faltaFrete)}</b> em produtos para o frete grátis.
+            </p>
+          )}
           {ganhouFrete && (
             <p role="status" data-testid="faixa-frete-gratis" className="rounded-lg bg-[#2c6e55] px-3.5 py-3 text-center text-body font-bold text-white">
               Você ganhou frete grátis!

@@ -18,7 +18,6 @@ import {
 import { quoteShipping } from "@/lib/checkout.functions";
 import { Summary } from "@/components/cart-summary";
 import { useCartYouShopCheckout } from "@/lib/youshop";
-import { ProvaSocial } from "@/components/prova-social";
 
 export const Route = createFileRoute("/carrinho")({
   head: () => ({
@@ -227,7 +226,6 @@ function Cart() {
               </ul>
             </div>
             <aside className="space-y-4 self-start">
-              {c.lines[0] && <ProvaSocial p={c.lines[0].product} compact />}
               {!youshop && (
                 <CartShipping
                   items={c.lines.map((l) => ({

@@ -18,7 +18,7 @@ describe("resumo curto do carrinho", () => {
     expect(t).toContain("Outros estados: R$ 15 · grátis a partir de R$ 250");
     expect(t).toContain("Total (sem frete)R$ 70,90");
     expect(t).toContain("Total no Pix (5% OFF, sem frete)R$ 67,36");
-    expect(t).toContain("O 5% do Pix vale nos combos, mas não nos itens em oferta.");
+    expect(t).not.toContain("não valem para os itens");
     expect(t).toContain("No cartão: até 3x sem juros");
     expect(t).not.toContain("1ª de");
   });
@@ -39,6 +39,11 @@ describe("resumo curto do carrinho", () => {
     const t = texto([oferta]);
     expect(t).toContain("Total (sem frete)R$ 80,00");
     expect(t).not.toContain("Pix");
+  });
+  it("só avisa da exceção do Pix quando há item com oferta de quantidade", () => {
+    const oferta = { gross: 100, net: 80, units: 1, combo: false, slug: "em-oferta", offer: "kit2" as const };
+    const t = texto([linha(70.9, "produto-comum"), oferta]);
+    expect(t).toContain("Os 5% do Pix não valem para os itens com oferta de quantidade.");
   });
   it("a partir de R$ 250 o frete é grátis em qualquer estado", () => {
     const t = texto([linha(250, "produto-comum")]);
