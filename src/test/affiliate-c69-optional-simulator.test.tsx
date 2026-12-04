@@ -87,3 +87,45 @@ describe("C69 — exemplo de ganhos opcional antes da candidatura", () => {
     expect(within(optional).getByTestId("illustrative-bonus")).toHaveTextContent("R$ 0,00");
   });
 });
+
+it("compares independent snapshots, restores inputs and exports a truthful local report", () => {
+  render(<AffiliateLandingOffer recruitmentStatus="closed" />);
+  const optional = screen.getByTestId("vonix-c69-optional-simulator");
+  fireEvent.click(within(optional).getByText("Explorar um cálculo ilustrativo de comissões"));
+  const comparison = within(optional).getByTestId("affiliate-scenario-comparison");
+  const save = within(comparison).getByRole("button", { name: "Guardar cenário atual" });
+  const input = within(optional).getByRole("textbox", { name: /Ou informe um valor/ });
+  const bonus = within(optional).getByRole("checkbox", { name: /Simular bônus/ });
+  fireEvent.change(input, { target: { value: "10000" } });
+  fireEvent.click(save);
+  expect(save).toBeDisabled();
+  fireEvent.click(bonus);
+  fireEvent.click(save);
+  fireEvent.change(input, { target: { value: "inválido" } });
+  expect(save).toBeDisabled();
+  fireEvent.change(input, { target: { value: "20000" } });
+  fireEvent.click(save);
+  expect(save).toBeDisabled();
+  expect(within(comparison).getAllByRole("article")).toHaveLength(3);
+  expect(within(comparison).getByRole("article", { name: "Cenário 1" })).toHaveTextContent(
+    "Não incluído",
+  );
+  expect(within(comparison).getByRole("article", { name: "Cenário 2" })).toHaveTextContent(
+    /R\$\s*1\.300,00/,
+  );
+  fireEvent.click(within(comparison).getByRole("button", { name: "Usar cenário 1 no simulador" }));
+  expect(bonus).not.toBeChecked();
+  expect(input).toHaveValue("10000");
+  const link = within(comparison).getByRole("link", { name: "Baixar comparação (.txt)" });
+  expect(link).toHaveAttribute("download", "vonix-cenarios-ilustrativos.txt");
+  const report = decodeURIComponent(link.getAttribute("href")!.split(",")[1]!);
+  expect(report).toContain("Hipóteses independentes, não somar como renda");
+  expect(report.match(/Cenário \d/g)).toHaveLength(3);
+  expect(report).toContain("não incluído");
+  expect(report).toContain("hipótese de elegibilidade");
+  fireEvent.click(within(comparison).getByRole("button", { name: "Remover cenário 2" }));
+  expect(within(comparison).getAllByRole("article")).toHaveLength(2);
+  fireEvent.click(within(comparison).getByRole("button", { name: "Limpar comparação" }));
+  expect(within(comparison).queryByRole("link", { name: "Baixar comparação (.txt)" })).toBeNull();
+  expect(save).toBeEnabled();
+});

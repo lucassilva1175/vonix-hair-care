@@ -27,3 +27,50 @@ export function illustrativeEarnings(input: number) {
     total: (commissionCents + bonusCents) / 100,
   };
 }
+
+export const ILLUSTRATIVE_SCENARIO_LIMIT = 3;
+export type IllustrativeScenario = { sales: number; includeBonus: boolean };
+export function illustrativeScenarioKey(scenario: IllustrativeScenario) {
+  return (
+    String(illustrativeEarnings(scenario.sales).sales) + ":" + (scenario.includeBonus ? "1" : "0")
+  );
+}
+export function addIllustrativeScenario(
+  scenarios: readonly IllustrativeScenario[],
+  candidate: IllustrativeScenario,
+) {
+  const normalized = {
+    sales: illustrativeEarnings(candidate.sales).sales,
+    includeBonus: candidate.includeBonus === true,
+  };
+  if (
+    scenarios.length >= ILLUSTRATIVE_SCENARIO_LIMIT ||
+    scenarios.some((s) => illustrativeScenarioKey(s) === illustrativeScenarioKey(normalized))
+  )
+    return [...scenarios];
+  return [...scenarios, normalized];
+}
+export function illustrativeScenarioReport(scenarios: readonly IllustrativeScenario[]) {
+  const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  return [
+    "VONIX HAIR — COMPARAÇÃO ILUSTRATIVA",
+    "Hipóteses independentes, não somar como renda. Não representam pagamentos, saldo, metas exigidas nem garantia de aprovação.",
+    ...scenarios.slice(0, ILLUSTRATIVE_SCENARIO_LIMIT).flatMap((scenario, index) => {
+      const result = illustrativeEarnings(scenario.sales);
+      return [
+        "",
+        "Cenário " + (index + 1),
+        "Vendas hipotéticas: " + money.format(result.sales),
+        "Comissão ilustrativa (8%): " + money.format(result.commission),
+        "Bônus condicional: " +
+          (scenario.includeBonus
+            ? money.format(result.bonus) + " (hipótese de elegibilidade)"
+            : "não incluído"),
+        "Total ilustrativo: " +
+          money.format(scenario.includeBonus ? result.total : result.commission),
+      ];
+    }),
+    "",
+    "Bônus de R$ 500 por cada R$ 10.000 apenas se elegível, conforme as condições aplicáveis. Vendas precisam ser elegíveis, confirmadas e pagas. Nenhum dado foi enviado à Vonix.",
+  ].join("\n");
+}
