@@ -226,3 +226,48 @@ describe("Affiliate aggregate operational overview", () => {
     expect(within(panel).getByText(/Download solicitado/)).toBeInTheDocument();
   });
 });
+
+it("exports only reconciled contact counts, never an unverified split", () => {
+  const summary = summarizeAffiliateOperations(stats, mail, { withEmail: 0, withoutEmail: 1 })!;
+  expect(affiliateOperationsReport(summary, checkedAt)).toContain(
+    "Sem registro, sem e-mail cadastrado: 1",
+  );
+  expect(affiliateOperationsReport(summary, checkedAt)).toContain(
+    "Sem registro, com e-mail cadastrado: 0",
+  );
+  const mismatch = summarizeAffiliateOperations(stats, mail, { withEmail: 1, withoutEmail: 1 })!;
+  expect(affiliateOperationsReport(mismatch, checkedAt)).toContain(
+    "Divisão por contato: não confirmada",
+  );
+  expect(affiliateOperationsReport(mismatch, checkedAt)).not.toContain(
+    "Sem registro, com e-mail cadastrado:",
+  );
+});
+it("uses the reconciled actionable queues and removes the split on refresh", () => {
+  const actions = callbacks(),
+    onMissingWithEmail = vi.fn(),
+    onMissingWithoutEmail = vi.fn();
+  const props = {
+    stats,
+    mail,
+    fresh: true,
+    checkedAt,
+    loading: false,
+    ...actions,
+    onMissingWithEmail,
+    onMissingWithoutEmail,
+  };
+  const { rerender } = render(
+    <AffiliateOperationalOverview
+      {...props}
+      contactBreakdown={{ withEmail: 0, withoutEmail: 1 }}
+    />,
+  );
+  fireEvent.click(screen.getByText("Panorama da operação"));
+  expect(screen.getByRole("button", { name: "Sem registro com e-mail: 0" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Sem registro sem e-mail: 1" }));
+  expect(onMissingWithoutEmail).toHaveBeenCalledOnce();
+  expect(onMissingWithEmail).not.toHaveBeenCalled();
+  rerender(<AffiliateOperationalOverview {...props} contactBreakdown={null} />);
+  expect(screen.queryByRole("button", { name: "Sem registro sem e-mail: 1" })).toBeNull();
+});

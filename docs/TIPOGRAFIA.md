@@ -9,6 +9,6 @@ Todo o site usa **apenas duas fontes**. Nenhuma outra pode ser adicionada.
 
 Tamanhos: use só as classes `text-h1`, `text-h2`, `text-name`, `text-price`, `text-body` e `text-small` (definidas em `src/styles.css`).
 
-Imagens (fotos de produto e categorias) **não levam texto desenhado**: o texto fica no código, em uma das duas fontes. Única exceção: a arte dos banners da home (`public/images/banners/*-home.webp`), enviada pela dona da loja, que traz o título dentro da imagem; preço e desconto continuam em HTML.
+Imagens (fotos de produto e categorias) **não levam texto desenhado**: o texto fica no código, em uma das duas fontes. Única exceção: a arte dos banners da home (`public/images/banners/*-home.webp`), enviada pela dona da loja, que traz o título dentro da imagem; preço e desconto continuam em HTML. O mesmo vale para o banner do checkout (`public/images/banners/checkout-frete.webp`, pedido da dona em 04/12/2026 para ficar idêntico à arte): o valor é escrito por cima, no código, em Inter 700 para imitar a arte.
 
 O teste `src/test/typography.test.ts` falha se alguém usar outra família (`font-mono`, `Georgia`, `Arial` etc.), se o site voltar a pedir fontes ao Google ou se declarar outra `@font-face`. As duas fontes ficam em `src/assets/fonts` (latin, woff2) e são servidas pelo próprio site, para a página não esperar fonts.googleapis.com no app do Instagram.

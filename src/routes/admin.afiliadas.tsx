@@ -1450,6 +1450,9 @@ export function AffiliateAdminPage() {
               onPending={() => openOperationalQueue("pendente", null)}
               onDecisions={() => openOperationalQueue("todas", null)}
               onMissing={() => openOperationalQueue("todas", "sem_registro")}
+              contactBreakdown={contactBreakdown}
+              onMissingWithEmail={() => openOperationalQueue("todas", "sem_registro_com_email")}
+              onMissingWithoutEmail={() => openOperationalQueue("todas", "sem_registro_sem_email")}
               onUncertain={() => openOperationalQueue("todas", "incerto")}
               onFailed={() => openOperationalQueue("todas", "falhou")}
             />
