@@ -404,6 +404,7 @@ export const getAffiliateApplications = createServerFn({ method: "POST" })
       page: z.number().int().min(0).max(50000),
       order: z.literal("oldest").optional(),
       search: z.string().trim().max(70).optional(),
+      includeContactBreakdown: z.boolean().optional(),
       mailStatus: z
         .enum([
           "pendente",

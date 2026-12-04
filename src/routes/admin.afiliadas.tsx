@@ -49,6 +49,7 @@ import type {
 } from "@/lib/affiliate-application";
 import type {
   AffiliateMailCounters,
+  AffiliateContactBreakdown,
   AffiliateListStatus,
   AffiliateMailFilter as AffiliateQueueFilter,
 } from "@/lib/affiliate-applications.server";
@@ -231,6 +232,8 @@ export function AffiliateAdminPage() {
     incerto: 0,
   });
   const [notificationStatsFresh, setNotificationStatsFresh] = useState(false);
+  const [contactBreakdown, setContactBreakdown] = useState<AffiliateContactBreakdown | null>(null);
+  const [contactBreakdownRequested, setContactBreakdownRequested] = useState(false);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [listError, setListError] = useState("");
@@ -373,6 +376,8 @@ export function AffiliateAdminPage() {
     setStats({ pendente: 0, aprovada: 0, recusada: 0 });
     setMailStats({ pendente: 0, processando: 0, enviado: 0, falhou: 0, incerto: 0 });
     setNotificationStatsFresh(false);
+    setContactBreakdown(null);
+    setContactBreakdownRequested(false);
     setListError("");
     setTotal(0);
     mutationInFlight.current = null;
@@ -422,6 +427,7 @@ export function AffiliateAdminPage() {
     nextMailFilter: AffiliateQueueFilter | null = mailFilter,
     internalAfterMutation = false,
     requestedOrder = queueOrder,
+    includeContactBreakdown = false,
   ) {
     const nextOrder =
       nextStatus === "pendente" && !nextSearch.trim() && nextMailFilter === null
@@ -440,6 +446,8 @@ export function AffiliateAdminPage() {
     setApplications([]);
     setTotal(0);
     setNotificationStatsFresh(false);
+    setContactBreakdown(null);
+    setContactBreakdownRequested(includeContactBreakdown);
     setListCheckedAt(null);
     setListError("");
     setErasureId(null);
@@ -476,6 +484,7 @@ export function AffiliateAdminPage() {
             search: nextSearch || undefined,
             mailStatus: nextMailFilter,
             ...(nextOrder === "oldest" ? { order: "oldest" as const } : {}),
+            ...(includeContactBreakdown ? { includeContactBreakdown: true } : {}),
           },
         }),
       );
@@ -496,6 +505,7 @@ export function AffiliateAdminPage() {
           nextMailFilter,
           internalAfterMutation,
           nextOrder,
+          includeContactBreakdown,
         );
         return;
       }
@@ -526,6 +536,7 @@ export function AffiliateAdminPage() {
       }
       setStats(response.stats);
       setMailStats(response.mailStats);
+      setContactBreakdown(response.contactBreakdown ?? null);
       setNotificationStatsFresh(true);
       setListCheckedAt(Date.now());
       setTotal(response.total);
@@ -1499,6 +1510,13 @@ export function AffiliateAdminPage() {
                 loading={loading || workingId !== null}
                 checkedAt={listCheckedAt}
                 onRefresh={() => void load(status, page, search, mailFilter)}
+                contactBreakdown={contactBreakdown}
+                contactBreakdownRequested={contactBreakdownRequested}
+                onCheckContactBreakdown={() => {
+                  if (loading || mutationInFlight.current || document.visibilityState === "hidden")
+                    return;
+                  void load(status, page, search, mailFilter, false, queueOrder, true);
+                }}
                 missingSelected={mailFilter === "sem_registro"}
                 missingWithEmailSelected={mailFilter === "sem_registro_com_email"}
                 missingWithoutEmailSelected={mailFilter === "sem_registro_sem_email"}

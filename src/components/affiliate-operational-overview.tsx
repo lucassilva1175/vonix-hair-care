@@ -239,8 +239,9 @@ export function AffiliateOperationalOverview({
               </button>
             </div>
             <p className="mt-3 text-xs leading-relaxed text-[var(--vx-muted)]">
-              Priorize a revisão de pendências e concilie envios incertos antes de reenviar.
-              Cobertura de registros não comprova entrega de e-mail.
+              Priorize pendências e envios incertos. Decisões sem registro podem incluir pessoas sem
+              e-mail; use a conciliação por contato em Notificações para separar os casos. Cobertura
+              de registros não comprova entrega de e-mail.
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--vx-rule)] pt-4">
               <p className="max-w-lg text-xs leading-relaxed text-[var(--vx-muted)]">

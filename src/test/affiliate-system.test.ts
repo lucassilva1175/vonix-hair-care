@@ -506,6 +506,72 @@ describe("Acesso e decisões", () => {
     }
   });
 
+  it("reconciles optional contact counts using HEAD without changing the normal list", async () => {
+    const stats = {
+      pendente: 0,
+      aprovada: 8,
+      recusada: 6,
+      email_pendente: 0,
+      email_processando: 0,
+      email_enviado: 8,
+      email_falhou: 0,
+      email_incerto: 0,
+    };
+    const mock = vi.fn();
+    vi.stubGlobal("fetch", mock);
+    const setup = (first: Response, second: Response) =>
+      mock
+        .mockClear()
+        .mockResolvedValueOnce(Response.json({ applications: [], total: 0 }))
+        .mockResolvedValueOnce(Response.json(stats))
+        .mockResolvedValueOnce(first)
+        .mockResolvedValueOnce(second);
+    setup(
+      new Response(null, { headers: { "content-range": "*/0" } }),
+      new Response(null, { headers: { "content-range": "0-0/6" } }),
+    );
+    const r = await listAffiliateApplications({
+      status: "todas",
+      page: 0,
+      includeContactBreakdown: true,
+    });
+    expect(r.contactBreakdown).toEqual({ withEmail: 0, withoutEmail: 6 });
+    for (const [i, predicate] of [
+      [2, "not.is.null"],
+      [3, "is.null"],
+    ] as const) {
+      const [url, options] = mock.mock.calls[i]!;
+      expect(options.method).toBe("HEAD");
+      expect(options.headers.Prefer).toBe("count=exact");
+      expect(new URL(String(url)).searchParams.get("email")).toBe(predicate);
+      expect(new URL(String(url)).searchParams.get("vonix_affiliate_mail_outbox")).toBe("is.null");
+    }
+    setup(
+      new Response(null, { headers: { "content-range": "*/0" } }),
+      new Response(null, { headers: { "content-range": "0-0/5" } }),
+    );
+    expect(
+      (await listAffiliateApplications({ status: "todas", page: 0, includeContactBreakdown: true }))
+        .contactBreakdown,
+    ).toBeNull();
+    setup(
+      new Response(null, { status: 503 }),
+      new Response(null, { headers: { "content-range": "0-0/6" } }),
+    );
+    expect(
+      (await listAffiliateApplications({ status: "todas", page: 0, includeContactBreakdown: true }))
+        .contactBreakdown,
+    ).toBeNull();
+    setup(
+      new Response(null, { headers: { "content-range": "*/*" } }),
+      new Response(null, { headers: { "content-range": "0-0/6" } }),
+    );
+    expect(
+      (await listAffiliateApplications({ status: "todas", page: 0, includeContactBreakdown: true }))
+        .contactBreakdown,
+    ).toBeNull();
+  });
+
   it("returns the oldest global pending queue with exact count, stable database ordering and safe projection", async () => {
     const stats = {
       pendente: 41,

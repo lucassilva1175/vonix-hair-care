@@ -582,7 +582,9 @@ export type AffiliateMailCounters = Record<
   number
 >;
 
+export type AffiliateContactBreakdown = { withEmail: number; withoutEmail: number };
 export interface AffiliateList {
+  contactBreakdown?: AffiliateContactBreakdown | null;
   applications: AffiliateApplicationRecord[];
   total: number;
   stats: Record<AffiliateStatus, number>;
@@ -637,12 +639,32 @@ const affiliateAdminRowSchema = z.object({
     .optional(),
 });
 
+/** Optional count-only reconciliation. No applicant records are returned.
+ * The independent counts must agree with the current aggregate or be withheld. */
+async function countMissingContactRows(predicate: "not.is.null" | "is.null") {
+  const query = new URLSearchParams({
+    select: "id,vonix_affiliate_mail_outbox()",
+    status: "in.(aprovada,recusada)",
+    vonix_affiliate_mail_outbox: "is.null",
+    email: predicate,
+    limit: "1",
+  });
+  const response = await requestSupabase("vonix_affiliate_applications?" + query.toString(), {
+    method: "HEAD",
+    headers: { Prefer: "count=exact" },
+  });
+  if (!response.ok) throw new Error("Contagem de contatos indisponível.");
+  const range = /^(?:0-0|\*)\/(\d+)$/.exec(response.headers.get("content-range") ?? "");
+  if (!range) throw new Error("Contagem de contatos inválida.");
+  return nonNegativeCount.parse(Number(range[1]));
+}
 export async function listAffiliateApplications(input: {
   status: AffiliateListStatus;
   page: number;
   search?: string | undefined;
   mailStatus?: AffiliateMailFilter | null | undefined;
   order?: "oldest" | undefined;
+  includeContactBreakdown?: boolean | undefined;
 }): Promise<AffiliateList> {
   const status = validStatus.parse(input.status);
   const mailStatus = input.mailStatus == null ? null : validMailFilter.parse(input.mailStatus);
@@ -683,7 +705,7 @@ export async function listAffiliateApplications(input: {
   }
   // Anti-join against the existing unique FK, not a filter on the current page.
   // No arbitrary search grammar reaches PostgREST; ordinary search stays in its RPC.
-  const [rows, totals] = await Promise.all([
+  const [rows, totals, contactCounts] = await Promise.all([
     directQueue
       ? requestSupabase("vonix_affiliate_applications?" + missingQuery.toString(), {
           method: "GET",
@@ -700,6 +722,12 @@ export async function listAffiliateApplications(input: {
           }),
         }),
     requestSupabase("rpc/vonix_affiliate_stats", { method: "POST", body: "{}" }),
+    input.includeContactBreakdown === true
+      ? Promise.all([
+          countMissingContactRows("not.is.null"),
+          countMissingContactRows("is.null"),
+        ]).catch(() => null)
+      : Promise.resolve(null),
   ]);
   if (!totals.ok || (!rows.ok && !(directQueue && rows.status === 416))) {
     throw new Error("Consulta de inscrições indisponível.");
@@ -788,7 +816,27 @@ export async function listAffiliateApplications(input: {
     }
   }
   const counters = affiliateStatsSchema.parse(raw);
+  let contactBreakdown: AffiliateContactBreakdown | null = null;
+  if (contactCounts) {
+    const missing =
+      counters.aprovada +
+      counters.recusada -
+      counters.email_pendente -
+      counters.email_processando -
+      counters.email_enviado -
+      counters.email_falhou -
+      counters.email_incerto;
+    const [withEmail, withoutEmail] = contactCounts;
+    if (
+      Number.isSafeInteger(missing) &&
+      missing >= 0 &&
+      Number.isSafeInteger(withEmail + withoutEmail) &&
+      withEmail + withoutEmail === missing
+    )
+      contactBreakdown = { withEmail, withoutEmail };
+  }
   return {
+    ...(input.includeContactBreakdown === true ? { contactBreakdown } : {}),
     applications,
     total: checkedTotal.data,
     stats: {

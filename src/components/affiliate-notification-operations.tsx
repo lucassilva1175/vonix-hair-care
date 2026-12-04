@@ -1,7 +1,13 @@
 import type { AffiliateMailStatus, AffiliateStatus } from "@/lib/affiliate-application";
-import type { AffiliateMailCounters } from "@/lib/affiliate-applications.server";
+import type {
+  AffiliateContactBreakdown,
+  AffiliateMailCounters,
+} from "@/lib/affiliate-applications.server";
 
-import { summarizeNotificationCoverage } from "@/lib/affiliate-notification-coverage";
+import {
+  reconciledContactBreakdown,
+  summarizeNotificationCoverage,
+} from "@/lib/affiliate-notification-coverage";
 import { validReadinessTime } from "@/lib/affiliate-readiness-worksheet";
 
 export function AffiliateNotificationOperations({
@@ -18,6 +24,9 @@ export function AffiliateNotificationOperations({
   onReviewMissingWithEmail,
   onReviewMissingWithoutEmail,
   checkedAt,
+  contactBreakdown,
+  contactBreakdownRequested,
+  onCheckContactBreakdown,
 }: {
   decisions: Pick<Record<AffiliateStatus, number>, "aprovada" | "recusada">;
   mail: AffiliateMailCounters;
@@ -32,8 +41,12 @@ export function AffiliateNotificationOperations({
   onReviewMissingWithEmail: () => void;
   onReviewMissingWithoutEmail: () => void;
   checkedAt?: number | null;
+  contactBreakdown?: AffiliateContactBreakdown | null;
+  contactBreakdownRequested?: boolean;
+  onCheckContactBreakdown?: () => void;
 }) {
   const summary = fresh ? summarizeNotificationCoverage(decisions, mail) : null;
+  const split = summary ? reconciledContactBreakdown(contactBreakdown, summary.missing) : null;
   return (
     <div
       data-testid="affiliate-c174-notification-operations"
@@ -100,10 +113,46 @@ export function AffiliateNotificationOperations({
             Sem registro pode incluir candidaturas antigas ou sem e-mail. Não significa falha de
             envio. Confira a decisão e o contato antes de qualquer comunicação.
           </p>
-          <p className="mt-3 text-xs text-[var(--vx-muted)]">
-            Separe os contatos pela presença de e-mail cadastrado. A contagem exata de cada fila
-            aparece na lista, sem estimar entrega nem iniciar envio.
-          </p>
+          <div className="mt-4 rounded-xl border border-[var(--vx-rule)] p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="text-xs font-bold text-[var(--vx-ink)]">Conciliação por contato</h4>
+              {onCheckContactBreakdown && (
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={onCheckContactBreakdown}
+                  className="min-h-11 rounded-full border border-[var(--vx-rule)] px-3 text-xs font-bold disabled:opacity-50"
+                >
+                  Conferir contagens por contato
+                </button>
+              )}
+            </div>
+            {split ? (
+              <dl
+                className="mt-3 grid grid-cols-2 gap-2"
+                aria-label="Contagens conciliadas por contato"
+              >
+                <div className="rounded-lg bg-[var(--vx-paper)] p-3">
+                  <dt className="text-xs text-[var(--vx-muted)]">Com e-mail · revisar</dt>
+                  <dd className="font-display text-2xl tabular-nums">{split.withEmail}</dd>
+                </div>
+                <div className="rounded-lg bg-[var(--vx-paper)] p-3">
+                  <dt className="text-xs text-[var(--vx-muted)]">Sem e-mail · contato distinto</dt>
+                  <dd className="font-display text-2xl tabular-nums">{split.withoutEmail}</dd>
+                </div>
+              </dl>
+            ) : (
+              <p role="status" className="mt-2 text-xs text-[var(--vx-muted)]">
+                {contactBreakdownRequested
+                  ? "Contagens indisponíveis ou divergentes. Atualize antes de interpretar."
+                  : "Consulte as contagens globais separadas quando precisar priorizar a equipe."}
+              </p>
+            )}
+            <p className="mt-2 text-xs leading-relaxed text-[var(--vx-muted)]">
+              As consultas são somente leitura e podem mudar durante a operação. Não confirmam
+              entrega nem iniciam envio.
+            </p>
+          </div>
           <div className="mt-2 flex flex-wrap gap-3">
             {[
               {

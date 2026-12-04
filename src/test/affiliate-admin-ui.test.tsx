@@ -851,6 +851,36 @@ describe("Vonix affiliate private panel", () => {
     expect(server.reviewAffiliateApplication).not.toHaveBeenCalled();
   });
 
+  it("requests contact reconciliation on demand, hides stale counts and never sends messages", async () => {
+    const reviewed = {
+      ...list([]),
+      stats: { pendente: 0, aprovada: 8, recusada: 6 },
+      mailStats: { pendente: 0, processando: 0, enviado: 8, falhou: 0, incerto: 0 },
+    };
+    server.getAffiliateApplications.mockResolvedValue(reviewed);
+    render(<Page />);
+    const operations = await screen.findByTestId("affiliate-c174-notification-operations");
+    await within(operations).findByText("Sem registro na fila");
+    expect(within(operations).queryByText("Com e-mail · revisar")).toBeNull();
+    server.getAffiliateApplications.mockResolvedValueOnce({
+      ...reviewed,
+      contactBreakdown: { withEmail: 0, withoutEmail: 6 },
+    });
+    fireEvent.click(
+      within(operations).getByRole("button", { name: "Conferir contagens por contato" }),
+    );
+    await within(operations).findByText("Com e-mail · revisar");
+    expect(within(operations).getByText("Sem e-mail · contato distinto")).toBeInTheDocument();
+    expect(server.getAffiliateApplications.mock.lastCall?.[0].data.includeContactBreakdown).toBe(
+      true,
+    );
+    fireEvent.click(within(operations).getByRole("button", { name: "Atualizar notificações" }));
+    await within(operations).findByText("Sem registro na fila");
+    expect(within(operations).queryByText("Com e-mail · revisar")).toBeNull();
+    expect(server.resendAffiliateApplicantInvite).not.toHaveBeenCalled();
+    expect(server.reviewAffiliateApplication).not.toHaveBeenCalled();
+  });
+
   it("C175 opens and clears the global missing-only filter without a textual search", async () => {
     const reviewed = {
       ...list([{ ...candidate, status: "aprovada", reviewed_at: "2026-11-10T12:00:00Z" }]),
