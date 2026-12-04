@@ -459,7 +459,7 @@ it("cada caixa só abre depois da anterior; corrigir o CEP mantém os dados e tr
   render(<Checkout />);
   expect(screen.queryByRole("timer")).not.toBeInTheDocument();
   expect(screen.getByLabelText("Nome completo")).toBeVisible();
-  expect(screen.getByLabelText("CEP")).not.toBeVisible();
+  expect(screen.getByLabelText("CEP")).toBeVisible();
   expect(screen.getByRole("radio", { name: "Pix", hidden: true })).not.toBeVisible();
   await showDelivery();
   expect(screen.getByRole("radio", { name: "Pix", hidden: true })).not.toBeVisible();
@@ -473,6 +473,106 @@ it("cada caixa só abre depois da anterior; corrigir o CEP mantém os dados e tr
   expect(screen.getByRole("button", { name: /Finalizar compra/ })).toBeDisabled();
   expect(screen.getByLabelText("Nome completo")).toHaveValue("Pessoa Teste");
   expect(mocks.payment).not.toHaveBeenCalled();
+});
+
+describe("ordem rápida: CEP já aberto e CPF por último", () => {
+  const cepPronto = async () => {
+    fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "30140010" } });
+    await screen.findByText(/4 a 5 dias úteis/);
+  };
+
+  it("o CEP preenche o endereço e mostra o frete sem nenhum dado pessoal", async () => {
+    render(<Checkout />);
+    await tick();
+    await cepPronto();
+    expect(screen.getByTestId("checkout-address-summary")).toHaveTextContent("Rua teste");
+    expect(screen.getByTestId("checkout-address-summary")).toHaveTextContent("BH/MG");
+    expect(screen.getByLabelText("CPF")).not.toBeVisible();
+  });
+
+  it("o CPF fica na caixa de pagamento, depois do endereço", async () => {
+    render(<Checkout />);
+    await fill();
+    const cpf = screen.getByLabelText("CPF");
+    expect(screen.getByRole("group", { name: "Pagamento" })).toContainElement(cpf);
+    expect(cpf).toHaveAttribute("form", "checkout-form");
+    expect(screen.getByLabelText("Número").compareDocumentPosition(cpf) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("se a busca do CEP falhar, o endereço é preenchido à mão e os campos aceitam o preenchimento automático", async () => {
+    mocks.address.mockResolvedValue({ ok: false, message: "CEP fora do ar" });
+    render(<Checkout />);
+    await tick();
+    await cepPronto();
+    for (const [label, name, auto] of [
+      ["Nome completo", "name", "name"],
+      ["WhatsApp com DDD", "tel", "tel"],
+      ["E-mail", "email", "email"],
+      ["CEP", "postal-code", "postal-code"],
+      ["Rua", "address-line1", "address-line1"],
+      ["Cidade", "address-level2", "address-level2"],
+      ["UF", "address-level1", "address-level1"],
+    ] as const) {
+      expect(screen.getByLabelText(label)).toHaveAttribute("name", name);
+      expect(screen.getByLabelText(label)).toHaveAttribute("autocomplete", auto);
+    }
+    for (const label of ["CEP", "CPF"]) expect(screen.getByLabelText(label)).toHaveAttribute("inputmode", "numeric");
+    expect(screen.getByLabelText("WhatsApp com DDD")).toHaveAttribute("type", "tel");
+  });
+
+  it("com várias opções, a grátis já vem marcada", async () => {
+    mocks.quote.mockResolvedValue({
+      ok: true,
+      options: [{ ...option, id: 2, name: "SEDEX", price: 60, days: 3, free: false }, option],
+    });
+    render(<Checkout />);
+    await tick();
+    fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "30140010" } });
+    expect(await screen.findByRole("radio", { name: /Frete grátis/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /SEDEX/ })).not.toBeChecked();
+  });
+
+  it("entre opções pagas, nenhuma é marcada sozinha", async () => {
+    mocks.quote.mockResolvedValue({
+      ok: true,
+      options: [
+        { ...option, id: 2, name: "SEDEX", price: 60, days: 3, free: false },
+        { ...option, price: 15, free: false },
+      ],
+    });
+    render(<Checkout />);
+    await tick();
+    fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "01310100" } });
+    expect(await screen.findByRole("radio", { name: /PAC/ })).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: /SEDEX/ })).not.toBeChecked();
+  });
+
+  it("recarregar traz contato e endereço de volta, nunca o CPF", async () => {
+    const { unmount } = render(<Checkout />);
+    await fill();
+    fireEvent.change(screen.getByLabelText("CPF"), { target: { value: "52998224725" } });
+    const guardado = Object.values({ ...localStorage }).join(" ");
+    expect(guardado).toContain("Rua teste");
+    expect(guardado).not.toMatch(/529\.?982\.?247/);
+    unmount();
+    mocks.address.mockResolvedValue({ ok: false, message: "CEP fora do ar" });
+    render(<Checkout />);
+    await tick();
+    await waitFor(() => expect(screen.getByLabelText("Número")).toHaveValue("10"));
+    expect(screen.getByTestId("checkout-address-summary")).toHaveTextContent("Rua teste");
+    expect(screen.getByLabelText("Nome completo")).toHaveValue("Pessoa Teste");
+    expect(screen.getByLabelText("CPF")).toHaveValue("");
+  });
+
+  it("o carrinho abandonado é guardado só com nome e WhatsApp", async () => {
+    const { registerCartLead } = await import("@/lib/leads.functions");
+    render(<Checkout />);
+    await tick();
+    fireEvent.change(screen.getByLabelText("Nome completo"), { target: { value: "Pessoa Teste" } });
+    fireEvent.change(screen.getByLabelText("WhatsApp com DDD"), { target: { value: "31999999999" } });
+    await waitFor(() => expect(registerCartLead).toHaveBeenCalled(), { timeout: 8000 });
+    expect(JSON.stringify(vi.mocked(registerCartLead).mock.calls)).not.toContain("cpf");
+  }, 15000);
 });
 
 describe("cupom no checkout", () => {
