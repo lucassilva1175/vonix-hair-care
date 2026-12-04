@@ -37,7 +37,7 @@ describe("Affiliate worker origin boundary", () => {
     "/checkout",
     "/seja-afiliada",
     affiliateMailWorkerPath + "-other",
-    "/api/public/youshop-webhook",
+    "/api/public/appmax-webhook",
   ])("leaves %s alone", (path) => {
     const req = new Request("https://vonixhair.com" + path);
     const res = new Response("public");

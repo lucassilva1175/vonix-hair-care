@@ -1,20 +1,44 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
-import { Summary } from "@/components/cart-summary";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowRight, Barcode, CreditCard, Lock } from "lucide-react";
 import { Shell } from "@/components/site";
-import { getRef } from "@/lib/affiliate-ref";
+import { useCepAddress } from "@/hooks/use-cep-address";
+import { isFreeShippingCep } from "@/lib/free-shipping-region";
 import { toItem, track } from "@/lib/analytics";
-import { marcarLink, registrarPasso } from "@/lib/jornada";
-import { linkDoPedido, mensagemDoPedido } from "@/lib/pedido-whatsapp";
-import { brl, getSavedCep, useCart, useHydrated } from "@/lib/store";
+import { isValidCpf } from "@/lib/cpf";
+import { boletoDueDateLabel, type BoletoPayment } from "@/lib/boleto";
+import { clearRef, getRef } from "@/lib/affiliate-ref";
 import { comOrigemGuardada, useCartYouShopCheckout } from "@/lib/youshop";
+import { marcarLink, registrarPasso } from "@/lib/jornada";
+import { registerCartLead } from "@/lib/leads.functions";
+import {
+  createPayment,
+  getOrderStatus,
+  getPaymentConfig,
+  lookupCoupon,
+  quoteShipping,
+} from "@/lib/checkout.functions";
+import {
+  WHATSAPP,
+  brl,
+  checkoutTotals,
+  getSavedCep,
+  installments,
+  MAX_INSTALLMENTS,
+  maskCep,
+  saveCep,
+  shippingText,
+  useCart,
+  useHydrated,
+} from "@/lib/store";
+import { couponCheck, couponPercent, findCoupon, getPrize, isAffiliateCouponCode, type Coupon } from "@/lib/coupons";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
     meta: [
-      { title: "Finalizar pedido — Vonix Hair" },
+      { title: "Checkout — Vonix Hair" },
       { name: "description", content: "Finalize sua compra Vonix Hair." },
-      { property: "og:title", content: "Finalizar pedido — Vonix Hair" },
+      { property: "og:title", content: "Checkout — Vonix Hair" },
       { property: "og:description", content: "Finalize sua compra Vonix Hair." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -24,115 +48,1473 @@ export const Route = createFileRoute("/checkout")({
   component: Checkout,
 });
 
-const botao =
-  "inline-flex h-12 w-full items-center justify-center rounded-full bg-action px-6 text-body font-semibold text-action-foreground";
+const inp =
+  "h-11 w-full rounded-xl border border-neutral-300 bg-white px-3.5 text-body outline-none transition placeholder:text-neutral-600 focus:border-black focus:bg-white focus:ring-2 focus:ring-black/20 max-sm:text-[16px]";
+
+const tint = "border-emerald-200 bg-emerald-50";
+
+const panel =
+  "space-y-2 rounded-2xl border border-neutral-200 bg-white p-4 shadow-[0_6px_18px_-14px_rgba(0,0,0,0.25)] sm:p-5";
+
+const payTile = (on: boolean) =>
+  `relative flex min-w-0 cursor-pointer flex-col gap-1 rounded-xl border-2 p-3.5 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-black/50 ${
+    on ? "border-black bg-black text-white shadow-sm" : "border-neutral-200 bg-white text-black hover:border-neutral-500"
+  }`;
+
+const StepTitle = ({ n, children }: { n: number; children: React.ReactNode }) => (
+  <>
+  <legend className="float-left mb-2 flex w-full items-center font-display text-name font-semibold text-black" data-step={n}>
+    {children}
+  </legend>
+  <div className="clear-both" />
+  </>
+);
+
+const maskCpf = (v: string) =>
+  v
+    .replace(/\D/g, "")
+    .slice(0, 11)
+    .replace(/^(\d{3})(\d)/, "$1.$2")
+    .replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3")
+    .replace(/\.(\d{3})(\d)/, ".$1-$2");
+
+/** Apresentação apenas: o cálculo compartilhado mantém os centavos na primeira parcela. */
+const installmentText = (total: number, count: number, interestFree = true) => {
+  const split = installments(total, count);
+  const firstDiffers = split.first !== split.value ? ` (1ª de ${brl(split.first)})` : "";
+  return `${split.count}x de ${brl(split.value)}${interestFree ? " sem juros" : ""}${firstDiffers}`;
+};
+
+type ShipOption = {
+  id: number;
+  name: string;
+  company: string;
+  price: number;
+  days: number;
+  free: boolean;
+};
+type PixResult = { orderId: number; total: number; emv: string; qrcode: string; expiresAt: string };
+type BoletoResult = BoletoPayment & { orderId: number; total: number };
+
+declare global {
+  interface Window {
+    AppmaxScripts?: {
+      init: (o: {
+        externalId?: string;
+        onIp?: (r: { ip: string }) => void;
+        onTokenize?: (r: { token: string }) => void;
+        onError?: (e: { code?: string; message?: string; stage?: string }) => void;
+      }) => void;
+    };
+  }
+}
+
+/** Appmax returns Brasília time as "Y-m-d H:i:s". */
+const parseExpiry = (s: string) => new Date(`${s.replace(" ", "T")}-03:00`).getTime();
+
+/** Copia o texto mesmo quando o navegador do Instagram/Facebook bloqueia a área de transferência (usa o campo selecionado como plano B). */
+async function copyText(text: string, el?: HTMLTextAreaElement | null) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    /* tenta o plano B */
+  }
+  try {
+    if (el) {
+      el.focus();
+      el.select();
+      el.setSelectionRange(0, text.length);
+      return document.execCommand("copy");
+    }
+  } catch {
+    /* sem cópia automática */
+  }
+  return false;
+}
+
+function BoletoPanel({ boleto, paid }: { boleto: BoletoResult; paid: boolean }) {
+  const codeRef = useRef<HTMLTextAreaElement>(null);
+  const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
+  const dueDate = boletoDueDateLabel(boleto.dueDate);
+  return (
+    <div className="space-y-4 rounded-2xl border border-border bg-card p-6">
+      <h1 className="font-display text-h1">{paid ? "Pagamento confirmado!" : "Boleto gerado"}</h1>
+      <p className="text-body">Pedido nº {boleto.orderId} · {brl(boleto.total)}</p>
+      {paid ? (
+        <p className="text-body">Recebemos a confirmação do pagamento do seu pedido.</p>
+      ) : (
+        <>
+          <p className="text-body">Aguardando pagamento. O pedido será confirmado após a compensação do boleto.</p>
+          <p className="text-body font-semibold">{dueDate ? `Vencimento: ${dueDate}` : "Confira o vencimento no PDF do boleto."}</p>
+          <a href={boleto.pdfUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-full bg-action px-6 py-3 text-body font-semibold text-action-foreground">
+            Abrir boleto em PDF
+          </a>
+          <label className="block text-small font-semibold" htmlFor="boleto-code">Linha digitável do boleto</label>
+          <textarea id="boleto-code" ref={codeRef} readOnly value={boleto.digitableLine} rows={3} className="w-full resize-none rounded-xl border border-border bg-white p-3 text-body break-all" />
+          <button type="button" onClick={async () => {
+            const ok = await copyText(boleto.digitableLine, codeRef.current);
+            setCopied(ok);
+            setCopyFailed(!ok);
+          }} className="min-h-11 rounded-full border border-foreground px-6 py-3 text-body font-semibold">
+            {copied ? "Código copiado!" : "Copiar código do boleto"}
+          </button>
+          {copyFailed && <p role="status" className="text-small">Selecione e copie a linha digitável acima.</p>}
+        </>
+      )}
+      <Link to="/loja" className="block text-body underline">Continuar comprando</Link>
+    </div>
+  );
+}
+
+function PixPanel({
+  pix,
+  paid,
+  onCopy,
+  copied,
+  onRestart,
+}: {
+  pix: PixResult;
+  paid: boolean;
+  onCopy: (el: HTMLTextAreaElement | null) => Promise<boolean>;
+  copied: boolean;
+  onRestart: () => void;
+}) {
+  const codeRef = useRef<HTMLTextAreaElement>(null);
+  const [copyFailed, setCopyFailed] = useState(false);
+  const [qrFailed, setQrFailed] = useState(false);
+  const [left, setLeft] = useState(() => parseExpiry(pix.expiresAt) - Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setLeft(parseExpiry(pix.expiresAt) - Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [pix.expiresAt]);
+  if (paid)
+    return (
+      <div role="status" className="rounded-2xl border border-border bg-card p-6 text-center">
+        <h1 className="font-display text-h1">Pagamento confirmado!</h1>
+        <p className="mt-2 text-body text-muted-foreground">
+          Pedido nº {pix.orderId}. Anote este número: com ele a gente encontra o seu pedido se você precisar de ajuda.
+        </p>
+        <Link
+          to="/loja"
+          className="mt-6 inline-block rounded-full bg-action px-6 py-3 text-action-foreground"
+        >
+          Continuar comprando
+        </Link>
+      </div>
+    );
+  const mm = Math.max(0, Math.floor(left / 60000));
+  const ss = Math.max(0, Math.floor((left % 60000) / 1000));
+  const qrCode = pix.qrcode?.trim();
+  const qrSrc = qrCode
+    ? /^(?:https:\/\/|data:image\/png;base64,)/i.test(qrCode)
+      ? qrCode
+      : `data:image/png;base64,${qrCode}`
+    : null;
+  return (
+    <div className="rounded-2xl border border-border bg-card p-6 text-center">
+      <h1 className="font-display text-h1">Pague com Pix</h1>
+      <p className="mt-2 text-body text-muted-foreground">
+        Pedido nº {pix.orderId} · {brl(pix.total)}
+      </p>
+      {/* Contador do Pix: o prazo é o de verdade, vindo da Appmax (o Pix deixa de valer quando chega a zero). */}
+      <p
+        role="timer"
+        aria-live="off"
+        data-testid="pix-timer"
+        className="mt-4 flex cursor-default select-none items-center justify-between gap-3 rounded-xl border border-neutral-400/50 bg-gradient-to-b from-[#232323] to-[#0b0b0b] px-4 py-3 text-left text-small font-medium text-white"
+      >
+        <span className="leading-snug">{left > 0 ? "Seu Pix expira em" : "Este Pix expirou"}</span>
+        <span className="money shrink-0 rounded-lg border border-neutral-400/40 bg-black/30 px-3 py-1.5 text-body font-semibold tabular-nums tracking-wider text-white">
+          {String(mm).padStart(2, "0")}:{String(ss).padStart(2, "0")}
+        </span>
+      </p>
+      {left > 0 ? (
+        <button
+          type="button"
+          onClick={async () => {
+            const ok = await onCopy(codeRef.current);
+            setCopyFailed(!ok);
+          }}
+          className="btn-compra mt-4 w-full rounded-full py-4 text-name font-semibold"
+        >
+          {copied ? "Código copiado!" : "Copiar código Pix"}
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={onRestart}
+          className="btn-compra mt-4 w-full rounded-full py-4 text-name font-semibold"
+        >
+          Gerar um novo Pix
+        </button>
+      )}
+      {copyFailed && (
+        <p role="alert" className="mt-2 text-body text-destructive">
+          Não conseguimos copiar sozinhos. Toque e segure no código abaixo, escolha "Copiar" e cole no app do seu banco.
+        </p>
+      )}
+      <label className="mt-3 block text-left text-small font-medium">
+        Pix Copia e Cola
+        <textarea
+          ref={codeRef}
+          readOnly
+          value={pix.emv}
+          rows={2}
+          aria-label="Código Pix copia e cola"
+          className="mt-1 w-full resize-none rounded-lg border border-border bg-background p-2 text-small"
+          onFocus={(e) => e.currentTarget.select()}
+        />
+      </label>
+      {left > 0 && (
+        <figure className="mt-3 rounded-xl border border-border bg-white p-3">
+          <figcaption className="text-body font-semibold">Pague com outro celular</figcaption>
+          {qrSrc && !qrFailed ? (
+            <>
+              <p className="text-small text-muted-foreground">
+                Abra o Pix no app do banco e escaneie o QR Code.
+              </p>
+              <img
+                src={qrSrc}
+                alt="QR Code do Pix"
+                width={200}
+                height={200}
+                className="mx-auto mt-2 h-auto w-[200px] max-w-full"
+                referrerPolicy="no-referrer"
+                onError={() => setQrFailed(true)}
+              />
+            </>
+          ) : <p role="status" className="text-small text-muted-foreground">QR Code indisponível. Use o Pix Copia e Cola acima.</p>}
+        </figure>
+      )}
+      <p className="mt-3 text-body text-muted-foreground">
+        {left > 0 ? "" : "Este Pix expirou. Volte e gere outro. "}
+        Aguardando pagamento - esta tela atualiza sozinha.
+      </p>
+    </div>
+  );
+}
+
+const STEPS = ["Entrega", "Pagamento"];
+/** Losangos do Pix (desenho próprio, só o símbolo). */
+function PixMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-7 w-7 shrink-0" aria-hidden="true">
+      <g fill="currentColor">
+        <rect x="9.2" y="1.6" width="5.6" height="5.6" rx="1.2" transform="rotate(45 12 4.4)" />
+        <rect x="9.2" y="16.8" width="5.6" height="5.6" rx="1.2" transform="rotate(45 12 19.6)" />
+        <rect x="1.6" y="9.2" width="5.6" height="5.6" rx="1.2" transform="rotate(45 4.4 12)" />
+        <rect x="16.8" y="9.2" width="5.6" height="5.6" rx="1.2" transform="rotate(45 19.6 12)" />
+      </g>
+    </svg>
+  );
+}
+
+/** Bandeiras aceitas no cartão: pequenas etiquetas, só com texto/forma simples. */
+function CardBrands() {
+  const chip = "grid h-7 place-items-center rounded border border-border bg-white px-1.5 text-[0.65rem] leading-none";
+  return (
+    <span className="flex shrink-0 items-center gap-1" aria-hidden="true">
+      <span className={`${chip} font-bold italic text-[#1a3a8f]`}>VISA</span>
+      <span className={`${chip} w-9`}>
+        <svg viewBox="0 0 24 16" className="h-4 w-6">
+          <circle cx="9" cy="8" r="6" fill="#e32c2b" />
+          <circle cx="15" cy="8" r="6" fill="#f79e1b" fillOpacity=".9" />
+        </svg>
+      </span>
+      <span className={`${chip} font-bold text-[#0b3b3a]`}>elo</span>
+      <span className={`${chip} hidden font-bold text-[#2a6ebb] sm:grid`}>AMEX</span>
+    </span>
+  );
+}
+
+function Drawer({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="fixed inset-0 z-[90] flex justify-end bg-black/50 backdrop-blur-[2px]" style={{ animation: "vx-fade .25s ease-out" }} onClick={() => history.back()}>
+      <style>{"@keyframes vx-fade{from{opacity:0}to{opacity:1}}@keyframes vx-slide{from{transform:translateX(100%)}to{transform:none}}"}</style>
+      <div
+        className="flex h-full w-full max-w-[460px] flex-col bg-background shadow-2xl"
+        style={{ animation: "vx-slide .32s cubic-bezier(.22,1,.36,1)" }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="border-b border-border bg-background px-4 pb-3 pt-3">
+          <div className="flex items-center justify-between">
+            <b className="flex items-center gap-2 text-name"><Lock className="h-4 w-4 text-emerald-600" aria-hidden="true" /> Compra segura</b>
+            <button type="button" aria-label="Fechar" onClick={() => history.back()} className="grid h-9 w-9 place-items-center rounded-full bg-muted text-xl leading-none">×</button>
+          </div>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">{children}</div>
+      </div>
+    </div>
+  );
+}
 
 function Checkout() {
+  const navigate = useNavigate();
+  const [lateral, setLateral] = useState(false);
+  const [step, setStep] = useState(0);
+  const stepHeading = useRef<HTMLHeadingElement>(null);
+  const goToStep = (next: number) => {
+    setError(null);
+    setStep(next);
+    stepHeading.current?.focus();
+    stepHeading.current?.scrollIntoView?.({ block: "nearest" });
+  };
+  useEffect(() => {
+    let flag = false;
+    try {
+      flag = sessionStorage.getItem("vonix-lateral") === "1";
+    } catch { /* sem armazenamento */ }
+    const params = new URLSearchParams(location.search);
+    setLateral(flag || params.has("lateral"));
+  }, []);
   const c = useCart();
   const hydrated = useHydrated();
   const youshopCheckout = useCartYouShopCheckout(c.lines, hydrated);
   const saidaRegistrada = useRef(false);
-  const sair = () => {
-    if (!saidaRegistrada.current) registrarPasso("saiu_para_pagamento", { value: c.netSubtotal });
-    saidaRegistrada.current = true;
-  };
   useEffect(() => {
     if (!youshopCheckout) return;
-    sair();
+    if (!saidaRegistrada.current) registrarPasso("saiu_para_pagamento", { value: c.netSubtotal });
+    saidaRegistrada.current = true;
     window.location.replace(marcarLink(comOrigemGuardada(youshopCheckout)));
   }, [youshopCheckout]);
-
-  const [cupom, setCupom] = useState("");
-  const [extras, setExtras] = useState<{ cep: string; indicacao: string | null }>({
+  const [f, setF] = useState({
+    nome: "",
+    email: "",
+    cpf: "",
+    whatsapp: "",
     cep: "",
-    indicacao: null,
+    rua: "",
+    numero: "",
+    complemento: "",
+    bairro: "",
+    cidade: "",
+    uf: "",
   });
-  useEffect(() => setExtras({ cep: getSavedCep(), indicacao: getRef() }), []);
-
-  const iniciado = useRef(false);
+  const numeroRef = useRef<HTMLInputElement>(null);
+  // Checkout curto: com o endereço já preenchido pelo CEP, rua/bairro/cidade/UF ficam recolhidos numa linha só.
+  const [editAddr, setEditAddr] = useState(false);
+  const [showCompl, setShowCompl] = useState(false);
+  const lastQuotedCep = useRef("");
+  const [quoteTry, setQuoteTry] = useState(0);
+  const compactAddr = !editAddr && !!(f.rua && f.bairro && f.cidade && f.uf);
+  const [pay, setPay] = useState<"pix" | "card" | "boleto">("pix");
+  const [showCoupon, setShowCoupon] = useState(false);
+  const [coupon, setCoupon] = useState("");
+  const [couponMsg, setCouponMsg] = useState<string | null>(null);
+  const [applied, setApplied] = useState<Coupon | null>(null);
+  const [options, setOptions] = useState<ShipOption[]>([]);
+  const [quoting, setQuoting] = useState(false);
+  const [quoteErr, setQuoteErr] = useState<string | null>(null);
+  const [serviceId, setServiceId] = useState<number | null>(null);
+  const [card, setCard] = useState({ number: "", holder: "", month: "", year: "", cvv: "" });
+  const [parcels, setParcels] = useState(1);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // O aviso de erro some assim que o cliente mexe em algum campo (não fica um erro velho na tela).
   useEffect(() => {
-    if (!hydrated || !c.lines.length || iniciado.current) return;
-    iniciado.current = true;
-    track("begin_checkout", {
+    setError(null);
+  }, [f, pay, card, parcels, serviceId]);
+  const [pix, setPix] = useState<PixResult | null>(null);
+  const [boleto, setBoleto] = useState<BoletoResult | null>(null);
+  const [paid, setPaid] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [cardDone, setCardDone] = useState<{ orderId: number; paid: boolean } | null>(null);
+  const [cfg, setCfg] = useState<{
+    externalId: string;
+    sandbox: boolean;
+    pixEnabled?: boolean;
+    boletoEnabled?: boolean;
+  } | null>(null);
+  const ip = useRef("");
+  useEffect(() => {
+    if (!f.nome && !f.email && !f.whatsapp) return;
+    try {
+      localStorage.setItem(
+        "vonix-checkout-contato",
+        JSON.stringify({ nome: f.nome, email: f.email, whatsapp: f.whatsapp }),
+      );
+    } catch { /* sem armazenamento */ }
+  }, [f.nome, f.email, f.whatsapp]);
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setF((old) => ({ ...old, [k]: e.target.value }));
+
+  useEffect(() => {
+    const saved = getSavedCep();
+    if (saved) setF((old) => (old.cep ? old : { ...old, cep: saved }));
+    // Quem volta ao checkout não redigita: nome, e-mail e WhatsApp ficam só neste aparelho (nunca CPF nem cartão).
+    try {
+      const d = JSON.parse(localStorage.getItem("vonix-checkout-contato") || "{}");
+      setF((old) => ({
+        ...old,
+        nome: old.nome || (typeof d.nome === "string" ? d.nome : ""),
+        email: old.email || (typeof d.email === "string" ? d.email : ""),
+        whatsapp: old.whatsapp || (typeof d.whatsapp === "string" ? d.whatsapp : ""),
+      }));
+    } catch { /* sem armazenamento */ }
+    getPaymentConfig()
+      .then(setCfg)
+      .catch(() => setCfg({ externalId: "", sandbox: true, pixEnabled: false, boletoEnabled: false }));
+    // A coupon won on the prize wheel is applied automatically.
+    const prize = getPrize();
+    if (prize) {
+      setApplied(prize);
+      setShowCoupon(true);
+      setCoupon(prize.code);
+      setCouponMsg(`Cupom ${prize.code} aplicado: ${prize.label}.`);
+    }
+    // Veio pelo link de uma afiliada: o cupom com o nome dela (ex.: MARISSOL10) entra sozinho, se o app de afiliadas confirmar.
+    const ref = getRef();
+    if (ref) {
+      const code = `${ref.toUpperCase()}10`;
+      lookupCoupon({ data: { code } })
+        .then((r) => {
+          if (!r.ok) return;
+          setApplied({ code: r.code, label: r.label, percent: r.percent });
+          setShowCoupon(true);
+          setCoupon(r.code);
+          setCouponMsg(`Cupom ${r.code} aplicado: ${r.label}.`);
+        })
+        .catch(() => undefined);
+    }
+  }, []);
+
+  const hasLines = c.lines.length > 0;
+  useEffect(() => {
+    if (hasLines)
+      track("begin_checkout", {
+        value: c.netSubtotal,
+        items: c.lines.map((l) => toItem(l.product, l.variant, l.net / l.units, l.units)),
+      });
+  }, [hasLines]);
+
+  const items = c.lines.map((l) => ({
+    slug: l.slug,
+    variant: l.variant,
+    qty: l.qty,
+    ...(l.offer ? { offer: l.offer } : {}),
+  }));
+  const itemsKey = JSON.stringify(items);
+  const addressFilled = useCallback(
+    (address: { street: string; district: string; city: string; uf: string }) => {
+      setF((old) => ({
+        ...old,
+        rua: address.street,
+        bairro: address.district,
+        cidade: address.city,
+        uf: address.uf,
+      }));
+      if (document.activeElement?.getAttribute("aria-label") === "CEP") {
+        numeroRef.current?.focus();
+      }
+    },
+    [],
+  );
+  const { loading: cepLoading, message: cepMsg } = useCepAddress(f.cep, addressFilled);
+
+  // Shipping quote (Melhor Envio) whenever a full CEP or the cart changes.
+  useEffect(() => {
+    const d = f.cep.replace(/\D/g, "");
+    setOptions([]);
+    // CEP novo escolhe o frete de novo; cupom ou carrinho novo mantêm o que o cliente já tinha escolhido (se ainda existir).
+    if (lastQuotedCep.current !== d) setServiceId(null);
+    lastQuotedCep.current = d;
+    setQuoteErr(null);
+    if (d.length !== 8 || !items.length) {
+      setQuoting(false);
+      return;
+    }
+    saveCep(f.cep);
+    let cancelled = false;
+    setQuoting(true);
+    setQuoteErr(null);
+    quoteShipping({ data: { cep: d, items, ...(applied ? { coupon: applied.code } : {}) } })
+      .then((r) => {
+        if (cancelled) return;
+        if (r.ok) {
+          // 3 opções: as 2 mais baratas + 1 intermediária mais rápida (a mais barata que chega em até 3 dias; senão a do meio).
+          const byPrice = [...r.options].sort((a, b) => a.price - b.price || a.days - b.days);
+          const rest = byPrice.slice(2);
+          const medium = rest.find((o) => o.days <= 3) ?? rest[Math.floor((rest.length - 1) / 2)];
+          const picked = [...byPrice.slice(0, 2), ...(medium ? [medium] : [])];
+          setOptions(picked);
+          setServiceId((current) => {
+            if (picked.length === 1) return picked[0]?.id ?? null;
+            return picked.some((option) => option.id === current) ? current : null;
+          });
+          if (!r.options.length)
+            setQuoteErr("Nenhuma transportadora atende este CEP. Fale com a gente no WhatsApp.");
+        } else {
+          setOptions([]);
+          setServiceId(null);
+          setQuoteErr(r.message);
+        }
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setServiceId(null);
+        setQuoteErr("Não foi possível calcular o frete agora. Tente novamente.");
+      })
+      .finally(() => !cancelled && setQuoting(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [f.cep, itemsKey, applied?.code, quoteTry]);
+
+  const gross = checkoutTotals(c.lines, "card").gross;
+  const pct = couponPercent(applied ?? undefined, gross);
+  const vip = !!applied?.vip && couponCheck(applied, gross).ok;
+  const t = checkoutTotals(c.lines, pay, pct, vip);
+  const tPix = checkoutTotals(c.lines, "pix", pct, vip);
+  const tCard = checkoutTotals(c.lines, "card", pct, vip);
+  const couponProblem = applied ? couponCheck(applied, gross) : null;
+  const chosen = options.find((o) => o.id === serviceId) ?? null;
+  const shippingEvent = useRef("");
+  useEffect(() => {
+    if (!chosen || quoting) return;
+    const key = JSON.stringify([
+      f.cep.replace(/\D/g, ""),
+      itemsKey,
+      applied?.code,
+      chosen.id,
+      chosen.price,
+    ]);
+    if (shippingEvent.current === key) return;
+    shippingEvent.current = key;
+    track("add_shipping_info", {
+      shipping_tier: `${chosen.company} ${chosen.name}`,
       value: c.netSubtotal,
       items: c.lines.map((l) => toItem(l.product, l.variant, l.net / l.units, l.units)),
     });
-  }, [hydrated, c.lines, c.netSubtotal]);
+  }, [chosen, quoting, f.cep, itemsKey, applied?.code, c.lines, c.netSubtotal]);
+  const shipping = chosen ? chosen.price : 0;
+  const total = t.net + shipping;
 
-  return (
-    <Shell>
-      <div className="container-site max-w-xl py-8 sm:py-10">
-        <h1 className="mb-4 font-display text-h1">Finalizar pedido</h1>
-        {!hydrated ? (
-          <div className="min-h-[40vh]" aria-busy="true" />
-        ) : !c.lines.length ? (
-          <div className="py-10 text-center">
-            <p className="text-muted-foreground">Seu carrinho está vazio.</p>
-            <Link
-              to="/loja"
-              className="mt-6 inline-block rounded-full bg-action px-6 py-3 text-action-foreground"
-            >
-              Ver produtos
-            </Link>
-          </div>
-        ) : youshopCheckout ? (
-          <div className="space-y-4 text-center">
-            <p className="text-body">Levando você para o pagamento na YouShop…</p>
-            <a href={youshopCheckout} onClick={sair} className={botao}>
-              Ir para o pagamento
-            </a>
-          </div>
-        ) : (
-          <div className="space-y-5">
-            <ul className="divide-y divide-border">
-              {c.lines.map((l) => (
-                <li
-                  key={l.slug + l.variant + (l.offer ?? "")}
-                  className="flex justify-between gap-3 py-3 text-body"
-                >
-                  <span>
-                    {l.qty}x {l.product.name}{" "}
-                    <span className="text-muted-foreground">· {l.variant}</span>
+  // Carrinho abandonado: guarda nome + WhatsApp assim que preenchidos (antes do pagamento) para o Lucas poder chamar a pessoa.
+  const lastLead = useRef("");
+  const leadPayload = () => ({
+    nome: f.nome.trim(),
+    whatsapp: f.whatsapp,
+    ...(f.email.includes("@") ? { email: f.email.trim() } : {}),
+    itens: c.lines.map((l) => `${l.qty}x ${l.slug}${l.variant ? ` (${l.variant})` : ""}`).join(", ").slice(0, 400),
+    total: Math.round(total * 100) / 100,
+    ...(chosen ? { frete: `${chosen.company} ${chosen.name} R$ ${chosen.price.toFixed(2)}`.slice(0, 120) } : {}),
+    ...(f.cidade ? { cidade: f.cidade.slice(0, 80) } : {}),
+    ...(f.uf ? { uf: f.uf.slice(0, 2) } : {}),
+  });
+  useEffect(() => {
+    if (pix || boleto || cardDone || !hasLines) return;
+    if (f.nome.trim().length < 2 || f.whatsapp.replace(/\D/g, "").length < 10) return;
+    const body = { ...leadPayload(), status: "preencheu" as const };
+    const key = JSON.stringify(body);
+    if (key === lastLead.current) return;
+    const timer = setTimeout(() => {
+      lastLead.current = key;
+      registerCartLead({ data: body }).catch(() => {});
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [f.nome, f.whatsapp, f.email, f.cidade, f.uf, chosen?.id, total, itemsKey, pix, boleto, cardDone, hasLines]);
+
+  const applyCoupon = async () => {
+    if (!coupon.trim()) return setCouponMsg("Digite um código de cupom.");
+    let found = findCoupon(coupon);
+    if (!found && isAffiliateCouponCode(coupon)) {
+      setCouponMsg("Conferindo o cupom…");
+      const r = await lookupCoupon({ data: { code: coupon.trim().toUpperCase() } }).catch(() => ({ ok: false as const }));
+      if (r.ok) found = { code: r.code, label: r.label, percent: r.percent };
+    }
+    if (!found) return setCouponMsg("Cupom não encontrado. Confira o código.");
+    const chk = couponCheck(found, gross);
+    setApplied(found);
+    setCouponMsg(chk.ok ? `Cupom ${found.code} aplicado: ${found.label}.` : chk.reason);
+  };
+
+  const finish = (orderId: number, value: number) => {
+    track("purchase", {
+      transaction_id: String(orderId),
+      value,
+      shipping,
+      items: c.lines.map((l) => toItem(l.product, l.variant, l.net / l.units, l.units)),
+    });
+    if (f.nome.trim().length >= 2) registerCartLead({ data: { ...leadPayload(), status: "comprou" } }).catch(() => {});
+    c.clear();
+    clearRef(); // o link da afiliada vale para uma compra só: depois de paga, as próximas são vendas normais
+  };
+  const finishRef = useRef(finish);
+  finishRef.current = finish;
+
+  // Creating Pix or boleto is not a purchase: wait for Appmax to confirm payment.
+  useEffect(() => {
+    const pending = pix ?? boleto;
+    if (!pending || paid) return;
+    const timer = setInterval(async () => {
+      const r = await getOrderStatus({ data: { orderId: pending.orderId } }).catch(() => null);
+      if (r?.ok && r.paid) {
+        setPaid(true);
+        finishRef.current(pending.orderId, pending.total);
+      }
+    }, boleto ? 30000 : 5000);
+    return () => clearInterval(timer);
+  }, [pix, boleto, paid]);
+
+  const submitPayment = async (token?: string) => {
+    if (!chosen) {
+      setError("Escolha a forma de entrega.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await createPayment({
+        data: {
+          customer: { nome: f.nome, email: f.email, cpf: f.cpf, whatsapp: f.whatsapp },
+          address: {
+            cep: f.cep,
+            rua: f.rua,
+            numero: f.numero,
+            complemento: f.complemento,
+            bairro: f.bairro,
+            cidade: f.cidade,
+            uf: f.uf,
+          },
+          items,
+          serviceId: chosen.id,
+          method: pay,
+          ...(applied ? { coupon: applied.code } : {}),
+          ...(ip.current ? { ip: ip.current } : {}),
+          ...(getRef() ? { ref: getRef() as string } : {}),
+          ...(token ? { token, holderName: card.holder, installments: parcels } : {}),
+        },
+      });
+      if (!r.ok) {
+        setError(r.message);
+        return;
+      }
+      if (r.method === "pix") {
+        setPix({
+          orderId: r.orderId,
+          total: r.total,
+          emv: r.pix.emv,
+          qrcode: r.pix.qrcode,
+          expiresAt: r.pix.expiresAt,
+        });
+        window.scrollTo({ top: 0 });
+      } else if (r.method === "boleto") {
+        setBoleto({ ...r.boleto, orderId: r.orderId, total: r.total });
+        window.scrollTo({ top: 0 });
+      } else {
+        setCardDone({ orderId: r.orderId, paid: r.paid });
+        if (r.paid) finish(r.orderId, r.total);
+        else
+          setError(
+            "Pagamento em análise ou não aprovado. Confira com seu banco ou tente outro cartão ou o Pix.",
+          );
+      }
+    } catch {
+      setError(
+        "Não conseguimos enviar seu pedido. Confira nome, e-mail, WhatsApp, CPF e endereço e tente de novo. Se continuar, fale com a gente no WhatsApp.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+  const submitPaymentRef = useRef(submitPayment);
+  submitPaymentRef.current = submitPayment;
+
+  // Card: Appmax JS tokenizes the card fields; the number never reaches our server.
+  useEffect(() => {
+    if (!cfg?.externalId) return;
+    const s = document.createElement("script");
+    s.src = cfg.sandbox
+      ? "https://scripts.sandboxappmax.com.br/appmax.min.js"
+      : "https://scripts.appmax.com.br/appmax.min.js";
+    s.async = true;
+    s.onload = () =>
+      window.AppmaxScripts?.init({
+        externalId: cfg.externalId,
+        onIp: ({ ip: v }) => {
+          ip.current = v;
+        },
+        onTokenize: ({ token }) => void submitPaymentRef.current(token),
+        onError: () => {
+          setBusy(false);
+          setError("Não foi possível validar o cartão. Confira os dados e tente de novo.");
+        },
+      });
+    document.body.appendChild(s);
+    return () => {
+      s.remove();
+    };
+  }, [cfg?.externalId, cfg?.sandbox]);
+
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    // Avisa qual campo está errado e leva o cursor até ele (a tela rola sozinha até o campo).
+    const fail = (msg: string, field: string) => {
+      setError(msg);
+      document.querySelector<HTMLInputElement>(`input[aria-label="${field}"]`)?.focus();
+    };
+    const form = e.currentTarget as HTMLFormElement;
+    const fields = form.querySelectorAll<HTMLInputElement>(`fieldset[data-checkout-step="${step}"] input`);
+    if (!Array.from(fields).every((input) => input.reportValidity())) return;
+    if (step === 0) {
+      if (f.cep.replace(/\D/g, "").length !== 8) return fail("Digite um CEP com 8 números.", "CEP");
+      if (!f.rua.trim() || !f.numero.trim() || !f.bairro.trim() || !f.cidade.trim() || f.uf.trim().length !== 2) {
+        setError("Confira os dados do endereço antes de continuar.");
+        return;
+      }
+      if (quoting || !chosen) {
+        setError(quoting ? "Aguarde o cálculo do frete." : options.length ? "Escolha a forma de entrega." : "Calcule o frete para continuar.");
+        return;
+      }
+      goToStep(1);
+      return;
+    }
+    const phone = f.whatsapp.replace(/\D/g, "");
+    if (f.nome.trim().length < 3) return fail("Digite seu nome completo.", "Nome completo");
+    if (phone.length < 10 || phone.length > 13)
+      return fail("Digite seu WhatsApp com DDD, por exemplo (31) 99999-9999.", "WhatsApp com DDD");
+    if (!isValidCpf(f.cpf)) return fail("CPF inválido. Confira os números.", "CPF");
+    if (busy || quoting || !chosen || !cfg?.pixEnabled) return;
+    track("add_payment_info", { payment_type: pay, value: total });
+    if (pay === "boleto" && !cfg.boletoEnabled) return setError("Boleto indisponível no momento. Escolha cartão ou Pix.");
+    if (pay !== "card") void submitPayment();
+    else if (!cfg?.externalId) setError("Pagamento por cartão indisponível no momento. Use o Pix.");
+    else {
+      const cardForm = document.getElementById("card-form");
+      if (!(cardForm instanceof HTMLFormElement) || !cardForm.reportValidity()) return;
+      setBusy(true);
+      setError(null);
+      cardForm.requestSubmit();
+    }
+  };
+
+  if (boleto)
+    return <Shell><div className="container-site max-w-xl py-10"><BoletoPanel boleto={boleto} paid={paid} /></div></Shell>;
+
+  if (pix)
+    return (
+      <Shell>
+        <div className="container-site max-w-xl py-10">
+          <PixPanel
+            key={pix.expiresAt}
+            pix={pix}
+            paid={paid}
+            copied={copied}
+            onRestart={() => {
+              setPix(null);
+              setCopied(false);
+              setError(null);
+            }}
+            onCopy={async (el) => {
+              const ok = await copyText(pix.emv, el);
+              if (ok) setCopied(true);
+              return ok;
+            }}
+          />
+        </div>
+      </Shell>
+    );
+
+  if (cardDone?.paid)
+    return (
+      <Shell>
+        <div className="container-site max-w-xl py-16 text-center" role="status">
+          <h1 className="font-display text-h1">Pagamento aprovado!</h1>
+          <p className="mt-2 text-body text-muted-foreground">
+            Pedido nº {cardDone.orderId}. Anote este número: com ele a gente encontra o seu pedido se você precisar de ajuda.
+          </p>
+          <Link
+            to="/loja"
+            className="mt-6 inline-block rounded-full bg-action px-6 py-3 text-action-foreground"
+          >
+            Continuar comprando
+          </Link>
+        </div>
+      </Shell>
+    );
+
+  if (!hydrated)
+    return (
+      <Shell>
+        <div className="container-site min-h-[50vh] py-20" aria-busy="true" />
+      </Shell>
+    );
+
+  if (!c.lines.length)
+    return (
+      <Shell>
+        <div className="container-site py-20 text-center">
+          <p>Seu carrinho está vazio.</p>
+          <Link to="/loja" className="mt-4 inline-block underline">
+            Ver produtos
+          </Link>
+        </div>
+      </Shell>
+    );
+
+  const cardTotal = tCard.net + shipping;
+  const cardMax = installments(cardTotal);
+  const freeShip = isFreeShippingCep(f.cep);
+  const shipNote = chosen ? (chosen.free ? "frete grátis" : "com frete") : freeShip ? "frete grátis" : "sem frete";
+  const selectedInstallments = installmentText(total, parcels);
+  const payDisabled = busy || quoting || !chosen || !cfg || !cfg.pixEnabled || (pay === "boleto" && !cfg.boletoEnabled);
+  const paymentButton = (
+    <>
+      {step === 1 && error && (
+        <p role="alert" className="rounded-lg border border-destructive bg-white p-2.5 text-small text-destructive">
+          {error}
+        </p>
+      )}
+      {cfg && !cfg.pixEnabled && (
+        <p role="status" className="text-center text-small text-muted-foreground">Pagamento indisponível agora. <a href={WHATSAPP} target="_blank" rel="noreferrer" className="underline">Fale com a loja</a>.</p>
+      )}
+      {!chosen && !quoting && !quoteErr && (
+        <p className="text-center text-small text-muted-foreground">
+          {options.length > 0 ? "Escolha o frete para liberar o pagamento" : "Digite o CEP para liberar o pagamento"}
+        </p>
+      )}
+      <button
+        type="submit"
+        form="checkout-form"
+        disabled={payDisabled}
+        data-testid="checkout-pay-float"
+        className="btn-compra group flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left shadow-[0_14px_28px_-14px_rgba(0,0,0,0.55)] disabled:shadow-none"
+      >
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#2b2b2b]/40 bg-white/25 text-[#2b2b2b] group-disabled:border-neutral-400 group-disabled:bg-transparent group-disabled:text-neutral-500">
+          <Lock className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1 leading-tight">
+          <span className="block text-name font-semibold tracking-wide">
+            {busy ? "Processando…" : pay === "pix" ? `Gerar Pix · ${brl(total)}` : pay === "boleto" ? `Gerar boleto · ${brl(total)}` : `Pagar ${installmentText(total, parcels, parcels > 1)} no cartão`}
+          </span>
+          <span className="mt-0.5 block text-[0.72rem] font-normal tracking-wide text-[#2b2b2b] group-disabled:text-[#5f5a50]">
+            Pagamento seguro
+          </span>
+        </span>
+        <ArrowRight className="h-5 w-5 shrink-0 text-white transition group-hover:translate-x-0.5 group-disabled:text-neutral-400" strokeWidth={2} aria-hidden="true" />
+      </button>
+    </>
+  );
+
+
+
+  const totalsCard = (
+            <section aria-label="Resumo do pedido" data-testid="order-summary-body" className={panel}>
+              <h2 className="font-display text-name font-semibold text-black">Resumo do pedido</h2>
+              <div className="space-y-2 text-body" data-testid="summary">
+                <div className="flex justify-between">
+                  <span>Produtos</span>
+                  <span>{brl(t.gross)}</span>
+                </div>
+                {t.offerDiscount > 0 && (
+                  <div className="flex justify-between text-[#2c6e55]">
+                    <span>Desconto do combo e das ofertas</span>
+                    <span>− {brl(t.offerDiscount)}</span>
+                  </div>
+                )}
+                {t.couponDiscount > 0 && applied && (
+                  <div className="flex justify-between text-[#2c6e55]">
+                    <span>Cupom {applied.code}</span>
+                    <span>− {brl(t.couponDiscount)}</span>
+                  </div>
+                )}
+                {t.pixDiscount > 0 && (
+                  <div className="flex justify-between text-[#2c6e55]">
+                    <span>Desconto no Pix</span>
+                    <span>− {brl(t.pixDiscount)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <span>Frete</span>
+                  <span className="text-right">{chosen ? (chosen.free ? "Grátis" : brl(chosen.price)) : freeShip ? "Grátis" : "A calcular"}</span>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-neutral-200 bg-neutral-100 px-3 py-2.5 text-name font-bold text-black">
+                  <span className="min-w-0">
+                    {chosen || freeShip ? `Total ${pay === "pix" ? "no Pix" : pay === "boleto" ? "no boleto" : "no cartão"}` : `Produtos ${pay === "pix" ? "no Pix" : pay === "boleto" ? "no boleto" : "no cartão"}`}
                   </span>
-                  <span className="money whitespace-nowrap font-semibold">{brl(l.net)}</span>
+                  <span className="money text-h2">{brl(total)}</span>
+                </div>
+                {!(chosen ? chosen.free : freeShip) && (
+                  <p className="text-small text-muted-foreground">
+                    {chosen ? "Total com o frete escolhido." : "Total final após calcular o frete."}
+                  </p>
+                )}
+                {pay === "card" && (
+                  <div className="min-w-0 break-words text-small text-muted-foreground" aria-live="polite">
+                    Parcelamento escolhido: {selectedInstallments}
+                  </div>
+                )}
+              </div>
+            </section>
+  );
+
+  const body = (
+      <div className={lateral ? "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 p-3" : "container-site mx-auto grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 pb-28 pt-0 sm:pt-4"} style={lateral ? undefined : { maxWidth: "42rem" }}>
+        <div className="min-w-0 space-y-3">
+          <form id="checkout-form" noValidate className="flex min-w-0 flex-col gap-3" onSubmit={onSubmit}>
+            <header className="flex items-center gap-3 rounded-2xl border border-neutral-900 bg-gradient-to-br from-neutral-800 to-black px-4 py-4 text-white sm:px-5">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/40 bg-white/10 text-white" aria-hidden="true">
+                <Lock className="size-5" strokeWidth={1.75} />
+              </span>
+              <h1 ref={stepHeading} tabIndex={-1} className="font-display text-h2 leading-tight outline-none">Finalizar compra</h1>
+            </header>
+            <p data-testid="checkout-total-topo" className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-xl border border-border bg-card px-4 py-3 text-body">
+              <span>
+                Total <b className="money text-name">{brl(tPix.net + shipping)}</b> no Pix
+                <span className="block text-small text-muted-foreground">ou {brl(tCard.net + shipping)} no cartão</span>
+              </span>
+              <span className="text-small font-semibold text-emerald-700">{chosen ? (chosen.free ? "Frete grátis" : "com frete") : freeShip ? "Frete grátis" : "frete pelo CEP"}</span>
+            </p>
+
+            <ol aria-label="Etapas do checkout" className="grid grid-cols-2 gap-2 px-1 text-small">
+              {STEPS.map((label, index) => (
+                <li key={label} aria-current={step === index ? "step" : undefined}>
+                  <span aria-hidden="true" className={`mb-1.5 block h-1.5 rounded-full ${index <= step ? "bg-black" : "bg-neutral-200"}`} />
+                  {index < step ? (
+                    <button type="button" onClick={() => goToStep(index)} disabled={busy} className="min-h-8 text-left font-semibold text-black underline underline-offset-2">
+                      {label}
+                    </button>
+                  ) : (
+                    <span className={`flex min-h-8 items-center ${index === step ? "font-semibold text-black" : "text-neutral-600"}`}>{label}</span>
+                  )}
                 </li>
               ))}
-            </ul>
-            <Summary lines={c.lines} />
-            <label className="block text-small font-semibold">
-              Cupom (opcional)
+            </ol>
+
+            <fieldset data-checkout-step="0" hidden={step !== 0} className={panel}>
+              <StepTitle n={1}>Entrega</StepTitle>
+                <input
+                  required
+                  type="email"
+                  inputMode="email"
+                  aria-label="E-mail"
+                  placeholder="E-mail"
+                  value={f.email}
+                  onChange={set("email")}
+                  autoComplete="email"
+                  className={inp}
+                />
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.65fr)] gap-2">
+                <input
+                  required
+                  inputMode="numeric"
+                  aria-label="CEP"
+                  placeholder="CEP"
+                  value={f.cep}
+                  maxLength={9}
+                  onChange={(e) => {
+                    const m = maskCep(e.target.value);
+                    // CEP novo = endereço novo: apaga o do CEP anterior para nunca ficar rua/cidade de outro lugar escondida.
+                    if (f.cep === m) return;
+                    setOptions([]);
+                    setServiceId(null);
+                    setEditAddr(false);
+                    setShowCompl(false);
+                    setF((old) => ({ ...old, cep: m, rua: "", numero: "", complemento: "", bairro: "", cidade: "", uf: "" }));
+                  }}
+                  autoComplete="postal-code"
+                  className={inp}
+                />
               <input
-                value={cupom}
-                onChange={(e) => setCupom(e.target.value)}
-                maxLength={40}
-                autoCapitalize="characters"
-                className="mt-1 h-11 w-full rounded-xl border border-border bg-background px-3.5 text-body uppercase max-sm:text-[16px]"
+                ref={numeroRef}
+                required
+                inputMode="numeric"
+                aria-label="Número"
+                placeholder="Número"
+                value={f.numero}
+                onChange={set("numero")}
+                autoComplete="off"
+                className={inp}
               />
-            </label>
-            <p className="text-body">
-              Este pedido é fechado pelo WhatsApp: envie a mensagem pronta e a nossa equipe confirma
-              o frete e manda o pagamento (Pix ou cartão).
-            </p>
-            <a
-              href={linkDoPedido(mensagemDoPedido(c.lines, { ...extras, cupom }))}
-              target="_blank"
-              rel="noreferrer"
-              onClick={sair}
-              className={botao}
+              </div>
+{cepLoading && (
+                <p role="status" className="text-body text-muted-foreground">
+                  Buscando endereço…
+                </p>
+              )}
+              {cepMsg && !cepLoading && (
+                <p role="status" className="text-body text-muted-foreground">
+                  {cepMsg}
+                </p>
+              )}
+              {compactAddr && (
+                <div data-testid="checkout-address-summary" className="space-y-2">
+                  <div className="flex items-start justify-between gap-3 rounded-lg border border-border bg-card p-3.5 text-body">
+                    <span className="min-w-0">
+                      <b className="block">{f.rua}{f.numero ? `, ${f.numero}` : ""}</b>
+                      <span className="block text-muted-foreground">
+                        {f.bairro} · {f.cidade}/{f.uf}
+                      </span>
+                      {f.complemento && <span className="block text-muted-foreground">{f.complemento}</span>}
+                    </span>
+                    <button type="button" onClick={() => setEditAddr(true)} className="shrink-0 text-small underline">
+                      Corrigir
+                    </button>
+                  </div>
+                  {!showCompl && !f.complemento ? (
+                    <button type="button" onClick={() => setShowCompl(true)} className="text-small underline">
+                      + Adicionar complemento (apto, bloco)
+                    </button>
+                  ) : (
+                    <input
+                      aria-label="Complemento"
+                      placeholder="Complemento (opcional)"
+                      value={f.complemento}
+                      onChange={set("complemento")}
+                      autoComplete="address-line2"
+                      className={inp}
+                    />
+                  )}
+                </div>
+              )}
+              {!compactAddr && f.cep.replace(/\D/g, "").length === 8 && (<>
+              <input
+                required
+                aria-label="Rua"
+                placeholder="Rua"
+                value={f.rua}
+                onChange={set("rua")}
+                autoComplete="address-line1"
+                className={`${inp} ${f.rua ? tint : ""}`}
+              />
+<div className="grid grid-cols-2 gap-2">
+<input
+                required
+                aria-label="Bairro"
+                placeholder="Bairro"
+                value={f.bairro}
+                onChange={set("bairro")}
+                autoComplete="address-level3"
+                className={`${inp} ${f.bairro ? tint : ""}`}
+              />
+<input
+                  aria-label="Complemento"
+                  placeholder="Complemento (opcional)"
+                  value={f.complemento}
+                  onChange={set("complemento")}
+                  autoComplete="address-line2"
+                  className={inp}
+                />
+</div>
+<div className="grid grid-cols-[1fr_72px] gap-2">
+<input
+                  required
+                  aria-label="Cidade"
+                  placeholder="Cidade"
+                  value={f.cidade}
+                  onChange={set("cidade")}
+                  autoComplete="address-level2"
+                  className={`${inp} ${f.cidade ? tint : ""}`}
+                />
+<input
+                  required
+                  aria-label="UF"
+                  placeholder="UF"
+                  value={f.uf}
+                  onChange={set("uf")}
+                  maxLength={2}
+                  autoComplete="address-level1"
+                  className={`${inp} ${f.uf ? tint : ""}`}
+                />
+</div>
+              </>)}
+
+              <div className="space-y-2 pt-2" aria-live="polite">
+                {quoting && <p className="text-body text-muted-foreground">Calculando frete…</p>}
+                {quoteErr && !quoting && (
+                  <div className="space-y-1">
+                    <p role="alert" className="text-body text-destructive">
+                      {quoteErr}
+                    </p>
+                    {/* Falha passageira: o cliente tenta de novo sem precisar digitar o CEP outra vez. */}
+                    {/calcular o frete agora/.test(quoteErr) && (
+                      <button type="button" onClick={() => setQuoteTry((n) => n + 1)} className="text-small underline">
+                        Tentar de novo
+                      </button>
+                    )}
+                  </div>
+                )}
+                {!quoting &&
+                  options.map((o) => (
+                    <label
+                      key={o.id}
+                      className={`flex items-center justify-between rounded-lg border-2 p-3.5 text-body ${serviceId === o.id ? "border-action bg-card font-medium" : "border-border"}`}
+                    >
+                      <span className="flex gap-2">
+                        <input
+                          type="radio"
+                          name="frete"
+                          checked={serviceId === o.id}
+                          onChange={() => setServiceId(o.id)}
+                        />
+                        <span>
+                          {shippingText(o).title}{" "}
+                          <span className="text-muted-foreground">· {shippingText(o).eta}</span>
+                        </span>
+                      </span>
+                      <b>{o.free ? "Grátis" : brl(o.price)}</b>
+                    </label>
+                  ))}
+              </div>
+            </fieldset>
+
+            <fieldset data-checkout-step="1" hidden={step !== 1} className={panel}>
+              <StepTitle n={2}>Seus dados</StepTitle>
+              <input
+                required
+                aria-label="Nome completo"
+                placeholder="Nome completo"
+                value={f.nome}
+                onChange={set("nome")}
+                autoComplete="name"
+                className={inp}
+              />
+              <div className="grid grid-cols-2 gap-2">
+<input
+                required
+                inputMode="tel"
+                aria-label="WhatsApp com DDD"
+                placeholder="WhatsApp"
+                value={f.whatsapp}
+                onChange={set("whatsapp")}
+                autoComplete="tel"
+                className={inp}
+              />
+              <input
+                required
+                inputMode="numeric"
+                aria-label="CPF"
+                placeholder="CPF"
+                value={f.cpf}
+                maxLength={14}
+                onChange={(e) => setF((old) => ({ ...old, cpf: maskCpf(e.target.value) }))}
+                className={inp}
+              />
+</div>
+              <p className="flex items-start gap-2 pt-1 text-small text-muted-foreground" data-testid="dados-confianca">
+                <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
+                <span>Usamos seus dados para emitir o pedido e enviar atualizações da entrega.</span>
+              </p>
+              </fieldset>
+
+            <fieldset hidden={step !== 1} className={panel}>
+              <StepTitle n={3}>Pagamento</StepTitle>
+              <div className="grid grid-cols-1 gap-2">
+                <label data-testid="pay-option-pix" className={payTile(pay === "pix")}>
+                  <span className="flex min-w-0 items-center justify-between gap-2 text-body font-semibold">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <input
+                        type="radio"
+                        name="pay"
+                        aria-label="Pix"
+                        className="h-5 w-5 shrink-0 accent-neutral-500"
+                        checked={pay === "pix"}
+                        onChange={() => setPay("pix")}
+                      />
+                      <span className="truncate">Pix</span>
+                    </span>
+                    <PixMark />
+                  </span>
+                  <span className="min-w-0 leading-tight">
+                    <span className="money block text-name font-semibold">{brl(chosen ? tPix.net + shipping : tPix.net)}</span>
+                    {tPix.pixDiscount > 0 && <span className={`block text-small font-semibold ${pay === "pix" ? "text-white" : "text-black"}`}>5% OFF no Pix</span>}
+                    {applied && tPix.pixDiscount === 0 && <span className={`block text-small ${pay === "pix" ? "text-white/80" : "text-muted-foreground"}`}>Com cupom, o Pix não tem 5% OFF</span>}
+                    {(!chosen || chosen.free) && <span className={`block text-small ${pay === "pix" ? "text-white/70" : "text-muted-foreground"}`}>{chosen?.free || freeShip ? "Frete grátis" : "sem frete"}</span>}
+                  </span>
+                </label>
+                <label data-testid="pay-option-card" className={payTile(pay === "card")}>
+                  <span className="flex min-w-0 items-center justify-between gap-2 text-body font-semibold">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <input
+                        type="radio"
+                        name="pay"
+                        aria-label="Cartão de crédito"
+                        className="h-5 w-5 shrink-0 accent-neutral-500"
+                        checked={pay === "card"}
+                        onChange={() => setPay("card")}
+                      />
+                      <span className="truncate">Cartão</span>
+                    </span>
+                    <CreditCard className={`h-6 w-6 shrink-0 ${pay === "card" ? "text-white" : "text-neutral-500"}`} strokeWidth={1.6} aria-hidden="true" />
+                  </span>
+                  <span
+                    className="grid min-w-0 grid-cols-1 items-start gap-y-1 leading-tight"
+                    aria-live="polite"
+                  >
+                    <span className="min-w-0">
+                      <span className="block text-name font-bold leading-snug tabular-nums">
+                        {cardMax.count}x de {brl(cardMax.value)}
+                      </span>
+                      <span className="block text-small">sem juros</span>
+                    </span>
+                    <span className="min-w-0 text-small tabular-nums">
+                      Valor total {brl(cardTotal)} · {shipNote}
+                    </span>
+                  </span>
+                </label>
+                {cfg?.boletoEnabled && (
+                  <label data-testid="pay-option-boleto" className={payTile(pay === "boleto")}>
+                    <span className="flex min-w-0 items-center justify-between gap-2 text-body font-semibold">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <input type="radio" name="pay" aria-label="Boleto bancário" className="h-5 w-5 shrink-0 accent-neutral-500" checked={pay === "boleto"} onChange={() => setPay("boleto")} />
+                        Boleto bancário
+                      </span>
+                      <Barcode className="h-6 w-6 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+                    </span>
+                    <span className="block text-name font-semibold">{brl(cardTotal)}</span>
+                    <span className="text-small">À vista · confirmação após a compensação</span>
+                  </label>
+                )}
+              </div>
+            </fieldset>
+
+            {step < 1 && (
+              <>
+                {error && <p role="alert" className="text-small text-destructive">{error}</p>}
+                <button type="submit" className="btn-compra flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-body font-semibold">
+                  Continuar para o pagamento
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </button>
+              </>
+            )}
+          </form>
+
+          {/* The card form remains a sibling so Appmax can tokenize it. */}
+          <div hidden={step !== 1}>
+            {/* Dados do cartão: caixa própria logo abaixo da escolha de pagamento (só aparece com o cartão marcado). */}
+            <form
+              id="card-form"
+              data-appmax-checkout
+              hidden={pay !== "card"}
+              data-testid="card-form"
+              className="min-w-0 space-y-3 rounded-2xl border border-neutral-400/60 bg-white p-4 shadow-[0_6px_18px_-14px_rgba(60,40,10,0.35)]"
+              onSubmit={(e) => e.preventDefault()}
             >
-              Fechar pedido pelo WhatsApp
-            </a>
-            <p className="text-center text-small text-muted-foreground">
-              <Link to="/carrinho" className="underline">
-                Voltar ao carrinho
-              </Link>
-            </p>
-            <p className="text-center text-small text-muted-foreground">
-              Vonix Hair · CNPJ 68.272.005/0001-07 · 7 dias para desistir da compra, conforme a lei
-            </p>
+              <input
+                form="card-form"
+                required
+                name="card-holder-name"
+                aria-label="Nome no cartão"
+                autoComplete="cc-name"
+                placeholder="Nome no cartão"
+                value={card.holder}
+                onChange={(e) => setCard((o) => ({ ...o, holder: e.target.value }))}
+                className={`${inp} h-12`}
+              />
+              <div className="relative">
+                <input
+                  form="card-form"
+                  required
+                  name="card-number"
+                  aria-label="Número do cartão"
+                  inputMode="numeric"
+                  autoComplete="cc-number"
+                  placeholder="1234 1234 1234 1234"
+                  value={card.number}
+                  onChange={(e) =>
+                    setCard((o) => ({
+                      ...o,
+                      number: e.target.value.replace(/[^\d ]/g, "").slice(0, 23),
+                    }))
+                  }
+                  className={`${inp} h-12 pr-12`}
+                />
+                <CreditCard className="pointer-events-none absolute right-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-400" strokeWidth={1.5} aria-hidden="true" />
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <input
+                  form="card-form"
+                  required
+                  name="exp-month"
+                  aria-label="Mês de validade"
+                  inputMode="numeric"
+                  autoComplete="cc-exp-month"
+                  placeholder="MM"
+                  maxLength={2}
+                  value={card.month}
+                  onChange={(e) =>
+                    setCard((o) => ({ ...o, month: e.target.value.replace(/\D/g, "") }))
+                  }
+                  className={`${inp} h-12`}
+                />
+                <input
+                  form="card-form"
+                  required
+                  name="exp-year"
+                  aria-label="Ano de validade"
+                  inputMode="numeric"
+                  autoComplete="cc-exp-year"
+                  placeholder="AAAA"
+                  maxLength={4}
+                  value={card.year}
+                  onChange={(e) =>
+                    setCard((o) => ({ ...o, year: e.target.value.replace(/\D/g, "") }))
+                  }
+                  className={`${inp} h-12`}
+                />
+                <div className="relative">
+                  <input
+                    form="card-form"
+                    required
+                    name="cvv"
+                    aria-label="CVV"
+                    inputMode="numeric"
+                    autoComplete="cc-csc"
+                    placeholder="CVV"
+                    maxLength={4}
+                    value={card.cvv}
+                    onChange={(e) =>
+                      setCard((o) => ({ ...o, cvv: e.target.value.replace(/\D/g, "") }))
+                    }
+                    className={`${inp} h-12 pr-9`}
+                  />
+                  <CreditCard className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" strokeWidth={1.5} aria-hidden="true" />
+                </div>
+              </div>
+              <select
+                aria-label="Parcelas"
+                value={parcels}
+                onChange={(e) => setParcels(Number(e.target.value))}
+                className={`${inp} h-12`}
+              >
+                {Array.from({ length: MAX_INSTALLMENTS }, (_, k) => k + 1).map((n) => (
+                  <option key={n} value={n}>
+                    {n}x de {brl(installments(total, n).value)} sem juros
+                  </option>
+                ))}
+              </select>
+            </form>
+            <form data-appmax-customer hidden />
           </div>
-        )}
+
+          <div hidden={step !== 1} className="space-y-2">
+            {!showCoupon && (
+              <button type="button" onClick={() => setShowCoupon(true)} className="text-small underline">Adicionar cupom</button>
+            )}
+            {showCoupon && (
+              <div className="space-y-2">
+                <div className="flex gap-2">
+                  <input
+                    aria-label="Código do cupom"
+                    placeholder="Código do cupom"
+                    value={coupon}
+                    onChange={(e) => setCoupon(e.target.value)}
+                    className={inp}
+                  />
+                  <button
+                    type="button"
+                    onClick={applyCoupon}
+                    className="shrink-0 rounded-lg border border-foreground px-4 text-body"
+                  >
+                    Aplicar
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Remover cupom"
+                    onClick={() => {
+                      setShowCoupon(false);
+                      setCoupon("");
+                      setCouponMsg(null);
+                      setApplied(null);
+                    }}
+                    className="shrink-0 text-body underline"
+                  >
+                    Remover
+                  </button>
+                </div>
+                {couponMsg && (
+                  <p role="alert" className="text-body text-muted-foreground">
+                    {couponMsg}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+          {step === 1 && totalsCard}
+          <details hidden={step !== 1} data-testid="checkout-review" className="rounded-xl border border-border px-3 py-2.5">
+            <summary className="cursor-pointer text-body font-medium">Ver itens do pedido ({c.lines.length})</summary>
+              <div className="mt-3 flex justify-end">
+                <Link to="/carrinho" className="shrink-0 text-small font-medium text-black underline">
+                  Editar pedido
+                </Link>
+              </div>
+              <ul className="divide-y divide-border">
+                {c.lines.map((l) => (
+                  <li
+                    key={l.slug + l.variant + (l.offer ?? "")}
+                    className="grid grid-cols-[92px_minmax(0,1fr)] items-center gap-4 py-3 first:pt-0 last:pb-0"
+                  >
+                    <img
+                      src={l.product.images[0]}
+                      alt={l.product.name}
+                      width={104}
+                      height={104}
+                      className="h-[92px] w-[92px] rounded-2xl bg-card-image object-contain p-2 shadow-[inset_0_0_0_1px_rgba(201,164,92,0.28)]"
+                    />
+                    <div className="min-w-0 space-y-3">
+                      <b className="block break-words text-name font-semibold leading-snug">
+                        {l.product.name} <span className="font-medium text-muted-foreground">• {l.variant}</span>
+                      </b>
+                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                        <div className="inline-flex items-center rounded-lg border border-border bg-white" role="group" aria-label={`Quantidade de ${l.product.name}`}>
+                          <button
+                            type="button"
+                            aria-label="Diminuir quantidade"
+                            disabled={l.qty <= 1}
+                            onClick={() => c.setQty(l.slug, l.variant, l.qty - 1, l.offer)}
+                            className="grid h-9 w-9 place-items-center text-name disabled:opacity-35"
+                          >
+                            −
+                          </button>
+                          <span className="min-w-8 text-center text-body font-semibold" aria-live="polite">
+                            {l.qty}
+                          </span>
+                        </div>
+                        <span className="money whitespace-nowrap text-name font-bold">{brl(l.net)}</span>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+          </details>
+        </div>
+        <div hidden={step !== 1} className="min-w-0 space-y-4">
+          <div
+            data-testid="checkout-pay-bar"
+            className={lateral
+              ? "sticky bottom-0 z-20 -mx-4 space-y-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur"
+              : "fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_20px_-12px_rgba(0,0,0,0.3)]"}
+          >
+            <div className="mx-auto w-full max-w-xl space-y-2">{paymentButton}</div>
+          </div>
+          <p className="text-center text-small text-muted-foreground">
+            Vonix Hair · CNPJ 68.272.005/0001-07 · 7 dias para desistir da compra, conforme a lei
+          </p>
+          <p className="text-center text-body text-muted-foreground">
+            Pagamento processado pela Appmax.{" "}
+            <a href={WHATSAPP} target="_blank" rel="noreferrer" className="underline">
+              Fale no WhatsApp
+            </a>
+          </p>
+          <p className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-small text-muted-foreground">
+            <Link to="/$page" params={{ page: "politica-de-privacidade" }} className="underline">Privacidade</Link>
+            <Link to="/$page" params={{ page: "termos-de-uso" }} className="underline">Termos de uso</Link>
+            <Link to="/$page" params={{ page: "politica-de-trocas-e-devolucoes" }} className="underline">Trocas e devoluções</Link>
+          </p>
+        </div>
       </div>
+  );
+  return lateral ? <Drawer>{body}</Drawer> : (
+    <Shell compactCheckout onBack={() => {
+      if (busy) return;
+      if (step > 0) goToStep(step - 1);
+      else void navigate({ to: "/carrinho" });
+    }}>
+      {body}
     </Shell>
   );
 }

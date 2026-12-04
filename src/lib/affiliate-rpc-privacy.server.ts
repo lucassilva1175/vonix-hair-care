@@ -14,7 +14,13 @@ export { PRIVATE_RPC_FAILURE_MESSAGE } from "./affiliate-function-errors";
 export const commerceServerFunctions = {
   "src/lib/reviews.functions.ts": ["listReviews", "reviewSummary", "submitReview"],
   "src/lib/painel.functions.ts": ["getPedido", "getPainel"],
-  "src/lib/checkout.functions.ts": ["lookupCoupon", "quoteShipping"],
+  "src/lib/checkout.functions.ts": [
+    "lookupCoupon",
+    "quoteShipping",
+    "getOrderStatus",
+    "createPayment",
+    "getPaymentConfig",
+  ],
   "src/lib/address.functions.ts": ["lookupAddress"],
   "src/lib/leads.functions.ts": ["registerCartLead", "registerLead", "registerWhatsappLead"],
 } as const;

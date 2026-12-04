@@ -1,10 +1,13 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getProduct, lineTotals } from "@/lib/store";
 
 const mocks = vi.hoisted(() => ({
   address: vi.fn(),
   quote: vi.fn(),
+  config: vi.fn(),
+  payment: vi.fn(),
+  status: vi.fn(),
   cart: { lines: [] as unknown[], netSubtotal: 0, subtotal: 0, clear: vi.fn() },
 }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
@@ -13,8 +16,7 @@ vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
   notFound: vi.fn(),
   useNavigate: () => vi.fn(),
-  useLocation: ({ select }: { select: (value: { searchStr: string }) => unknown }) =>
-    select({ searchStr: "" }),
+  useLocation: ({ select }: { select: (value: { searchStr: string }) => unknown }) => select({ searchStr: "" }),
 }));
 vi.mock("@/components/site", () => ({
   Shell: ({ children }: { children: React.ReactNode }) => <>{children}</>,
@@ -23,7 +25,13 @@ vi.mock("@/components/site", () => ({
 vi.mock("@/components/cart-summary", () => ({ ShippingBar: () => null, Summary: () => null }));
 vi.mock("@/components/reviews", () => ({ ProductReviews: () => null, reviewsFor: () => [] }));
 vi.mock("@/lib/address.functions", () => ({ lookupAddress: mocks.address }));
-vi.mock("@/lib/checkout.functions", () => ({ quoteShipping: mocks.quote }));
+vi.mock("@/lib/leads.functions", () => ({ registerCartLead: vi.fn(() => Promise.resolve({ ok: true, saved: false })) }));
+vi.mock("@/lib/checkout.functions", () => ({
+  quoteShipping: mocks.quote,
+  getPaymentConfig: mocks.config,
+  createPayment: mocks.payment,
+  getOrderStatus: mocks.status,
+}));
 vi.mock("@/lib/store", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useCart: () => mocks.cart,
@@ -37,30 +45,36 @@ const Checkout = (CheckoutRoute as unknown as { options: { component: React.Comp
 const Cart = (CartRoute as unknown as { options: { component: React.ComponentType } }).options
   .component;
 const option = { id: 1, name: "PAC", company: "Correios", price: 0, days: 5, free: true };
-
-function linha(slug: string) {
-  const product = getProduct(slug);
-  if (!product) throw new Error("Produto de teste ausente");
-  const variant = product.variants[0]!;
-  return {
-    product,
-    slug,
-    variant: variant.label,
-    qty: 1,
-    price: variant.price,
-    ...lineTotals(variant.price, 1, undefined, slug),
-  };
-}
-
+const address = {
+  ok: true,
+  address: { street: "Rua teste", district: "Centro", city: "BH", uf: "MG" },
+};
+const tick = async () => {
+  await waitFor(() => expect(mocks.config).toHaveBeenCalled());
+};
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   sessionStorage.clear();
-  const lines = [linha("kit-banana-e-mel"), linha("defrizante")];
-  mocks.cart.lines = lines;
-  mocks.cart.netSubtotal = lines.reduce((s, l) => s + l.net, 0);
-  mocks.cart.subtotal = mocks.cart.netSubtotal;
+  const product = getProduct("kit-banana-e-mel");
+  if (!product) throw new Error("Produto de teste ausente");
+  const variant = product.variants[0];
+  mocks.cart.lines = [
+    {
+      product,
+      slug: product.slug,
+      variant: variant.label,
+      qty: 1,
+      price: variant.price,
+      ...lineTotals(variant.price, 1),
+    },
+  ];
+  mocks.cart.netSubtotal = variant.price;
+  mocks.cart.subtotal = variant.price;
+  mocks.address.mockResolvedValue(address);
   mocks.quote.mockResolvedValue({ ok: true, options: [option] });
+  mocks.config.mockResolvedValue({ externalId: "test-only", sandbox: true, pixEnabled: true, boletoEnabled: true });
+  mocks.payment.mockResolvedValue({ ok: false, message: "Pagamento mockado" });
   window.gtag = vi.fn();
   window.fbq = vi.fn();
   window.clarity = vi.fn();
@@ -71,69 +85,265 @@ afterEach(() => {
   delete window.fbq;
   delete window.clarity;
 });
-
-const mensagem = () => {
-  const href = screen
-    .getByRole("link", { name: "Fechar pedido pelo WhatsApp" })
-    .getAttribute("href")!;
-  expect(href.startsWith("https://wa.me/5531971185662?text=")).toBe(true);
-  return new URL(href).searchParams.get("text")!.replace(/ /g, " ");
+const fillContact = () => {
+  for (const [label, value] of [
+    ["Nome completo", "Pessoa Teste"],
+    ["E-mail", "teste@example.com"],
+    ["WhatsApp com DDD", "31999999999"],
+    ["CPF", "52998224725"],
+  ] as const)
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+};
+const showDelivery = async () => {
+  await screen.findByRole("button", { name: "Continuar para o pagamento" });
+  fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "teste@example.com" } });
+  expect(screen.getByRole("group", { name: "Entrega" })).toBeVisible();
+  expect(screen.getByLabelText("CPF")).not.toBeVisible();
+  // Antes do CEP não há promessa de frete grátis (vale só para SP e MG).
+  expect(screen.getByTestId("checkout-total-topo")).toHaveTextContent(localStorage.getItem("vonix-cep") ? "Frete grátis" : "frete pelo CEP");
+};
+const showPayment = () => {
+  fireEvent.click(screen.getByRole("button", { name: "Continuar para o pagamento" }));
+  fillContact();
+  expect(screen.getByRole("group", { name: "Seus dados" })).toBeVisible();
+};
+const fill = async (proceed = true) => {
+  await showDelivery();
+  fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "30140010" } });
+  await screen.findByText(/4 a 5 dias úteis/);
+  expect(screen.getByRole("radio", { name: /dias úteis/, checked: true })).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Número"), { target: { value: "10" } });
+  if (proceed) showPayment();
 };
 
-describe("carrinho com 2 ou mais itens fecha pelo WhatsApp", () => {
-  it("monta a mensagem com itens, total e CEP salvo, sem pedir dado pessoal no site", async () => {
-    localStorage.setItem("vonix-cep", "80010-000");
-    const { container } = render(<Checkout />);
-    const texto = mensagem();
-    expect(texto).toContain(getProduct("kit-banana-e-mel")!.name);
-    expect(texto).toContain(getProduct("defrizante")!.name);
-    expect(texto).toContain("Total dos produtos, sem frete");
-    expect(texto).toContain("Meu CEP: 80010-000");
-    expect(texto).not.toContain("Indicação");
-    expect(screen.queryByLabelText("CPF")).toBeNull();
-    expect(container.querySelector('[name="card-number"]')).toBeNull();
-    expect(container.textContent).not.toMatch(/appmax|boleto/i);
-  });
-
-  it("leva o cupom digitado e a indicação da afiliada na mensagem", () => {
-    localStorage.setItem(
-      "vonix-ref",
-      JSON.stringify({ ref: "MARISSOL10", until: Date.now() + 60000 }),
-    );
+describe("boleto no checkout", () => {
+  it("mostra boleto à vista, sem desconto exclusivo do Pix ou campos de cartão", async () => {
     render(<Checkout />);
-    fireEvent.change(screen.getByLabelText("Cupom (opcional)"), { target: { value: "bemvinda5" } });
-    const texto = mensagem();
-    expect(texto).toContain("Cupom: BEMVINDA5");
-    expect(texto).toContain("Indicação: ");
+    await fill();
+    fireEvent.click(screen.getByRole("radio", { name: "Boleto bancário" }));
+    const price = getProduct("kit-banana-e-mel")!.variants[0]!.price;
+    expect(screen.getByTestId("pay-option-boleto")).toHaveTextContent("À vista");
+    expect(screen.getByTestId("summary")).toHaveTextContent("Total no boleto");
+    expect(screen.getByTestId("summary")).not.toHaveTextContent("Desconto no Pix");
+    expect(screen.getByTestId("card-form")).not.toBeVisible();
+    expect(screen.getByRole("button", { name: /Gerar boleto/ }).textContent?.replace(/\u00a0/g, " ")).toContain(price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }).replace(/\u00a0/g, " "));
+    expect(mocks.payment).not.toHaveBeenCalled();
   });
-
-  it("registra o início do pedido uma vez e nunca uma compra", () => {
-    const gtag = vi.mocked(window.gtag!);
-    const checkout = render(<Checkout />);
-    checkout.rerender(<Checkout />);
-    expect(gtag.mock.calls.filter((c) => c[1] === "begin_checkout")).toHaveLength(1);
-    expect(gtag.mock.calls.some((c) => c[1] === "purchase")).toBe(false);
-  });
-
-  it("carrinho de 1 unidade sai direto para a YouShop", () => {
-    const replace = vi.fn();
-    vi.stubGlobal("location", { ...window.location, replace });
-    mocks.cart.lines = [linha("serum-argan")];
+  it("gera PDF e linha digitável, e só registra compra depois da confirmação Appmax", async () => {
+    const interval = vi.spyOn(globalThis, "setInterval");
+    mocks.payment.mockResolvedValue({ ok: true, method: "boleto", orderId: 42, total: 136.9, boleto: {
+      pdfUrl: "https://api.appmax.com.br/boleto/42.pdf",
+      digitableLine: "23793.38128 60000.000003 00000.000400 1 84340000034900",
+      dueDate: "2026-11-24",
+    } });
+    mocks.status.mockResolvedValue({ ok: true, paid: false, status: "pendente" });
     render(<Checkout />);
-    expect(replace.mock.calls[0]?.[0]).toContain("https://pay.youshop.com.br/N75NJXGTR6UO5IKT");
-    expect(screen.queryByRole("link", { name: "Fechar pedido pelo WhatsApp" })).toBeNull();
-    vi.unstubAllGlobals();
+    await fill();
+    fireEvent.click(screen.getByRole("radio", { name: "Boleto bancário" }));
+    fireEvent.click(screen.getByRole("button", { name: /Gerar boleto/ }));
+    expect(await screen.findByRole("heading", { name: "Boleto gerado" })).toBeVisible();
+    expect(mocks.payment).toHaveBeenCalledTimes(1);
+    expect(mocks.payment.mock.calls[0]?.[0].data).toMatchObject({ method: "boleto" });
+    expect(mocks.payment.mock.calls[0]?.[0].data.token).toBeUndefined();
+    expect(screen.getByRole("link", { name: "Abrir boleto em PDF" })).toHaveAttribute("target", "_blank");
+    expect(screen.getByRole("link", { name: "Abrir boleto em PDF" })).toHaveAttribute("href", "https://api.appmax.com.br/boleto/42.pdf");
+    expect(screen.getByRole("textbox", { name: "Linha digitável do boleto" })).toHaveValue("23793.38128 60000.000003 00000.000400 1 84340000034900");
+    expect(screen.getByText("Vencimento: 24/11/2026")).toBeVisible();
+    expect(screen.getByText(/Aguardando pagamento/)).toBeVisible();
+    expect(mocks.cart.clear).not.toHaveBeenCalled();
+    expect(vi.mocked(window.gtag!).mock.calls.some(c => c[1] === "purchase")).toBe(false);
+    const check = interval.mock.calls.find(c => c[1] === 30000)?.[0] as (() => Promise<void>) | undefined;
+    expect(check).toBeTypeOf("function");
+    await act(async () => { await check!(); });
+    expect(mocks.cart.clear).not.toHaveBeenCalled();
+    mocks.status.mockResolvedValue({ ok: true, paid: true, status: "pago" });
+    await act(async () => { await check!(); });
+    expect(screen.getByRole("heading", { name: "Pagamento confirmado!" })).toBeVisible();
+    expect(mocks.cart.clear).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(window.gtag!).mock.calls.filter(c => c[1] === "purchase")).toHaveLength(1);
+    interval.mockRestore();
   });
-
-  it("carrinho vazio não oferece fechamento", () => {
-    mocks.cart.lines = [];
+  it("não mostra boleto quando está desabilitado e preserva cartão e Pix", async () => {
+    mocks.config.mockResolvedValue({ externalId: "test-only", sandbox: true, pixEnabled: true, boletoEnabled: false });
     render(<Checkout />);
-    expect(screen.getByText("Seu carrinho está vazio.")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Fechar pedido pelo WhatsApp" })).toBeNull();
+    await fill();
+    expect(screen.queryByRole("radio", { name: "Boleto bancário" })).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Pix" })).toBeVisible();
+    expect(screen.getByRole("radio", { name: "Cartão de crédito" })).toBeVisible();
   });
 });
 
-describe("carrinho e produto", () => {
+describe("checkout auditado sem chamadas reais", () => {
+  it("cartão e resumo precedem CTA; formulários separados, atributos e 3 parcelas preservados", async () => {
+    const { container } = render(<Checkout />);
+    await tick();
+    await fill();
+    fireEvent.click(screen.getByRole("radio", { name: /Cartão de crédito/ }));
+    const card = container.querySelector("#card-form");
+    if (!card) throw new Error("Formulário de cartão ausente");
+    const cta = screen.getByRole("button", { name: /Pagar .* no cartão/ });
+    expect(card.compareDocumentPosition(cta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // O resumo continua visível acima do botão de pagar.
+    expect(screen.getByTestId("summary")).toBeInTheDocument();
+    expect(container.querySelector("form form")).toBeNull();
+    expect(card).toHaveAttribute("data-appmax-checkout");
+    for (const name of ["card-number", "card-holder-name", "exp-month", "exp-year", "cvv"])
+      expect(container.querySelector(`[name="${name}"]`)).toHaveAttribute("form", "card-form");
+    expect(screen.getByLabelText("Parcelas").querySelectorAll("option")).toHaveLength(3);
+    // O botão de pagar é único e fica flutuante e fixo na base da tela (envia o formulário principal).
+    expect(cta).toHaveAttribute("data-testid", "checkout-pay-float");
+    fireEvent.click(cta);
+    expect(mocks.payment).not.toHaveBeenCalled();
+  });
+  it("Pix não valida cartão oculto e mantém envio Pix e CPF", async () => {
+    render(<Checkout />);
+    await fill();
+    fireEvent.click(screen.getByRole("button", { name: /Gerar Pix/ }));
+    await waitFor(() => expect(mocks.payment).toHaveBeenCalledTimes(1));
+    expect(mocks.payment.mock.calls[0]?.[0].data.method).toBe("pix");
+    expect(mocks.payment.mock.calls[0]?.[0].data.token).toBeUndefined();
+    expect(mocks.payment.mock.calls[0]?.[0].data.customer.cpf).toBe("529.982.247-25");
+  });
+  it("CPF inválido não envia pagamento", async () => {
+    render(<Checkout />);
+    await fill();
+    fireEvent.change(screen.getByLabelText("CPF"), { target: { value: "11111111111" } });
+    fireEvent.click(screen.getByRole("button", { name: /Gerar Pix/ }));
+    expect(await screen.findByText("CPF inválido. Confira os números.")).toBeInTheDocument();
+    expect(mocks.payment).not.toHaveBeenCalled();
+  });
+  it("tela do Pix mostra o contador preto com o prazo real da Appmax e avisa quando expira", async () => {
+    // A Appmax manda a hora de Brasília ("Y-m-d H:i:s"): 10 minutos à frente.
+    const brt = (min: number) => new Date(Date.now() + min * 60000 - 3 * 3600000).toISOString().slice(0, 19).replace("T", " ");
+    mocks.payment.mockResolvedValue({
+      ok: true,
+      method: "pix",
+      orderId: 7,
+      total: 99.9,
+      pix: { emv: "000201-teste", qrcode: "data:image/png;base64,AAAA", expiresAt: brt(10) },
+    });
+    render(<Checkout />);
+    await fill();
+    fireEvent.click(screen.getByRole("button", { name: /Gerar Pix/ }));
+    const timer = await screen.findByTestId("pix-timer");
+    expect(screen.getByRole("textbox", { name: "Código Pix copia e cola" })).toBeVisible();
+    expect(screen.getByRole("img", { name: "QR Code do Pix" })).toBeVisible();
+    expect(screen.getByRole("img", { name: "QR Code do Pix" })).toHaveAttribute("src", "data:image/png;base64,AAAA");
+    expect(timer).toHaveTextContent("Seu Pix expira em");
+    expect(timer).toHaveTextContent(/0[89]:\d\d|10:00/);
+    cleanup();
+    mocks.payment.mockResolvedValue({
+      ok: true,
+      method: "pix",
+      orderId: 8,
+      total: 99.9,
+      pix: { emv: "000201-teste", qrcode: "AAAA", expiresAt: brt(-1) },
+    });
+    render(<Checkout />);
+    await fill();
+    fireEvent.click(screen.getByRole("button", { name: /Gerar Pix/ }));
+    expect(await screen.findByTestId("pix-timer")).toHaveTextContent("Este Pix expirou");
+  });
+  it("WhatsApp curto ou nome curto: avisa o campo certo, uma vez só, e não envia o pedido", async () => {
+    render(<Checkout />);
+    await fill();
+    fireEvent.change(screen.getByLabelText("WhatsApp com DDD"), { target: { value: "123" } });
+    fireEvent.click(screen.getByRole("button", { name: /Gerar Pix/ }));
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toHaveTextContent("Digite seu WhatsApp com DDD");
+    expect(document.activeElement).toBe(screen.getByLabelText("WhatsApp com DDD"));
+    expect(mocks.payment).not.toHaveBeenCalled();
+    // ao corrigir, o aviso antigo some
+    fireEvent.change(screen.getByLabelText("WhatsApp com DDD"), { target: { value: "31999999999" } });
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText("Nome completo"), { target: { value: "Ab" } });
+    fireEvent.click(screen.getByRole("button", { name: /Gerar Pix/ }));
+    expect(await screen.findByText("Digite seu nome completo.")).toBeInTheDocument();
+    expect(mocks.payment).not.toHaveBeenCalled();
+  });
+  it("trocar o CEP apaga o endereço antigo: nunca fica rua de outro CEP escondida", async () => {
+    mocks.address.mockResolvedValue(address);
+    render(<Checkout />);
+    fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "30140010" } });
+    await waitFor(() => expect(screen.getByTestId("checkout-address-summary")).toHaveTextContent("Rua teste"));
+    mocks.address.mockResolvedValue({ ok: false, message: "Não foi possível localizar o endereço deste CEP." });
+    fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "00000000" } });
+    await waitFor(() => expect(screen.queryByTestId("checkout-address-summary")).not.toBeInTheDocument());
+    // os campos manuais aparecem vazios para a pessoa preencher
+    expect(screen.getByLabelText("Rua")).toHaveValue("");
+    expect(screen.getByLabelText("Cidade")).toHaveValue("");
+  });
+  it("aplicar cupom não troca o frete que o cliente escolheu; falha passageira tem 'Tentar de novo'", async () => {
+    const barato = { id: 1, name: "PAC", company: "Correios", price: 20, days: 5, free: false };
+    const rapido = { id: 2, name: "SEDEX", company: "Correios", price: 40, days: 2, free: false };
+    const caro = { id: 3, name: "Expresso", company: "Jadlog", price: 70, days: 1, free: false };
+    const muitoCaro = { id: 4, name: "Premium", company: "Jadlog", price: 120, days: 1, free: false };
+    mocks.quote.mockResolvedValue({ ok: true, options: [muitoCaro, caro, rapido, barato] });
+    render(<Checkout />);
+    await showDelivery();
+    fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "30140010" } });
+    await screen.findByText(/Correios SEDEX/);
+    const radios = () => screen.getAllByRole("radio", { name: /Correios (PAC|SEDEX)/ });
+    // 2 mais baratas + 1 intermediária (até 3 dias); a mais cara fica de fora; nenhuma vem marcada
+    expect(radios()).toHaveLength(2);
+    expect(screen.getByText(/Jadlog Expresso/)).toBeInTheDocument();
+    expect(screen.queryByText(/Jadlog Premium/)).toBeNull();
+    expect(radios().some((r) => (r as HTMLInputElement).checked)).toBe(false);
+    expect(screen.queryByRole("button", { name: /Gerar Pix/ })).not.toBeInTheDocument();
+    fireEvent.click(radios().find((r) => r.closest("label")?.textContent?.includes("PAC")) as HTMLElement);
+    await waitFor(() =>
+      expect(radios().find((r) => (r as HTMLInputElement).checked)?.closest("label")).toHaveTextContent("PAC"),
+    );
+    // o cliente escolhe o SEDEX e a escolha se mantém
+    fireEvent.click(radios().find((r) => r.closest("label")?.textContent?.includes("SEDEX")) as HTMLElement);
+    await waitFor(() =>
+      expect(radios().find((r) => (r as HTMLInputElement).checked)?.closest("label")).toHaveTextContent("SEDEX"),
+    );
+    // falha passageira: aparece o botão e ele refaz a cotação
+    mocks.quote.mockResolvedValueOnce({ ok: false, message: "Não foi possível calcular o frete agora. Toque em “Tentar de novo”." });
+    fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "01310100" } });
+    const retry = await screen.findByRole("button", { name: "Tentar de novo" });
+    const before = mocks.quote.mock.calls.length;
+    fireEvent.click(retry);
+    await waitFor(() => expect(mocks.quote.mock.calls.length).toBeGreaterThan(before));
+  });
+  it("frete funciona sem endereço; dados manuais permitem continuar", async () => {
+    mocks.address.mockRejectedValue(new Error("timeout"));
+    render(<Checkout />);
+    await fill(false);
+    for (const [label, value] of [
+      ["Rua", "Rua manual"],
+      ["Bairro", "Centro"],
+      ["Cidade", "BH"],
+      ["UF", "MG"],
+    ] as const)
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    expect(await screen.findByText(/Preencha manualmente; o frete/)).toBeInTheDocument();
+    showPayment();
+    expect(screen.getByRole("button", { name: /Gerar Pix/ })).toBeEnabled();
+  });
+  it("ignora endereço atrasado após trocar CEP e remove frete de CEP incompleto", async () => {
+    let resolveOld: (result: unknown) => void = () => {};
+    mocks.address.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveOld = resolve;
+        }),
+    );
+    render(<Checkout />);
+    fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "30140010" } });
+    await waitFor(() => expect(mocks.address).toHaveBeenCalledTimes(1));
+    fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "01310100" } });
+    const resumo = () => screen.getByTestId("checkout-address-summary");
+    await waitFor(() => expect(resumo()).toHaveTextContent("BH/MG"));
+    resolveOld({ ok: true, address: { ...address.address, city: "OLD" } });
+    await waitFor(() => expect(resumo()).toHaveTextContent("BH/MG"));
+    expect(resumo()).not.toHaveTextContent("OLD");
+    fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "01310" } });
+    expect(screen.queryByText(/Correios PAC/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Gerar Pix/ })).not.toBeInTheDocument();
+  });
   it("produto exibe estimativa mesmo quando endereço falha", async () => {
     mocks.address.mockRejectedValue(new Error("network"));
     render(<ShippingCalc subtotal={154.9} slug="kit-banana-e-mel" variant="Kit" qty={1} />);
@@ -144,11 +354,117 @@ describe("carrinho e produto", () => {
     expect(screen.queryByText(/Correios/)).not.toBeInTheDocument();
     expect(mocks.quote).toHaveBeenCalledTimes(1);
   });
-
-  it("view_cart sem duplicatas", () => {
-    const gtag = vi.mocked(window.gtag!);
+  it("view_cart e add_shipping_info sem duplicatas ou dados pessoais", async () => {
+    const gtag = window.gtag;
+    const fbq = window.fbq;
+    if (!gtag || !fbq) throw new Error("Mocks de eventos ausentes");
     const cart = render(<Cart />);
     cart.rerender(<Cart />);
-    expect(gtag.mock.calls.filter((c) => c[1] === "view_cart")).toHaveLength(1);
+    expect(vi.mocked(gtag).mock.calls.filter((c) => c[1] === "view_cart")).toHaveLength(1);
+    cart.unmount();
+    const checkout = render(<Checkout />);
+    await fill();
+    checkout.rerender(<Checkout />);
+    const events = vi.mocked(gtag).mock.calls.filter((c) => c[1] === "add_shipping_info");
+    expect(events).toHaveLength(1);
+    expect(events[0]?.[2]).toMatchObject({
+      shipping_tier: "Correios PAC",
+      currency: "BRL",
+      value: getProduct("kit-banana-e-mel")?.variants[0].price,
+    });
+    expect(Object.keys(events[0]?.[2] as object).sort()).toEqual([
+      "currency",
+      "items",
+      "shipping_tier",
+      "value",
+    ]);
+    expect(vi.mocked(fbq).mock.calls.some((c) => c[1] === "Purchase")).toBe(false);
   });
+});
+
+describe("C86 — parcela em destaque e total informado no cartão do checkout", () => {
+  it("destaca o 3x primeiro, informa o total embaixo e Pix e Cartão em lista, um por linha", () => {
+    render(<Checkout />);
+    const tile = screen.getByTestId("pay-option-card");
+    const text = (tile.textContent ?? "").replace(/\u00a0/g, " ");
+    const price = getProduct("kit-banana-e-mel")!.variants[0]!.price;
+    const cents = Math.round(price * 100);
+    const each = Math.floor(cents / 3);
+    const first = cents - each * 2;
+    const money = (v: number) =>
+      new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })
+        .format(v)
+        .replace(/\u00a0/g, " ");
+    expect(tile.parentElement?.className).toContain("grid-cols-1");
+    expect(screen.getByTestId("pay-option-pix").parentElement).toBe(tile.parentElement);
+    expect(text.indexOf("3x de")).toBeLessThan(text.indexOf(money(price)));
+    expect(text).toContain("Valor total");
+    expect(text).toContain("3x de " + money(each / 100));
+    expect(text).toContain("sem juros");
+    // A caixa do cartão não mostra a 1ª parcela (decisão do dono); a diferença de centavos fica no botão e no resumo.
+    if (first !== each) expect(text).not.toContain("1ª de");
+    expect(mocks.payment).not.toHaveBeenCalled();
+  });
+
+  it("recalcula integral e 3x para frete cotado e mantem 1x selecionado", async () => {
+    mocks.quote.mockResolvedValue({
+      ok: true,
+      options: [{ ...option, price: 12.03, free: false }],
+    });
+    render(<Checkout />);
+    await showDelivery();
+    fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "30140010" } });
+    await screen.findByText(/Correios PAC/);
+    fireEvent.click(screen.getByRole("radio", { name: /Correios PAC/ }));
+    fireEvent.change(screen.getByLabelText("Número"), { target: { value: "10" } });
+    showPayment();
+    const total = getProduct("kit-banana-e-mel")!.variants[0]!.price + 12.03;
+    const amount = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })
+      .format(total)
+      .replace(/\u00a0/g, " ");
+    const text = (screen.getByTestId("pay-option-card").textContent ?? "").replace(/\u00a0/g, " ");
+    expect(text).toContain(amount);
+    expect(text).toContain("3x de");
+    fireEvent.click(screen.getByRole("radio", { name: /Cartão de crédito/ }));
+    expect(screen.getByLabelText("Parcelas")).toHaveValue("1");
+    expect(mocks.payment).not.toHaveBeenCalled();
+  });
+});
+
+describe("C86 — transparência dos centavos na parcela escolhida", () => {
+  it("informa primeira parcela diferente no botão e no resumo quando cliente escolhe 3x", async () => {
+    render(<Checkout />);
+    await fill();
+    fireEvent.click(screen.getByRole("radio", { name: /Cartão de crédito/ }));
+    fireEvent.change(screen.getByLabelText("Parcelas"), { target: { value: "3" } });
+    const price = getProduct("kit-banana-e-mel")!.variants[0]!.price;
+    const totalCents = Math.round(price * 100);
+    const regular = Math.floor(totalCents / 3);
+    const first = totalCents - regular * 2;
+    expect(first).toBeGreaterThan(regular);
+    const money = (cents: number) =>
+      new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })
+        .format(cents / 100).replace(/\u00a0/g, " ");
+    const expected = `3x de ${money(regular)} sem juros (1ª de ${money(first)})`;
+    const button = (screen.getByTestId("checkout-pay-float").textContent ?? "").replace(/\u00a0/g, " ");
+    const summary = (screen.getByTestId("summary").textContent ?? "").replace(/\u00a0/g, " ");
+    expect(button).toContain(expected);
+    expect(summary).toContain("Parcelamento escolhido: " + expected);
+    expect(mocks.payment).not.toHaveBeenCalled();
+  });
+});
+
+it("volta para corrigir a entrega, preserva os dados e exige frete antes de pagar", async () => {
+  render(<Checkout />);
+  expect(screen.queryByRole("timer")).not.toBeInTheDocument();
+  await fill();
+  const atual = screen.getByRole("list", { name: "Etapas do checkout" }).querySelector('[aria-current="step"]');
+  expect(atual).toHaveTextContent("Pagamento");
+  expect(screen.getByLabelText("CEP")).not.toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Entrega" }));
+  expect(screen.getByLabelText("CEP")).toHaveValue("30140-010");
+  fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "123" } });
+  fireEvent.click(screen.getByRole("button", { name: "Continuar para o pagamento" }));
+  expect(screen.queryByRole("button", { name: /Gerar Pix/ })).not.toBeInTheDocument();
+  expect(screen.getByLabelText("Nome completo")).toHaveValue("Pessoa Teste");
 });

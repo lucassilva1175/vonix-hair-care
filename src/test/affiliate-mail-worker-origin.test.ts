@@ -211,7 +211,7 @@ describe("Affiliate notification boundary through actual server entry", () => {
     const route =
       "/_serverFn/" +
       createHash("sha256")
-        .update("src/lib/checkout.functions.ts--quoteShipping_createServerFn_handler")
+        .update("src/lib/checkout.functions.ts--createPayment_createServerFn_handler")
         .digest("hex");
     mocks.dispatch.mockImplementationOnce(async () => {
       await Promise.resolve();
