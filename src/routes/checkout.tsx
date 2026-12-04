@@ -938,7 +938,7 @@ function Checkout() {
           Seu pedido ({c.lines.reduce((n, l) => n + l.qty, 0)})
           <ChevronDown className={`size-4 shrink-0 transition-transform ${resumoAberto ? "rotate-180" : ""}`} aria-hidden="true" />
         </span>
-        <span className="money text-name font-bold text-neutral-900">{brl(total)}</span>
+        <span className="money whitespace-nowrap text-name font-bold text-neutral-900">{brl(total)}<span className="ml-1 text-small font-normal text-neutral-600">{pay === "pix" ? "no Pix" : pay === "boleto" ? "no boleto" : "no cartão"}</span></span>
       </button>
       <h2 className="font-sans text-name font-semibold text-neutral-900 max-lg:hidden">Seu pedido</h2>
       <div className={`space-y-2.5 ${resumoAberto ? "" : "max-lg:hidden"}`} data-testid="resumo-detalhes">
