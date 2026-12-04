@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { AFFILIATE_PORTAL_ORIGIN, affiliatePortalPaths } from "@/lib/affiliate-portal-urls";
 import { ClipboardCopy, Link2, LockKeyhole, RefreshCw, Share2, ShieldCheck } from "lucide-react";
 import {
@@ -98,6 +99,7 @@ export function AffiliateOwnerActivationPanel() {
   const actionInFlight = useRef(false);
   const senderInFlight = useRef(false);
   const visibilityEpoch = useRef(0);
+  const pageSuspended = useRef(false);
   // Invalidate link generation when the intended recipient is unconfirmed.
   const recipientConfirmationEpoch = useRef(0);
   const [busy, setBusy] = useState(false);
@@ -110,14 +112,8 @@ export function AffiliateOwnerActivationPanel() {
   const [senderBusy, setSenderBusy] = useState(false);
   const [senderStatus, setSenderStatus] = useState<string | null>(null);
 
-  useEffect(() => {
-    const onVisibilityChange = () => {
-      if (!pageHidden()) {
-        // Fresh pending-owner permissions must be re-read after the tab
-        // resumes. A previous bearer link is never restored.
-        setInitialRetry((version) => version + 1);
-        return;
-      }
+  useLayoutEffect(() => {
+    const conceal = () => {
       // A single-use invite is a bearer credential; revoke untransferred
       // browser state and stale async completions on shared-device tab hide.
       visibilityEpoch.current++;
@@ -138,14 +134,35 @@ export function AffiliateOwnerActivationPanel() {
       setBusy(false);
       setSenderBusy(false);
     };
+    const onPageHide = () => {
+      pageSuspended.current = true;
+      flushSync(conceal);
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted && !pageSuspended.current) return;
+      pageSuspended.current = false;
+      flushSync(conceal);
+      if (!pageHidden()) setInitialRetry((version) => version + 1);
+    };
+    const onVisibilityChange = () => {
+      if (pageHidden()) flushSync(conceal);
+      else if (!pageSuspended.current) setInitialRetry((version) => version + 1);
+    };
     document.addEventListener("visibilitychange", onVisibilityChange);
-    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("pageshow", onPageShow);
+      visibilityEpoch.current++;
+    };
   }, []);
 
   useEffect(() => {
     let active = true;
     const epoch = visibilityEpoch.current;
-    if (pageHidden())
+    if (pageHidden() || pageSuspended.current)
       return () => {
         active = false;
       };
@@ -847,7 +864,10 @@ export function AffiliateOwnerActivationPanel() {
           </p>
           <div className="mt-4 space-y-3">
             {generatedBatch.map(({ email, password }) => (
-              <div key={email} className="rounded-lg border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3">
+              <div
+                key={email}
+                className="rounded-lg border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3"
+              >
                 <p className="break-all text-sm font-semibold">{email}</p>
                 <code className="mt-2 block select-all break-all rounded-lg bg-[var(--vx-surface)] p-3 text-sm">
                   {password}

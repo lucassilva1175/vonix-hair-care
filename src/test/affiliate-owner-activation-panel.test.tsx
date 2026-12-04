@@ -106,6 +106,30 @@ describe("owner activation control, private one-time links", () => {
     });
   });
 
+  it("synchronously conceals an untransferred password at pagehide and refreshes authorization only on restore", async () => {
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    mocks.provision.mockImplementation(async ({ data }: { data: { email: string } }) => ({
+      ok: true,
+      email: data.email,
+      temporaryPassword: "Example-Only-R97-" + data.email.split("@")[0],
+    }));
+    render(<AffiliateOwnerActivationPanel />);
+    await screen.findByText(email);
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Gerar e reunir as 3 senhas temporárias" }));
+    await screen.findByText("Credenciais individuais: 3 de 3");
+    act(() => {
+      window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+      expect(screen.queryByText(email)).toBeNull();
+      expect(screen.queryByText(/Example-Only-R97-/)).toBeNull();
+    });
+    act(() => document.dispatchEvent(new Event("visibilitychange")));
+    expect(mocks.list).toHaveBeenCalledTimes(1);
+    act(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+    expect(await screen.findByText(email)).toBeInTheDocument();
+    expect(mocks.list).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(/Example-Only-R97-/)).toBeNull();
+  });
   it("clears an untransferred batch immediately when the browser tab is hidden", async () => {
     mocks.provision.mockImplementation(async ({ data }: { data: { email: string } }) => ({
       ok: true,

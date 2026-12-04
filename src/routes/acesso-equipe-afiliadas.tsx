@@ -1,6 +1,7 @@
 import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import { ArrowRight, KeyRound, LockKeyhole, Mail, ShieldCheck, UserRoundCheck } from "lucide-react";
 import { AffiliateShell } from "@/components/affiliate-shell";
 import { loginAffiliateAdminMember, requestAffiliateAccessEmail } from "@/lib/affiliate-functions";
@@ -161,7 +162,7 @@ export function AffiliateTeamAccess() {
     }
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     let active = true;
     const versionRef = identityVersion;
     const recoveryReason =
@@ -234,21 +235,25 @@ export function AffiliateTeamAccess() {
     };
     const onVisibilityChange = () => {
       if (!active) return;
-      if (teamTabHidden()) conceal();
+      if (teamTabHidden()) flushSync(conceal);
       else if (!pageSuspended.current && !leavingIdentity.current && !pendingManualHash.current)
         void inspectIdentity();
     };
     const onPageHide = () => {
       pageSuspended.current = true;
-      conceal();
-      pendingManualHash.current = null;
-      setStage("checking");
+      flushSync(() => {
+        conceal();
+        pendingManualHash.current = null;
+        setStage("checking");
+      });
     };
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted && active) {
         pageSuspended.current = false;
-        conceal();
-        pendingManualHash.current = null;
+        flushSync(() => {
+          conceal();
+          pendingManualHash.current = null;
+        });
         if (!teamTabHidden()) void inspectIdentity();
       }
     };
