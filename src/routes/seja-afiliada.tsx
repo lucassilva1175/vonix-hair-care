@@ -31,6 +31,7 @@ import type { EditorialSuggestion } from "@/lib/affiliate-editorial-plan";
 export const Route = createFileRoute("/seja-afiliada")({
   head: () => ({
     meta: [
+      { name: "referrer", content: "no-referrer" },
       { title: "Afiliadas Vonix Hair | Criação, candidatura e seleção individual" },
       {
         name: "description",
