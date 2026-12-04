@@ -611,8 +611,10 @@ function Checkout() {
   const fone = f.whatsapp.replace(/\D/g, "");
   const dadosOk = f.nome.trim().length >= 3 && /\S+@\S+\.\S+/.test(f.email) && fone.length >= 10 && fone.length <= 13;
   const entregaOk = !!(chosen && f.rua.trim() && f.numero.trim() && f.bairro.trim() && f.cidade.trim() && f.uf.trim().length === 2);
+  const [abriuEntrega, setAbriuEntrega] = useState(false);
   const [abriuPagamento, setAbriuPagamento] = useState(false);
   useEffect(() => {
+    if (dadosOk) setAbriuEntrega(true);
     if (dadosOk && entregaOk) setAbriuPagamento(true);
   }, [dadosOk, entregaOk]);
 
@@ -888,7 +890,7 @@ function Checkout() {
         form="checkout-form"
         disabled={payDisabled}
         data-testid="checkout-pay-float"
-        className="sticky bottom-4 z-30 flex min-h-[60px] w-full shrink-0 flex-col shadow-lg lg:static items-center justify-center rounded-xl bg-[var(--ck)] px-6 py-2.5 text-center text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ck)] disabled:cursor-not-allowed disabled:opacity-100"
+        className="flex min-h-[60px] w-full shrink-0 flex-col items-center justify-center rounded-xl bg-[var(--ck)] px-6 py-2.5 text-center text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ck)] disabled:cursor-not-allowed disabled:opacity-100"
       >
         <span className="text-name font-bold">{busy ? "Processando…" : "Finalizar compra"}</span>
         <span className="sr-only">
@@ -1015,29 +1017,30 @@ function Checkout() {
     <div className={lateral ? "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 p-3" : "mx-auto grid w-full min-w-0 max-w-xl grid-cols-[minmax(0,1fr)] gap-3.5 px-3.5 py-3.5 lg:max-w-[1068px] lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start"}>
       <h1 className="sr-only">Finalizar compra</h1>
       {/* No celular o pedido vem primeiro; no computador ele fica na coluna da direita, abaixo do banner. */}
+      <CheckoutBanner className={lateral ? "" : "lg:col-span-2"} />
       <div className={lateral ? "min-w-0" : "min-w-0 lg:order-last"}>{summaryCard}</div>
-      <CheckoutBanner className={lateral ? "" : "lg:order-first lg:col-span-2"} />
       <div className="flex min-w-0 flex-col gap-3.5">
       <form id="checkout-form" noValidate className="flex min-w-0 flex-col gap-4" onSubmit={onSubmit}>
         <fieldset data-checkout-step="dados" className={panel}>
           <StepTitle n={1}>Seus dados</StepTitle>
           <p className="text-body text-neutral-700">Pedimos só o que é preciso para concluir a sua compra.</p>
           <input required name="name" aria-label="Nome completo" placeholder="Nome completo*" value={f.nome} onChange={set("nome")} autoComplete="name" className={inp} />
-          <input required type="tel" name="tel" inputMode="tel" aria-label="WhatsApp com DDD" placeholder="WhatsApp com DDD*" value={f.whatsapp} onChange={set("whatsapp")} autoComplete="tel" className={inp} />
           <input required type="email" name="email" inputMode="email" aria-label="E-mail" placeholder="E-mail*" value={f.email} onChange={set("email")} autoComplete="email" className={inp} />
+          <input required type="tel" name="tel" inputMode="tel" aria-label="WhatsApp com DDD" placeholder="WhatsApp com DDD*" value={f.whatsapp} onChange={set("whatsapp")} autoComplete="tel" className={inp} />
           <p className="flex items-start gap-2 text-small text-muted-foreground" data-testid="dados-confianca">
             <span>Usamos seus dados para emitir o pedido e enviar atualizações da entrega.</span>
           </p>
         </fieldset>
 
-        <fieldset data-checkout-step="entrega" className={panel}>
-          <StepTitle n={2}>Entrega</StepTitle>
+        <fieldset data-checkout-step="entrega" className={caixa(abriuEntrega)}>
+          <StepTitle n={2} aberto={abriuEntrega}>Entrega</StepTitle>
           {ganhouFrete && (
             <p role="status" data-testid="faixa-frete-gratis" className="rounded-lg bg-[#2c6e55] px-3.5 py-3 text-center text-body font-bold text-white">
               Você ganhou frete grátis!
             </p>
           )}
-          <div className="space-y-3">
+          {!abriuEntrega && travado("Preencha seus dados acima para informar o endereço e escolher o frete.")}
+          <div hidden={!abriuEntrega} className="space-y-3">
               <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.65fr)] gap-2">
                 <input
                   required
@@ -1197,10 +1200,7 @@ function Checkout() {
                           onChange={() => setServiceId(o.id)}
                         />
                         {o.free ? (
-                          <span>
-                            {shippingText(o).title}
-                            <span className="block text-[0.75rem] font-normal text-muted-foreground">Prazo: {shippingText(o).eta}</span>
-                          </span>
+                          <span>{shippingText(o).title}</span>
                         ) : (
                           <span>
                             {shippingText(o).title}{" "}
@@ -1413,7 +1413,7 @@ function Checkout() {
 
       </div>
 
-        <div data-testid="checkout-pay-bar" className={lateral ? "space-y-2" : "contents lg:block lg:space-y-2"}>{paymentButton}</div>
+        <div data-testid="checkout-pay-bar" className="space-y-2">{paymentButton}</div>
         <ul className="space-y-4 px-5 text-small text-neutral-500">
           <li className="flex items-center gap-4"><Lock className="size-6 shrink-0 text-[var(--ck)] opacity-60" strokeWidth={1.8} aria-hidden="true" />Conexão criptografada entre o seu aparelho e o site.</li>
           <li className="flex items-center gap-4"><ShieldCheck className="size-6 shrink-0 text-[var(--ck)] opacity-60" strokeWidth={1.8} aria-hidden="true" />Pagamento processado pela Appmax. Você tem 7 dias para desistir da compra, conforme a lei.</li>
