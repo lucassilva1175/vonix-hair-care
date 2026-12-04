@@ -32,7 +32,7 @@ import {
   useCart,
   useHydrated,
 } from "@/lib/store";
-import { couponCheck, couponFreeShipping, couponPercent, findCoupon, getPrize, isAffiliateCouponCode, type Coupon } from "@/lib/coupons";
+import { couponCheck, couponFreeShipping, couponPercent, getPrize, type Coupon } from "@/lib/coupons";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
@@ -396,7 +396,6 @@ function Checkout() {
   const [quoteTry, setQuoteTry] = useState(0);
   const compactAddr = !editAddr && !!(f.rua && f.bairro && f.cidade && f.uf);
   const [pay, setPay] = useState<"pix" | "card" | "boleto">("pix");
-  const [coupon, setCoupon] = useState("");
   const [couponMsg, setCouponMsg] = useState<string | null>(null);
   const [applied, setApplied] = useState<Coupon | null>(null);
   const [options, setOptions] = useState<ShipOption[]>([]);
@@ -455,7 +454,6 @@ function Checkout() {
     const prize = getPrize();
     if (prize) {
       setApplied(prize);
-      setCoupon(prize.code);
       setCouponMsg(`Cupom ${prize.code} aplicado: ${prize.label}.`);
     }
     // Veio pelo link de uma afiliada: o cupom com o nome dela (ex.: MARISSOL10) entra sozinho, se o app de afiliadas confirmar.
@@ -466,7 +464,6 @@ function Checkout() {
         .then((r) => {
           if (!r.ok) return;
           setApplied({ code: r.code, label: r.label, percent: r.percent });
-          setCoupon(r.code);
           setCouponMsg(`Cupom ${r.code} aplicado: ${r.label}.`);
         })
         .catch(() => undefined);
@@ -619,20 +616,6 @@ function Checkout() {
     }, 4000);
     return () => clearTimeout(timer);
   }, [f.nome, f.whatsapp, f.email, f.cidade, f.uf, chosen?.id, total, itemsKey, pix, boleto, cardDone, hasLines]);
-
-  const applyCoupon = async () => {
-    if (!coupon.trim()) return setCouponMsg("Digite um código de cupom.");
-    let found = findCoupon(coupon);
-    if (!found && isAffiliateCouponCode(coupon)) {
-      setCouponMsg("Conferindo o cupom…");
-      const r = await lookupCoupon({ data: { code: coupon.trim().toUpperCase() } }).catch(() => ({ ok: false as const }));
-      if (r.ok) found = { code: r.code, label: r.label, percent: r.percent };
-    }
-    if (!found) return setCouponMsg("Cupom não encontrado. Confira o código.");
-    const chk = couponCheck(found, gross);
-    setApplied(found);
-    setCouponMsg(chk.ok ? `Cupom ${found.code} aplicado: ${found.label}.` : chk.reason);
-  };
 
   const finish = (orderId: number, value: number) => {
     track("purchase", {
@@ -908,16 +891,11 @@ function Checkout() {
     </div>
   );
 
-  const couponBox = (
-    <div className="space-y-2">
-      <div className="flex gap-2">
-        <input aria-label="Código do cupom" placeholder="Cupom" value={coupon} onChange={(e) => setCoupon(e.target.value)} className={inp} />
-        <button type="button" onClick={applyCoupon} className="shrink-0 rounded-full px-4 text-body font-bold uppercase text-[var(--ck)] hover:bg-neutral-100">Adicionar</button>
-      </div>
-      {couponMsg && <p role="alert" className="text-small text-muted-foreground">{couponMsg}</p>}
-      {applied && (
-        <button type="button" aria-label="Remover cupom" onClick={() => { setCoupon(""); setCouponMsg(null); setApplied(null); }} className="text-small underline">Remover cupom</button>
-      )}
+  // Sem campo para digitar cupom (pedido do dono): só aparece o desconto que entrou sozinho (roleta, cadastro ou link de afiliada).
+  const couponBox = applied && (
+    <div className="space-y-1">
+      {couponMsg && <p role="status" className="text-small text-muted-foreground">{couponMsg}</p>}
+      <button type="button" aria-label="Remover cupom" onClick={() => { setCouponMsg(null); setApplied(null); }} className="text-small underline">Remover cupom</button>
     </div>
   );
 

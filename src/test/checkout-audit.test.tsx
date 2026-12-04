@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getProduct, lineTotals } from "@/lib/store";
+import { savePrize } from "@/lib/coupons";
 
 const mocks = vi.hoisted(() => ({
   address: vi.fn(),
@@ -472,6 +473,22 @@ it("cada caixa só abre depois da anterior; corrigir o CEP mantém os dados e tr
   expect(screen.getByRole("button", { name: /Finalizar pedido/ })).toBeDisabled();
   expect(screen.getByLabelText("Nome completo")).toHaveValue("Pessoa Teste");
   expect(mocks.payment).not.toHaveBeenCalled();
+});
+
+describe("cupom no checkout", () => {
+  it("não tem campo para digitar; o cupom ganho entra sozinho e pode ser removido", async () => {
+    const { unmount } = render(<Checkout />);
+    await screen.findByRole("group", { name: "Entrega" });
+    expect(screen.queryByPlaceholderText("Cupom")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Adicionar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remover cupom" })).not.toBeInTheDocument();
+    unmount();
+    savePrize("GIRA3");
+    render(<Checkout />);
+    await screen.findByText(/Cupom GIRA3 aplicado/);
+    fireEvent.click(screen.getByRole("button", { name: "Remover cupom" }));
+    expect(screen.queryByText(/Cupom GIRA3/)).not.toBeInTheDocument();
+  });
 });
 
 describe("faixa de frete grátis", () => {
