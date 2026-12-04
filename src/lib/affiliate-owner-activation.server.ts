@@ -149,8 +149,10 @@ async function fetchTemporaryOwners(db: Database): Promise<PendingAffiliateOwner
       .filter(
         (row) =>
           temporaryOwnerAddress.safeParse(row.email).success &&
-          (row.must_rotate_password ||
-            (row.password_set_at === null && row.ever_activated_at === null)),
+          ((row.password_set_at === null && row.ever_activated_at === null) ||
+            (row.password_set_at !== null &&
+              row.ever_activated_at !== null &&
+              row.must_rotate_password)),
       )
       .map((row) => ({ email: row.email }));
   } catch {

@@ -105,6 +105,7 @@ export function AffiliateOwnerActivationPanel() {
   // Invalidate link generation when the intended recipient is unconfirmed.
   const recipientConfirmationEpoch = useRef(0);
   const [busy, setBusy] = useState(false);
+  const [rosterRefreshing, setRosterRefreshing] = useState(false);
   const [confirmedPrivateRecipient, setConfirmedPrivateRecipient] = useState(false);
   const [generated, setGenerated] = useState<GeneratedLink | null>(null);
   const [generatedPassword, setGeneratedPassword] = useState<TemporaryCredentials | null>(null);
@@ -136,6 +137,7 @@ export function AffiliateOwnerActivationPanel() {
       setBatchTotal(0);
       setAvailable(false);
       setBusy(false);
+      setRosterRefreshing(false);
       setSenderBusy(false);
     };
     const onPageHide = () => {
@@ -263,6 +265,12 @@ export function AffiliateOwnerActivationPanel() {
     const epoch = visibilityEpoch.current;
     actionInFlight.current = true;
     setBusy(true);
+    setRosterRefreshing(true);
+    // Recipient confirmation is valid only for the previously displayed roster.
+    // Never carry confirmation across an authorized roster refresh.
+    recipientConfirmationEpoch.current++;
+    setConfirmedPrivateRecipient(false);
+    setTemporaryOwners(null);
     setGenerated(null);
     setMessage("");
     setFailure("");
@@ -288,6 +296,7 @@ export function AffiliateOwnerActivationPanel() {
       if (epoch === visibilityEpoch.current) {
         actionInFlight.current = false;
         setBusy(false);
+        setRosterRefreshing(false);
       }
     }
   }
@@ -762,6 +771,7 @@ export function AffiliateOwnerActivationPanel() {
           <input
             type="checkbox"
             checked={confirmedPrivateRecipient}
+            disabled={rosterRefreshing}
             onChange={(event) => {
               recipientConfirmationEpoch.current++;
               const isConfirmed = event.target.checked;

@@ -463,7 +463,7 @@ it("includes an allowlisted account still required to rotate its provisional pas
         email,
         role: "owner",
         password_set_at: "2026-11-10T19:00:00+00:00",
-        ever_activated_at: null,
+        ever_activated_at: "2026-11-10T19:00:00+00:00",
         must_rotate_password: true,
       },
     ]),
@@ -472,6 +472,41 @@ it("includes an allowlisted account still required to rotate its provisional pas
     ok: true,
     owners: [],
     temporaryOwners: [{ email }],
+    temporaryOwnersAvailable: true,
+  });
+});
+
+it("matches the live claim RPC and excludes partially activated or revoked recovery rows", async () => {
+  const [first, second, third] = temporaryOwnerAddress.options;
+  const row = { role: "owner", must_rotate_password: true };
+  mockFetch(
+    Response.json(owner),
+    Response.json([]),
+    Response.json([
+      {
+        ...row,
+        email: first,
+        password_set_at: "2026-11-10T19:00:00+00:00",
+        ever_activated_at: null,
+      },
+      {
+        ...row,
+        email: second,
+        password_set_at: null,
+        ever_activated_at: "2026-11-10T19:00:00+00:00",
+      },
+      {
+        ...row,
+        email: third,
+        password_set_at: "2026-11-10T19:00:00+00:00",
+        ever_activated_at: "2026-11-10T19:00:00+00:00",
+      },
+    ]),
+  );
+  expect(await listPendingAffiliateOwnerActivations()).toEqual({
+    ok: true,
+    owners: [],
+    temporaryOwners: [{ email: third }],
     temporaryOwnersAvailable: true,
   });
 });

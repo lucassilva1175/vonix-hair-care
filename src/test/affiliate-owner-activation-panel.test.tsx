@@ -851,3 +851,39 @@ it("lists only the confirmed server recipients for a variable-size batch", async
   expect(await screen.findByText("Credenciais individuais: 1 de 1")).toBeInTheDocument();
   expect(mocks.provision).toHaveBeenCalledExactlyOnceWith({ data: { email: recipient } });
 });
+
+it("invalidates recipient confirmation and blocks a changed roster until explicitly reconfirmed", async () => {
+  const replacement = "replacement@example.invalid";
+  render(<AffiliateOwnerActivationPanel />);
+  await screen.findByText(email, { selector: "p" });
+  const confirmation = screen.getByRole("checkbox");
+  fireEvent.click(confirmation);
+  expect(confirmation).toBeChecked();
+  let resolve!: (v: {
+    ok: true;
+    owners: { email: string }[];
+    temporaryOwners: { email: string }[];
+  }) => void;
+  mocks.list.mockImplementationOnce(
+    () =>
+      new Promise((r) => {
+        resolve = r;
+      }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Atualizar" }));
+  expect(confirmation).not.toBeChecked();
+  expect(confirmation).toBeDisabled();
+  expect(screen.queryByRole("list", { name: "Destinatários do lote" })).toBeNull();
+  expect(mocks.provision).not.toHaveBeenCalled();
+  await act(async () =>
+    resolve({ ok: true, owners: [], temporaryOwners: [{ email: replacement }] }),
+  );
+  expect(await screen.findByRole("list", { name: "Destinatários do lote" })).toHaveTextContent(
+    replacement,
+  );
+  const batch = screen.getByRole("button", { name: "Gerar e reunir senhas temporárias (1)" });
+  expect(batch).toBeDisabled();
+  fireEvent.click(confirmation);
+  expect(batch).toBeEnabled();
+  expect(mocks.provision).not.toHaveBeenCalled();
+});
