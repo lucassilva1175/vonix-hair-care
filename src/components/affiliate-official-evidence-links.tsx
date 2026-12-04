@@ -1,6 +1,6 @@
 import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { AffiliateStorefrontProof } from "@/components/affiliate-storefront-proof";
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
   EDITORIAL_REFERENCE_LIMIT,
   editorialReferenceDownload,
@@ -22,7 +22,8 @@ import {
   Search,
   Star,
 } from "lucide-react";
-import { getProduct, OUT_OF_STOCK, vitrine } from "@/lib/store";
+import { getProduct, isProOnly, OUT_OF_STOCK, vitrine } from "@/lib/store";
+import { AffiliateProductImage } from "@/components/affiliate-product-image";
 import { soldFor } from "@/lib/sales";
 import publishedMedia from "@/data/provas-em-video.json";
 import reviews from "@/data/reviews.json";
@@ -88,9 +89,11 @@ const marketEvidence = [
 export function AffiliateOfficialEvidenceLinks({
   variant,
   referenceSelection,
+  onPlanProduct,
 }: {
   variant: "teaser" | "preview" | "reviews" | "videos";
   referenceSelection?: readonly [string[], Dispatch<SetStateAction<string[]>>];
+  onPlanProduct?: (slug: string) => void;
 }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -118,53 +121,61 @@ export function AffiliateOfficialEvidenceLinks({
         : videos
           ? "catalogo-em-video"
           : undefined;
-  const catalogProducts = (items: readonly { slug: string; idea: string }[]) =>
-    items.flatMap(({ slug, idea }) => {
-      const product = getProduct(slug);
-      const count = publishedMedia.filter((media) => media.slugs.includes(slug)).length;
-      return product && !OUT_OF_STOCK.has(slug) && count > 0
-        ? [
-            {
-              slug,
-              name: product.name,
-              category: product.categoryLabel,
-              count,
-              current: vitrine.some((item) => item.slug === slug),
-              idea,
-              // The official Kit Monovonix bag shows different label colors than the
-              // current product photo. Keep the catalog photo until the brand confirms it.
-              packaging:
-                slug === "kit-monovonix"
-                  ? undefined
-                  : (packagingImages as Record<string, string>)[slug],
-            },
-          ]
-        : [];
-    });
-  const products = videos || compact ? catalogProducts(videoProducts) : [];
-  // Automatically discover eligible first-party associations, while retaining editorial ordering.
-  const knownSlugs = new Set<string>(
-    [...videoProducts, ...additionalVideoProducts].map(({ slug }) => slug),
-  );
-  const discovered = [...new Set(publishedMedia.flatMap((media) => media.slugs))]
-    .filter((slug) => !knownSlugs.has(slug) && /^[a-z0-9-]+$/.test(slug))
-    .map((slug) => ({
-      slug,
-      idea: "Consulte a apresentação e as orientações oficiais antes de criar seu conteúdo.",
-    }));
-  const additionalProducts =
-    videos || compact ? catalogProducts([...additionalVideoProducts, ...discovered]) : [];
-  const allProducts = [...products, ...additionalProducts];
-  // Current catalog first; stable editorial order within each group.
-  // Historical official demonstrations remain accessible in the expanded library.
-  const orderedProducts = [
-    ...allProducts.filter((product) => product.current),
-    ...allProducts.filter((product) => !product.current),
-  ];
-  const featuredProducts = orderedProducts.slice(0, 6);
-  const categories = [...new Set(allProducts.map((product) => product.category))].sort((a, b) =>
-    a.localeCompare(b, "pt-BR"),
-  );
+  const { allProducts, orderedProducts, featuredProducts, categories } = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const media of publishedMedia) {
+      for (const slug of new Set(media.slugs)) counts.set(slug, (counts.get(slug) ?? 0) + 1);
+    }
+    const currentSlugs = new Set(vitrine.map((item) => item.slug));
+    const catalogProducts = (items: readonly { slug: string; idea: string }[]) =>
+      items.flatMap(({ slug, idea }) => {
+        const product = getProduct(slug);
+        const count = counts.get(slug) ?? 0;
+        return product && !OUT_OF_STOCK.has(slug) && count > 0
+          ? [
+              {
+                slug,
+                name: product.name,
+                category: product.categoryLabel,
+                count,
+                current: currentSlugs.has(slug),
+                idea,
+                professional: isProOnly(slug),
+                // The official Kit Monovonix bag shows different label colors than the
+                // current product photo. Keep the catalog photo until the brand confirms it.
+                packaging:
+                  slug === "kit-monovonix"
+                    ? undefined
+                    : (packagingImages as Record<string, string>)[slug],
+              },
+            ]
+          : [];
+      });
+    const products = catalogProducts(videoProducts);
+    // Automatically discover eligible first-party associations, while retaining editorial ordering.
+    const knownSlugs = new Set<string>(
+      [...videoProducts, ...additionalVideoProducts].map(({ slug }) => slug),
+    );
+    const discovered = [...new Set(publishedMedia.flatMap((media) => media.slugs))]
+      .filter((slug) => !knownSlugs.has(slug) && /^[a-z0-9-]+$/.test(slug))
+      .map((slug) => ({
+        slug,
+        idea: "Consulte a apresentação e as orientações oficiais antes de criar seu conteúdo.",
+      }));
+    const additionalProducts = catalogProducts([...additionalVideoProducts, ...discovered]);
+    const allProducts = [...products, ...additionalProducts];
+    // Current catalog first; stable editorial order within each group.
+    // Historical official demonstrations remain accessible in the expanded library.
+    const orderedProducts = [
+      ...allProducts.filter((product) => product.current),
+      ...allProducts.filter((product) => !product.current),
+    ];
+    const featuredProducts = orderedProducts.slice(0, 6);
+    const categories = [...new Set(allProducts.map((product) => product.category))].sort((a, b) =>
+      a.localeCompare(b, "pt-BR"),
+    );
+    return { allProducts, orderedProducts, featuredProducts, categories };
+  }, []);
   const searchRef = useRef<HTMLInputElement>(null);
   const currentCount = allProducts.filter((product) => product.current).length;
   const selectedVideoCount = allProducts.filter((product) =>
@@ -433,123 +444,130 @@ export function AffiliateOfficialEvidenceLinks({
               id="affiliate-c158-catalog-grid"
               className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
             >
-              {visibleProducts.map(({ slug, name, category, count, current, idea, packaging }) => {
-                const selectable = Boolean(
-                  referenceSelection && resolveEditorialReferences([slug]).length,
-                );
-                const selected = selectedReferences.includes(slug);
-                const photoBase = "/images/products/" + slug;
-                const photoSources = [
-                  photoBase + "-480.webp",
-                  photoBase + ".webp",
-                  photoBase + ".jpg",
-                ];
-                const photoAttempt = photoAttempts[slug] ?? 0;
-                const productPhoto = photoSources[photoAttempt];
-                const showPackaging =
-                  packagingView &&
-                  typeof packaging === "string" &&
-                  /^\/images\/sacolinhas\/[a-z0-9-]+\.webp$/.test(packaging) &&
-                  !failedPackaging.includes(slug);
-                return (
-                  <article
-                    key={slug}
-                    className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] shadow-none"
-                  >
-                    <a
-                      href={affiliateStorefrontHref("/produto/" + slug)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => trackAffiliateFunnel("affiliate_catalog_source_open")}
-                      className="group flex min-h-24 min-w-0 flex-1 items-start gap-3 rounded-2xl bg-[var(--vx-surface)] p-3 text-sm font-bold text-[var(--vx-ink)] hover:bg-[var(--vx-surface)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] sm:flex-col sm:gap-2 sm:p-4"
+              {visibleProducts.map(
+                ({ slug, name, category, count, current, idea, packaging, professional }) => {
+                  const selectable = Boolean(
+                    referenceSelection && resolveEditorialReferences([slug]).length,
+                  );
+                  const selected = selectedReferences.includes(slug);
+                  const photoBase = "/images/products/" + slug;
+                  const photoSources = [
+                    photoBase + "-480.webp",
+                    photoBase + ".webp",
+                    photoBase + ".jpg",
+                  ];
+                  const photoAttempt = photoAttempts[slug] ?? 0;
+                  const productPhoto = photoSources[photoAttempt];
+                  const showPackaging =
+                    packagingView &&
+                    typeof packaging === "string" &&
+                    /^\/images\/sacolinhas\/[a-z0-9-]+\.webp$/.test(packaging) &&
+                    !failedPackaging.includes(slug);
+                  return (
+                    <article
+                      key={slug}
+                      className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] shadow-none"
                     >
-                      {showPackaging || productPhoto ? (
-                        <img
-                          src={showPackaging ? packaging : productPhoto}
-                          onError={() => {
-                            if (showPackaging) {
-                              setFailedPackaging((previous) =>
-                                previous.includes(slug) ? previous : [...previous, slug],
-                              );
-                            } else {
-                              setPhotoAttempts((previous) =>
-                                (previous[slug] ?? 0) === photoAttempt
-                                  ? { ...previous, [slug]: photoAttempt + 1 }
-                                  : previous,
-                              );
-                            }
-                          }}
-                          alt=""
-                          width={480}
-                          height={480}
-                          loading="lazy"
-                          decoding="async"
-                          className="size-24 shrink-0 rounded-xl bg-[var(--vx-surface)] object-contain sm:aspect-square sm:h-auto sm:w-full"
-                        />
-                      ) : (
-                        <span
-                          className="grid size-24 shrink-0 place-items-center rounded-xl bg-[var(--vx-surface)] text-[var(--vx-muted)] sm:aspect-square sm:h-auto sm:w-full"
-                          aria-hidden="true"
-                        >
-                          <Images className="size-8" />
-                        </span>
-                      )}
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-xs font-semibold normal-case tracking-normal text-[var(--vx-muted)]">
-                          {category}
-                        </span>
-                        <span className="mt-1 block leading-tight sm:text-base">{name}</span>
-                        <span className="mt-1 inline-block rounded-md border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-2 py-1 text-xs font-semibold text-[var(--vx-ink)]">
-                          {current ? "Vitrine atual" : "Referência de linha anterior"}
-                        </span>
-                        <span className="mt-1 block text-xs font-semibold text-[var(--vx-muted)]">
-                          {count} {count === 1 ? "vídeo associado" : "vídeos associados"}
-                        </span>
-                        <span className="mt-1 block text-xs font-normal leading-relaxed text-[var(--vx-muted)]">
-                          {idea}
-                        </span>
-                        <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[var(--vx-ink)] underline underline-offset-4">
-                          Ver demonstrações na loja (nova aba){" "}
-                          <ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0" />
-                        </span>
-                      </span>
-                    </a>
-                    {selectable && (
-                      <button
-                        type="button"
-                        disabled={
-                          !ready || (!selected && selectedCount >= EDITORIAL_REFERENCE_LIMIT)
-                        }
-                        aria-pressed={selected}
-                        aria-label={
-                          (selected ? "Remover " : "Adicionar ") +
-                          name +
-                          (selected ? " do planejamento" : " ao planejamento")
-                        }
-                        onClick={() =>
-                          referenceSelection?.[1]((previous) =>
-                            toggleEditorialReference(previous, slug),
-                          )
-                        }
-                        className="mx-3 mb-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 py-2 text-xs font-bold text-[var(--vx-ink)] aria-pressed:border-[var(--vx-rule-strong)] aria-pressed:bg-[var(--vx-accent)] aria-pressed:text-[var(--vx-on-accent)] disabled:opacity-50 focus-visible:outline-2 sm:mx-4"
+                      <a
+                        href={affiliateStorefrontHref("/produto/" + slug)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => trackAffiliateFunnel("affiliate_catalog_source_open")}
+                        className="group flex min-h-24 min-w-0 flex-1 items-start gap-3 rounded-2xl bg-[var(--vx-surface)] p-3 text-sm font-bold text-[var(--vx-ink)] hover:bg-[var(--vx-surface)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] sm:flex-col sm:gap-2 sm:p-4"
                       >
-                        {selected ? (
-                          <Check aria-hidden="true" className="size-4" />
+                        {showPackaging || productPhoto ? (
+                          <img
+                            src={showPackaging ? packaging : productPhoto}
+                            onError={() => {
+                              if (showPackaging) {
+                                setFailedPackaging((previous) =>
+                                  previous.includes(slug) ? previous : [...previous, slug],
+                                );
+                              } else {
+                                setPhotoAttempts((previous) =>
+                                  (previous[slug] ?? 0) === photoAttempt
+                                    ? { ...previous, [slug]: photoAttempt + 1 }
+                                    : previous,
+                                );
+                              }
+                            }}
+                            alt=""
+                            width={480}
+                            height={480}
+                            loading="lazy"
+                            decoding="async"
+                            className="size-24 shrink-0 rounded-xl bg-[var(--vx-surface)] object-contain sm:aspect-square sm:h-auto sm:w-full"
+                          />
                         ) : (
-                          <Bookmark aria-hidden="true" className="size-4" />
+                          <span
+                            className="grid size-24 shrink-0 place-items-center rounded-xl bg-[var(--vx-surface)] text-[var(--vx-muted)] sm:aspect-square sm:h-auto sm:w-full"
+                            aria-hidden="true"
+                          >
+                            <Images className="size-8" />
+                          </span>
                         )}
-                        {selected ? "No seu planejamento" : "Salvar como referência"}
-                      </button>
-                    )}
-                    {referenceSelection && !selectable && (
-                      <p className="mx-3 mb-3 rounded-lg bg-[var(--vx-surface)] p-2 text-xs leading-relaxed text-[var(--vx-muted)] sm:mx-4">
-                        Acervo de linhas anteriores. Consulte como inspiração; a lista de
-                        planejamento aceita apenas itens da vitrine atual.
-                      </p>
-                    )}
-                  </article>
-                );
-              })}
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-xs font-semibold normal-case tracking-normal text-[var(--vx-muted)]">
+                            {category}
+                          </span>
+                          <span className="mt-1 block leading-tight sm:text-base">{name}</span>
+                          <span className="mt-1 inline-block rounded-md border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-2 py-1 text-xs font-semibold text-[var(--vx-ink)]">
+                            {current ? "Vitrine atual" : "Referência de linha anterior"}
+                          </span>
+                          {professional && (
+                            <span className="mt-1 block text-xs font-semibold text-[var(--vx-muted)]">
+                              Uso exclusivamente profissional
+                            </span>
+                          )}
+                          <span className="mt-1 block text-xs font-semibold text-[var(--vx-muted)]">
+                            {count} {count === 1 ? "vídeo associado" : "vídeos associados"}
+                          </span>
+                          <span className="mt-1 block text-xs font-normal leading-relaxed text-[var(--vx-muted)]">
+                            {idea}
+                          </span>
+                          <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[var(--vx-ink)] underline underline-offset-4">
+                            Ver demonstrações na loja (nova aba){" "}
+                            <ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0" />
+                          </span>
+                        </span>
+                      </a>
+                      {selectable && (
+                        <button
+                          type="button"
+                          disabled={
+                            !ready || (!selected && selectedCount >= EDITORIAL_REFERENCE_LIMIT)
+                          }
+                          aria-pressed={selected}
+                          aria-label={
+                            (selected ? "Remover " : "Adicionar ") +
+                            name +
+                            (selected ? " do planejamento" : " ao planejamento")
+                          }
+                          onClick={() =>
+                            referenceSelection?.[1]((previous) =>
+                              toggleEditorialReference(previous, slug),
+                            )
+                          }
+                          className="mx-3 mb-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 py-2 text-xs font-bold text-[var(--vx-ink)] aria-pressed:border-[var(--vx-rule-strong)] aria-pressed:bg-[var(--vx-accent)] aria-pressed:text-[var(--vx-on-accent)] disabled:opacity-50 focus-visible:outline-2 sm:mx-4"
+                        >
+                          {selected ? (
+                            <Check aria-hidden="true" className="size-4" />
+                          ) : (
+                            <Bookmark aria-hidden="true" className="size-4" />
+                          )}
+                          {selected ? "No seu planejamento" : "Salvar como referência"}
+                        </button>
+                      )}
+                      {referenceSelection && !selectable && (
+                        <p className="mx-3 mb-3 rounded-lg bg-[var(--vx-surface)] p-2 text-xs leading-relaxed text-[var(--vx-muted)] sm:mx-4">
+                          Acervo de linhas anteriores. Consulte como inspiração; a lista de
+                          planejamento aceita apenas itens da vitrine atual.
+                        </p>
+                      )}
+                    </article>
+                  );
+                },
+              )}
             </div>
             {matchingProducts.length > visibleProducts.length && (
               <button
@@ -868,45 +886,61 @@ export function AffiliateOfficialEvidenceLinks({
                 </p>
                 <div className="mt-4 grid gap-3 sm:grid-cols-3">
                   {currentFeatured.map((product) => (
-                    <a
+                    <article
                       key={product.slug}
-                      href={affiliateStorefrontHref("/produto/" + product.slug)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => trackAffiliateFunnel("affiliate_catalog_source_open")}
-                      className="group grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] items-center gap-3 border-b border-[var(--vx-rule)] py-3 text-[var(--vx-ink)] hover:bg-[var(--vx-paper)] focus-visible:outline-2 focus-visible:outline-offset-4 sm:grid-cols-1 sm:items-start"
+                      className="flex min-w-0 flex-col border-b border-[var(--vx-rule)] pb-3"
                     >
-                      <img
-                        src={"/images/products/" + product.slug + "-480.webp"}
-                        alt=""
-                        width={480}
-                        height={480}
-                        loading="lazy"
-                        decoding="async"
-                        className="aspect-square w-full rounded-xl bg-[var(--vx-surface)] object-contain"
-                        onError={(event) => {
-                          const image = event.currentTarget;
-                          if (!image.dataset.fallback) {
-                            image.dataset.fallback = "true";
-                            image.src = "/images/products/" + product.slug + ".webp";
-                          } else {
-                            image.style.visibility = "hidden";
-                          }
-                        }}
-                      />
-                      <span className="min-w-0">
-                        <span className="block font-display text-lg leading-tight">
-                          {product.name}
+                      <a
+                        href={affiliateStorefrontHref("/produto/" + product.slug)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => trackAffiliateFunnel("affiliate_catalog_source_open")}
+                        className="group grid min-w-0 flex-1 grid-cols-[5rem_minmax(0,1fr)] items-center gap-3 py-3 text-[var(--vx-ink)] hover:bg-[var(--vx-paper)] focus-visible:outline-2 focus-visible:outline-offset-4 sm:grid-cols-1 sm:items-start"
+                      >
+                        <AffiliateProductImage
+                          slug={product.slug}
+                          className="aspect-square w-full rounded-xl bg-[var(--vx-surface)] object-contain"
+                        />
+                        <span className="min-w-0">
+                          <span className="block font-display text-lg leading-tight">
+                            {product.name}
+                          </span>
+                          {product.professional && (
+                            <span className="mt-1 block text-xs font-semibold text-[var(--vx-muted)]">
+                              Uso exclusivamente profissional
+                            </span>
+                          )}
+                          <span className="mt-1 block text-xs leading-relaxed text-[var(--vx-muted)]">
+                            {product.idea}
+                          </span>
+                          <span className="mt-2 inline-flex min-h-11 items-center gap-1 text-xs font-bold underline underline-offset-4">
+                            Ver produto na loja{" "}
+                            <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
+                          </span>
                         </span>
-                        <span className="mt-1 block text-xs leading-relaxed text-[var(--vx-muted)]">
-                          {product.idea}
-                        </span>
-                        <span className="mt-2 inline-flex min-h-11 items-center gap-1 text-xs font-bold underline underline-offset-4">
-                          Ver produto na loja{" "}
-                          <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
-                        </span>
-                      </span>
-                    </a>
+                      </a>
+                      {onPlanProduct && resolveEditorialReferences([product.slug]).length > 0 && (
+                        <a
+                          href="#planejamento-criativo"
+                          aria-label={"Planejar conteúdo com " + product.name}
+                          onClick={(event) => {
+                            if (
+                              event.defaultPrevented ||
+                              event.button !== 0 ||
+                              event.ctrlKey ||
+                              event.metaKey ||
+                              event.altKey ||
+                              event.shiftKey
+                            )
+                              return;
+                            onPlanProduct(product.slug);
+                          }}
+                          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--vx-rule)] px-3 py-2 text-xs font-bold text-[var(--vx-ink)] hover:bg-[var(--vx-paper)] focus-visible:outline-2 focus-visible:outline-offset-2"
+                        >
+                          <Bookmark aria-hidden="true" className="size-4" /> Planejar conteúdo
+                        </a>
+                      )}
+                    </article>
                   ))}
                 </div>
                 <a

@@ -240,6 +240,39 @@ describe("C156 public source-linked media release", () => {
     expect(container.querySelectorAll("video,iframe,blockquote")).toHaveLength(0);
     expect(server.submit).not.toHaveBeenCalled();
   });
+  it("connects early official product ideas to the planner without enrolling or overwriting a project", async () => {
+    render(<AffiliateApplicationPage />);
+    await screen.findByText("Inscrições em preparação");
+    const teaser = screen.getByTestId("affiliate-c156-source-teaser");
+    const planner = screen.getByTestId("affiliate-editorial-planner");
+    const link = within(teaser).getByRole("link", {
+      name: /Planejar conteúdo com Botox Vonix sem formol/,
+    });
+    expect(link).toHaveAttribute("href", "#planejamento-criativo");
+    fireEvent.click(link, { ctrlKey: true });
+    expect(
+      within(planner).queryByRole("complementary", { name: "Sugestão para meu planejamento" }),
+    ).toBeNull();
+    fireEvent.click(link);
+    expect((screen.getByTestId("affiliate-c96-discovery-gate") as HTMLDetailsElement).open).toBe(
+      true,
+    );
+    const suggestion = within(planner).getByRole("complementary", {
+      name: "Sugestão para meu planejamento",
+    });
+    expect(suggestion).toHaveTextContent("Conteúdo informativo");
+    expect(within(planner).getByLabelText("Meu estilo")).toHaveValue("rotina");
+    fireEvent.click(
+      within(suggestion).getByRole("button", {
+        name: /Salvar Botox Vonix sem formol como referência/,
+      }),
+    );
+    expect(
+      within(suggestion).getByRole("button", { name: "Produto já nas referências" }),
+    ).toBeDisabled();
+    expect(server.submit).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("c156-form")).toBeNull();
+  });
   it("connects creator inspiration with the planner without changing an existing project automatically", async () => {
     render(<AffiliateApplicationPage />);
     await screen.findByText("Inscrições em preparação");

@@ -1,4 +1,5 @@
 import { ArrowUpRight, Film } from "lucide-react";
+import { AffiliateProductImage } from "@/components/affiliate-product-image";
 import { trackAffiliateFunnel } from "@/lib/affiliate-funnel";
 
 // First-party public storefront snapshot, checked 2026-12-03.
@@ -58,22 +59,8 @@ export function AffiliateStorefrontProof() {
             key={slug}
             className="vx-proof-product grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] items-center gap-3 border-b border-[var(--vx-rule)] pb-4 sm:gap-5"
           >
-            <img
-              src={"/images/products/" + slug + "-480.webp"}
-              alt=""
-              width={480}
-              height={480}
-              loading="lazy"
-              decoding="async"
-              onError={(event) => {
-                const image = event.currentTarget;
-                if (!image.dataset.fallback) {
-                  image.dataset.fallback = "true";
-                  image.src = "/images/products/" + slug + ".webp";
-                } else {
-                  image.style.visibility = "hidden";
-                }
-              }}
+            <AffiliateProductImage
+              slug={slug}
               className="aspect-square w-full min-w-0 bg-[var(--vx-surface)] object-contain"
             />
             <div className="min-w-0 flex-1">

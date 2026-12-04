@@ -332,7 +332,10 @@ export function AffiliateApplicationPage({ sourceLinked = true }: { sourceLinked
         {/* C117: authentic PRODUCT review remains before the single application.
             Optional step-by-step/creator inspiration is available immediately after it. */}
         {sourceLinked ? (
-          <AffiliateOfficialEvidenceLinks variant="teaser" />
+          <AffiliateOfficialEvidenceLinks
+            variant="teaser"
+            onPlanProduct={(slug) => setEditorialSuggestion({ profile: "informacao", slug })}
+          />
         ) : (
           <AffiliateCustomerVoiceTeaser
             recruitmentOpen={recruitment === "open"}
