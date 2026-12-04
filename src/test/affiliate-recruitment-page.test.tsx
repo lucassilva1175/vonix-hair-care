@@ -69,7 +69,11 @@ describe("Página pública de inscrições da Vonix", () => {
     render(<Page />);
     const nav = await screen.findByTestId("affiliate-r92-closed-discovery");
     const links = within(nav).getAllByRole("link");
-    expect(links).toHaveLength(7);
+    expect(links).toHaveLength(8);
+    expect(within(nav).getByRole("link", { name: /Monte seu planejamento/ })).toHaveAttribute(
+      "href",
+      "#planejamento-criativo",
+    );
     for (const link of links) {
       const href = link.getAttribute("href") ?? "";
       if (href.startsWith("#")) expect(document.getElementById(href.slice(1))).not.toBeNull();

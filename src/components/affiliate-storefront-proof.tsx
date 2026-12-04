@@ -48,7 +48,7 @@ export function AffiliateStorefrontProof() {
           onClick={() => trackAffiliateFunnel("affiliate_catalog_source_open")}
           className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 py-2 text-xs font-bold text-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-offset-2"
         >
-          <Film aria-hidden="true" className="size-4 shrink-0" /> Ver galeria na loja oficial
+          <Film aria-hidden="true" className="size-4 shrink-0" /> Explorar a loja oficial
           <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
         </a>
       </div>
@@ -65,6 +65,15 @@ export function AffiliateStorefrontProof() {
               height={480}
               loading="lazy"
               decoding="async"
+              onError={(event) => {
+                const image = event.currentTarget;
+                if (!image.dataset.fallback) {
+                  image.dataset.fallback = "true";
+                  image.src = "/images/products/" + slug + ".webp";
+                } else {
+                  image.style.visibility = "hidden";
+                }
+              }}
               className="aspect-square w-full min-w-0 bg-[var(--vx-surface)] object-contain"
             />
             <div className="min-w-0 flex-1">
