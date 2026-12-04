@@ -511,6 +511,76 @@ export function AffiliateApplicationPage({ sourceLinked = true }: { sourceLinked
               >
                 Visualizar formulário (prévia) <ArrowRight className="h-4 w-4" />
               </Button>
+              {recruitment === "closed" && (
+                <nav
+                  aria-label="Explore o programa enquanto as inscrições estão fechadas"
+                  data-testid="affiliate-r92-closed-discovery"
+                  className="mx-auto mt-8 max-w-xl border-t border-[var(--vx-rule)] pt-6 text-left"
+                >
+                  <p className="font-display text-xl text-[var(--vx-ink)]">
+                    Sua próxima ideia começa aqui.
+                  </p>
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--vx-muted)]">
+                    Conheça os produtos, veja como funciona a seleção e prepare seu perfil. Explorar
+                    o programa não registra uma candidatura.
+                  </p>
+                  <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                    {[
+                      {
+                        href: "#preparar-candidatura",
+                        title: "Prepare seu perfil",
+                        detail: "Veja os requisitos antes de se inscrever.",
+                      },
+                      {
+                        href: "#candidatura-etapas",
+                        title: "Entenda a seleção",
+                        detail: "Saiba o que acontece após a candidatura.",
+                      },
+                      {
+                        href: sourceLinked ? "#avaliacoes-rapidas" : "#affiliate-c101-title",
+                        title: "Conheça as avaliações",
+                        detail: "Opiniões sobre produtos, não ganhos de afiliadas.",
+                      },
+                      {
+                        href: "#simular-comissoes",
+                        title: "Simule suas comissões",
+                        detail: "Cenários ilustrativos, sem promessa de ganhos.",
+                      },
+                      {
+                        href: "#catalogo-em-video",
+                        title: "Explore vídeos do catálogo",
+                        detail: "Inspire-se nos materiais oficiais dos produtos.",
+                      },
+                      {
+                        href: "#duvidas",
+                        title: "Tire suas dúvidas",
+                        detail: "Entenda requisitos e condições antes de decidir.",
+                      },
+                      {
+                        href: affiliateStorefrontHref("/loja"),
+                        title: "Explore o catálogo oficial",
+                        detail: "Conheça os produtos na loja da marca (nova aba).",
+                      },
+                    ].map(({ href, title, detail }) => (
+                      <a
+                        key={href}
+                        href={href}
+                        target={href.startsWith("#") ? undefined : "_blank"}
+                        rel={href.startsWith("#") ? undefined : "noopener noreferrer"}
+                        className="group flex min-h-16 items-center justify-between gap-2 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 py-3 text-[var(--vx-ink)] transition-colors hover:bg-[var(--vx-paper)] focus-visible:outline-2 focus-visible:outline-offset-4"
+                      >
+                        <span className="min-w-0">
+                          <span className="block text-sm font-bold">{title}</span>
+                          <span className="mt-1 block text-xs leading-snug text-[var(--vx-muted)]">
+                            {detail}
+                          </span>
+                        </span>
+                        <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+                      </a>
+                    ))}
+                  </div>
+                </nav>
+              )}
               <div className="mt-5">
                 <a
                   href={affiliateStorefrontHref("/")}

@@ -96,9 +96,11 @@ async function inspect(fetcher, origin, route, method) {
   }
   return result;
 }
-async function audit(fetcher, origin, expectedEntry) {
+async function audit(fetcher, origin, expectedEntry, expectedMarker) {
   if (expectedEntry !== undefined && !/^index-[A-Za-z0-9_-]+\.js$/.test(expectedEntry))
     throw Error("invalid_expected_entry");
+  if (expectedMarker !== undefined && !/^r77-[a-f0-9]{64}$/.test(expectedMarker))
+    throw Error("invalid_expected_marker");
   // Only explicitly supplied exact origin, not a URL to arbitrary route or query.
   const u = new URL(origin);
   if (u.protocol !== "https:" || u.origin !== origin || u.username || u.password)
@@ -112,6 +114,11 @@ async function audit(fetcher, origin, expectedEntry) {
     if (r.entry && observed && r.entry !== observed) r.issues.push("inconsistent_app_entry");
     if (expectedEntry && r.entry !== expectedEntry) r.issues.push("candidate_entry_mismatch");
   }
+  if (expectedMarker !== undefined) {
+    for (const r of rows)
+      if (r.serverReleaseMarker !== expectedMarker)
+        r.issues.push("candidate_server_marker_mismatch");
+  }
   const findings = {};
   for (const r of rows) for (const i of r.issues) findings[i] = (findings[i] ?? 0) + 1;
   return {
@@ -122,6 +129,10 @@ async function audit(fetcher, origin, expectedEntry) {
     findings,
     candidateEntryMatched:
       expectedEntry !== undefined && getRows.every((r) => r.entry === expectedEntry),
+    candidateMarkerMatched:
+      expectedMarker !== undefined &&
+      rows.length === 10 &&
+      rows.every((r) => r.status === 200 && r.serverReleaseMarker === expectedMarker),
     productionApproved: false,
     limitations: [
       "Known script signatures only",
@@ -135,12 +146,21 @@ module.exports = { audit, routes, boundedBody };
 // Manual deployment gate: exact public origin only. Never runs automatically against production.
 if (require.main === module) {
   const args = process.argv.slice(2);
-  const expected = args[0]?.startsWith("--expected-entry=") ? args[0].slice(17) : undefined;
-  if (args.length > 1 || (args.length === 1 && !expected)) {
+  const entries = args.filter((x) => x.startsWith("--expected-entry="));
+  const markers = args.filter((x) => x.startsWith("--expected-marker="));
+  const expected = entries[0]?.slice("--expected-entry=".length);
+  const marker = markers[0]?.slice("--expected-marker=".length);
+  if (
+    entries.length > 1 ||
+    markers.length > 1 ||
+    entries.length + markers.length !== args.length ||
+    (entries.length && !expected) ||
+    (markers.length && !marker)
+  ) {
     console.error("Invalid argument");
     process.exitCode = 1;
   } else
-    audit(globalThis.fetch, "https://vonixhair.com", expected)
+    audit(globalThis.fetch, "https://vonixhair.com", expected, marker)
       .then((report) => {
         console.log(JSON.stringify(report, null, 2));
         if (report.status === "BLOCKED" || !report.candidateEntryMatched) process.exitCode = 1;

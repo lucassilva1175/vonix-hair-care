@@ -1,3 +1,3 @@
 // Generated from the exact Git tree manifest (excluding this file). Public build identifier, not a credential.
 export const AFFILIATE_RELEASE_MARKER =
-  "r77-527fe6802194e5db3fbbd5f4b961f6027a4b261923bae8a51979e50a2a73fac2";
+  "r77-c150a8936098ebd3f616ef724f84e81a543c870a1ce958d61764a9d502c1d952";

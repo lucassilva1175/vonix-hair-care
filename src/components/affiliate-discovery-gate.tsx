@@ -47,6 +47,15 @@ export function AffiliateDiscoveryGate({
       const target = targetForHash(hash);
       if (!target) return;
       node.open = true;
+      // Nested disclosures must also be revealed for a deep link to be usable.
+      // Never open unrelated disclosures or change the application state.
+      for (
+        let parent = target.parentElement;
+        parent && parent !== node;
+        parent = parent.parentElement
+      ) {
+        if (parent instanceof HTMLDetailsElement) parent.open = true;
+      }
       if (scroll) {
         pendingScroll = window.requestAnimationFrame(() => {
           pendingScroll = undefined;
@@ -69,7 +78,7 @@ export function AffiliateDiscoveryGate({
       if (!(event.target instanceof Element)) return;
       const link = event.target.closest<HTMLAnchorElement>('a[href^="#"]');
       const hash = link?.getAttribute("href");
-      if (hash) reveal(hash, false);
+      if (hash) reveal(hash, window.location.hash === hash);
     };
 
     const onHash = () => reveal(window.location.hash, true);
@@ -170,7 +179,10 @@ export function AffiliateDiscoveryGate({
           <Images aria-hidden="true" className="size-5 text-[var(--vx-muted)] sm:ml-2" />
         </div>
       </summary>
-      <div data-testid="affiliate-c96-discovery-content" className="border-t border-[var(--vx-rule)]">
+      <div
+        data-testid="affiliate-c96-discovery-content"
+        className="border-t border-[var(--vx-rule)]"
+      >
         {children}
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 border-t border-[var(--vx-rule)] px-5 py-7">
           <p className="max-w-lg text-xs leading-6 text-[var(--vx-muted)]">

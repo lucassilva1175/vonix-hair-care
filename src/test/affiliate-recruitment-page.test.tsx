@@ -39,10 +39,13 @@ vi.mock("@/components/affiliate-simple-form", () => ({
 import { AffiliateApplicationPage as Page } from "@/routes/seja-afiliada";
 beforeEach(() => {
   vi.resetAllMocks();
+  window.history.replaceState(null, "", "/seja-afiliada");
+  if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = vi.fn();
 });
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  window.history.replaceState(null, "", "/seja-afiliada");
 });
 
 // Limit form-only accessibility queries to the actual named application region.
@@ -54,6 +57,27 @@ function application() {
 }
 
 describe("Página pública de inscrições da Vonix", () => {
+  it("offers real closed-state discovery links without activating the application", async () => {
+    server.status.mockResolvedValue({ open: false });
+    render(<Page />);
+    const nav = await screen.findByTestId("affiliate-r92-closed-discovery");
+    const links = within(nav).getAllByRole("link");
+    expect(links).toHaveLength(7);
+    for (const link of links) {
+      const href = link.getAttribute("href") ?? "";
+      if (href.startsWith("#")) expect(document.getElementById(href.slice(1))).not.toBeNull();
+      else {
+        expect(link).toHaveAttribute("target", "_blank");
+        expect(link).toHaveAttribute("rel", "noopener noreferrer");
+      }
+    }
+    fireEvent.click(within(nav).getByRole("link", { name: /Explore vídeos do catálogo/ }));
+    expect((screen.getByTestId("affiliate-c96-discovery-gate") as HTMLDetailsElement).open).toBe(
+      true,
+    );
+    expect(application().queryByTestId("wizard")).not.toBeInTheDocument();
+  });
+
   it("keeps a named application focus target when opening and discarding a preview", async () => {
     server.status.mockResolvedValue({ open: false });
     render(<Page />);
