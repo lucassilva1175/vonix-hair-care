@@ -29,7 +29,11 @@ describe("R61 navigation", () => {
         .map((link) => link.getAttribute("href")),
     ).toEqual([
       "#avaliacoes-rapidas",
+      "#catalogo-em-video",
       "#ganhos",
+      "#simular-comissoes",
+      "#estilos-criativos",
+      "#planejamento-criativo",
       "#duvidas",
       "/consultar-candidatura",
       "#inscricao",
@@ -39,6 +43,14 @@ describe("R61 navigation", () => {
   });
   it("omits the unavailable source anchor in the alternate editorial preview", () => {
     render(<AffiliateJourneyNav status="closed" sourceLinked={false} onSafePreview={vi.fn()} />);
-    expect(screen.queryByRole("link", { name: "Produtos e provas" })).toBeNull();
+    const nav = screen.getByRole("navigation", { name: "Escolha sua próxima etapa" });
+    const hrefs = within(nav)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"));
+    expect(hrefs).not.toContain("#avaliacoes-rapidas");
+    expect(hrefs).not.toContain("#planejamento-criativo");
+    expect(hrefs).toContain("#catalogo-em-video");
+    expect(hrefs).toContain("#estilos-criativos");
+    expect(hrefs).toContain("#inscricao");
   });
 });
