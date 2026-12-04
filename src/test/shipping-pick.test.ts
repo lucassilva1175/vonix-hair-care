@@ -75,7 +75,7 @@ describe("pickThreeShipping", () => {
 import { pickStoreAndPaidShipping } from "@/lib/shipping-pick";
 import { shippingText } from "@/lib/store";
 
-describe("frete grátis: pagar pela SEDEX ou J&T Express", () => {
+describe("frete grátis: uma entrega paga mediana e uma alta", () => {
   const q = (id: number, company: string, name: string, price: number, days: number) => ({ id, company, name, price, days });
   const cot = [
     q(1, "Correios", "PAC", 15, 8),
@@ -84,11 +84,15 @@ describe("frete grátis: pagar pela SEDEX ou J&T Express", () => {
     q(4, "Correios", "SEDEX", 40, 2),
     q(5, "Jadlog", ".Com", 90, 1),
   ];
-  it("oferece a grátis, a J&T e a SEDEX, com o preço da cotação mais o acréscimo", () => {
+  it("oferece a grátis, a mediana e a mais rápida, com o preço da cotação mais o acréscimo", () => {
     const r = pickStoreAndPaidShipping(cot, 0, 5);
-    expect(r.map((x) => [x.id, x.price, x.free])).toEqual([[4, 45, false], [3, 29, false], [1, 0, true]]);
+    expect(r.map((x) => [x.id, x.price, x.free])).toEqual([[5, 95, false], [2, 21, false], [1, 0, true]]);
   });
-  it("não cobra por SEDEX ou J&T que não chegam antes da grátis", () => {
+  it("não oferece opção mais cara que não chega antes de uma mais barata", () => {
+    const r = pickStoreAndPaidShipping([q(1, "Correios", "PAC", 15, 8), q(2, "Correios", "SEDEX", 40, 3), q(3, "Jadlog", ".Com", 60, 3), q(4, "JeT", "Standard", 55, 4)], 0, 5);
+    expect(r.map((x) => x.id)).toEqual([2, 1]);
+  });
+  it("não cobra por entrega que não chega antes da grátis", () => {
     const r = pickStoreAndPaidShipping([q(1, "JeT", "Standard", 12, 2), q(2, "Correios", "SEDEX", 40, 2)], 0, 5);
     expect(r.map((x) => [x.id, x.free])).toEqual([[1, true]]);
   });
