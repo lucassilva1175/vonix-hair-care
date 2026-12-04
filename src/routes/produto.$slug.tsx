@@ -7,7 +7,6 @@ import { thumb, webp } from "@/lib/images";
 import { ProductDetails } from "@/components/product-details";
 import { ProductReviews, ReviewStrip, reviewsFor } from "@/components/reviews";
 import { ProvaSocial } from "@/components/prova-social";
-import { CepCheck } from "@/components/cep-check";
 import { provaDe } from "@/lib/prova-social";
 import { productGalleryImagesFor, productGalleryVideosFor } from "@/lib/product-media";
 import { ShareButton } from "@/components/share-button";
@@ -143,6 +142,7 @@ export function ShippingCalc({
   >([]);
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [verTodas, setVerTodas] = useState(false);
   const request = useRef(0);
   const addressLookup = useServerFn(lookupAddress);
   const shippingLookup = useServerFn(quoteShipping);
@@ -205,10 +205,10 @@ export function ShippingCalc({
     if (current === request.current) setLoading(false);
   };
   return (
-    <div className="mt-6 rounded-xl border border-border bg-card p-4">
+    <div className="mt-3 rounded-xl border border-border bg-card p-3.5" data-testid="produto-frete">
       <div className="flex items-center gap-2 text-body font-medium">
         <Truck className="h-4 w-4" strokeWidth={1.5} />
-        Calcular frete
+        Calcular frete e prazo
       </div>
       <div className="mt-2 flex gap-2">
         <input
@@ -247,7 +247,7 @@ export function ShippingCalc({
             {opts.some((o) => o.free) ? "Frete grátis para o seu CEP." : "Frete R$ 15 (grátis em SP, MG e a partir de R$ 250)."}
           </p>
           <ul className="mt-2 space-y-1">
-            {opts.map((o) => (
+            {(verTodas ? opts : opts.slice(0, 1)).map((o) => (
               <li key={o.id} className="flex justify-between gap-3">
                 <span>
                   {shippingText(o).title}
@@ -257,6 +257,11 @@ export function ShippingCalc({
               </li>
             ))}
           </ul>
+          {opts.length > 1 && (
+            <button type="button" aria-expanded={verTodas} onClick={() => setVerTodas((x) => !x)} className="mt-1 min-h-11 w-full text-small font-semibold underline">
+              {verTodas ? "Ocultar opções de frete" : `Ver todas as opções de frete (${opts.length})`}
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -422,7 +427,7 @@ function ProductPage() {
               </p>
             )}
             {galleryVideos && <p className="mt-2 text-small text-muted-foreground">Vários influenciadores estão usando este produto. Veja os vídeos na galeria.</p>}
-            <CepCheck className="mt-3" />
+            <ShippingCalc subtotal={v.price} slug={p.slug} variant={v.label} qty={1} />
             <div className="mt-3">
               <ShareButton
                 compact
