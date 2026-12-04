@@ -111,8 +111,8 @@ const showPayment = () => {
 const fill = async (proceed = true) => {
   await showDelivery();
   fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "30140010" } });
-  await screen.findByText(/4 a 5 dias úteis/);
-  expect(screen.getByRole("radio", { name: /dias úteis/, checked: true })).toBeInTheDocument();
+  await screen.findByRole("radio", { name: /Frete grátis/ });
+  expect(screen.getByRole("radio", { name: /Frete grátis/, checked: true })).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("Número"), { target: { value: "10" } });
   if (proceed) showPayment();
 };
@@ -464,7 +464,7 @@ it("cada caixa só abre depois da anterior; corrigir o CEP mantém os dados e tr
   await showDelivery();
   expect(screen.getByRole("radio", { name: "Pix", hidden: true })).not.toBeVisible();
   fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "30140010" } });
-  await screen.findByText(/4 a 5 dias úteis/);
+  await screen.findByRole("radio", { name: /Frete grátis/ });
   fireEvent.change(screen.getByLabelText("Número"), { target: { value: "10" } });
   showPayment();
   expect(screen.getByRole("button", { name: /Finalizar compra/ })).toBeEnabled();
@@ -473,6 +473,135 @@ it("cada caixa só abre depois da anterior; corrigir o CEP mantém os dados e tr
   expect(screen.getByRole("button", { name: /Finalizar compra/ })).toBeDisabled();
   expect(screen.getByLabelText("Nome completo")).toHaveValue("Pessoa Teste");
   expect(mocks.payment).not.toHaveBeenCalled();
+});
+
+describe("ordem do checkout: dados, entrega e CPF só no pagamento", () => {
+  const contato = () => {
+    fireEvent.change(screen.getByLabelText("Nome completo"), { target: { value: "Pessoa Teste" } });
+    fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "teste@example.com" } });
+    fireEvent.change(screen.getByLabelText("WhatsApp com DDD"), { target: { value: "31999999999" } });
+  };
+  const cepPronto = async () => {
+    contato();
+    fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "30140010" } });
+    await screen.findByRole("radio", { name: /Frete grátis/ });
+  };
+
+  it("o CEP preenche o endereço e mostra o frete sem pedir o CPF", async () => {
+    render(<Checkout />);
+    await tick();
+    await cepPronto();
+    expect(screen.getByTestId("checkout-address-summary")).toHaveTextContent("Rua teste");
+    expect(screen.getByTestId("checkout-address-summary")).toHaveTextContent("BH/MG");
+    expect(screen.getByLabelText("CPF")).not.toBeVisible();
+  });
+
+  it("o banner vem no topo, antes do resumo, e o botão não flutua sobre a página", async () => {
+    render(<Checkout />);
+    await tick();
+    const banner = screen.getByTestId("banner-frete-checkout");
+    const resumo = screen.getByTestId("checkout-total-topo");
+    expect(banner.compareDocumentPosition(resumo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByTestId("checkout-pay-float").className).not.toMatch(/sticky|fixed/);
+  });
+
+  it("o frete grátis não mostra prazo em dias; o pago mostra", async () => {
+    mocks.quote.mockResolvedValue({
+      ok: true,
+      options: [{ ...option, id: 2, name: "SEDEX", price: 60, days: 3, free: false }, option],
+    });
+    render(<Checkout />);
+    await tick();
+    await cepPronto();
+    expect(screen.getByRole("radio", { name: /Frete grátis/ }).closest("label")).not.toHaveTextContent(/dia|Prazo/);
+    expect(screen.getByRole("radio", { name: /SEDEX/ }).closest("label")).toHaveTextContent("até 3 dias úteis");
+  });
+
+  it("o CPF fica na caixa de pagamento, depois do endereço", async () => {
+    render(<Checkout />);
+    await fill();
+    const cpf = screen.getByLabelText("CPF");
+    expect(screen.getByRole("group", { name: "Pagamento" })).toContainElement(cpf);
+    expect(cpf).toHaveAttribute("form", "checkout-form");
+    expect(screen.getByLabelText("Número").compareDocumentPosition(cpf) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("se a busca do CEP falhar, o endereço é preenchido à mão e os campos aceitam o preenchimento automático", async () => {
+    mocks.address.mockResolvedValue({ ok: false, message: "CEP fora do ar" });
+    render(<Checkout />);
+    await tick();
+    await cepPronto();
+    for (const [label, name, auto] of [
+      ["Nome completo", "name", "name"],
+      ["WhatsApp com DDD", "tel", "tel"],
+      ["E-mail", "email", "email"],
+      ["CEP", "postal-code", "postal-code"],
+      ["Rua", "address-line1", "address-line1"],
+      ["Cidade", "address-level2", "address-level2"],
+      ["UF", "address-level1", "address-level1"],
+    ] as const) {
+      expect(screen.getByLabelText(label)).toHaveAttribute("name", name);
+      expect(screen.getByLabelText(label)).toHaveAttribute("autocomplete", auto);
+    }
+    for (const label of ["CEP", "CPF"]) expect(screen.getByLabelText(label)).toHaveAttribute("inputmode", "numeric");
+    expect(screen.getByLabelText("WhatsApp com DDD")).toHaveAttribute("type", "tel");
+  });
+
+  it("com várias opções, a grátis já vem marcada", async () => {
+    mocks.quote.mockResolvedValue({
+      ok: true,
+      options: [{ ...option, id: 2, name: "SEDEX", price: 60, days: 3, free: false }, option],
+    });
+    render(<Checkout />);
+    await tick();
+    contato();
+    fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "30140010" } });
+    expect(await screen.findByRole("radio", { name: /Frete grátis/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /SEDEX/ })).not.toBeChecked();
+  });
+
+  it("entre opções pagas, nenhuma é marcada sozinha", async () => {
+    mocks.quote.mockResolvedValue({
+      ok: true,
+      options: [
+        { ...option, id: 2, name: "SEDEX", price: 60, days: 3, free: false },
+        { ...option, price: 15, free: false },
+      ],
+    });
+    render(<Checkout />);
+    await tick();
+    contato();
+    fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "01310100" } });
+    expect(await screen.findByRole("radio", { name: /PAC/ })).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: /SEDEX/ })).not.toBeChecked();
+  });
+
+  it("recarregar traz contato e endereço de volta, nunca o CPF", async () => {
+    const { unmount } = render(<Checkout />);
+    await fill();
+    fireEvent.change(screen.getByLabelText("CPF"), { target: { value: "52998224725" } });
+    const guardado = Object.values({ ...localStorage }).join(" ");
+    expect(guardado).toContain("Rua teste");
+    expect(guardado).not.toMatch(/529\.?982\.?247/);
+    unmount();
+    mocks.address.mockResolvedValue({ ok: false, message: "CEP fora do ar" });
+    render(<Checkout />);
+    await tick();
+    await waitFor(() => expect(screen.getByLabelText("Número")).toHaveValue("10"));
+    expect(screen.getByTestId("checkout-address-summary")).toHaveTextContent("Rua teste");
+    expect(screen.getByLabelText("Nome completo")).toHaveValue("Pessoa Teste");
+    expect(screen.getByLabelText("CPF")).toHaveValue("");
+  });
+
+  it("o carrinho abandonado é guardado só com nome e WhatsApp", async () => {
+    const { registerCartLead } = await import("@/lib/leads.functions");
+    render(<Checkout />);
+    await tick();
+    fireEvent.change(screen.getByLabelText("Nome completo"), { target: { value: "Pessoa Teste" } });
+    fireEvent.change(screen.getByLabelText("WhatsApp com DDD"), { target: { value: "31999999999" } });
+    await waitFor(() => expect(registerCartLead).toHaveBeenCalled(), { timeout: 8000 });
+    expect(JSON.stringify(vi.mocked(registerCartLead).mock.calls)).not.toContain("cpf");
+  }, 15000);
 });
 
 describe("cupom no checkout", () => {
@@ -498,7 +627,7 @@ describe("faixa de frete grátis", () => {
     await showDelivery();
     expect(faixa()).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "30140010" } });
-    await screen.findByText(/4 a 5 dias úteis/);
+    await screen.findByRole("radio", { name: /Frete grátis/ });
     expect(faixa()).toHaveTextContent("Você ganhou frete grátis!");
   });
   it("não aparece quando a entrega é paga", async () => {
