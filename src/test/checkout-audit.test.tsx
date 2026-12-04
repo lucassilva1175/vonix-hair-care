@@ -95,17 +95,15 @@ const fillContact = () => {
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
 };
 const showDelivery = async () => {
-  await screen.findByRole("button", { name: "Continuar para o pagamento" });
-  fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "teste@example.com" } });
-  expect(screen.getByRole("group", { name: "Entrega" })).toBeVisible();
-  expect(screen.getByLabelText("CPF")).not.toBeVisible();
+  await screen.findByRole("group", { name: "Entrega" });
   // Antes do CEP não há promessa de frete grátis (vale só para SP e MG).
   expect(screen.getByTestId("checkout-total-topo")).toHaveTextContent(localStorage.getItem("vonix-cep") ? "Frete grátis" : "frete pelo CEP");
+  fillContact();
+  expect(screen.getByLabelText("CEP")).toBeVisible();
 };
 const showPayment = () => {
-  fireEvent.click(screen.getByRole("button", { name: "Continuar para o pagamento" }));
-  fillContact();
-  expect(screen.getByRole("group", { name: "Seus dados" })).toBeVisible();
+  expect(screen.getByRole("group", { name: "Pagamento" })).toBeVisible();
+  expect(screen.getByRole("radio", { name: "Pix" })).toBeVisible();
 };
 const fill = async (proceed = true) => {
   await showDelivery();
@@ -290,7 +288,7 @@ describe("checkout auditado sem chamadas reais", () => {
     expect(screen.getByText(/Jadlog Expresso/)).toBeInTheDocument();
     expect(screen.queryByText(/Jadlog Premium/)).toBeNull();
     expect(radios().some((r) => (r as HTMLInputElement).checked)).toBe(false);
-    expect(screen.queryByRole("button", { name: /Gerar Pix/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Gerar Pix/ })).toBeDisabled();
     fireEvent.click(radios().find((r) => r.closest("label")?.textContent?.includes("PAC")) as HTMLElement);
     await waitFor(() =>
       expect(radios().find((r) => (r as HTMLInputElement).checked)?.closest("label")).toHaveTextContent("PAC"),
@@ -342,7 +340,7 @@ describe("checkout auditado sem chamadas reais", () => {
     expect(resumo()).not.toHaveTextContent("OLD");
     fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "01310" } });
     expect(screen.queryByText(/Correios PAC/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Gerar Pix/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Gerar Pix/ })).toBeDisabled();
   });
   it("produto exibe estimativa mesmo quando endereço falha", async () => {
     mocks.address.mockRejectedValue(new Error("network"));
@@ -454,17 +452,22 @@ describe("C86 — transparência dos centavos na parcela escolhida", () => {
   });
 });
 
-it("volta para corrigir a entrega, preserva os dados e exige frete antes de pagar", async () => {
+it("cada caixa só abre depois da anterior; corrigir o CEP mantém os dados e trava o botão sem frete", async () => {
   render(<Checkout />);
   expect(screen.queryByRole("timer")).not.toBeInTheDocument();
-  await fill();
-  const atual = screen.getByRole("list", { name: "Etapas do checkout" }).querySelector('[aria-current="step"]');
-  expect(atual).toHaveTextContent("Pagamento");
+  expect(screen.getByLabelText("Nome completo")).toBeVisible();
   expect(screen.getByLabelText("CEP")).not.toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Entrega" }));
-  expect(screen.getByLabelText("CEP")).toHaveValue("30140-010");
+  expect(screen.getByLabelText("Pix")).not.toBeVisible();
+  await showDelivery();
+  expect(screen.getByLabelText("Pix")).not.toBeVisible();
+  fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "30140010" } });
+  await screen.findByText(/4 a 5 dias úteis/);
+  fireEvent.change(screen.getByLabelText("Número"), { target: { value: "10" } });
+  showPayment();
+  expect(screen.getByRole("button", { name: /Finalizar pedido/ })).toBeEnabled();
   fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "123" } });
-  fireEvent.click(screen.getByRole("button", { name: "Continuar para o pagamento" }));
-  expect(screen.queryByRole("button", { name: /Gerar Pix/ })).not.toBeInTheDocument();
+  showPayment();
+  expect(screen.getByRole("button", { name: /Finalizar pedido/ })).toBeDisabled();
   expect(screen.getByLabelText("Nome completo")).toHaveValue("Pessoa Teste");
+  expect(mocks.payment).not.toHaveBeenCalled();
 });
