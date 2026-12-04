@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { codigoVisitante, responderAviso } from "@/lib/jornada";
-import { comOrigemGuardada, rememberYouShopCampaign, useYouShopCheckout } from "@/lib/youshop";
+import { comOrigemGuardada, rememberYouShopCampaign, useCartYouShopCheckout, useYouShopCheckout, youShopNoSite } from "@/lib/youshop";
 
 // A pessoa já saiu da página de chegada: a URL atual não tem mais utm_.
 vi.mock("@tanstack/react-router", () => ({ useLocation: () => "" }));
@@ -14,7 +14,19 @@ afterEach(() => {
 const link = () => renderHook(() => useYouShopCheckout("defrizante", "300ml", 60.9, true));
 const anuncio = "?utm_source=meta&utm_medium=pago&utm_campaign=c1&utm_content=a1&utm_term=publico";
 
+describe("YouShop fora do site", () => {
+  it("com a chave desligada, nem a compra de 1 unidade ganha link para fora", () => {
+    expect(youShopNoSite.ligada).toBe(false);
+    expect(link().result.current).toBeUndefined();
+    const carrinho = renderHook(() => useCartYouShopCheckout([{ slug: "defrizante", variant: "300ml", net: 60.9, qty: 1 }], true));
+    expect(carrinho.result.current).toBeUndefined();
+  });
+});
+
+// O caminho antigo continua testado, caso o dono mande religar.
 describe("origem do anúncio até o link de pagamento", () => {
+  beforeAll(() => { youShopNoSite.ligada = true; });
+  afterAll(() => { youShopNoSite.ligada = false; });
   it("leva as utm da chegada, mesmo sem aceite", async () => {
     rememberYouShopCampaign(anuncio);
     const { result } = link();
