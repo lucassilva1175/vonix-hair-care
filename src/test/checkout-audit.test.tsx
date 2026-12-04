@@ -296,11 +296,13 @@ describe("checkout auditado sem chamadas reais", () => {
     await waitFor(() =>
       expect(radios().find((r) => (r as HTMLInputElement).checked)?.closest("label")).toHaveTextContent("PAC"),
     );
+    // escolhido o frete, os outros ficam escondidos até o clique
+    expect(screen.queryByRole("radio", { name: /Correios SEDEX/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Ver todas as opções de frete/ }));
     // o cliente escolhe o SEDEX e a escolha se mantém
     fireEvent.click(radios().find((r) => r.closest("label")?.textContent?.includes("SEDEX")) as HTMLElement);
-    await waitFor(() =>
-      expect(radios().find((r) => (r as HTMLInputElement).checked)?.closest("label")).toHaveTextContent("SEDEX"),
-    );
+    await waitFor(() => expect(screen.getByRole("radio", { name: /Correios SEDEX/ })).toBeChecked());
+    expect(screen.queryByRole("radio", { name: /Correios PAC/ })).toBeNull();
     // falha passageira: aparece o botão e ele refaz a cotação
     mocks.quote.mockResolvedValueOnce({ ok: false, message: "Não foi possível calcular o frete agora. Toque em “Tentar de novo”." });
     fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "01310100" } });
@@ -513,6 +515,7 @@ describe("ordem do checkout: dados, entrega e CPF só no pagamento", () => {
     render(<Checkout />);
     await tick();
     await cepPronto();
+    fireEvent.click(screen.getByRole("button", { name: /Ver todas as opções de frete/ }));
     expect(screen.getByRole("radio", { name: /Frete grátis/ }).closest("label")).not.toHaveTextContent(/dia|Prazo/);
     expect(screen.getByRole("radio", { name: /SEDEX/ }).closest("label")).toHaveTextContent("até 3 dias úteis");
   });
@@ -557,7 +560,24 @@ describe("ordem do checkout: dados, entrega e CPF só no pagamento", () => {
     contato();
     fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "30140010" } });
     expect(await screen.findByRole("radio", { name: /Frete grátis/ })).toBeChecked();
+    expect(screen.queryByRole("radio", { name: /SEDEX/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Ver todas as opções de frete/ }));
     expect(screen.getByRole("radio", { name: /SEDEX/ })).not.toBeChecked();
+  });
+
+  it("o carrinho mostra só o frete mais barato e abre todos no clique", async () => {
+    mocks.quote.mockResolvedValue({
+      ok: true,
+      options: [{ ...option, id: 2, name: "SEDEX", price: 60, days: 3, free: false }, { ...option, price: 15, free: false }],
+    });
+    render(<Cart />);
+    fireEvent.change(screen.getByLabelText("CEP para calcular o frete"), { target: { value: "78005370" } });
+    expect(await screen.findByText(/PAC/)).toBeInTheDocument();
+    expect(screen.queryByText(/SEDEX/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Ver todas as opções de frete/ }));
+    expect(screen.getByText(/SEDEX/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Ocultar opções de frete" }));
+    expect(screen.queryByText(/SEDEX/)).toBeNull();
   });
 
   it("entre opções pagas, nenhuma é marcada sozinha", async () => {
