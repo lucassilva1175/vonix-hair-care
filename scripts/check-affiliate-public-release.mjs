@@ -4,6 +4,8 @@ const official = "https://vonixhair.com";
 const aliases = [
   "https://vonix-haircare-showcase.lovable.app",
   "https://vonixhaircosmeticos.com.br",
+  "https://www.vonixhair.com",
+  "https://www.vonixhaircosmeticos.com.br",
 ];
 const worker = "/api/internal/affiliate-mail-worker";
 const landing = "/seja-afiliada";

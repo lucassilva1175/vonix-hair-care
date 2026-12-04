@@ -53,7 +53,7 @@ test("requires both gates and exact matching revision, never approves production
   assert.equal(r.productionApproved, false);
   assert.equal(r.realDeliveryTested, false);
   assert.equal(r.pendingOperationalEvidence.length, 6);
-  assert.equal(f.calls.length, 46);
+  assert.equal(f.calls.length, 70);
   assert.deepEqual(r.publicChecks, { release: true, privacy: true, revisionConsistent: true });
 });
 test("blocks known provider telemetry even when ordinary release audit passes", async () => {

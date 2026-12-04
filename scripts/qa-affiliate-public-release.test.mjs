@@ -14,6 +14,8 @@ function fixture(overrides = {}) {
         "vonixhair.com",
         "vonix-haircare-showcase.lovable.app",
         "vonixhaircosmeticos.com.br",
+        "www.vonixhair.com",
+        "www.vonixhaircosmeticos.com.br",
       ].includes(url.hostname),
     );
     assert.ok(["GET", "HEAD"].includes(options.method));
@@ -53,7 +55,7 @@ function fixture(overrides = {}) {
   };
   return { calls, fetchImpl };
 }
-test("read-only audit covers 36 requests and accepts exact canonical alias redirects", async () => {
+test("read-only audit covers 60 requests and accepts exact canonical alias redirects", async () => {
   const f = fixture();
   const r = await checkAffiliatePublicRelease({
     fetchImpl: f.fetchImpl,
@@ -61,19 +63,19 @@ test("read-only audit covers 36 requests and accepts exact canonical alias redir
     strictReferrer: true,
   });
   assert.equal(r.ok, true);
-  assert.equal(r.checked, 36);
+  assert.equal(r.checked, 60);
   assert.equal(r.strictPublicChecksPassed, true);
   assert.equal(r.candidateEntryMatched, true);
   assert.equal(r.productionAcceptanceVerified, false);
   assert.equal(r.releaseGate.status, "READY_FOR_AUTHORIZED_ACCEPTANCE");
   assert.equal(r.releaseGate.realAcceptanceStillRequired, true);
   assert.deepEqual(r.releaseGate.findings, []);
-  assert.equal(r.domains.length, 3);
+  assert.equal(r.domains.length, 5);
   assert.equal(r.deployedEntry, entry);
-  assert.equal(r.results.filter((x) => x.canonicalRedirect).length, 24);
+  assert.equal(r.results.filter((x) => x.canonicalRedirect).length, 48);
   assert.equal(r.realApplicationTested, false);
   assert.equal(r.realDeliveryTested, false);
-  assert.equal(f.calls.length, 36);
+  assert.equal(f.calls.length, 60);
 });
 test("detects a stale release, worker fallback and wrong alias destination", async () => {
   const f = fixture({
@@ -170,7 +172,7 @@ test("secondary custom domain is included and its redirects must preserve exact 
         : null,
   });
   const r = await checkAffiliatePublicRelease({ fetchImpl: f.fetchImpl, strictReferrer: true });
-  assert.equal(r.checked, 36);
+  assert.equal(r.checked, 60);
   assert.equal(r.strictPublicChecksPassed, false);
   assert.equal(
     r.results.filter(
@@ -188,13 +190,13 @@ test("strict acceptance refuses direct-serving alternate hosts even if their con
     strictReferrer: true,
   });
   assert.equal(strict.strictPublicChecksPassed, false);
-  assert.equal(strict.results.filter((x) => x.issues.includes("alias_not_canonical")).length, 24);
+  assert.equal(strict.results.filter((x) => x.issues.includes("alias_not_canonical")).length, 48);
   const diagnostic = await checkAffiliatePublicRelease({ fetchImpl: f.fetchImpl });
   assert.equal(diagnostic.ok, true);
   assert.equal(diagnostic.strictPublicChecksPassed, false);
   assert.equal(
     diagnostic.results.filter((x) => x.warnings.includes("alias_not_canonical")).length,
-    24,
+    48,
   );
 });
 test("rejects contradictory shared-cache and robot directives even when protective flags are present", async () => {
@@ -254,3 +256,23 @@ test("strict release blocks missing recruitment policy independently of private 
     false,
   );
 });
+
+for (const domain of ["https://www.vonixhair.com", "https://www.vonixhaircosmeticos.com.br"]) {
+  test("rejects an incorrect www redirect on " + domain, async () => {
+    const f = fixture({
+      response: ({ domain: actual, path }) =>
+        actual === domain && path === "/consultar-candidatura"
+          ? new Response(null, { status: 301, headers: { location: official + "/seja-afiliada" } })
+          : null,
+    });
+    const result = await checkAffiliatePublicRelease({
+      fetchImpl: f.fetchImpl,
+      strictReferrer: true,
+    });
+    assert.equal(result.checked, 60);
+    assert.equal(result.releaseGate.status, "BLOCKED");
+    const bad = result.results.filter((x) => x.issues.includes("unexpected_alias_redirect"));
+    assert.equal(bad.length, 2);
+    assert.ok(bad.every((x) => x.domain === domain && x.route === "/consultar-candidatura"));
+  });
+}
