@@ -241,6 +241,7 @@ describe("classificação e complementos", () => {
 describe("preços da YouShop no site", () => {
   it.each([
     ["combo-fio-de-luz-shampoo-anti-residuo", 225.9],
+    ["combo-botox-vonix-anti-residuo", 219.9],
     ["combo-botox-vonix-nutri-repair", 235.9],
     ["combo-sos-queratina-cistina", 209.9],
   ] as const)("exibe %s pelo preço da oferta após o desconto de combo", (slug, price) => {

@@ -160,3 +160,20 @@ test("rejects missing marker on a private page without reading credentials", asy
   assert.equal(r.status, "BLOCKED");
   assert.equal(r.privacy.findings.candidate_server_marker_mismatch, 2);
 });
+
+test("blocks recruitment-only hosting override even with correct revision and private headers", async () => {
+  const f = fixture((row, url) => {
+    if (url.pathname === "/seja-afiliada")
+      row.headers["referrer-policy"] = "strict-origin-when-cross-origin";
+  });
+  const r = await evaluateAffiliateLaunch({
+    expectedEntry: entry,
+    expectedMarker: marker,
+    fetchImpl: f.fetchImpl,
+  });
+  assert.equal(r.publicChecks.revisionConsistent, true);
+  assert.equal(r.publicChecks.release, false);
+  assert.equal(r.publicChecks.privacy, false);
+  assert.equal(r.privacy.findings.referrer_policy, 2);
+  assert.equal(r.status, "BLOCKED");
+});

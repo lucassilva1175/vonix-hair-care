@@ -160,6 +160,9 @@ export async function checkAffiliatePublicRelease({
               if (expectedMarker && row.serverReleaseMarker !== expectedMarker)
                 row.issues.push("server_release_marker_mismatch");
             }
+            if (header(response, "referrer-policy")?.trim().toLowerCase() !== "no-referrer") {
+              (strictReferrer ? row.issues : row.warnings).push("edge_referrer_policy_mismatch");
+            }
             if (route !== landing) {
               const cache = directives(header(response, "cache-control"));
               if (
@@ -179,9 +182,6 @@ export async function checkAffiliatePublicRelease({
                 robots.includes("archive")
               )
                 row.issues.push("robots_privacy_incomplete");
-              if (header(response, "referrer-policy")?.trim().toLowerCase() !== "no-referrer") {
-                (strictReferrer ? row.issues : row.warnings).push("edge_referrer_policy_mismatch");
-              }
             }
             if (
               route === worker &&

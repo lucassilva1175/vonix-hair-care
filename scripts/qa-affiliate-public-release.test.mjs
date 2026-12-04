@@ -39,6 +39,7 @@ function fixture(overrides = {}) {
           : '<script src="/assets/' +
               (overrides.entry ?? entry) +
               '"></script> Montar minha lista de referências Já me inscrevi',
+        { headers: { "referrer-policy": overrides.edge ?? "no-referrer" } },
       );
     return new Response(null, {
       status: path === worker ? (options.method === "GET" ? 405 : 401) : 200,
@@ -96,7 +97,7 @@ test("treats hosting header divergence as warning or strict failure", async () =
   const f = fixture({ edge: "strict-origin-when-cross-origin" });
   const r = await checkAffiliatePublicRelease({ fetchImpl: f.fetchImpl });
   assert.equal(r.ok, true);
-  assert.equal(r.warningCount, 10);
+  assert.equal(r.warningCount, 12);
   const strict = await checkAffiliatePublicRelease({
     fetchImpl: f.fetchImpl,
     strictReferrer: true,
@@ -106,8 +107,8 @@ test("treats hosting header divergence as warning or strict failure", async () =
   assert.equal(strict.releaseGate.status, "BLOCKED");
   const group = strict.releaseGate.findings.find((x) => x.code === "edge_referrer_policy_mismatch");
   assert.equal(group.domain, official);
-  assert.equal(group.count, 10);
-  assert.equal(group.routes.length, 5);
+  assert.equal(group.count, 12);
+  assert.equal(group.routes.length, 6);
   assert.equal(group.severity, "blocker");
   assert.match(group.action, /hospedagem/);
   assert.equal(r.releaseGate.status, "UNVERIFIED");
@@ -234,4 +235,22 @@ test("read-only green diagnostics cannot certify a candidate without an expected
   assert.equal(strict.releaseGate.status, "UNVERIFIED");
   assert.deepEqual(strict.releaseGate.missing, ["candidate_entry_not_provided"]);
   assert.equal(strict.productionAcceptanceVerified, false);
+});
+
+test("strict release blocks missing recruitment policy independently of private routes", async () => {
+  const f = fixture({
+    response: ({ alias, path, method }) =>
+      !alias && path === "/seja-afiliada" && method === "HEAD" ? new Response(null) : null,
+  });
+  const r = await checkAffiliatePublicRelease({ fetchImpl: f.fetchImpl, strictReferrer: true });
+  assert.equal(r.strictPublicChecksPassed, false);
+  assert.equal(r.releaseGate.status, "BLOCKED");
+  const affected = r.results.filter((x) => x.issues.includes("edge_referrer_policy_mismatch"));
+  assert.equal(affected.length, 1);
+  assert.equal(affected[0].route, "/seja-afiliada");
+  assert.equal(affected[0].method, "HEAD");
+  assert.equal(
+    r.results.some((x) => x.issues.includes("private_cache_missing")),
+    false,
+  );
 });
