@@ -19,11 +19,11 @@ export const FAQ_LOJA: FaqItem[] = [
   },
   {
     q: "Para onde vocês entregam?",
-    a: "Entregamos para todo o Brasil. O frete é grátis em São Paulo e Minas Gerais; nos demais estados o frete é de R$ 15, e em qualquer lugar é grátis nas compras a partir de R$ 250 (vale o valor do carrinho antes do cupom). No checkout da loja (compras de 2 ou mais itens) você também pode escolher uma entrega mais rápida (SEDEX e outras), pagando o valor mostrado. Na compra de 1 unidade, que finaliza na YouShop, vale o frete da loja.",
+    a: "Entregamos para todo o Brasil. O frete é grátis em São Paulo e Minas Gerais; nos demais estados o frete é de R$ 15, e em qualquer lugar é grátis nas compras a partir de R$ 250 (vale o valor do carrinho antes do cupom). No checkout você também pode escolher uma entrega mais rápida (SEDEX e outras), pagando o valor mostrado.",
   },
   {
     q: "Quais são as formas de pagamento?",
-    a: "Pix ou cartão de crédito em até 3x sem juros. O Pix dá 5% OFF nos produtos sem outra oferta e nos combos, e não soma com cupom. No checkout da loja também há boleto bancário à vista, e o pedido é confirmado após a compensação. Os pagamentos são processados em ambiente seguro, pela Appmax ou, na compra de 1 unidade, pela YouShop.",
+    a: "Pix ou cartão de crédito em até 3x sem juros. O Pix dá 5% OFF nos produtos sem outra oferta e nos combos, e não soma com cupom. No checkout da loja também há boleto bancário à vista, e o pedido é confirmado após a compensação. Os pagamentos são processados em ambiente seguro, pela Appmax.",
   },
   {
     q: "Qual a diferença entre os botox?",
