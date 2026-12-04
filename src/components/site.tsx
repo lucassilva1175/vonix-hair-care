@@ -8,7 +8,7 @@ import logoUrl from "@/assets/vonix-logo.webp";
 import { usePaidVisit } from "@/lib/paid-visit";
 import { DIRECT_BUY_FROM_PRODUCT, rememberYouShopCampaign, useYouShopCheckout } from "@/lib/youshop";
 import { BfPopup } from "@/components/bf-popup";
-import { CartDrawer, openCartDrawer } from "@/components/cart-drawer";
+import { CartDrawer } from "@/components/cart-drawer";
 import { reviewsFor } from "@/components/reviews";
 import { soldFor } from "@/lib/sales";
 import { useVisitorSummary } from "@/lib/review-summary";
@@ -612,13 +612,13 @@ export function ProductCard({ p }: { p: Product }) {
   const parValor = parcelaVitrine(comboNet > 0 ? comboNet : pricing.price);
   // Peso ou volume de cada apresentação (1Kg, 300ml, 1L...). Variantes sem medida ("Kit", "Unidade") não entram.
   const sizes = p.variants.map((v) => v.label).filter((l) => /\d/.test(l)).join(" · ");
-  // A sacolinha SEMPRE adiciona 1 unidade (tamanho padrão do produto) direto ao carrinho; o resto do card abre a página.
-  // Escolher outro tamanho ou a quantidade continua na página do produto (o aviso diz qual tamanho entrou).
-  const bag = () => {
+  // "Comprar" adiciona 1 unidade (tamanho padrão do produto) e vai direto ao pagamento; o resto do card abre a página.
+  // Escolher outro tamanho ou a quantidade continua na página do produto.
+  const buy = () => {
     const v = p.variants[0];
     cart.add(p.slug, v.label, 1);
     track("add_to_cart", { value: v.price, items: [toItem(p, v.label, v.price)] });
-    openCartDrawer();
+    void nav({ to: "/checkout" });
   };
   // Card no padrão da loja de referência (medido ao vivo): painel de foto cinza de ponta a ponta, título 14/700,
   // estrelas, selos 12/600, preço 16/700 (Pix), parcelamento 12 cinza e botão preto em pílula de 40 px.
@@ -685,8 +685,8 @@ export function ProductCard({ p }: { p: Product }) {
           ) : (
             <button
               type="button"
-              onClick={bag}
-              aria-label={`Adicionar ${p.name} à sacola`}
+              onClick={buy}
+              aria-label={`Comprar ${p.name}`}
               className="btn-compra relative z-10 flex w-full items-center justify-center gap-2 rounded-full px-4 text-[14px] font-semibold"
             >
               <ShoppingBag className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" /> Comprar

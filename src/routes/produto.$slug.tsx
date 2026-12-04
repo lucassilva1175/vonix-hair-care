@@ -529,7 +529,7 @@ function ProductPage() {
                   className="btn-compra rounded-md font-bold shadow-[0_10px_22px_-12px_rgba(0,0,0,0.6)] py-3.5"
                   onClick={() => {
                     add();
-                    nav({ to: "/carrinho" });
+                    nav({ to: "/checkout" });
                   }}
                 >
                   Comprar agora
@@ -633,7 +633,7 @@ function ProductPage() {
             className="btn-compra ml-auto flex h-12 shrink-0 items-center gap-2 rounded-full px-7 text-body font-semibold"
             onClick={() => {
               add();
-              openCartDrawer();
+              void nav({ to: "/checkout" });
             }}
           >
             <ShoppingCart className="h-5 w-5" aria-hidden="true" /> Comprar
