@@ -441,6 +441,71 @@ describe("Acesso e decisões", () => {
     }
   });
 
+  it("partitions missing notification queues globally and rejects mismatched contact rows", async () => {
+    const stats = {
+      pendente: 0,
+      aprovada: 2,
+      recusada: 0,
+      email_pendente: 0,
+      email_processando: 0,
+      email_enviado: 0,
+      email_falhou: 0,
+      email_incerto: 0,
+    };
+    const row = {
+      ...listedCandidate,
+      status: "aprovada",
+      reviewed_at: "2026-11-10T12:00:00Z",
+      vonix_affiliate_mail_outbox: null,
+    };
+    const mock = vi.fn();
+    vi.stubGlobal("fetch", mock);
+    for (const [filter, email, predicate] of [
+      ["sem_registro_com_email", "candidate@example.com", "not.is.null"],
+      ["sem_registro_sem_email", null, "is.null"],
+    ] as const) {
+      mock
+        .mockClear()
+        .mockResolvedValueOnce(
+          Response.json([{ ...row, email }], { headers: { "content-range": "0-0/1" } }),
+        )
+        .mockResolvedValueOnce(Response.json(stats));
+      const result = await listAffiliateApplications({
+        status: "todas",
+        page: 0,
+        mailStatus: filter,
+      });
+      const url = new URL(String(mock.mock.calls[0]![0]));
+      expect(url.searchParams.get("email")).toBe(predicate);
+      expect(url.searchParams.get("vonix_affiliate_mail_outbox")).toBe("is.null");
+      expect(result.total).toBe(1);
+      expect(result.applications[0]?.email).toBe(email);
+      mock
+        .mockResolvedValueOnce(
+          Response.json([{ ...row, email: email === null ? "candidate@example.com" : null }], {
+            headers: { "content-range": "0-0/1" },
+          }),
+        )
+        .mockResolvedValueOnce(Response.json(stats));
+      await expect(
+        listAffiliateApplications({ status: "todas", page: 0, mailStatus: filter }),
+      ).rejects.toThrow();
+      mock.mockClear();
+      await expect(
+        listAffiliateApplications({ status: "pendente", page: 0, mailStatus: filter }),
+      ).rejects.toThrow();
+      await expect(
+        listAffiliateApplications({
+          status: "todas",
+          page: 0,
+          mailStatus: filter,
+          search: "unsafe",
+        }),
+      ).rejects.toThrow();
+      expect(mock).not.toHaveBeenCalled();
+    }
+  });
+
   it("returns the oldest global pending queue with exact count, stable database ordering and safe projection", async () => {
     const stats = {
       pendente: 41,

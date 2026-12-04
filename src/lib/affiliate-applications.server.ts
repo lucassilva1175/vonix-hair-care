@@ -574,7 +574,8 @@ export async function affiliateOperationalReadiness() {
 
 export type AffiliateListStatus = AffiliateStatus | "todas";
 export type AffiliateMailStatus = "pendente" | "processando" | "enviado" | "falhou" | "incerto";
-export type AffiliateMailFilter = AffiliateMailStatus | "sem_registro";
+export type AffiliateMailFilter =
+  AffiliateMailStatus | "sem_registro" | "sem_registro_com_email" | "sem_registro_sem_email";
 
 export type AffiliateMailCounters = Record<
   "pendente" | "processando" | "enviado" | "falhou" | "incerto",
@@ -597,6 +598,8 @@ const validMailFilter = z.enum([
   "falhou",
   "incerto",
   "sem_registro",
+  "sem_registro_com_email",
+  "sem_registro_sem_email",
 ]);
 
 // A private RPC response is NOT a browser-facing DTO. Explicitly project every
@@ -649,7 +652,10 @@ export async function listAffiliateApplications(input: {
     .trim()
     .max(70)
     .parse(input.search ?? "");
-  const missingOnly = mailStatus === "sem_registro";
+  const missingOnly =
+    mailStatus === "sem_registro" ||
+    mailStatus === "sem_registro_com_email" ||
+    mailStatus === "sem_registro_sem_email";
   const oldestFirst = z.literal("oldest").optional().parse(input.order) === "oldest";
   if (oldestFirst && (status !== "pendente" || q !== "" || mailStatus !== null)) {
     throw new Error("A ordem mais antiga exige a fila pendente sem filtros.");
@@ -668,6 +674,8 @@ export async function listAffiliateApplications(input: {
     offset: String(offset),
     limit: "40",
   });
+  if (mailStatus === "sem_registro_com_email") missingQuery.set("email", "not.is.null");
+  if (mailStatus === "sem_registro_sem_email") missingQuery.set("email", "is.null");
   if (oldestFirst) {
     missingQuery.set("status", "eq.pendente");
     missingQuery.delete("vonix_affiliate_mail_outbox");
@@ -724,10 +732,17 @@ export async function listAffiliateApplications(input: {
         const checked = z
           .object({
             status: z.enum(["aprovada", "recusada"]),
+            email: z.string().email().max(180).nullable(),
             vonix_affiliate_mail_outbox: z.union([z.null(), z.tuple([])]),
           })
           .passthrough()
           .parse(row);
+        if (
+          (mailStatus === "sem_registro_com_email" && checked.email === null) ||
+          (mailStatus === "sem_registro_sem_email" && checked.email !== null)
+        ) {
+          throw new Error("Registro fora do filtro de contato.");
+        }
         return { ...checked, vonix_affiliate_mail_outbox: [] };
       }),
     };
@@ -755,9 +770,9 @@ export async function listAffiliateApplications(input: {
       questionnaireSummary: affiliateWizardSummary(questionnaire_encrypted),
     };
   });
+  if (directQueue && new Set(applications.map((row) => row.id)).size !== applications.length)
+    throw new Error("Fila duplicada.");
   if (oldestFirst) {
-    if (new Set(applications.map((row) => row.id)).size !== applications.length)
-      throw new Error("Fila duplicada.");
     for (let i = 1; i < applications.length; i++) {
       const previous = applications[i - 1]!;
       const current = applications[i]!;

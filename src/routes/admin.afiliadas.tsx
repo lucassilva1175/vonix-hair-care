@@ -1127,7 +1127,7 @@ export function AffiliateAdminPage() {
 
   async function applySearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (mailFilter === "sem_registro" || mutationInFlight.current || loading) return;
+    if (mailFilter?.startsWith("sem_registro") || mutationInFlight.current || loading) return;
     await load(status, 0, searchText.trim());
   }
 
@@ -1491,6 +1491,28 @@ export function AffiliateAdminPage() {
                 checkedAt={listCheckedAt}
                 onRefresh={() => void load(status, page, search, mailFilter)}
                 missingSelected={mailFilter === "sem_registro"}
+                missingWithEmailSelected={mailFilter === "sem_registro_com_email"}
+                missingWithoutEmailSelected={mailFilter === "sem_registro_sem_email"}
+                onReviewMissingWithEmail={() => {
+                  setSearchText("");
+                  setNotice("");
+                  void load(
+                    "todas",
+                    0,
+                    "",
+                    mailFilter === "sem_registro_com_email" ? null : "sem_registro_com_email",
+                  );
+                }}
+                onReviewMissingWithoutEmail={() => {
+                  setSearchText("");
+                  setNotice("");
+                  void load(
+                    "todas",
+                    0,
+                    "",
+                    mailFilter === "sem_registro_sem_email" ? null : "sem_registro_sem_email",
+                  );
+                }}
                 onReviewMissing={() => {
                   setSearchText("");
                   setNotice("");
@@ -1516,7 +1538,11 @@ export function AffiliateAdminPage() {
                     " — " +
                       (mailFilter === "sem_registro"
                         ? "Sem registro"
-                        : MAIL_STATUS.find((item) => item.key === mailFilter)?.label)}
+                        : mailFilter === "sem_registro_com_email"
+                          ? "Sem registro · com e-mail"
+                          : mailFilter === "sem_registro_sem_email"
+                            ? "Sem registro · sem e-mail"
+                            : MAIL_STATUS.find((item) => item.key === mailFilter)?.label)}
                 </h2>
                 <p className="mt-1 text-xs text-[var(--vx-muted)]">
                   {loading
@@ -1552,7 +1578,7 @@ export function AffiliateAdminPage() {
                   </button>
                 )}
               </div>
-              {mailFilter === "sem_registro" ? (
+              {mailFilter?.startsWith("sem_registro") ? (
                 <p className="max-w-sm text-xs leading-relaxed text-[var(--vx-muted)]">
                   Fila global paginada, sem busca textual. Para buscar uma candidata pelo nome ou
                   perfil, use todas as decisões analisadas.

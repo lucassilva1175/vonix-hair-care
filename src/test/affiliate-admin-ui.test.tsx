@@ -888,6 +888,36 @@ describe("Vonix affiliate private panel", () => {
     expect(server.resendAffiliateApplicantInvite).not.toHaveBeenCalled();
   });
 
+  it("opens separate globally paginated contact queues without triggering communications", async () => {
+    server.getAffiliateApplications.mockResolvedValue({
+      ...list([{ ...candidate, status: "aprovada", reviewed_at: "2026-11-10T12:00:00Z" }]),
+      stats: { pendente: 0, aprovada: 1, recusada: 0 },
+    });
+    render(<Page />);
+    const operations = await screen.findByTestId("affiliate-c174-notification-operations");
+    for (const [label, filter] of [
+      ["Sem registro · com e-mail", "sem_registro_com_email"],
+      ["Sem registro · sem e-mail", "sem_registro_sem_email"],
+    ] as const) {
+      const button = await within(operations).findByRole("button", { name: label });
+      fireEvent.click(button);
+      await waitFor(() =>
+        expect(server.getAffiliateApplications).toHaveBeenLastCalledWith({
+          data: { status: "todas", page: 0, search: undefined, mailStatus: filter },
+        }),
+      );
+      await waitFor(() =>
+        expect(within(operations).getByRole("button", { name: label })).toHaveAttribute(
+          "aria-pressed",
+          "true",
+        ),
+      );
+      expect(screen.queryByRole("textbox", { name: /Buscar por nome/ })).not.toBeInTheDocument();
+    }
+    expect(server.resendAffiliateApplicantInvite).not.toHaveBeenCalled();
+    expect(server.reviewAffiliateApplication).not.toHaveBeenCalled();
+  });
+
   it("does not show stale coverage after failed refresh or inconsistent totals", async () => {
     const result = {
       ...list(),

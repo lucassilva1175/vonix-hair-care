@@ -405,7 +405,16 @@ export const getAffiliateApplications = createServerFn({ method: "POST" })
       order: z.literal("oldest").optional(),
       search: z.string().trim().max(70).optional(),
       mailStatus: z
-        .enum(["pendente", "processando", "enviado", "falhou", "incerto", "sem_registro"])
+        .enum([
+          "pendente",
+          "processando",
+          "enviado",
+          "falhou",
+          "incerto",
+          "sem_registro",
+          "sem_registro_com_email",
+          "sem_registro_sem_email",
+        ])
         .nullable()
         .optional(),
     }),

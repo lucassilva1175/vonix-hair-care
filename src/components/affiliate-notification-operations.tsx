@@ -13,6 +13,10 @@ export function AffiliateNotificationOperations({
   onReviewAll,
   onReviewMissing,
   missingSelected,
+  missingWithEmailSelected,
+  missingWithoutEmailSelected,
+  onReviewMissingWithEmail,
+  onReviewMissingWithoutEmail,
   checkedAt,
 }: {
   decisions: Pick<Record<AffiliateStatus, number>, "aprovada" | "recusada">;
@@ -23,6 +27,10 @@ export function AffiliateNotificationOperations({
   onReviewAll: () => void;
   onReviewMissing: () => void;
   missingSelected: boolean;
+  missingWithEmailSelected: boolean;
+  missingWithoutEmailSelected: boolean;
+  onReviewMissingWithEmail: () => void;
+  onReviewMissingWithoutEmail: () => void;
   checkedAt?: number | null;
 }) {
   const summary = fresh ? summarizeNotificationCoverage(decisions, mail) : null;
@@ -77,9 +85,14 @@ export function AffiliateNotificationOperations({
               ["Sem registro na fila", summary.missing],
               ["Falhas ou incertos", summary.attention],
             ].map(([label, value]) => (
-              <div key={label} className="min-w-0 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3">
+              <div
+                key={label}
+                className="min-w-0 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3"
+              >
                 <dt className="text-xs text-[var(--vx-muted)]">{label}</dt>
-                <dd className="mt-1 font-display text-2xl tabular-nums text-[var(--vx-ink)]">{value}</dd>
+                <dd className="mt-1 font-display text-2xl tabular-nums text-[var(--vx-ink)]">
+                  {value}
+                </dd>
               </div>
             ))}
           </dl>
@@ -87,7 +100,39 @@ export function AffiliateNotificationOperations({
             Sem registro pode incluir candidaturas antigas ou sem e-mail. Não significa falha de
             envio. Confira a decisão e o contato antes de qualquer comunicação.
           </p>
+          <p className="mt-3 text-xs text-[var(--vx-muted)]">
+            Separe os contatos pela presença de e-mail cadastrado. A contagem exata de cada fila
+            aparece na lista, sem estimar entrega nem iniciar envio.
+          </p>
           <div className="mt-2 flex flex-wrap gap-3">
+            {[
+              {
+                label: "Sem registro · com e-mail",
+                selected: missingWithEmailSelected,
+                action: onReviewMissingWithEmail,
+              },
+              {
+                label: "Sem registro · sem e-mail",
+                selected: missingWithoutEmailSelected,
+                action: onReviewMissingWithoutEmail,
+              },
+            ].map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                disabled={loading}
+                aria-pressed={item.selected}
+                onClick={item.action}
+                className={
+                  "min-h-11 rounded-full border px-4 text-sm font-bold focus-visible:outline-2 disabled:opacity-50 " +
+                  (item.selected
+                    ? "border-[var(--vx-rule-strong)] bg-[var(--vx-accent)] text-[var(--vx-on-accent)]"
+                    : "border-[var(--vx-rule)] bg-[var(--vx-surface)] text-[var(--vx-ink)]")
+                }
+              >
+                {item.label}
+              </button>
+            ))}
             <button
               type="button"
               disabled={loading}
