@@ -244,7 +244,7 @@ export function ShippingCalc({
               : `Estimativa de frete para o CEP ${cep}`}
           </p>
           <p className="mt-1 font-medium">
-            {opts.some((o) => o.free) ? "Frete grátis para o seu CEP." : "Frete R$ 15 (grátis em SP, MG e a partir de R$ 200)."}
+            {opts.some((o) => o.free) ? "Frete grátis para o seu CEP." : "Frete R$ 15 (grátis em SP, MG e a partir de R$ 250)."}
           </p>
           <ul className="mt-2 space-y-1">
             {opts.map((o) => (

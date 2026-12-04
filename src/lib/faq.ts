@@ -19,7 +19,7 @@ export const FAQ_LOJA: FaqItem[] = [
   },
   {
     q: "Para onde vocês entregam?",
-    a: "Entregamos para todo o Brasil. O frete é grátis em São Paulo e Minas Gerais; nos demais estados o frete é de R$ 15, e em qualquer lugar é grátis nas compras a partir de R$ 200 (vale o valor do carrinho antes do cupom). No checkout da loja (compras de 2 ou mais itens) você também pode escolher uma entrega mais rápida (SEDEX e outras), pagando o valor mostrado. Na compra de 1 unidade, que finaliza na YouShop, vale o frete da loja.",
+    a: "Entregamos para todo o Brasil. O frete é grátis em São Paulo e Minas Gerais; nos demais estados o frete é de R$ 15, e em qualquer lugar é grátis nas compras a partir de R$ 250 (vale o valor do carrinho antes do cupom). No checkout da loja (compras de 2 ou mais itens) você também pode escolher uma entrega mais rápida (SEDEX e outras), pagando o valor mostrado. Na compra de 1 unidade, que finaliza na YouShop, vale o frete da loja.",
   },
   {
     q: "Quais são as formas de pagamento?",
