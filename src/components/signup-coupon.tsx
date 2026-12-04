@@ -135,7 +135,7 @@ export function SignupCoupon({
           </p>
           <p className="mt-1 text-small opacity-80">
             {kept
-              ? `Você já tinha o cupom ${kept}, que é melhor ou igual e continua aplicado. O ${coupon.code} fica guardado para você digitar no checkout.`
+              ? `Você já tinha o cupom ${kept}, que é melhor ou igual e continua aplicado.`
               : "Ele já entra sozinho no checkout, por 7 dias neste aparelho."}
           </p>
         </div>

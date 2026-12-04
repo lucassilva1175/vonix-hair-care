@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getProduct, lineTotals } from "@/lib/store";
+import { savePrize } from "@/lib/coupons";
 
 const mocks = vi.hoisted(() => ({
   address: vi.fn(),
@@ -472,4 +473,58 @@ it("cada caixa só abre depois da anterior; corrigir o CEP mantém os dados e tr
   expect(screen.getByRole("button", { name: /Finalizar pedido/ })).toBeDisabled();
   expect(screen.getByLabelText("Nome completo")).toHaveValue("Pessoa Teste");
   expect(mocks.payment).not.toHaveBeenCalled();
+});
+
+describe("cupom no checkout", () => {
+  it("não tem campo para digitar; o cupom ganho entra sozinho e pode ser removido", async () => {
+    const { unmount } = render(<Checkout />);
+    await screen.findByRole("group", { name: "Entrega" });
+    expect(screen.queryByPlaceholderText("Cupom")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Adicionar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remover cupom" })).not.toBeInTheDocument();
+    unmount();
+    savePrize("GIRA3");
+    render(<Checkout />);
+    await screen.findByText(/Cupom GIRA3 aplicado/);
+    fireEvent.click(screen.getByRole("button", { name: "Remover cupom" }));
+    expect(screen.queryByText(/Cupom GIRA3/)).not.toBeInTheDocument();
+  });
+});
+
+describe("faixa de frete grátis", () => {
+  const faixa = () => screen.queryByTestId("faixa-frete-gratis");
+  it("não aparece antes do CEP em pedido abaixo do valor mínimo e aparece quando a opção grátis vale", async () => {
+    render(<Checkout />);
+    await showDelivery();
+    expect(faixa()).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "30140010" } });
+    await screen.findByText(/4 a 5 dias úteis/);
+    expect(faixa()).toHaveTextContent("Você ganhou frete grátis!");
+  });
+  it("não aparece quando a entrega é paga", async () => {
+    mocks.quote.mockResolvedValue({ ok: true, options: [{ ...option, price: 15, free: false }] });
+    render(<Checkout />);
+    await showDelivery();
+    fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "01310100" } });
+    await screen.findByRole("radio", { name: /Correios PAC/ });
+    expect(faixa()).not.toBeInTheDocument();
+  });
+  it("aparece antes do CEP quando o valor dos produtos já dá direito", async () => {
+    const line = mocks.cart.lines[0] as { price: number; qty: number };
+    Object.assign(line, lineTotals(line.price, 3), { qty: 3 });
+    render(<Checkout />);
+    await screen.findByRole("group", { name: "Entrega" });
+    expect(faixa()).toBeInTheDocument();
+  });
+});
+
+describe("resumo quando o valor já dá frete grátis", () => {
+  it("não diz que o frete ainda depende do CEP", async () => {
+    const line = mocks.cart.lines[0] as { price: number; qty: number };
+    Object.assign(line, lineTotals(line.price, 3), { qty: 3 });
+    render(<Checkout />);
+    await screen.findByRole("group", { name: "Entrega" });
+    expect(screen.getByTestId("checkout-total-topo")).toHaveTextContent("Frete grátis");
+    expect(screen.getByTestId("summary")).not.toHaveTextContent("A calcular");
+  });
 });

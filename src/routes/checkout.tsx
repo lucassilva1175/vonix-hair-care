@@ -4,7 +4,7 @@ import { ArrowRight, Barcode, CreditCard, Lock, ShieldCheck } from "lucide-react
 import { LOGO, Shell } from "@/components/site";
 import { PaymentLogos } from "@/components/payment-logos";
 import { useCepAddress } from "@/hooks/use-cep-address";
-import { isFreeShippingCep } from "@/lib/free-shipping-region";
+import { FREE_SHIPPING_MIN, isFreeShippingCep } from "@/lib/free-shipping-region";
 import { toItem, track } from "@/lib/analytics";
 import { isValidCpf } from "@/lib/cpf";
 import { boletoDueDateLabel, type BoletoPayment } from "@/lib/boleto";
@@ -32,7 +32,7 @@ import {
   useCart,
   useHydrated,
 } from "@/lib/store";
-import { couponCheck, couponPercent, findCoupon, getPrize, isAffiliateCouponCode, type Coupon } from "@/lib/coupons";
+import { couponCheck, couponFreeShipping, couponPercent, getPrize, type Coupon } from "@/lib/coupons";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
@@ -396,7 +396,6 @@ function Checkout() {
   const [quoteTry, setQuoteTry] = useState(0);
   const compactAddr = !editAddr && !!(f.rua && f.bairro && f.cidade && f.uf);
   const [pay, setPay] = useState<"pix" | "card" | "boleto">("pix");
-  const [coupon, setCoupon] = useState("");
   const [couponMsg, setCouponMsg] = useState<string | null>(null);
   const [applied, setApplied] = useState<Coupon | null>(null);
   const [options, setOptions] = useState<ShipOption[]>([]);
@@ -455,7 +454,6 @@ function Checkout() {
     const prize = getPrize();
     if (prize) {
       setApplied(prize);
-      setCoupon(prize.code);
       setCouponMsg(`Cupom ${prize.code} aplicado: ${prize.label}.`);
     }
     // Veio pelo link de uma afiliada: o cupom com o nome dela (ex.: MARISSOL10) entra sozinho, se o app de afiliadas confirmar.
@@ -466,7 +464,6 @@ function Checkout() {
         .then((r) => {
           if (!r.ok) return;
           setApplied({ code: r.code, label: r.label, percent: r.percent });
-          setCoupon(r.code);
           setCouponMsg(`Cupom ${r.code} aplicado: ${r.label}.`);
         })
         .catch(() => undefined);
@@ -619,20 +616,6 @@ function Checkout() {
     }, 4000);
     return () => clearTimeout(timer);
   }, [f.nome, f.whatsapp, f.email, f.cidade, f.uf, chosen?.id, total, itemsKey, pix, boleto, cardDone, hasLines]);
-
-  const applyCoupon = async () => {
-    if (!coupon.trim()) return setCouponMsg("Digite um código de cupom.");
-    let found = findCoupon(coupon);
-    if (!found && isAffiliateCouponCode(coupon)) {
-      setCouponMsg("Conferindo o cupom…");
-      const r = await lookupCoupon({ data: { code: coupon.trim().toUpperCase() } }).catch(() => ({ ok: false as const }));
-      if (r.ok) found = { code: r.code, label: r.label, percent: r.percent };
-    }
-    if (!found) return setCouponMsg("Cupom não encontrado. Confira o código.");
-    const chk = couponCheck(found, gross);
-    setApplied(found);
-    setCouponMsg(chk.ok ? `Cupom ${found.code} aplicado: ${found.label}.` : chk.reason);
-  };
 
   const finish = (orderId: number, value: number) => {
     track("purchase", {
@@ -854,7 +837,10 @@ function Checkout() {
 
   const cardTotal = tCard.net + shipping;
   const cardMax = installments(cardTotal);
-  const freeShip = isFreeShippingCep(f.cep);
+  // Frete grátis já garantido pela mesma regra do servidor: CEP de SP/MG, valor mínimo dos produtos ou cupom.
+  const freeShip = isFreeShippingCep(f.cep) || checkoutTotals(c.lines, "card").net >= FREE_SHIPPING_MIN || couponFreeShipping(applied ?? undefined, gross);
+  // Faixa verde: some se a cliente escolher uma entrega paga ou se a cotação falhar.
+  const ganhouFrete = chosen ? chosen.free : freeShip && !quoteErr;
   const shipNote = chosen ? (chosen.free ? "frete grátis" : "com frete") : freeShip ? "frete grátis" : "sem frete";
   const selectedInstallments = installmentText(total, parcels);
   const payDisabled = busy || quoting || !chosen || !cfg || !cfg.pixEnabled || (pay === "boleto" && !cfg.boletoEnabled);
@@ -905,16 +891,11 @@ function Checkout() {
     </div>
   );
 
-  const couponBox = (
-    <div className="space-y-2">
-      <div className="flex gap-2">
-        <input aria-label="Código do cupom" placeholder="Cupom" value={coupon} onChange={(e) => setCoupon(e.target.value)} className={inp} />
-        <button type="button" onClick={applyCoupon} className="shrink-0 rounded-full px-4 text-body font-bold uppercase text-[var(--ck)] hover:bg-neutral-100">Adicionar</button>
-      </div>
-      {couponMsg && <p role="alert" className="text-small text-muted-foreground">{couponMsg}</p>}
-      {applied && (
-        <button type="button" aria-label="Remover cupom" onClick={() => { setCoupon(""); setCouponMsg(null); setApplied(null); }} className="text-small underline">Remover cupom</button>
-      )}
+  // Sem campo para digitar cupom (pedido do dono): só aparece o desconto que entrou sozinho (roleta, cadastro ou link de afiliada).
+  const couponBox = applied && (
+    <div className="space-y-1">
+      {couponMsg && <p role="status" className="text-small text-muted-foreground">{couponMsg}</p>}
+      <button type="button" aria-label="Remover cupom" onClick={() => { setCouponMsg(null); setApplied(null); }} className="text-small underline">Remover cupom</button>
     </div>
   );
 
@@ -1036,6 +1017,11 @@ function Checkout() {
 
         <fieldset data-checkout-step="entrega" className={caixa(abriuEntrega)}>
           <StepTitle n={2} aberto={abriuEntrega}>Entrega</StepTitle>
+          {ganhouFrete && (
+            <p role="status" data-testid="faixa-frete-gratis" className="rounded-lg bg-[#2c6e55] px-3.5 py-3 text-center text-body font-bold text-white">
+              Você ganhou frete grátis!
+            </p>
+          )}
           {!abriuEntrega && travado("Preencha seus dados acima para informar o endereço e escolher o frete.")}
           <div hidden={!abriuEntrega} className="space-y-3">
               <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.65fr)] gap-2">
@@ -1191,10 +1177,17 @@ function Checkout() {
                           checked={serviceId === o.id}
                           onChange={() => setServiceId(o.id)}
                         />
-                        <span>
-                          {shippingText(o).title}{" "}
-                          <span className="text-muted-foreground">· {shippingText(o).eta}</span>
-                        </span>
+                        {o.free ? (
+                          <span>
+                            {shippingText(o).title}
+                            <span className="block text-[0.75rem] font-normal text-muted-foreground">Prazo: {shippingText(o).eta}</span>
+                          </span>
+                        ) : (
+                          <span>
+                            {shippingText(o).title}{" "}
+                            <span className="text-muted-foreground">· {shippingText(o).eta}</span>
+                          </span>
+                        )}
                       </span>
                       <b>{o.free ? "Grátis" : brl(o.price)}</b>
                     </label>
