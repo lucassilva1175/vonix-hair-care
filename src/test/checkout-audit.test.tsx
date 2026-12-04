@@ -500,3 +500,14 @@ describe("faixa de frete grátis", () => {
     expect(faixa()).toBeInTheDocument();
   });
 });
+
+describe("resumo quando o valor já dá frete grátis", () => {
+  it("não diz que o frete ainda depende do CEP", async () => {
+    const line = mocks.cart.lines[0] as { price: number; qty: number };
+    Object.assign(line, lineTotals(line.price, 3), { qty: 3 });
+    render(<Checkout />);
+    await screen.findByRole("group", { name: "Entrega" });
+    expect(screen.getByTestId("checkout-total-topo")).toHaveTextContent("Frete grátis");
+    expect(screen.getByTestId("summary")).not.toHaveTextContent("A calcular");
+  });
+});

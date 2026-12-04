@@ -854,11 +854,10 @@ function Checkout() {
 
   const cardTotal = tCard.net + shipping;
   const cardMax = installments(cardTotal);
-  const freeShip = isFreeShippingCep(f.cep);
-  // Faixa verde: só quando o frete grátis vale de verdade (mesma regra do servidor). Se a cliente escolher uma entrega paga, ela some.
-  const ganhouFrete = chosen
-    ? chosen.free
-    : (!quoteErr && freeShip) || checkoutTotals(c.lines, "card").net >= FREE_SHIPPING_MIN || couponFreeShipping(applied ?? undefined, gross);
+  // Frete grátis já garantido pela mesma regra do servidor: CEP de SP/MG, valor mínimo dos produtos ou cupom.
+  const freeShip = isFreeShippingCep(f.cep) || checkoutTotals(c.lines, "card").net >= FREE_SHIPPING_MIN || couponFreeShipping(applied ?? undefined, gross);
+  // Faixa verde: some se a cliente escolher uma entrega paga ou se a cotação falhar.
+  const ganhouFrete = chosen ? chosen.free : freeShip && !quoteErr;
   const shipNote = chosen ? (chosen.free ? "frete grátis" : "com frete") : freeShip ? "frete grátis" : "sem frete";
   const selectedInstallments = installmentText(total, parcels);
   const payDisabled = busy || quoting || !chosen || !cfg || !cfg.pixEnabled || (pay === "boleto" && !cfg.boletoEnabled);
