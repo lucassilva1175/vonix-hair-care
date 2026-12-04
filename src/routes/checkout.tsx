@@ -4,7 +4,7 @@ import { ArrowRight, Barcode, CreditCard, Lock, ShieldCheck } from "lucide-react
 import { LOGO, Shell } from "@/components/site";
 import { PaymentLogos } from "@/components/payment-logos";
 import { useCepAddress } from "@/hooks/use-cep-address";
-import { isFreeShippingCep } from "@/lib/free-shipping-region";
+import { FREE_SHIPPING_MIN, isFreeShippingCep } from "@/lib/free-shipping-region";
 import { toItem, track } from "@/lib/analytics";
 import { isValidCpf } from "@/lib/cpf";
 import { boletoDueDateLabel, type BoletoPayment } from "@/lib/boleto";
@@ -32,7 +32,7 @@ import {
   useCart,
   useHydrated,
 } from "@/lib/store";
-import { couponCheck, couponPercent, findCoupon, getPrize, isAffiliateCouponCode, type Coupon } from "@/lib/coupons";
+import { couponCheck, couponFreeShipping, couponPercent, findCoupon, getPrize, isAffiliateCouponCode, type Coupon } from "@/lib/coupons";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
@@ -855,6 +855,10 @@ function Checkout() {
   const cardTotal = tCard.net + shipping;
   const cardMax = installments(cardTotal);
   const freeShip = isFreeShippingCep(f.cep);
+  // Faixa verde: só quando o frete grátis vale de verdade (mesma regra do servidor). Se a cliente escolher uma entrega paga, ela some.
+  const ganhouFrete = chosen
+    ? chosen.free
+    : (!quoteErr && freeShip) || checkoutTotals(c.lines, "card").net >= FREE_SHIPPING_MIN || couponFreeShipping(applied ?? undefined, gross);
   const shipNote = chosen ? (chosen.free ? "frete grátis" : "com frete") : freeShip ? "frete grátis" : "sem frete";
   const selectedInstallments = installmentText(total, parcels);
   const payDisabled = busy || quoting || !chosen || !cfg || !cfg.pixEnabled || (pay === "boleto" && !cfg.boletoEnabled);
@@ -1036,6 +1040,11 @@ function Checkout() {
 
         <fieldset data-checkout-step="entrega" className={caixa(abriuEntrega)}>
           <StepTitle n={2} aberto={abriuEntrega}>Entrega</StepTitle>
+          {ganhouFrete && (
+            <p role="status" data-testid="faixa-frete-gratis" className="rounded-lg bg-[#2c6e55] px-3.5 py-3 text-center text-body font-bold text-white">
+              Você ganhou frete grátis!
+            </p>
+          )}
           {!abriuEntrega && travado("Preencha seus dados acima para informar o endereço e escolher o frete.")}
           <div hidden={!abriuEntrega} className="space-y-3">
               <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.65fr)] gap-2">
@@ -1191,10 +1200,17 @@ function Checkout() {
                           checked={serviceId === o.id}
                           onChange={() => setServiceId(o.id)}
                         />
-                        <span>
-                          {shippingText(o).title}{" "}
-                          <span className="text-muted-foreground">· {shippingText(o).eta}</span>
-                        </span>
+                        {o.free ? (
+                          <span>
+                            {shippingText(o).title}
+                            <span className="block text-[0.75rem] font-normal text-muted-foreground">Prazo: {shippingText(o).eta}</span>
+                          </span>
+                        ) : (
+                          <span>
+                            {shippingText(o).title}{" "}
+                            <span className="text-muted-foreground">· {shippingText(o).eta}</span>
+                          </span>
+                        )}
                       </span>
                       <b>{o.free ? "Grátis" : brl(o.price)}</b>
                     </label>

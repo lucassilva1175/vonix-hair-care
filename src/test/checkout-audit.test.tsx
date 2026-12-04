@@ -473,3 +473,30 @@ it("cada caixa só abre depois da anterior; corrigir o CEP mantém os dados e tr
   expect(screen.getByLabelText("Nome completo")).toHaveValue("Pessoa Teste");
   expect(mocks.payment).not.toHaveBeenCalled();
 });
+
+describe("faixa de frete grátis", () => {
+  const faixa = () => screen.queryByTestId("faixa-frete-gratis");
+  it("não aparece antes do CEP em pedido abaixo do valor mínimo e aparece quando a opção grátis vale", async () => {
+    render(<Checkout />);
+    await showDelivery();
+    expect(faixa()).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "30140010" } });
+    await screen.findByText(/4 a 5 dias úteis/);
+    expect(faixa()).toHaveTextContent("Você ganhou frete grátis!");
+  });
+  it("não aparece quando a entrega é paga", async () => {
+    mocks.quote.mockResolvedValue({ ok: true, options: [{ ...option, price: 15, free: false }] });
+    render(<Checkout />);
+    await showDelivery();
+    fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "01310100" } });
+    await screen.findByRole("radio", { name: /Correios PAC/ });
+    expect(faixa()).not.toBeInTheDocument();
+  });
+  it("aparece antes do CEP quando o valor dos produtos já dá direito", async () => {
+    const line = mocks.cart.lines[0] as { price: number; qty: number };
+    Object.assign(line, lineTotals(line.price, 3), { qty: 3 });
+    render(<Checkout />);
+    await screen.findByRole("group", { name: "Entrega" });
+    expect(faixa()).toBeInTheDocument();
+  });
+});
