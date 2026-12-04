@@ -1,10 +1,16 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
+import * as appmax from "./appmax.server";
+import { isValidCpf } from "./cpf";
+import { env } from "./env.server";
 import { calculateShipping, unitWeightKg } from "./melhorenvio.server";
 import { pickStoreAndPaidShipping } from "./shipping-pick";
 import { CEP_INVALIDO_MSG, FREE_SHIPPING_MIN, PAID_SHIPPING_MARKUP, cepAtendido, flatShippingPrice, isFreeShippingCep } from "./free-shipping-region";
-import { checkoutTotals, getProduct, lineTotals, type Offer } from "./store";
-import { couponFreeShipping, findCoupon, isAffiliateCouponCode } from "./coupons";
+import { normalizeRef, refCampaign } from "./affiliate-ref";
+import { notifyAffiliateSale } from "./affiliate-notify.server";
+import { MAX_INSTALLMENTS, checkoutTotals, getProduct, lineTotals, type Offer } from "./store";
+import { couponCheck, couponFreeShipping, couponPercent, findCoupon, isAffiliateCouponCode } from "./coupons";
 import { lastAffiliateLookupError, resolveAffiliateCoupon } from "./affiliate-coupon.server";
 
 const itemSchema = z.object({
@@ -69,5 +75,147 @@ export const quoteShipping = createServerFn({ method: "POST" })
           message: "Esse CEP não foi encontrado na base dos Correios. Confira o número ou use o CEP de uma rua próxima.",
         };
       return { ok: false as const, message: "Não foi possível calcular o frete agora. Toque em “Tentar de novo”." };
+    }
+  });
+
+export const getPaymentConfig = createServerFn({ method: "GET" }).handler(async () => ({
+  externalId: env("APPMAX_EXTERNAL_ID"),
+  sandbox: env("APPMAX_ENV") !== "production",
+  pixEnabled: !!env("APPMAX_CLIENT_ID") && !!env("APPMAX_CLIENT_SECRET"),
+  boletoEnabled: !!env("APPMAX_CLIENT_ID") && !!env("APPMAX_CLIENT_SECRET") && env("APPMAX_BOLETO_ENABLED", "true") !== "false",
+}));
+
+const customerSchema = z.object({
+  nome: z.string().min(3).max(120),
+  email: z.string().email().max(160),
+  cpf: z.string().min(11).max(14).refine(isValidCpf, "CPF inválido. Confira os números."),
+  whatsapp: z.string().min(10).max(20),
+});
+const addressSchema = z.object({
+  cep: cepSchema,
+  rua: z.string().min(1).max(160),
+  numero: z.string().min(1).max(20),
+  complemento: z.string().max(80).optional().default(""),
+  bairro: z.string().min(1).max(100),
+  cidade: z.string().min(1).max(100),
+  uf: z.string().length(2),
+});
+
+const paySchema = z.object({
+  customer: customerSchema,
+  address: addressSchema,
+  items: z.array(itemSchema).min(1).max(40),
+  serviceId: z.number().int(),
+  coupon: couponSchema,
+  ip: z.string().max(64).optional(),
+  ref: z.string().max(30).optional(),
+  method: z.enum(["pix", "card", "boleto"]),
+  token: z.string().max(200).optional(),
+  holderName: z.string().max(120).optional(),
+  installments: z.number().int().min(1).max(MAX_INSTALLMENTS).optional(),
+});
+
+export const createPayment = createServerFn({ method: "POST" })
+  .inputValidator(paySchema)
+  .handler(async ({ data }) => {
+    if (!env("APPMAX_CLIENT_ID") || !env("APPMAX_CLIENT_SECRET")) return { ok: false as const, message: "Os pagamentos desta loja estão sendo ativados. Fale com a gente no WhatsApp para comprar agora." };
+    if (data.method === "boleto" && env("APPMAX_BOLETO_ENABLED", "true") === "false")
+      return { ok: false as const, message: "Boleto indisponível no momento. Escolha cartão ou Pix." };
+    if (!cepAtendido(data.address.cep)) return { ok: false as const, message: CEP_INVALIDO_MSG };
+    try {
+      const lines = buildLines(data.items);
+      const option = (await shippingOptions(data.address.cep, lines, data.coupon)).find((o) => o.id === data.serviceId);
+      if (!option) return { ok: false as const, message: "Escolha uma opção de entrega válida." };
+
+      const coupon = await resolveCoupon(data.coupon);
+      const gross = checkoutTotals(lines, "card").gross;
+      if (data.coupon && !coupon) return { ok: false as const, message: "Cupom inválido. Remova o cupom ou confira o código." };
+      if (coupon) {
+        const chk = couponCheck(coupon, gross);
+        if (!chk.ok) return { ok: false as const, message: chk.reason };
+      }
+      const totals = checkoutTotals(lines, data.method === "pix" ? "pix" : "card", couponPercent(coupon, gross), !!coupon?.vip);
+      const document = data.customer.cpf.replace(/\D/g, "");
+      const [first = "", ...rest] = data.customer.nome.trim().split(/\s+/);
+      const ip = data.ip || getRequestHeader("cf-connecting-ip") || getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim() || "0.0.0.0";
+
+      const customerId = await appmax.createCustomer({
+        first_name: first,
+        last_name: rest.join(" ") || first,
+        email: data.customer.email,
+        phone: data.customer.whatsapp.replace(/\D/g, ""),
+        document_number: document,
+        ip,
+        address: {
+          postcode: data.address.cep.replace(/\D/g, ""),
+          street: data.address.rua,
+          number: data.address.numero,
+          complement: data.address.complemento,
+          district: data.address.bairro,
+          city: data.address.cidade,
+          state: data.address.uf.toUpperCase(),
+        },
+        // Venda pelo link de uma afiliada: a origem fica registrada no pedido (utm_campaign = afiliada-<codigo>).
+        ...(normalizeRef(data.ref) ? { tracking: { utm_source: "afiliada", utm_campaign: refCampaign(normalizeRef(data.ref) as string) } } : {}),
+      });
+
+      const products = lines.map((l) => ({
+        sku: `${l.product.slug}${l.offer ? `-${l.offer}` : ""}`,
+        name: `${l.units}x ${l.product.name} (${l.variant})`,
+        quantity: 1,
+        unit_value: cents(l.net),
+        type: "physical" as const,
+      }));
+      const orderId = await appmax.createOrder({
+        customer_id: customerId,
+        products_value: products.reduce((s, p) => s + p.unit_value, 0),
+        discount_value: cents(totals.pixDiscount) + cents(totals.couponDiscount),
+        shipping_value: cents(option.price),
+        products,
+      });
+      const total = totals.net + option.price;
+      // Venda pelo link de uma afiliada: o app de expedição registra como pendente; só conta comissão depois de paga.
+      const ref = normalizeRef(data.ref);
+      if (ref) await notifyAffiliateSale({ orderId, status: "pendente", ref, totalCents: cents(total) });
+
+      if (data.method === "pix") {
+        const pix = await appmax.payWithPix(orderId, document);
+        return { ok: true as const, method: "pix" as const, orderId, total, pix: { emv: pix.pix_emv, qrcode: pix.pix_qrcode, expiresAt: pix.pix_expiration_date } };
+      }
+
+      if (data.method === "boleto") {
+        const boleto = await appmax.payWithBoleto(orderId, document);
+        return { ok: true as const, method: "boleto" as const, orderId, total, boleto };
+      }
+
+      if (!data.token) return { ok: false as const, message: "Não foi possível validar o cartão. Confira os dados e tente de novo." };
+      await appmax.payWithCard({
+        orderId,
+        customerId,
+        token: data.token,
+        holderName: data.holderName || data.customer.nome,
+        document,
+        installments: data.installments ?? 1,
+      });
+      const order = await appmax.getOrder(orderId);
+      if (ref && appmax.isPaid(order)) await notifyAffiliateSale({ orderId, status: "pago" });
+      return { ok: true as const, method: "card" as const, orderId, total, paid: appmax.isPaid(order), status: order.data.order.status };
+    } catch (e) {
+      console.error("[pagamento]", e);
+      return { ok: false as const, message: "Não conseguimos processar o pagamento. Confira os dados ou tente outra forma de pagamento." };
+    }
+  });
+
+export const getOrderStatus = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ orderId: z.number().int().positive() }))
+  .handler(async ({ data }) => {
+    try {
+      const order = await appmax.getOrder(data.orderId);
+      const paid = appmax.isPaid(order);
+      if (paid) await notifyAffiliateSale({ orderId: data.orderId, status: "pago" }); // o app ignora pedidos que não são de afiliada
+      return { ok: true as const, paid, status: order.data.order.status };
+    } catch (e) {
+      console.error("[status]", e);
+      return { ok: false as const };
     }
   });

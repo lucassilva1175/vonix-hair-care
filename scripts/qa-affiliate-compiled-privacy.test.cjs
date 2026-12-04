@@ -48,7 +48,7 @@ const h = {
   "x-tss-serialized": "true",
 };
 test("exact source inventory and compiled IDs", () => {
-  assert.equal(entries.length, 35);
+  assert.equal(entries.length, 38);
   assert.equal(entries.filter((e) => e.affiliate && e.validator).length, 17);
   assert.doesNotThrow(() => verifyManifest(manifest, entries));
   assert.equal(entries[0].id, digest(entries[0].file, entries[0].fn));
