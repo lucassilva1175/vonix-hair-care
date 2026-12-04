@@ -1253,7 +1253,7 @@ function Checkout() {
                   </span>
                 </label>
                 {cfg?.boletoEnabled && (
-                  <label data-testid="pay-option-boleto" className={payTile(pay === "boleto")}>
+                  <label data-testid="pay-option-boleto" className={`col-span-2 ${payTile(pay === "boleto")}`}>
                     <span className="flex min-w-0 items-center justify-between gap-2 text-body font-semibold">
                       <span className="flex min-w-0 items-center gap-2">
                         <input type="radio" form="checkout-form" name="pay" aria-label="Boleto bancário" className="h-5 w-5 shrink-0 accent-[var(--ck)]" checked={pay === "boleto"} onChange={() => setPay("boleto")} />
