@@ -47,7 +47,7 @@ function MonteSeuCombo() {
   const mudar = (p: Product, delta: number) => setQtd((q) => ({ ...q, [p.slug]: Math.max(0, (q[p.slug] ?? 0) + delta) }));
   const adicionar = () => {
     for (const p of escolhidos) cart.add(p.slug, p.variants[0].label, qtd[p.slug] ?? 1, ofertaDe(qtd[p.slug] ?? 1));
-    void navigate({ to: "/carrinho" });
+    void navigate({ to: "/checkout" });
   };
 
   return (
@@ -123,7 +123,7 @@ function MonteSeuCombo() {
             disabled={!unidades}
             className="btn-compra h-12 rounded-full px-6 font-medium"
           >
-            Adicionar ao carrinho
+            Comprar
           </button>
         </div>
       </div>
