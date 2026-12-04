@@ -55,7 +55,7 @@ const inp =
 const tint = "border-emerald-200 bg-emerald-50";
 
 const panel =
-  "min-w-0 space-y-4 rounded-[28px] border border-neutral-200/60 bg-white p-6 shadow-[0_10px_34px_-20px_rgba(0,0,0,0.22)]";
+  "min-w-0 space-y-4 rounded-[30px] border-2 border-[#f1f1f1] bg-white p-5";
 
 const payTile = (on: boolean) =>
   `relative flex min-w-0 cursor-pointer flex-col gap-1 rounded-2xl border-2 bg-white p-3 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--ck)] ${
@@ -878,10 +878,10 @@ function Checkout() {
         form="checkout-form"
         disabled={payDisabled}
         data-testid="checkout-pay-float"
-        className="flex min-h-[60px] w-full flex-col items-center justify-center rounded-full bg-[var(--ck)] px-6 py-2.5 text-center text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ck)] disabled:cursor-not-allowed disabled:opacity-80"
+        className="sticky bottom-4 z-30 flex min-h-[60px] w-full shrink-0 flex-col shadow-lg lg:static items-center justify-center rounded-full bg-[var(--ck)] px-6 py-2.5 text-center text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ck)] disabled:cursor-not-allowed disabled:opacity-100"
       >
         <span className="text-name font-bold uppercase tracking-wide">{busy ? "Processando…" : "Finalizar pedido"}</span>
-        <span className="text-[0.75rem] font-normal text-white/85">
+        <span className="sr-only">
           {pay === "pix" ? `Gerar Pix · ${brl(total)}` : pay === "boleto" ? `Gerar boleto · ${brl(total)}` : `Pagar ${installmentText(total, parcels, parcels > 1)} no cartão`}
         </span>
       </button>
@@ -894,9 +894,9 @@ function Checkout() {
     ? `Total ${pay === "pix" ? "no Pix" : pay === "boleto" ? "no boleto" : "no cartão"}`
     : `Produtos ${pay === "pix" ? "no Pix" : pay === "boleto" ? "no boleto" : "no cartão"}`;
   const totalBox = (
-    <div className="rounded-lg bg-neutral-100/80 px-3.5 py-3">
+    <div className="rounded bg-[#f4f6f8] px-3 py-3.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <span className="min-w-0 text-body font-bold text-neutral-900">{rotuloTotal}</span>
+        <span className="min-w-0 text-body font-bold text-[var(--ck)]">{rotuloTotal}</span>
         <span className="money text-name font-bold text-[var(--ck)]">{brl(total)}</span>
       </div>
       <p className="text-right text-small font-semibold text-[var(--ck)]">
@@ -992,23 +992,34 @@ function Checkout() {
 
   const travado = (texto: string) => (
     <p className="flex items-start gap-2 text-body text-neutral-600">
-      <Lock className="mt-1 size-4 shrink-0" aria-hidden="true" />
       <span>{texto}</span>
     </p>
   );
-  const caixa = (aberto: boolean) => (aberto ? panel : `${panel} !bg-white/45 !shadow-none`);
+  const caixa = (aberto: boolean) => (aberto ? panel : `${panel} !bg-[#fbf9f7]`);
 
   const body = (
-    <div style={{ "--ck": "#6b1e3a" } as React.CSSProperties}>
-    <div className={lateral ? "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 p-3" : "mx-auto grid w-full min-w-0 max-w-xl grid-cols-[minmax(0,1fr)] gap-4 px-4 py-4 lg:max-w-[1122px] lg:grid-cols-3 lg:items-start lg:gap-[22px] lg:pb-5 lg:pt-14"}>
+    <div style={{ "--ck": "#5a0e4d" } as React.CSSProperties} className="bg-[#fdf8f4]">
+    <div className={lateral ? "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 p-3" : "mx-auto flex w-full min-w-0 max-w-xl flex-col gap-6 px-5 py-5 lg:grid lg:max-w-[1122px] lg:grid-cols-3 lg:items-start lg:gap-[22px] lg:pb-5 lg:pt-14"}>
       <h1 className="sr-only">Finalizar compra</h1>
-      <p data-testid="checkout-total-topo" className={`flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-2xl bg-white px-5 py-3 text-body shadow-sm ${lateral ? "" : "lg:hidden"}`}>
-        <span>
-          Total <b className="money text-name text-[var(--ck)]">{brl(tPix.net + shipping)}</b> no Pix
-          <span className="block text-small text-muted-foreground">ou {brl(tCard.net + shipping)} no cartão</span>
-        </span>
-        <span className="text-small font-semibold text-[var(--ck)]">{chosen ? (chosen.free ? "Frete grátis" : "com frete") : freeShip ? "Frete grátis" : "frete pelo CEP"}</span>
-      </p>
+      <section data-testid="checkout-total-topo" aria-label="Resumo rápido" className={`space-y-4 rounded-[30px] border-2 border-[#f1f1f1] bg-white p-5 ${lateral ? "" : "lg:hidden"}`}>
+        <p className="text-name font-medium uppercase text-neutral-700">Resumo</p>
+        <div className="rounded bg-[#f4f6f8] px-3 py-3.5 text-[var(--ck)]">
+          <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-body font-bold">
+            <span>Total </span>
+            <span className="money">{cardMax.count} x {brl(cardMax.value)} (sem juros)</span>
+          </p>
+          <p className="mt-1 text-right text-small">ou {brl(tPix.net + shipping)} no Pix · {brl(tCard.net + shipping)} no cartão</p>
+          <p className="text-right text-small text-neutral-600">{chosen ? (chosen.free ? "Frete grátis" : "com frete") : freeShip ? "Frete grátis" : "frete pelo CEP"}</p>
+        </div>
+        <ul className="space-y-3">
+          {c.lines.map((l) => (
+            <li key={l.slug + l.variant + (l.offer ?? "")} className="grid grid-cols-[72px_minmax(0,1fr)] items-center gap-4">
+              <img src={l.product.images[0]} alt="" width={72} height={72} className="h-[72px] w-[72px] object-contain" />
+              <span className="min-w-0 break-words text-body font-bold leading-snug text-neutral-700">{l.product.name} <span className="font-medium text-neutral-500">• {l.variant} · Qtd: {l.qty}</span></span>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <form id="checkout-form" noValidate className="flex min-w-0 flex-col gap-4" onSubmit={onSubmit}>
         <fieldset data-checkout-step="dados" className={panel}>
@@ -1019,7 +1030,6 @@ function Checkout() {
           <input required inputMode="tel" aria-label="WhatsApp com DDD" placeholder="WhatsApp com DDD*" value={f.whatsapp} onChange={set("whatsapp")} autoComplete="tel" className={inp} />
           <input required inputMode="numeric" aria-label="CPF" placeholder="CPF*" value={f.cpf} maxLength={14} onChange={(e) => setF((old) => ({ ...old, cpf: maskCpf(e.target.value) }))} className={inp} />
           <p className="flex items-start gap-2 text-small text-muted-foreground" data-testid="dados-confianca">
-            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
             <span>Usamos seus dados para emitir o pedido e enviar atualizações da entrega.</span>
           </p>
         </fieldset>
@@ -1387,17 +1397,17 @@ function Checkout() {
 
       </div>
 
-      <div className="min-w-0 space-y-4">
+      <div className={lateral ? "min-w-0 space-y-4" : "contents lg:block lg:min-w-0 lg:space-y-4"}>
         {summaryCard}
-        <div data-testid="checkout-pay-bar" className="space-y-2">{paymentButton}</div>
-        <ul className="space-y-4 px-1 text-small text-neutral-500">
-          <li className="flex items-center gap-4"><Lock className="size-6 shrink-0" strokeWidth={1.6} aria-hidden="true" />Conexão criptografada entre o seu aparelho e o site.</li>
-          <li className="flex items-center gap-4"><ShieldCheck className="size-6 shrink-0" strokeWidth={1.6} aria-hidden="true" />Pagamento processado pela Appmax. Você tem 7 dias para desistir da compra, conforme a lei.</li>
+        <div data-testid="checkout-pay-bar" className={lateral ? "space-y-2" : "contents lg:block lg:space-y-2"}>{paymentButton}</div>
+        <ul className="space-y-4 px-5 text-small text-neutral-500">
+          <li className="flex items-center gap-4"><Lock className="size-6 shrink-0 text-[var(--ck)] opacity-60" strokeWidth={1.8} aria-hidden="true" />Conexão criptografada entre o seu aparelho e o site.</li>
+          <li className="flex items-center gap-4"><ShieldCheck className="size-6 shrink-0 text-[var(--ck)] opacity-60" strokeWidth={1.8} aria-hidden="true" />Pagamento processado pela Appmax. Você tem 7 dias para desistir da compra, conforme a lei.</li>
         </ul>
       </div>
     </div>
 
-    <footer className="space-y-4 bg-[#f2f0ed] px-4 py-7 text-center text-small text-neutral-600">
+    <footer className="space-y-4 bg-[#f3f3f3] px-4 py-9 text-center text-small text-neutral-600">
       <p>Formas de pagamento</p>
       <div className="flex justify-center"><PaymentLogos /></div>
       <p><a href={WHATSAPP} target="_blank" rel="noreferrer" className="text-[var(--ck)]">Precisa de ajuda?</a></p>
@@ -1408,7 +1418,8 @@ function Checkout() {
         <Link to="/$page" params={{ page: "politica-de-trocas-e-devolucoes" }} className="text-[var(--ck)] underline">Política de trocas</Link>.
       </p>
       <p><Link to="/carrinho" className="underline">Voltar ao carrinho</Link></p>
-      <p>© Vonix Hair · CNPJ 68.272.005/0001-07</p>
+      <p className="pt-2">© Vonix Hair · Todos os direitos reservados<br />CNPJ 68.272.005/0001-07</p>
+      <p className="pt-3 uppercase tracking-wide text-neutral-500">Vendido por</p>
       <img src={LOGO} alt="Vonix Hair" className="mx-auto h-11 w-auto" />
     </footer>
     </div>
