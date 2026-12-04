@@ -141,7 +141,7 @@ export function PaymentMethods({ dark = false }: { dark?: boolean }) {
   );
 }
 
-/** Security seal: only facts that hold (HTTPS on the host, payment processed by Appmax, card tokenized in the browser). No third-party certification is claimed. */
+/** Security seal: only facts that hold (HTTPS on the host). No third-party certification is claimed. */
 export function SecuritySeal({ dark = false }: { dark?: boolean }) {
   return (
     <div role="group" aria-label="Compra segura" className={`inline-flex items-center gap-3 rounded-xl border px-3.5 py-2.5 ${dark ? "border-marquee-foreground/35 text-marquee-foreground" : "border-emerald-300 bg-emerald-50 text-emerald-950"}`}>
@@ -150,7 +150,7 @@ export function SecuritySeal({ dark = false }: { dark?: boolean }) {
       </span>
       <span className="leading-tight">
         <b className="block text-body">Compra 100% segura</b>
-        <span className="block text-small opacity-75">Conexão criptografada · pagamento processado pela Appmax</span>
+        <span className="block text-small opacity-75">Conexão criptografada</span>
       </span>
     </div>
   );
