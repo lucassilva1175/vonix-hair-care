@@ -1,5 +1,6 @@
 import { affiliatePortalUrls } from "./affiliate-portal-urls";
 import { z } from "zod";
+import { temporaryOwnerAddress } from "./affiliate-owner-roster.server";
 import { inspectAffiliateResendSenderDomain } from "./affiliate-resend-domain.server";
 import {
   affiliateAdminSameOrigin,
@@ -120,6 +121,43 @@ async function fetchPendingOwners(db: Database): Promise<PendingAffiliateOwner[]
   }
 }
 
+/** This is only the display eligibility list. The provision RPC independently
+ * rechecks authorization, account state and cooldown before any mutation. */
+async function fetchTemporaryOwners(db: Database): Promise<PendingAffiliateOwner[] | null> {
+  try {
+    const emails = temporaryOwnerAddress.options;
+    const query = new URLSearchParams({
+      select: "email,role,password_set_at,ever_activated_at,must_rotate_password",
+      role: "eq.owner",
+      email: "in.(" + emails.join(",") + ")",
+      limit: String(emails.length),
+      order: "email.asc",
+    });
+    const response = await fetch(db.url + "/rest/v1/vonix_affiliate_admin_invites?" + query, {
+      method: "GET",
+      headers: db.headers,
+      redirect: "manual",
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!response.ok) return null;
+    const rows = z
+      .array(ownerRow)
+      .max(emails.length)
+      .parse(await response.json());
+    if (new Set(rows.map((row) => row.email)).size !== rows.length) return null;
+    return rows
+      .filter(
+        (row) =>
+          temporaryOwnerAddress.safeParse(row.email).success &&
+          (row.must_rotate_password ||
+            (row.password_set_at === null && row.ever_activated_at === null)),
+      )
+      .map((row) => ({ email: row.email }));
+  } catch {
+    return null;
+  }
+}
+
 /** Owner-only, read-only provider check. No OTPs or emails are generated. */
 export async function diagnoseAffiliateOwnerSender() {
   const db = affiliateDatabaseConfig();
@@ -137,9 +175,16 @@ export async function listPendingAffiliateOwnerActivations() {
   const owners = await fetchPendingOwners(db);
   // Only an authenticated, active owner can learn that the protected query failed.
   // A forbidden caller still receives the indistinguishable, empty denied response.
-  return owners
-    ? { ok: true as const, owners }
-    : { ok: false as const, owners: [], reason: "temporarily-unavailable" as const };
+  if (!owners)
+    return { ok: false as const, owners: [], reason: "temporarily-unavailable" as const };
+  // Preserve pending invitation controls if the separate recovery query fails.
+  const temporaryOwners = await fetchTemporaryOwners(db);
+  return {
+    ok: true as const,
+    owners,
+    temporaryOwners,
+    temporaryOwnersAvailable: temporaryOwners !== null,
+  };
 }
 
 /**

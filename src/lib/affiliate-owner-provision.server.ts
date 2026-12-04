@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
+import { temporaryOwnerAddress } from "./affiliate-owner-roster.server";
 import { affiliateDatabaseConfig } from "./affiliate-database.server";
 import { affiliateActivatedOwnerStillAuthorized } from "./affiliate-owner-activation.server";
 import { consumeAffiliateRateLimit } from "./affiliate-throttle.server";
@@ -8,11 +9,7 @@ import { consumeAffiliateRateLimit } from "./affiliate-throttle.server";
  * The authenticated owner receives the result once, via a no-store response.
  * Existing users are updated in Auth Admin; no new Auth identities are created.
  */
-const target = z.enum([
-  "isabela.cpcontato@gmail.com",
-  "giovana.souza1.r@gmail.com",
-  "lucassiqueirahotmail22@gmail.com",
-]);
+
 const user = z.object({ id: z.string().uuid(), email: z.string().email() });
 const list = z.object({ users: z.array(user).max(100) });
 const denied = {
@@ -21,7 +18,7 @@ const denied = {
 };
 
 export async function provisionOwnerTemporaryPassword(rawEmail: string) {
-  const parsed = target.safeParse(rawEmail?.trim().toLowerCase());
+  const parsed = temporaryOwnerAddress.safeParse(rawEmail?.trim().toLowerCase());
   const db = affiliateDatabaseConfig();
   if (!parsed.success || !db || !(await affiliateActivatedOwnerStillAuthorized())) return denied;
   if (!(await consumeAffiliateRateLimit("admin")))

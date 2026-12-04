@@ -46,6 +46,8 @@ import {
   affiliateActivatedOwnerStillAuthorized,
 } from "@/lib/affiliate-owner-activation.server";
 
+import { temporaryOwnerAddress } from "@/lib/affiliate-owner-roster.server";
+
 const root = "https://jewbzrbbvxyqmxqbrwrq.supabase.co";
 const live = "https://vonixhair.com/acesso-equipe-afiliadas";
 const email = "pending.owner@example.invalid";
@@ -149,12 +151,14 @@ describe("owner-mediated one-time activation without transactional email", () =>
   });
 
   it("returns only pending already-invited owners to a verified activated owner", async () => {
-    const fetcher = mockFetch(Response.json(owner), Response.json(pending));
+    const fetcher = mockFetch(Response.json(owner), Response.json(pending), Response.json([]));
     expect(await listPendingAffiliateOwnerActivations()).toEqual({
       ok: true,
       owners: [{ email }],
+      temporaryOwners: [],
+      temporaryOwnersAvailable: true,
     });
-    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher).toHaveBeenCalledTimes(3);
     expect(fetcher.mock.calls[1]![0]).toContain("password_set_at=is.null");
     expect(fetcher.mock.calls[1]![0]).toContain("ever_activated_at=is.null");
     expect(fetcher.mock.calls[1]![0]).toContain("role=eq.owner");
@@ -403,5 +407,71 @@ describe("current-owner authorization for irreversible applicant erasure", () =>
     gates.rate.mockResolvedValue(false);
     expect(await affiliateActivatedOwnerStillAuthorized()).toBe(false);
     expect(fetcher).not.toHaveBeenCalled();
+  });
+});
+
+it("returns only emergency-allowlisted owners requiring activation or rotation", async () => {
+  const [first, second] = temporaryOwnerAddress.options;
+  const row = {
+    role: "owner",
+    password_set_at: null,
+    ever_activated_at: null,
+    must_rotate_password: false,
+  };
+  const fetcher = mockFetch(
+    Response.json(owner),
+    Response.json(pending),
+    Response.json([
+      { ...row, email: first },
+      {
+        ...row,
+        email: second,
+        password_set_at: "2026-11-10T19:00:00+00:00",
+        ever_activated_at: "2026-11-10T19:00:00+00:00",
+      },
+      { ...row, email },
+    ]),
+  );
+  const result = await listPendingAffiliateOwnerActivations();
+  expect(result).toEqual({
+    ok: true,
+    owners: [{ email }],
+    temporaryOwners: [{ email: first }],
+    temporaryOwnersAvailable: true,
+  });
+  expect(new URL(fetcher.mock.calls[2]![0]).searchParams.get("email")).toBe(
+    "in.(" + temporaryOwnerAddress.options.join(",") + ")",
+  );
+  expect(fetcher.mock.calls[2]![1].method).toBe("GET");
+});
+it("retains invitation controls but fails closed for unavailable recovery roster", async () => {
+  mockFetch(Response.json(owner), Response.json(pending), new Response(null, { status: 503 }));
+  expect(await listPendingAffiliateOwnerActivations()).toEqual({
+    ok: true,
+    owners: [{ email }],
+    temporaryOwners: null,
+    temporaryOwnersAvailable: false,
+  });
+});
+it("includes an allowlisted account still required to rotate its provisional password", async () => {
+  const email = temporaryOwnerAddress.options[0];
+  mockFetch(
+    Response.json(owner),
+    Response.json([]),
+    Response.json([
+      {
+        email,
+        role: "owner",
+        password_set_at: "2026-11-10T19:00:00+00:00",
+        ever_activated_at: null,
+        must_rotate_password: true,
+      },
+    ]),
+  );
+  expect(await listPendingAffiliateOwnerActivations()).toEqual({
+    ok: true,
+    owners: [],
+    temporaryOwners: [{ email }],
+    temporaryOwnersAvailable: true,
   });
 });

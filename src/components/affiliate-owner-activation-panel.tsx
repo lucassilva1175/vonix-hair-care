@@ -92,6 +92,8 @@ const senderMessages: Record<string, string> = {
  */
 export function AffiliateOwnerActivationPanel() {
   const [owners, setOwners] = useState<PendingOwner[] | null>(null);
+  const [temporaryOwners, setTemporaryOwners] = useState<PendingOwner[] | null>(null);
+  const [batchTotal, setBatchTotal] = useState(0);
   const [available, setAvailable] = useState(false);
   const [initialError, setInitialError] = useState(false);
   const [initialRetry, setInitialRetry] = useState(0);
@@ -130,6 +132,8 @@ export function AffiliateOwnerActivationPanel() {
       setFailure("");
       setSenderStatus(null);
       setOwners(null);
+      setTemporaryOwners(null);
+      setBatchTotal(0);
       setAvailable(false);
       setBusy(false);
       setSenderBusy(false);
@@ -173,6 +177,7 @@ export function AffiliateOwnerActivationPanel() {
           setInitialError(false);
           setAvailable(true);
           setOwners(result.owners);
+          setTemporaryOwners(result.temporaryOwners ?? null);
         } else {
           // Never show invitees on failure; only the authorized server's
           // transient-failure category can expose a retry affordance.
@@ -273,6 +278,7 @@ export function AffiliateOwnerActivationPanel() {
       }
       setInitialError(false);
       setOwners(result.owners);
+      setTemporaryOwners(result.temporaryOwners ?? null);
     } catch {
       if (epoch !== visibilityEpoch.current || pageHidden()) return;
       setAvailable(false);
@@ -385,7 +391,8 @@ export function AffiliateOwnerActivationPanel() {
       generatedPassword ||
       generatedBatch.length ||
       pageHidden() ||
-      !confirmedPrivateRecipient
+      !confirmedPrivateRecipient ||
+      !temporaryOwners?.some((owner) => owner.email === email)
     )
       return;
     const epoch = visibilityEpoch.current;
@@ -431,7 +438,7 @@ export function AffiliateOwnerActivationPanel() {
   }
 
   /** Owner-reviewed batch: each password remains browser-memory-only until copied. */
-  async function regenerateThreeOwnerPasswords() {
+  async function regenerateEligibleOwnerPasswords() {
     if (
       busy ||
       actionInFlight.current ||
@@ -440,7 +447,8 @@ export function AffiliateOwnerActivationPanel() {
       generatedPassword ||
       generatedBatch.length ||
       pageHidden() ||
-      !confirmedPrivateRecipient
+      !confirmedPrivateRecipient ||
+      !temporaryOwners?.length
     )
       return;
     const epoch = visibilityEpoch.current;
@@ -454,11 +462,8 @@ export function AffiliateOwnerActivationPanel() {
     setFailure("");
     setMessage("");
     const ready: TemporaryCredentials[] = [];
-    const targets = [
-      "isabela.cpcontato@gmail.com",
-      "giovana.souza1.r@gmail.com",
-      "lucassiqueirahotmail22@gmail.com",
-    ] as const;
+    const targets = temporaryOwners.map((owner) => owner.email);
+    setBatchTotal(targets.length);
     try {
       for (const email of targets) {
         if (!current()) return;
@@ -481,7 +486,7 @@ export function AffiliateOwnerActivationPanel() {
       }
       if (current() && ready.length === targets.length) {
         setMessage(
-          "As três senhas foram renovadas. Copie todos os acessos antes de sair desta aba. " +
+          "As senhas selecionadas foram renovadas. Copie todos os acessos antes de sair desta aba. " +
             "Cada titular deverá trocar sua senha no primeiro login.",
         );
       }
@@ -796,7 +801,11 @@ export function AffiliateOwnerActivationPanel() {
                 <button
                   type="button"
                   disabled={
-                    busy || !!generated || !!generatedPassword || !confirmedPrivateRecipient
+                    busy ||
+                    !!generated ||
+                    !!generatedPassword ||
+                    !confirmedPrivateRecipient ||
+                    !temporaryOwners?.some((owner) => owner.email === person.email)
                   }
                   onClick={() => void generateTemporaryPassword(person.email)}
                   className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--vx-rule-strong)] bg-[var(--vx-surface)] px-5 text-sm font-bold text-[var(--vx-ink)] disabled:opacity-50"
@@ -827,12 +836,29 @@ export function AffiliateOwnerActivationPanel() {
         </ul>
       )}
       <div className="mt-5 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-5">
-        <h3 className="font-display text-xl">Entregar os três acessos juntos</h3>
+        <h3 className="font-display text-xl">Entregar acessos provisórios juntos</h3>
         <p className="mt-2 text-sm leading-relaxed text-[var(--vx-muted)]">
-          Renova as senhas provisórias das três contas já autorizadas e mostra cada e-mail com sua
-          senha para cópia única. Senhas anteriores deixam de funcionar. Não navegue para outra aba
-          antes de copiar: por segurança, os dados serão ocultados.
+          Renova as senhas provisórias das contas elegíveis retornadas pelo servidor e mostra cada
+          e-mail com sua senha para cópia única. Senhas anteriores deixam de funcionar. Não navegue
+          para outra aba antes de copiar: por segurança, os dados serão ocultados.
         </p>
+        {!!temporaryOwners?.length && (
+          <ul
+            aria-label="Destinatários do lote"
+            className="mt-3 space-y-1 text-sm text-[var(--vx-ink)]"
+          >
+            {temporaryOwners.map(({ email }) => (
+              <li key={email} className="break-all">
+                {email}
+              </li>
+            ))}
+          </ul>
+        )}
+        {temporaryOwners?.length === 0 && (
+          <p className="mt-3 text-sm text-[var(--vx-muted)]">
+            Nenhuma conta elegível para senha provisória.
+          </p>
+        )}
         <button
           type="button"
           disabled={
@@ -840,13 +866,16 @@ export function AffiliateOwnerActivationPanel() {
             !!generated ||
             !!generatedPassword ||
             generatedBatch.length > 0 ||
-            !confirmedPrivateRecipient
+            !confirmedPrivateRecipient ||
+            !temporaryOwners?.length
           }
-          onClick={() => void regenerateThreeOwnerPasswords()}
+          onClick={() => void regenerateEligibleOwnerPasswords()}
           className="mt-4 min-h-12 w-full rounded-full bg-[var(--vx-ink)] px-5 font-semibold text-[var(--vx-on-accent)] disabled:opacity-60"
         >
           <LockKeyhole className="mr-2 inline h-4 w-4" />
-          {busy ? "Gerando credenciais..." : "Gerar e reunir as 3 senhas temporárias"}
+          {busy
+            ? "Gerando credenciais..."
+            : "Gerar e reunir senhas temporárias (" + (temporaryOwners?.length ?? 0) + ")"}
         </button>
       </div>
       {generatedBatch.length > 0 && (
@@ -856,7 +885,7 @@ export function AffiliateOwnerActivationPanel() {
           className="mt-4 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-5"
         >
           <h3 className="font-display text-xl">
-            Credenciais individuais: {generatedBatch.length} de 3
+            Credenciais individuais: {generatedBatch.length} de {batchTotal}
           </h3>
           <p className="mt-2 text-sm text-[var(--vx-muted)]">
             Confirme cada destinatário antes de compartilhar. A senha expira após a troca
@@ -895,6 +924,11 @@ export function AffiliateOwnerActivationPanel() {
           </button>
         </div>
       )}
+      {temporaryOwners === null && (
+        <p role="status" className="mt-3 text-sm text-[var(--vx-muted)]">
+          Lista de senhas provisórias indisponível. Atualize os convites antes de provisionar.
+        </p>
+      )}
       <details className="mt-4 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-4">
         <summary className="cursor-pointer text-sm font-semibold text-[var(--vx-ink)]">
           Recuperar senha provisória que não foi copiada
@@ -904,13 +938,7 @@ export function AffiliateOwnerActivationPanel() {
           reemissão invalida a senha anterior e pode exigir o intervalo de segurança.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
-          {(
-            [
-              "isabela.cpcontato@gmail.com",
-              "giovana.souza1.r@gmail.com",
-              "lucassiqueirahotmail22@gmail.com",
-            ] as const
-          ).map((email) => (
+          {(temporaryOwners ?? []).map(({ email }) => (
             <button
               key={email}
               type="button"
