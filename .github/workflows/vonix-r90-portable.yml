@@ -1,0 +1,52 @@
+name: Vonix R90 - isolated portable hosting acceptance
+on:
+  push:
+    branches: [review/vonix-r90-portable-acceptance]
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Preserve isolated harness and checkout exact R89
+        shell: bash
+        run: |
+          cp -R .github/vonix-r90 "$RUNNER_TEMP/vonix-r90-controls"
+          git checkout --detach d7d31cf55946a6abd67f8327b1fefc2709d20b40
+          test "$(git rev-parse HEAD)" = d7d31cf55946a6abd67f8327b1fefc2709d20b40
+          test "$(git rev-parse HEAD^{tree})" = 966ebf2a7b4e490f7da09a8a781da1e2cbd78dc9
+          test -z "$(git status --porcelain)"
+          git rev-parse HEAD HEAD^{tree}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - name: Install exact application dependencies
+        run: bun install --frozen-lockfile
+      - name: Compile exact R89
+        run: bun run build
+      - name: Verify compiled privacy contract
+        run: node scripts/qa-affiliate-compiled-privacy.cjs
+      - name: Install isolated pinned runtime
+        run: npm ci --prefix "$RUNNER_TEMP/vonix-r90-controls" --no-audit --no-fund
+      - name: Assemble immutable portable candidate
+        run: node "$RUNNER_TEMP/vonix-r90-controls/assemble.mjs" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/vonix-r90-stage" "$RUNNER_TEMP/vonix-r90-controls"
+      - name: Run anonymous native acceptance without production network
+        run: R90_RUNTIME="$RUNNER_TEMP/vonix-r90-controls" node "$RUNNER_TEMP/vonix-r90-stage/accept-native.mjs"
+      - name: Retain hash inventory and acceptance receipt only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vonix-r90-portable-evidence
+          path: |
+            ${{ runner.temp }}/vonix-r90-stage/MANIFEST.json
+            ${{ runner.temp }}/vonix-r90-stage/NATIVE-RECEIPT.json
+          if-no-files-found: warn
+          retention-days: 3

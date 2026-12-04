@@ -1,0 +1,19 @@
+{
+  "name": "vonix-affiliate-qa-r90",
+  "main": "ingress-single.mjs",
+  "compatibility_date": "2026-11-30",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "vars": {
+    "STAGING_REVISION": "r90-d7d31cf55946a6abd67f8327b1fefc2709d20b40",
+    "STAGING_INGRESS": "https://vonix-affiliate-qa-r90.test-account.workers.dev"
+  },
+  "compatibility_flags": [
+    "nodejs_compat"
+  ]
+}
