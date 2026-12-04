@@ -1,3 +1,4 @@
+import { isJt } from "@/lib/shipping-pick";
 import { useSyncExternalStore } from "react";
 import raw from "@/data/products.json";
 import teste from "@/data/teste-precos.json";
@@ -523,7 +524,7 @@ export function complementsFor(cartSlugs: string[], max = 3): Product[] {
  * e prazo em faixa ("2 a 3 dias úteis"), sem nunca prometer menos do que o prazo real da cotação.
  */
 export function shippingText(o: { company: string; name: string; days: number; free: boolean }) {
-  if (!o.free) return { title: `${o.company} ${o.name}`, eta: `até ${o.days} dias úteis` };
+  if (!o.free) return { title: isJt(o.company) ? "J&T Express" : `${o.company} ${o.name}`, eta: o.days === 1 ? "até 1 dia útil" : `até ${o.days} dias úteis` };
   const eta = o.days <= 3 ? "2 a 3 dias úteis" : `${o.days - 1} a ${o.days} dias úteis`;
   return { title: "Frete grátis", eta };
 }

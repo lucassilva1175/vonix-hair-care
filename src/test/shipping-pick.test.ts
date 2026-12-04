@@ -71,3 +71,28 @@ describe("pickThreeShipping", () => {
     expect(pickThreeShipping([q(1, "Correios", "SEDEX", 79, 3), q(4, "JeT", "Standard", 16, 8)])).toHaveLength(2);
   });
 });
+
+import { pickStoreAndPaidShipping } from "@/lib/shipping-pick";
+import { shippingText } from "@/lib/store";
+
+describe("frete grátis: pagar pela SEDEX ou J&T Express", () => {
+  const q = (id: number, company: string, name: string, price: number, days: number) => ({ id, company, name, price, days });
+  const cot = [
+    q(1, "Correios", "PAC", 15, 8),
+    q(2, "Jadlog", ".Package", 16, 4),
+    q(3, "JeT", "Standard", 24, 3),
+    q(4, "Correios", "SEDEX", 40, 2),
+    q(5, "Jadlog", ".Com", 90, 1),
+  ];
+  it("oferece a grátis, a J&T e a SEDEX, com o preço da cotação mais o acréscimo", () => {
+    const r = pickStoreAndPaidShipping(cot, 0, 5);
+    expect(r.map((x) => [x.id, x.price, x.free])).toEqual([[4, 45, false], [3, 29, false], [1, 0, true]]);
+  });
+  it("não cobra por SEDEX ou J&T que não chegam antes da grátis", () => {
+    const r = pickStoreAndPaidShipping([q(1, "JeT", "Standard", 12, 2), q(2, "Correios", "SEDEX", 40, 2)], 0, 5);
+    expect(r.map((x) => [x.id, x.free])).toEqual([[1, true]]);
+  });
+  it("a J&T aparece com o nome conhecido e o prazo de 1 dia no singular", () => {
+    expect(shippingText({ company: "JeT", name: "Standard", days: 1, free: false })).toEqual({ title: "J&T Express", eta: "até 1 dia útil" });
+  });
+});
