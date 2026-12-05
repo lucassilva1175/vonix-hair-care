@@ -42,6 +42,7 @@ import {
   reviewAffiliateApplication,
 } from "@/lib/affiliate-functions";
 import { receiveAffiliateMailWorker } from "@/routes/api.internal.affiliate-mail-worker";
+import { AFFILIATE_RELEASE_MARKER } from "@/lib/affiliate-release-id.server";
 
 type Row = Record<string, unknown> & {
   id: string;
@@ -609,7 +610,10 @@ async function ticket(scope: "public" | "staff"): Promise<Ticket> {
 const worker = (method = "POST", auth = workerKey) =>
   new Request("https://vonixhair.com/api/internal/affiliate-mail-worker", {
     method,
-    headers: { authorization: "Bearer " + auth },
+    headers: {
+      authorization: "Bearer " + auth,
+      "x-vonix-worker-release": AFFILIATE_RELEASE_MARKER,
+    },
   });
 let fixture: Fixture;
 beforeEach(() => {

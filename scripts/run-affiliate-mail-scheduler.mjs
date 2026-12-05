@@ -1,4 +1,5 @@
 import { pathToFileURL } from "node:url";
+import { readFileSync } from "node:fs";
 
 const endpoint = "https://vonixhair.com/api/internal/affiliate-mail-worker";
 const MAX_BATCH = 5;
@@ -14,6 +15,7 @@ const exactJson = (response) =>
 // No configurable URL, redirects, retries, raw response logs or credentials in argv.
 export async function runAffiliateMailScheduler({
   secret,
+  expectedRelease,
   mode = "probe",
   enabled = false,
   fetchImpl = globalThis.fetch,
@@ -23,11 +25,14 @@ export async function runAffiliateMailScheduler({
   if (typeof secret !== "string" || secret.length < 24 || /\s/.test(secret))
     throw new Error("worker_secret_missing_or_invalid");
 
+  if (typeof expectedRelease !== "string" || !/^r77-[a-f0-9]{64}$/.test(expectedRelease))
+    throw new Error("worker_release_missing_or_invalid");
+
   async function request(method) {
     try {
       return await fetchImpl(endpoint, {
         method,
-        headers: { authorization: "Bearer " + secret },
+        headers: { authorization: "Bearer " + secret, "x-vonix-worker-release": expectedRelease },
         redirect: "error",
         cache: "no-store",
         signal: AbortSignal.timeout(method === "HEAD" ? 15000 : 120000),
@@ -42,6 +47,7 @@ export async function runAffiliateMailScheduler({
   if (
     probe.status !== 204 ||
     probe.headers.get("x-vonix-worker-probe") !== "authenticated-v1" ||
+    probe.headers.get("x-vonix-worker-release") !== expectedRelease ||
     probe.redirected ||
     !privateNoStore(probe)
   ) {
@@ -52,6 +58,7 @@ export async function runAffiliateMailScheduler({
   const response = await request("POST");
   if (
     response.status !== 200 ||
+    response.headers.get("x-vonix-worker-release") !== expectedRelease ||
     response.redirected ||
     !privateNoStore(response) ||
     !exactJson(response)
@@ -110,7 +117,17 @@ export async function runAffiliateMailScheduler({
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const mode = process.argv[2] ?? "probe";
   try {
+    // Read the exact trusted checked-out source; no external revision override.
+    const source = readFileSync(
+      new URL("../src/lib/affiliate-release-id.server.ts", import.meta.url),
+      "utf8",
+    );
+    const matches = [
+      ...source.matchAll(/export const AFFILIATE_RELEASE_MARKER\s*=\s*"(r77-[a-f0-9]{64})";/g),
+    ];
+    if (matches.length !== 1) throw new Error("worker_release_source_invalid");
     const result = await runAffiliateMailScheduler({
+      expectedRelease: matches[0][1],
       secret: process.env.VONIX_AFFILIATE_MAIL_WORKER_SECRET,
       enabled: process.env.VONIX_AFFILIATE_MAIL_SCHEDULE_ENABLED === "true",
       mode,

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { env } from "@/lib/env.server";
+import { AFFILIATE_RELEASE_MARKER } from "@/lib/affiliate-release-id.server";
 import { secureEqual, processAffiliateEmails } from "@/lib/affiliate-applications.server";
 
 import {
@@ -26,12 +27,23 @@ export async function receiveAffiliateMailWorker(request: Request): Promise<Resp
   if (request.method === "HEAD") {
     return new Response(null, {
       status: 204,
-      headers: { ...privateHeaders, "x-vonix-worker-probe": "authenticated-v1" },
+      headers: {
+        ...privateHeaders,
+        "x-vonix-worker-probe": "authenticated-v1",
+        "x-vonix-worker-release": AFFILIATE_RELEASE_MARKER,
+      },
     });
+  }
+  // Bind mutation to the deployed revision as well as the authorized secret.
+  // A release can change between the read-only probe and POST.
+  if (request.headers.get("x-vonix-worker-release") !== AFFILIATE_RELEASE_MARKER) {
+    return new Response("worker revision mismatch", { status: 409, headers: privateHeaders });
   }
   try {
     const result = await processAffiliateEmails(5);
-    return Response.json(result, { headers: privateHeaders });
+    return Response.json(result, {
+      headers: { ...privateHeaders, "x-vonix-worker-release": AFFILIATE_RELEASE_MARKER },
+    });
   } catch {
     return new Response("worker unavailable", { status: 503, headers: privateHeaders });
   }

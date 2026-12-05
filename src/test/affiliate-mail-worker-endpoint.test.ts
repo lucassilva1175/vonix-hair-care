@@ -8,11 +8,19 @@ vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (config: unknown) => config,
 }));
 import { receiveAffiliateMailWorker } from "@/routes/api.internal.affiliate-mail-worker";
+import { AFFILIATE_RELEASE_MARKER } from "@/lib/affiliate-release-id.server";
 const secret = "synthetic-worker-secret-not-real";
-function request(auth?: string, method = "POST") {
+function request(
+  auth?: string,
+  method = "POST",
+  release: string | null = AFFILIATE_RELEASE_MARKER,
+) {
   return new Request("https://example.invalid/api/internal/affiliate-mail-worker", {
     method,
-    headers: auth ? { authorization: auth } : {},
+    headers: {
+      ...(auth ? { authorization: auth } : {}),
+      ...(release === null ? {} : { "x-vonix-worker-release": release }),
+    },
   });
 }
 function privateResponse(response: Response) {
@@ -52,6 +60,7 @@ describe("C180 — authenticated notification worker boundary", () => {
     worker.process.mockResolvedValue({ sent: 2, failed: 1, configured: true });
     const response = await receiveAffiliateMailWorker(request("Bearer " + secret));
     expect(response.status).toBe(200);
+    expect(response.headers.get("x-vonix-worker-release")).toBe(AFFILIATE_RELEASE_MARKER);
     privateResponse(response);
     expect(await response.json()).toEqual({ sent: 2, failed: 1, configured: true });
     expect(worker.process).toHaveBeenCalledExactlyOnceWith(5);
@@ -60,11 +69,24 @@ describe("C180 — authenticated notification worker boundary", () => {
     const denied = await receiveAffiliateMailWorker(request(undefined, "HEAD"));
     expect(denied.status).toBe(401);
     expect(denied.headers.get("x-vonix-worker-probe")).toBeNull();
+    expect(denied.headers.get("x-vonix-worker-release")).toBeNull();
     const response = await receiveAffiliateMailWorker(request("Bearer " + secret, "HEAD"));
     expect(response.status).toBe(204);
     expect(response.headers.get("x-vonix-worker-probe")).toBe("authenticated-v1");
+    expect(response.headers.get("x-vonix-worker-release")).toBe(AFFILIATE_RELEASE_MARKER);
     expect(await response.text()).toBe("");
     privateResponse(response);
+    expect(worker.process).not.toHaveBeenCalled();
+  });
+  it("rejects a stale or absent revision before touching the mail queue", async () => {
+    for (const release of [null, "r77-" + "0".repeat(64), "invalid"]) {
+      const response = await receiveAffiliateMailWorker(
+        request("Bearer " + secret, "POST", release),
+      );
+      expect(response.status).toBe(409);
+      privateResponse(response);
+      expect(response.headers.get("x-vonix-worker-release")).toBeNull();
+    }
     expect(worker.process).not.toHaveBeenCalled();
   });
   it("returns a generic private 503 without leaking provider errors", async () => {

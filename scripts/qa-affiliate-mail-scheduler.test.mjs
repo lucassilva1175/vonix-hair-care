@@ -1,15 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runAffiliateMailScheduler as run } from "./run-affiliate-mail-scheduler.mjs";
+import { runAffiliateMailScheduler } from "./run-affiliate-mail-scheduler.mjs";
+const expectedRelease = "r77-" + "a".repeat(64);
+const run = (options) => runAffiliateMailScheduler({ expectedRelease, ...options });
 
 const secret = "synthetic-worker-secret-not-real";
 const validProbe = () =>
   new Response(null, {
     status: 204,
-    headers: { "x-vonix-worker-probe": "authenticated-v1", "cache-control": "private, no-store" },
+    headers: {
+      "x-vonix-worker-probe": "authenticated-v1",
+      "cache-control": "private, no-store",
+      "x-vonix-worker-release": expectedRelease,
+    },
   });
 const response = (value) =>
-  Response.json(value, { headers: { "cache-control": "private, no-store" } });
+  Response.json(value, {
+    headers: { "cache-control": "private, no-store", "x-vonix-worker-release": expectedRelease },
+  });
 function fixture(...responses) {
   const calls = [];
   const fetchImpl = async (url, options) => {
@@ -18,6 +26,7 @@ function fixture(...responses) {
     assert.equal(options.redirect, "error");
     assert.equal(options.cache, "no-store");
     assert.equal(options.headers.authorization, "Bearer " + secret);
+    assert.equal(options.headers["x-vonix-worker-release"], expectedRelease);
     const next = responses.shift();
     if (next instanceof Error) throw next;
     return next;
@@ -44,6 +53,8 @@ test("no network with absent secret, invalid mode or disabled processing", async
     { secret: "" },
     { secret, mode: "unexpected" },
     { secret, mode: "process" },
+    { secret, expectedRelease: undefined },
+    { secret, expectedRelease: "bad" },
   ]) {
     await assert.rejects(run({ ...options, fetchImpl: f.fetchImpl }));
   }
@@ -54,6 +65,18 @@ test("processing requires verified deployment marker and cannot follow redirects
   for (const invalid of [
     new Response(null, { status: 401 }),
     new Response(null, { status: 204 }),
+    new Response(null, {
+      status: 204,
+      headers: {
+        "x-vonix-worker-probe": "authenticated-v1",
+        "cache-control": "private, no-store",
+        "x-vonix-worker-release": "r77-" + "b".repeat(64),
+      },
+    }),
+    new Response(null, {
+      status: 204,
+      headers: { "x-vonix-worker-probe": "authenticated-v1", "cache-control": "private, no-store" },
+    }),
     new Response(null, {
       status: 204,
       headers: { "x-vonix-worker-probe": "authenticated-v1", "cache-control": "x-no-store" },
@@ -88,6 +111,19 @@ test("one bounded POST and only aggregate output after probe", async () => {
 test("ambiguous response never retries and cannot expose response details", async () => {
   for (const invalid of [
     new Error("private provider detail"),
+    new Response("worker revision mismatch", {
+      status: 409,
+      headers: { "cache-control": "private, no-store" },
+    }),
+    Response.json(
+      { sent: 0, failed: 0, configured: true },
+      {
+        headers: {
+          "cache-control": "private, no-store",
+          "x-vonix-worker-release": "r77-" + "b".repeat(64),
+        },
+      },
+    ),
     response({ sent: 6, failed: 0, configured: true }),
     response({ sent: 1, failed: 0, configured: false }),
     response({ sent: 0, failed: 0, configured: true, recipient: "private" }),
