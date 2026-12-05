@@ -177,3 +177,27 @@ test("blocks recruitment-only hosting override even with correct revision and pr
   assert.equal(r.privacy.findings.referrer_policy, 2);
   assert.equal(r.status, "BLOCKED");
 });
+
+import { markerForManifest, markerSource } from "./affiliate-candidate-marker.mjs";
+
+test("candidate marker tracks exact tree entries without hashing itself", () => {
+  const markerPath = "src/lib/affiliate-release-id.server.ts";
+  const row = (path, hash = "a", mode = "100644") =>
+    mode + " blob " + hash.repeat(40) + "\t" + path + "\0";
+  const manifest = (markerHash = "a", assetHash = "b", mode = "100644") =>
+    row("public/images/product.webp", assetHash, mode) + row(markerPath, markerHash);
+  const original = markerForManifest(manifest());
+  assert.match(original, /^r77-[a-f0-9]{64}$/);
+  assert.equal(markerForManifest(manifest("c")), original);
+  assert.notEqual(markerForManifest(manifest("a", "c")), original);
+  assert.notEqual(markerForManifest(manifest("a", "b", "100755")), original);
+  assert.notEqual(
+    markerForManifest(row("public/images/other.webp", "b") + row(markerPath)),
+    original,
+  );
+  assert.throws(() => markerForManifest(row(markerPath)), /incomplete_manifest/);
+  assert.throws(() => markerForManifest(manifest() + row(markerPath)), /duplicate_tree_path/);
+  assert.throws(() => markerForManifest(manifest().slice(0, -1)), /unterminated_manifest/);
+  assert.match(markerSource(original), new RegExp(original));
+  assert.throws(() => markerSource("bad"), /invalid_marker/);
+});
