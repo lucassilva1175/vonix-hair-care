@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { linkBling } from "./bling-token.server";
 import { env } from "./env.server";
 import { igual, jornadaEnabled, lerPainel } from "./jornada.server";
 import { lerGastoMeta } from "./meta-gasto.server";
@@ -47,7 +48,14 @@ export const getJornada = createServerFn({ method: "POST" })
       return {
         ok: true as const,
         cracha: criarCracha(),
-        painel: { ...painel, gastoMeta: meta.gasto, gastoAviso: meta.aviso, ligacoes },
+        painel: {
+          ...painel,
+          gastoMeta: meta.gasto,
+          gastoAviso: meta.aviso,
+          ligacoes,
+          // Fora do cache: o selo do endereço vence em 15 minutos.
+          blingAutorizar: ligacoes.bling.autorizar ? linkBling() : "",
+        },
       };
     } catch (e) {
       console.error("[jornada]", (e as Error).message);

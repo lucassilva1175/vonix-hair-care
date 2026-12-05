@@ -68,3 +68,11 @@ export function seloBlingVale(selo: string, agora = Date.now()) {
   const b = Buffer.from(assinar(ate));
   return a.length === b.length && timingSafeEqual(a, b);
 }
+
+/** Tela de autorização do Bling. Só vai para quem já entrou no painel. */
+export const linkBling = () =>
+  `https://www.bling.com.br/Api/v3/oauth/authorize?${new URLSearchParams({
+    response_type: "code",
+    client_id: env("BLING_CLIENT_ID"),
+    state: criarSeloBling(),
+  })}`;

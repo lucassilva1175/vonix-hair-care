@@ -42,7 +42,6 @@ import {
   Vazio,
 } from "@/components/painel/pecas";
 import { Configuracoes, Integracoes, Uso } from "@/components/painel/sistema";
-import { getLinkBling } from "@/lib/bling.functions";
 import {
   Campanhas,
   Eventos,
@@ -101,6 +100,7 @@ type Lido = Painel & {
   gastoMeta?: GastoMeta | null;
   gastoAviso?: string;
   ligacoes?: Ligacoes;
+  blingAutorizar?: string;
   recorte?: string;
 };
 
@@ -588,15 +588,7 @@ function Jornada() {
                 <Integracoes
                   painel={painel}
                   ligacoes={painel.ligacoes}
-                  conectarBling={async () => {
-                    try {
-                      const r = await getLinkBling({ data: { cracha: guardado(CRACHA_KEY) } });
-                      if (r.ok) window.location.assign(r.url);
-                      else setError(r.reason);
-                    } catch {
-                      setError("Não consegui abrir o Bling. Tente de novo.");
-                    }
-                  }}
+                  blingAutorizar={painel.blingAutorizar}
                   meta={meta}
                   aviso={painel.gastoAviso ?? ""}
                   lido={lido}

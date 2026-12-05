@@ -19,10 +19,10 @@ export function Integracoes({
   lido,
   demo,
   ligacoes,
-  conectarBling,
+  blingAutorizar,
 }: {
   ligacoes?: Ligacoes | undefined;
-  conectarBling?: () => void;
+  blingAutorizar?: string | undefined;
   painel: Painel;
   meta: GastoMeta | null;
   aviso: string;
@@ -106,10 +106,10 @@ export function Integracoes({
                 {rotulo}
               </span>
               {!demo && <span className={`break-words text-small ${fraco}`}>{texto}</span>}
-              {!demo && nome === "Bling" && ligacoes?.bling.autorizar && conectarBling && (
-                <button type="button" className={`justify-self-start ${botao}`} onClick={conectarBling}>
+              {!demo && nome === "Bling" && blingAutorizar && (
+                <a className={`justify-self-start ${botao}`} href={blingAutorizar}>
                   Conectar Bling
-                </button>
+                </a>
               )}
             </li>
           );
