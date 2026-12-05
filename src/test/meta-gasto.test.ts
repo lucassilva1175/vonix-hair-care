@@ -34,7 +34,7 @@ describe("gasto lido da Meta", () => {
     vi.stubGlobal("fetch", f);
     const r = await lerGastoMeta(7, AGORA);
     expect(r.gasto).toEqual({ total: 16.3, porAnuncio: { video: 15.3, foto: 1 } });
-    expect(urls[0]).toContain("/act_123456789/insights");
+    expect(urls[0]).toContain("/v27.0/act_123456789/insights");
     expect(decodeURIComponent(urls[0]!)).toContain('"since":"2026-11-29","until":"2026-12-05"');
     expect(urls.join()).not.toContain("chave-de-teste");
     await lerGastoMeta(7, AGORA + 60_000);
@@ -43,12 +43,14 @@ describe("gasto lido da Meta", () => {
 
   it("recusa a conta que não é da Vonix e avisa quando a Meta nega", async () => {
     ligar("274685547248682");
-    const f = vi.fn(async () => new Response("{}", { status: 401 }));
+    const f = vi.fn(async () => new Response(JSON.stringify({ error: { code: 190, message: "chave-de-teste" } }), { status: 401 }));
     vi.stubGlobal("fetch", f);
     expect((await lerGastoMeta(7, AGORA)).aviso).toContain("não é o da Vonix");
     expect(f).not.toHaveBeenCalled();
     ligar();
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    expect(await lerGastoMeta(7, AGORA)).toMatchObject({ gasto: null, aviso: expect.stringContaining("A Meta não respondeu") });
+    const r = await lerGastoMeta(7, AGORA);
+    expect(r).toMatchObject({ gasto: null, aviso: expect.stringContaining("A Meta não respondeu o gasto (código 190)") });
+    expect(r.aviso).not.toContain("chave-de-teste");
   });
 });
