@@ -10,6 +10,8 @@ export type LeituraGasto = { gasto: GastoMeta | null; aviso: string };
 
 /** Conta que não é da Vonix: nunca entra no painel. */
 const CONTA_PROIBIDA = "274685547248682";
+/** A Meta aposenta versões da API de anúncios em cerca de um ano: conferir o changelog quando o gasto parar. */
+const VERSAO = "v27.0";
 const GUARDA = 5 * 60_000;
 const lembrado = new Map<string, { quando: number; leitura: LeituraGasto }>();
 
@@ -32,12 +34,16 @@ export async function lerGastoMeta(dias: number, agora = Date.now()): Promise<Le
 
   try {
     const consulta = new URLSearchParams({ level: "ad", fields: "ad_name,spend", time_range: JSON.stringify({ since: desde, until: ate }), limit: "500" });
-    let url: string | undefined = `https://graph.facebook.com/v21.0/act_${conta}/insights?${consulta}`;
+    let url: string | undefined = `https://graph.facebook.com/${VERSAO}/act_${conta}/insights?${consulta}`;
     const porAnuncio: Record<string, number> = {};
     let total = 0;
     for (let pagina = 0; url && pagina < 10; pagina++) {
       const r: Response = await fetch(url, { headers: { authorization: `Bearer ${chave}` }, signal: AbortSignal.timeout(8000) });
-      if (!r.ok) throw new Error(`meta ${r.status}`);
+      if (!r.ok) {
+        // Só o número do erro: o texto da Meta pode repetir o que foi enviado.
+        const codigo = ((await r.json().catch(() => null)) as { error?: { code?: unknown } } | null)?.error?.code;
+        throw new Error(typeof codigo === "number" ? `código ${codigo}` : `resposta ${r.status}`);
+      }
       const corpo = (await r.json()) as Resposta;
       for (const l of corpo.data ?? []) {
         const valor = Number(l.spend) || 0;
@@ -51,8 +57,8 @@ export async function lerGastoMeta(dias: number, agora = Date.now()): Promise<Le
     lembrado.set(memoria, { quando: agora, leitura });
     return leitura;
   } catch (e) {
-    // Só o código do erro: a resposta da Meta pode repetir o que foi enviado.
-    console.error("[meta-gasto]", (e as Error).message);
-    return { gasto: null, aviso: "A Meta não respondeu o gasto. Confira se a chave ainda vale e tem a permissão de leitura de anúncios." };
+    const motivo = /^(código|resposta) d+$/.test((e as Error).message) ? (e as Error).message : "sem resposta";
+    console.error("[meta-gasto]", motivo);
+    return { gasto: null, aviso: `A Meta não respondeu o gasto (${motivo}). Confira se a chave ainda vale e tem a permissão de leitura de anúncios.` };
   }
 }
