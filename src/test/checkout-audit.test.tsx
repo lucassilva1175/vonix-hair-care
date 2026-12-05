@@ -361,6 +361,16 @@ describe("checkout auditado sem chamadas reais", () => {
     expect(screen.queryByText(/Correios/)).not.toBeInTheDocument();
     expect(mocks.quote).toHaveBeenCalledTimes(1);
   });
+  it("produto mostra primeiro o frete mais barato e guarda o mais caro", async () => {
+    mocks.quote.mockResolvedValue({ ok: true, options: [{ ...option, id: 2, name: "SEDEX", price: 101.55, days: 4, free: false }, { ...option, price: 15, days: 16, free: false }] });
+    render(<ShippingCalc subtotal={179.9} slug="kit-banana-e-mel" variant="Kit" qty={1} />);
+    fireEvent.change(screen.getByLabelText("CEP de entrega"), { target: { value: "69005070" } });
+    fireEvent.click(screen.getByRole("button", { name: "Calcular" }));
+    expect(await screen.findByText(/PAC/)).toBeInTheDocument();
+    expect(screen.queryByText(/SEDEX/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Ver todas as opções de frete/ }));
+    expect(screen.getByText(/SEDEX/)).toBeInTheDocument();
+  });
   it("view_cart e add_shipping_info sem duplicatas ou dados pessoais", async () => {
     const gtag = window.gtag;
     const fbq = window.fbq;
