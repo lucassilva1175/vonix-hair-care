@@ -1,27 +1,89 @@
-import { montarPainel, type Painel, type PassoBruto, type PedidoBruto } from "./painel-metricas";
+import type { Custos } from "./painel-financas";
+import {
+  montarPainel,
+  type Filtro,
+  type Painel,
+  type PassoBruto,
+  type PedidoBruto,
+} from "./painel-metricas";
+import { catalogId } from "./analytics";
+import { products } from "./store";
+
+/** Gasto e custos inventados, só para o exemplo mostrar as contas do financeiro. */
+export const gastoDemonstracao = (dias: number) => ({
+  total: 61 * Math.max(1, dias),
+  porAnuncio: {
+    "Exemplo: video antes e depois": 27 * Math.max(1, dias),
+    "Exemplo: cabeleireira falando": 22 * Math.max(1, dias),
+    "Exemplo: foto do produto": 12 * Math.max(1, dias),
+  } as Record<string, number>,
+});
+
+export function custosDemonstracao(): Custos {
+  const porItem: Custos["produtos"] = {};
+  for (const p of products)
+    for (const v of p.variants)
+      porItem[`${p.name} (${v.label})`] = { custo: Math.round(v.price * 0.38), embalagem: 3 };
+  return {
+    produtos: porItem,
+    frete: 18,
+    taxaPix: 1,
+    taxaCartao: 5,
+    taxaFixa: 0,
+    imposto: 6,
+    comissao: 0,
+    fixasMes: 600,
+    variaveis: 0,
+  };
+}
 
 /** Dados inventados para mostrar como o painel fica. Nada daqui vem de cliente nem vai para o banco. */
-export function painelDemonstracao(dias: number, agora = Date.now()): Painel {
+export function painelDemonstracao(dias: number, agora = Date.now(), filtro: Filtro = {}): Painel {
   let semente = 7;
   const sorte = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
   const anuncios = [
-    { utm: { utm_source: "meta", utm_medium: "pago", utm_campaign: "Fio de Luz - vendas", utm_content: "Exemplo: video antes e depois" }, forca: 0.62 },
-    { utm: { utm_source: "meta", utm_medium: "pago", utm_campaign: "Botox - vendas", utm_content: "Exemplo: cabeleireira falando" }, forca: 0.5 },
-    { utm: { utm_source: "meta", utm_medium: "pago", utm_campaign: "Fio de Luz - vendas", utm_content: "Exemplo: foto do produto" }, forca: 0.28 },
+    {
+      utm: {
+        utm_source: "meta",
+        utm_medium: "pago",
+        utm_campaign: "Fio de Luz - vendas",
+        utm_content: "Exemplo: video antes e depois",
+      },
+      forca: 0.62,
+    },
+    {
+      utm: {
+        utm_source: "meta",
+        utm_medium: "pago",
+        utm_campaign: "Botox - vendas",
+        utm_content: "Exemplo: cabeleireira falando",
+      },
+      forca: 0.5,
+    },
+    {
+      utm: {
+        utm_source: "meta",
+        utm_medium: "pago",
+        utm_campaign: "Fio de Luz - vendas",
+        utm_content: "Exemplo: foto do produto",
+      },
+      forca: 0.28,
+    },
     { utm: {} as Record<string, string>, forca: 0.45 },
   ];
-  const produtos = [
-    ["VONIX-COMBO-FIO-DE-LUZ-SHAMPOO-ANTI-RESIDUO", 225.9],
-    ["VONIX-COMBO-BOTOX-VONIX-ANTI-RESIDUO", 219.9],
-    ["VONIX-PROGRESSIVA-FIO-DE-LUZ", 179.9],
-  ] as const;
+  const produtos = products
+    .slice(0, 4)
+    .map(
+      (p) =>
+        [catalogId(p.slug), p.variants[0].price, `${p.name} (${p.variants[0].label})`] as const,
+    );
   const passos: PassoBruto[] = [];
   const pedidos: PedidoBruto[] = [];
   const total = Math.min(520, 60 * Math.max(1, dias));
   const ufs = ["MG", "MG", "MG", "SP", "SP", "RJ", "BA", "GO", "MT", "PR"];
   for (let i = 0; i < total; i++) {
     const a = anuncios[Math.floor(sorte() * anuncios.length)]!;
-    const [produto, valor] = produtos[Math.floor(sorte() * produtos.length)]!;
+    const [produto, valor, nome] = produtos[Math.floor(sorte() * produtos.length)]!;
     const visitante = `ex${String(i).padStart(4, "0")}demo000000`;
     // Metade no período e metade no anterior, para a comparação aparecer.
     let t = agora - sorte() * Math.max(1, dias) * 2 * 86_400_000 * 0.98 - 3 * 60_000;
@@ -47,7 +109,7 @@ export function painelDemonstracao(dias: number, agora = Date.now()): Painel {
       situacao: pago ? "pago" : "pix_gerado",
       valor,
       forma: sorte() > 0.5 ? "pix" : "card",
-      itens: [{ nome: produto.replace("VONIX-", "").replace(/-/g, " ").toLowerCase(), quantidade: 1, uf: ufs[Math.floor(sorte() * ufs.length)]! }],
+      itens: [{ nome, quantidade: 1, uf: ufs[Math.floor(sorte() * ufs.length)]! }],
       utm: {},
       comprador: null,
       criado_em: quando,
@@ -55,5 +117,5 @@ export function painelDemonstracao(dias: number, agora = Date.now()): Painel {
     });
     if (pago) dar("purchase", { valor });
   }
-  return montarPainel(passos, pedidos, dias, agora);
+  return montarPainel(passos, pedidos, dias, agora, filtro);
 }

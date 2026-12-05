@@ -27,7 +27,13 @@ export type PedidoBruto = {
   atualizado_em: string;
 };
 
-export const ETAPAS = ["Entrou na loja", "Viu um produto", "Pôs no carrinho", "Foi ao pagamento", "Comprou"] as const;
+export const ETAPAS = [
+  "Entrou na loja",
+  "Viu um produto",
+  "Pôs no carrinho",
+  "Foi ao pagamento",
+  "Comprou",
+] as const;
 
 const ETAPA_DO_PASSO: Record<string, number> = {
   view_item: 1,
@@ -51,7 +57,14 @@ const PAUSA_MAXIMA = 30 * 60_000;
 export const VISITAS_PARA_JULGAR = 10;
 
 export type CliqueAnuncio = { quando: string; anuncio: string; campanha: string; origem: string };
-export type PassoCliente = { quando: string; tipo: string; produto: string; caminho: string; valor: number | null; depois: number | null };
+export type PassoCliente = {
+  quando: string;
+  tipo: string;
+  produto: string;
+  caminho: string;
+  valor: number | null;
+  depois: number | null;
+};
 export type Cliente = {
   id: string;
   etapa: number;
@@ -79,7 +92,33 @@ export type LinhaAnuncio = {
   nota: number;
   selo: "melhor" | "bom" | "fraco" | "poucos";
 };
-export type Venda = { pedido: string; quando: string; situacao: string; valor: number; forma: string; itens: string; anuncio: string; clienteId: string | null; uf: string };
+export type Linha = { nome: string; quantidade: number };
+export type Venda = {
+  pedido: string;
+  quando: string;
+  situacao: string;
+  valor: number;
+  forma: string;
+  itens: string;
+  linhas: Linha[];
+  anuncio: string;
+  origem: string;
+  clienteId: string | null;
+  uf: string;
+};
+export type Filtro = {
+  origem?: string | undefined;
+  produto?: { id: string; nome: string } | undefined;
+};
+export type Evento = {
+  quando: string;
+  tipo: string;
+  produto: string;
+  caminho: string;
+  clienteId: string;
+  anuncio: string;
+};
+export const DIRETO = "direto";
 export type Painel = {
   visitantes: number;
   online: number;
@@ -103,22 +142,69 @@ export type Painel = {
   estados: { uf: string; vendas: number; faturamento: number }[];
   /** Visitantes por hora do dia, no horário de Brasília. */
   porHora: number[];
+  /** Todas as vendas pagas do período (sem corte), para as contas do financeiro. */
+  base: Venda[];
+  /** O que existe no período antes do filtro, para montar as opções da tela. */
+  opcoes: { origens: string[]; produtos: string[] };
+  origens: { origem: string; visitantes: number; vendas: number; faturamento: number }[];
+  campanhas: {
+    campanha: string;
+    anuncios: string[];
+    visitantes: number;
+    pagamento: number;
+    vendas: number;
+    faturamento: number;
+  }[];
+  /** Chegadas por dia da semana (0 = domingo) e hora, no horário de Brasília. */
+  calor: number[][];
+  horasVenda: number[];
+  eventos: Evento[];
+  registros: { passos: number; pedidos: number };
 };
 
 const ms = (iso?: string) => (iso ? new Date(iso).getTime() : 0);
-export const diaBR = (quando: number) => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(quando);
+export const diaBR = (quando: number) =>
+  new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(quando);
 
 const clique = (utm: Record<string, string> | undefined, quando: string): CliqueAnuncio | null => {
   const anuncio = utm?.["utm_content"] || utm?.["utm_campaign"] || utm?.["utm_source"];
   if (!anuncio) return null;
-  return { quando, anuncio, campanha: utm?.["utm_campaign"] ?? "", origem: [utm?.["utm_source"], utm?.["utm_medium"]].filter(Boolean).join(" · ") };
+  return {
+    quando,
+    anuncio,
+    campanha: utm?.["utm_campaign"] ?? "",
+    origem: [utm?.["utm_source"], utm?.["utm_medium"]].filter(Boolean).join(" · "),
+  };
 };
 
-const horaBR = (quando: number) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", hourCycle: "h23" }).format(quando)) % 24;
+const horaBR = (quando: number) =>
+  Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "America/Sao_Paulo",
+      hour: "2-digit",
+      hourCycle: "h23",
+    }).format(quando),
+  ) % 24;
+
+const origemDe = (utm: Record<string, string> | undefined) =>
+  utm?.["utm_source"]?.toLowerCase() || DIRETO;
+const origemDosPassos = (lista: PassoBruto[]) => {
+  for (let i = lista.length - 1; i >= 0; i--)
+    if (lista[i]!.utm?.["utm_source"]) return origemDe(lista[i]!.utm);
+  return DIRETO;
+};
+const semanaBR = (quando: number) => new Date(`${diaBR(quando)}T12:00:00Z`).getUTCDay();
 
 const media = (v: number[]) => (v.length ? v.reduce((s, x) => s + x, 0) / v.length : 0);
 
-export function montarPainel(passos: PassoBruto[], pedidos: PedidoBruto[], dias: number, agora = Date.now()): Painel {
+export function montarPainel(
+  passos: PassoBruto[],
+  pedidos: PedidoBruto[],
+  dias: number,
+  agora = Date.now(),
+  filtro: Filtro = {},
+): Painel {
+  const registros = { passos: passos.length, pedidos: pedidos.length };
   const inicio = agora - dias * 86_400_000;
   const porVisitante = new Map<string, PassoBruto[]>();
   for (const p of passos) {
@@ -126,6 +212,35 @@ export function montarPainel(passos: PassoBruto[], pedidos: PedidoBruto[], dias:
     const lista = porVisitante.get(p.visitante);
     if (lista) lista.push(p);
     else porVisitante.set(p.visitante, [p]);
+  }
+
+  const opcoes = {
+    origens: [...new Set([...porVisitante.values()].map(origemDosPassos))].sort(),
+    produtos: [...new Set(passos.flatMap((p) => (p.produto ? [p.produto] : [])))].sort(),
+  };
+  if (filtro.origem || filtro.produto) {
+    const tem = (nome: string) =>
+      !filtro.produto ||
+      nome === filtro.produto.nome ||
+      nome.startsWith(`${filtro.produto.nome} (`);
+    const donos = new Map(porVisitante);
+    // Pedido com visitante conhecido segue a pessoa; sem visitante, vale o que está no próprio pedido.
+    const comPedido = new Set(
+      pedidos.filter((p) => p.itens.some((i) => tem(i.nome))).map((p) => p.visitante),
+    );
+    for (const [codigo, lista] of porVisitante) {
+      const serve =
+        (!filtro.origem || origemDosPassos(lista) === filtro.origem) &&
+        (!filtro.produto ||
+          comPedido.has(codigo) ||
+          lista.some((p) => p.produto === filtro.produto!.id));
+      if (!serve) porVisitante.delete(codigo);
+    }
+    pedidos = pedidos.filter((p) => {
+      if (filtro.produto && !p.itens.some((i) => tem(i.nome))) return false;
+      if (p.visitante && donos.has(p.visitante)) return porVisitante.has(p.visitante);
+      return !filtro.origem || origemDe(p.utm) === filtro.origem;
+    });
   }
 
   const pagos = pedidos.filter((p) => p.situacao === "pago");
@@ -141,7 +256,14 @@ export function montarPainel(passos: PassoBruto[], pedidos: PedidoBruto[], dias:
       if (depois !== null && depois <= PAUSA_MAXIMA) tempo += depois;
       const c = clique(p.utm, p.criado_em ?? "");
       if (c && c.anuncio !== anuncios.at(-1)?.anuncio) anuncios.push(c);
-      return { quando: p.criado_em ?? "", tipo: p.tipo, produto: p.produto ?? "", caminho: p.caminho ?? "", valor: p.valor ?? null, depois };
+      return {
+        quando: p.criado_em ?? "",
+        tipo: p.tipo,
+        produto: p.produto ?? "",
+        caminho: p.caminho ?? "",
+        valor: p.valor ?? null,
+        depois,
+      };
     });
     const pago = pagos.find((p) => p.visitante === codigo);
     const compra = lista.find((p) => ETAPA_DO_PASSO[p.tipo] === 4);
@@ -158,8 +280,16 @@ export function montarPainel(passos: PassoBruto[], pedidos: PedidoBruto[], dias:
       passos: tela,
       pedido: pago?.pedido ?? compra?.pedido ?? null,
       valor: pago?.valor ?? compra?.valor ?? null,
-      tempoAteCompra: quandoComprou === null ? null : Math.max(0, quandoComprou - ms(lista[0]!.criado_em)),
-      primeiraCompra: pago?.comprador ? !pagos.some((x) => x.comprador === pago.comprador && x.pedido !== pago.pedido && x.criado_em < pago.criado_em) : null,
+      tempoAteCompra:
+        quandoComprou === null ? null : Math.max(0, quandoComprou - ms(lista[0]!.criado_em)),
+      primeiraCompra: pago?.comprador
+        ? !pagos.some(
+            (x) =>
+              x.comprador === pago.comprador &&
+              x.pedido !== pago.pedido &&
+              x.criado_em < pago.criado_em,
+          )
+        : null,
     });
   }
 
@@ -173,6 +303,11 @@ export function montarPainel(passos: PassoBruto[], pedidos: PedidoBruto[], dias:
       valor: p.valor ?? 0,
       forma: p.forma ?? "",
       itens: p.itens.map((i) => `${i.quantidade}× ${i.nome}`).join(", "),
+      linhas: p.itens.map((i) => ({ nome: i.nome, quantidade: i.quantidade })),
+      origem:
+        p.visitante && porVisitante.has(p.visitante)
+          ? origemDosPassos(porVisitante.get(p.visitante)!)
+          : origemDe(p.utm),
       anuncio: c?.anuncio ?? clique(p.utm, p.criado_em)?.anuncio ?? SEM_ANUNCIO,
       clienteId: c?.id ?? null,
       uf: p.itens.find((i) => i.uf)?.uf ?? "",
@@ -182,8 +317,24 @@ export function montarPainel(passos: PassoBruto[], pedidos: PedidoBruto[], dias:
   const vendidos = pagos.filter((p) => ms(p.atualizado_em) >= inicio).map(venda);
   // Compras que só o navegador registrou (sem o pedido salvo no servidor) também contam, uma por pessoa.
   for (const c of clientes) {
-    if (c.etapa < 4 || pagos.some((p) => p.visitante === c.codigo || (c.pedido && p.pedido === c.pedido))) continue;
-    vendidos.push({ pedido: c.pedido ?? "", quando: c.ultimo, situacao: "pago", valor: c.valor ?? 0, forma: "", itens: "", anuncio: c.anuncio, clienteId: c.id, uf: "" });
+    if (
+      c.etapa < 4 ||
+      pagos.some((p) => p.visitante === c.codigo || (c.pedido && p.pedido === c.pedido))
+    )
+      continue;
+    vendidos.push({
+      pedido: c.pedido ?? "",
+      quando: c.ultimo,
+      situacao: "pago",
+      valor: c.valor ?? 0,
+      forma: "",
+      itens: "",
+      linhas: [],
+      anuncio: c.anuncio,
+      origem: origemDosPassos(porVisitante.get(c.codigo)!),
+      clienteId: c.id,
+      uf: "",
+    });
   }
   vendidos.sort((a, b) => ms(b.quando) - ms(a.quando));
   const pendentes = pedidos
@@ -202,7 +353,12 @@ export function montarPainel(passos: PassoBruto[], pedidos: PedidoBruto[], dias:
     const n = (etapa: number) => g.filter((c) => c.etapa >= etapa).length;
     const [viram, carrinho, pagamento] = [n(1), n(2), n(3)];
     // Nota de qualidade: quanto mais longe a visita vai, mais pesa. Dividida pelas visitas, para anúncio grande não ganhar só pelo tamanho.
-    const nota = g.length ? Math.min(100, Math.round(((viram + carrinho * 3 + pagamento * 6 + dele.length * 20) / g.length) * 10)) : 0;
+    const nota = g.length
+      ? Math.min(
+          100,
+          Math.round(((viram + carrinho * 3 + pagamento * 6 + dele.length * 20) / g.length) * 10),
+        )
+      : 0;
     return {
       anuncio,
       campanha: g.flatMap((c) => c.anuncios).find((a) => a.anuncio === anuncio)?.campanha ?? "",
@@ -214,7 +370,12 @@ export function montarPainel(passos: PassoBruto[], pedidos: PedidoBruto[], dias:
       faturamento: dele.reduce((s, v) => s + v.valor, 0),
       tempoMedio: media(g.map((c) => c.tempoNaLoja)),
       nota,
-      selo: g.length < VISITAS_PARA_JULGAR ? "poucos" : carrinho === 0 && !dele.length ? "fraco" : "bom",
+      selo:
+        g.length < VISITAS_PARA_JULGAR
+          ? "poucos"
+          : carrinho === 0 && !dele.length
+            ? "fraco"
+            : "bom",
     };
   });
   anuncios.sort((a, b) => b.vendas - a.vendas || b.nota - a.nota || b.visitantes - a.visitantes);
@@ -225,12 +386,17 @@ export function montarPainel(passos: PassoBruto[], pedidos: PedidoBruto[], dias:
   for (const c of clientes)
     for (const p of c.passos) {
       if (!p.produto || (p.tipo !== "view_item" && p.tipo !== "add_to_cart")) continue;
-      const x = produtos.get(p.produto) ?? { viram: new Set<string>(), carrinho: new Set<string>() };
+      const x = produtos.get(p.produto) ?? {
+        viram: new Set<string>(),
+        carrinho: new Set<string>(),
+      };
       (p.tipo === "view_item" ? x.viram : x.carrinho).add(c.codigo);
       produtos.set(p.produto, x);
     }
 
-  const porDia = Array.from({ length: Math.max(1, dias) }, (_, i) => diaBR(agora - (Math.max(1, dias) - 1 - i) * 86_400_000)).map((dia) => {
+  const porDia = Array.from({ length: Math.max(1, dias) }, (_, i) =>
+    diaBR(agora - (Math.max(1, dias) - 1 - i) * 86_400_000),
+  ).map((dia) => {
     const doDia = vendidos.filter((v) => diaBR(ms(v.quando)) === dia);
     return {
       dia,
@@ -244,7 +410,8 @@ export function montarPainel(passos: PassoBruto[], pedidos: PedidoBruto[], dias:
   const noAnterior = (iso?: string) => ms(iso) >= antes && ms(iso) < inicio;
   const pagosAntes = pagos.filter((p) => noAnterior(p.atualizado_em));
   const anterior = {
-    visitantes: [...porVisitante.values()].filter((l) => l.some((p) => noAnterior(p.criado_em))).length,
+    visitantes: [...porVisitante.values()].filter((l) => l.some((p) => noAnterior(p.criado_em)))
+      .length,
     vendas: pagosAntes.length,
     faturamento: pagosAntes.reduce((s, p) => s + (p.valor ?? 0), 0),
   };
@@ -254,7 +421,8 @@ export function montarPainel(passos: PassoBruto[], pedidos: PedidoBruto[], dias:
   const comVenda = new Set(vendidos.map((v) => diaBR(ms(v.quando))));
   let sequencia = 0;
   // O dia de hoje ainda pode vender: sem venda hoje, a sequência de ontem continua valendo.
-  for (let i = comVenda.has(hojeDia) ? 0 : 1; comVenda.has(diaBR(agora - i * 86_400_000)); i++) sequencia++;
+  for (let i = comVenda.has(hojeDia) ? 0 : 1; comVenda.has(diaBR(agora - i * 86_400_000)); i++)
+    sequencia++;
 
   const estados = new Map<string, { vendas: number; faturamento: number }>();
   for (const v of vendidos) {
@@ -265,11 +433,76 @@ export function montarPainel(passos: PassoBruto[], pedidos: PedidoBruto[], dias:
   const porHora = Array<number>(24).fill(0);
   for (const c of clientes) porHora[horaBR(ms(c.primeiro))]!++;
 
+  const origens = new Map<string, { visitantes: number; vendas: number; faturamento: number }>();
+  const daOrigem = (o: string) =>
+    origens.get(o) ?? origens.set(o, { visitantes: 0, vendas: 0, faturamento: 0 }).get(o)!;
+  for (const c of clientes) daOrigem(origemDosPassos(porVisitante.get(c.codigo)!)).visitantes++;
+  for (const v of vendidos) {
+    const x = daOrigem(v.origem);
+    x.vendas++;
+    x.faturamento += v.valor;
+  }
+  const campanhas = new Map<string, Painel["campanhas"][number]>();
+  for (const a of anuncios) {
+    if (!a.campanha) continue;
+    const x = campanhas.get(a.campanha) ?? {
+      campanha: a.campanha,
+      anuncios: [],
+      visitantes: 0,
+      pagamento: 0,
+      vendas: 0,
+      faturamento: 0,
+    };
+    x.anuncios.push(a.anuncio);
+    x.visitantes += a.visitantes;
+    x.pagamento += a.pagamento;
+    x.vendas += a.vendas;
+    x.faturamento += a.faturamento;
+    campanhas.set(a.campanha, x);
+  }
+  const calor = Array.from({ length: 7 }, () => Array<number>(24).fill(0));
+  for (const c of clientes) calor[semanaBR(ms(c.primeiro))]![horaBR(ms(c.primeiro))]!++;
+  const horasVenda = Array<number>(24).fill(0);
+  for (const v of vendidos) horasVenda[horaBR(ms(v.quando))]!++;
+  const eventos = clientes
+    .flatMap((c) =>
+      c.passos
+        .filter((p) => ms(p.quando) >= inicio)
+        .map((p) => ({
+          quando: p.quando,
+          tipo: p.tipo,
+          produto: p.produto,
+          caminho: p.caminho,
+          clienteId: c.id,
+          anuncio: c.anuncio,
+        })),
+    )
+    .sort((a, b) => ms(b.quando) - ms(a.quando))
+    .slice(0, 150);
+
   return {
+    base: vendidos,
+    opcoes,
+    origens: [...origens]
+      .map(([origem, x]) => ({ origem, ...x }))
+      .sort((a, b) => b.vendas - a.vendas || b.visitantes - a.visitantes),
+    campanhas: [...campanhas.values()].sort(
+      (a, b) => b.vendas - a.vendas || b.visitantes - a.visitantes,
+    ),
+    calor,
+    horasVenda,
+    eventos,
+    registros,
     anterior,
-    hoje: { vendas: deHoje.length, faturamento: deHoje.reduce((s, v) => s + v.valor, 0), visitantes: clientes.filter((c) => diaBR(ms(c.ultimo)) === hojeDia).length },
+    hoje: {
+      vendas: deHoje.length,
+      faturamento: deHoje.reduce((s, v) => s + v.valor, 0),
+      visitantes: clientes.filter((c) => diaBR(ms(c.ultimo)) === hojeDia).length,
+    },
     sequencia,
-    estados: [...estados].map(([uf, x]) => ({ uf, ...x })).sort((a, b) => b.vendas - a.vendas || b.faturamento - a.faturamento),
+    estados: [...estados]
+      .map(([uf, x]) => ({ uf, ...x }))
+      .sort((a, b) => b.vendas - a.vendas || b.faturamento - a.faturamento),
     porHora,
     visitantes: clientes.length,
     online: clientes.filter((c) => agora - ms(c.ultimo) <= 5 * 60_000).length,
@@ -294,22 +527,60 @@ export function montarPainel(passos: PassoBruto[], pedidos: PedidoBruto[], dias:
   };
 }
 
-export type Conselho = { tom: "alerta" | "bom" | "dica"; titulo: string; texto: string; aba: "painel" | "anuncios" | "vendas" | "clientes" };
+export type Conselho = {
+  tom: "alerta" | "bom" | "dica";
+  titulo: string;
+  texto: string;
+  aba: "painel" | "anuncios" | "vendas" | "clientes";
+};
 
 /** O que fazer agora, em frases curtas, a partir dos próprios números. */
 export function conselhos(p: Painel, gasto: number): Conselho[] {
   const lista: Conselho[] = [];
   if (p.pendentes.length)
-    lista.push({ tom: "alerta", titulo: `${p.pendentes.length} pedido(s) sem pagar`, texto: "Chame no WhatsApp. É a venda mais fácil de recuperar.", aba: "vendas" });
-  if (!p.hoje.vendas) lista.push({ tom: "alerta", titulo: "Ainda sem venda hoje", texto: "Poste o combo no status e responda quem está parado.", aba: "clientes" });
+    lista.push({
+      tom: "alerta",
+      titulo: `${p.pendentes.length} pedido(s) sem pagar`,
+      texto: "Chame no WhatsApp. É a venda mais fácil de recuperar.",
+      aba: "vendas",
+    });
+  if (!p.hoje.vendas)
+    lista.push({
+      tom: "alerta",
+      titulo: "Ainda sem venda hoje",
+      texto: "Poste o combo no status e responda quem está parado.",
+      aba: "clientes",
+    });
   const perda = maiorPerda(p.funil);
   if (perda) {
-    const como = ["Melhore a primeira tela e o anúncio que traz a visita.", "Reveja preço, fotos e prova na página do produto.", "Facilite sair do carrinho: frete e total claros.", "Confira o checkout no celular: frete, Pix e cartão."][perda.de]!;
-    lista.push({ tom: "dica", titulo: `Maior perda: depois de “${ETAPAS[perda.de]}”`, texto: como, aba: "clientes" });
+    const como = [
+      "Melhore a primeira tela e o anúncio que traz a visita.",
+      "Reveja preço, fotos e prova na página do produto.",
+      "Facilite sair do carrinho: frete e total claros.",
+      "Confira o checkout no celular: frete, Pix e cartão.",
+    ][perda.de]!;
+    lista.push({
+      tom: "dica",
+      titulo: `Maior perda: depois de “${ETAPAS[perda.de]}”`,
+      texto: como,
+      aba: "clientes",
+    });
   }
   const melhor = p.anuncios.find((a) => a.selo === "melhor");
-  if (melhor) lista.push({ tom: "bom", titulo: "Anúncio com o melhor cliente", texto: melhor.anuncio, aba: "anuncios" });
-  if (gasto && p.faturamento < gasto) lista.push({ tom: "alerta", titulo: "O anúncio ainda não se pagou", texto: "Pause o anúncio de menor nota antes de gastar mais.", aba: "anuncios" });
+  if (melhor)
+    lista.push({
+      tom: "bom",
+      titulo: "Anúncio com o melhor cliente",
+      texto: melhor.anuncio,
+      aba: "anuncios",
+    });
+  if (gasto && p.faturamento < gasto)
+    lista.push({
+      tom: "alerta",
+      titulo: "O anúncio ainda não se pagou",
+      texto: "Pause o anúncio de menor nota antes de gastar mais.",
+      aba: "anuncios",
+    });
   return lista.slice(0, 4);
 }
 
