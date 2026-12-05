@@ -1,5 +1,6 @@
 import { pathToFileURL } from "node:url";
 import { readFileSync } from "node:fs";
+import { createHmac } from "node:crypto";
 
 const endpoint = "https://vonixhair.com/api/internal/affiliate-mail-worker";
 const MAX_BATCH = 5;
@@ -32,7 +33,14 @@ export async function runAffiliateMailScheduler({
     try {
       return await fetchImpl(endpoint, {
         method,
-        headers: { authorization: "Bearer " + secret, "x-vonix-worker-release": expectedRelease },
+        headers: {
+          authorization:
+            "VonixWorkerV2 " +
+            createHmac("sha256", secret)
+              .update("vonix-affiliate-worker:v2:" + method + ":" + expectedRelease)
+              .digest("hex"),
+          "x-vonix-worker-release": expectedRelease,
+        },
         redirect: "error",
         cache: "no-store",
         signal: AbortSignal.timeout(method === "HEAD" ? 15000 : 120000),
@@ -46,7 +54,7 @@ export async function runAffiliateMailScheduler({
   const probe = await request("HEAD");
   if (
     probe.status !== 204 ||
-    probe.headers.get("x-vonix-worker-probe") !== "authenticated-v1" ||
+    probe.headers.get("x-vonix-worker-probe") !== "authenticated-v2" ||
     probe.headers.get("x-vonix-worker-release") !== expectedRelease ||
     probe.redirected ||
     !privateNoStore(probe)

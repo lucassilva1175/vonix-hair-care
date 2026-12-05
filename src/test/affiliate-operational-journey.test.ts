@@ -1,3 +1,4 @@
+import { createHmac as createWorkerHmac } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -611,7 +612,11 @@ const worker = (method = "POST", auth = workerKey) =>
   new Request("https://vonixhair.com/api/internal/affiliate-mail-worker", {
     method,
     headers: {
-      authorization: "Bearer " + auth,
+      authorization:
+        "VonixWorkerV2 " +
+        createWorkerHmac("sha256", auth)
+          .update("vonix-affiliate-worker:v2:" + method + ":" + AFFILIATE_RELEASE_MARKER)
+          .digest("hex"),
       "x-vonix-worker-release": AFFILIATE_RELEASE_MARKER,
     },
   });

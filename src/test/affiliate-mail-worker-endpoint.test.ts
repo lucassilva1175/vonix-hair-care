@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const worker = vi.hoisted(() => ({ process: vi.fn() }));
 vi.mock("@/lib/affiliate-applications.server", async (original) => ({
@@ -10,6 +11,11 @@ vi.mock("@tanstack/react-router", () => ({
 import { receiveAffiliateMailWorker } from "@/routes/api.internal.affiliate-mail-worker";
 import { AFFILIATE_RELEASE_MARKER } from "@/lib/affiliate-release-id.server";
 const secret = "synthetic-worker-secret-not-real";
+const credential = (method = "POST", marker = AFFILIATE_RELEASE_MARKER) =>
+  "VonixWorkerV2 " +
+  createHmac("sha256", secret)
+    .update("vonix-affiliate-worker:v2:" + method + ":" + marker)
+    .digest("hex");
 function request(
   auth?: string,
   method = "POST",
@@ -36,7 +42,14 @@ describe("C180 — authenticated notification worker boundary", () => {
   });
   afterEach(() => vi.unstubAllEnvs());
   it("refuses missing, malformed or incorrect authorization and unsupported methods", async () => {
-    for (const auth of [undefined, "Basic " + secret, "Bearer wrong", "Bearer " + secret + "x"]) {
+    for (const auth of [
+      undefined,
+      "Basic " + secret,
+      "Bearer wrong",
+      "Bearer " + secret,
+      credential("HEAD"),
+      credential("POST", "r77-" + "b".repeat(64)),
+    ]) {
       const response = await receiveAffiliateMailWorker(request(auth));
       expect(response.status).toBe(401);
       privateResponse(response);
@@ -50,7 +63,7 @@ describe("C180 — authenticated notification worker boundary", () => {
   it("fails closed if the configured secret is missing or too short", async () => {
     for (const value of ["", "short", "synthetic worker secret not real"]) {
       vi.stubEnv("AFFILIATE_WORKER_SECRET", value);
-      const response = await receiveAffiliateMailWorker(request("Bearer " + value));
+      const response = await receiveAffiliateMailWorker(request(credential()));
       expect(response.status).toBe(401);
       privateResponse(response);
     }
@@ -58,7 +71,7 @@ describe("C180 — authenticated notification worker boundary", () => {
   });
   it("runs a bounded batch only for valid authorization and returns aggregate counts", async () => {
     worker.process.mockResolvedValue({ sent: 2, failed: 1, configured: true });
-    const response = await receiveAffiliateMailWorker(request("Bearer " + secret));
+    const response = await receiveAffiliateMailWorker(request(credential()));
     expect(response.status).toBe(200);
     expect(response.headers.get("x-vonix-worker-release")).toBe(AFFILIATE_RELEASE_MARKER);
     privateResponse(response);
@@ -70,9 +83,9 @@ describe("C180 — authenticated notification worker boundary", () => {
     expect(denied.status).toBe(401);
     expect(denied.headers.get("x-vonix-worker-probe")).toBeNull();
     expect(denied.headers.get("x-vonix-worker-release")).toBeNull();
-    const response = await receiveAffiliateMailWorker(request("Bearer " + secret, "HEAD"));
+    const response = await receiveAffiliateMailWorker(request(credential("HEAD"), "HEAD"));
     expect(response.status).toBe(204);
-    expect(response.headers.get("x-vonix-worker-probe")).toBe("authenticated-v1");
+    expect(response.headers.get("x-vonix-worker-probe")).toBe("authenticated-v2");
     expect(response.headers.get("x-vonix-worker-release")).toBe(AFFILIATE_RELEASE_MARKER);
     expect(await response.text()).toBe("");
     privateResponse(response);
@@ -80,18 +93,27 @@ describe("C180 — authenticated notification worker boundary", () => {
   });
   it("rejects a stale or absent revision before touching the mail queue", async () => {
     for (const release of [null, "r77-" + "0".repeat(64), "invalid"]) {
-      const response = await receiveAffiliateMailWorker(
-        request("Bearer " + secret, "POST", release),
-      );
+      const response = await receiveAffiliateMailWorker(request(credential(), "POST", release));
       expect(response.status).toBe(409);
       privateResponse(response);
       expect(response.headers.get("x-vonix-worker-release")).toBeNull();
     }
     expect(worker.process).not.toHaveBeenCalled();
   });
+  it("rejects legacy authentication and a method-bound probe replay", async () => {
+    for (const auth of ["Bearer " + secret, credential("HEAD")]) {
+      const result = await receiveAffiliateMailWorker(request(auth, "POST"));
+      expect(result.status).toBe(401);
+      privateResponse(result);
+    }
+    expect(
+      (await receiveAffiliateMailWorker(request(credential("HEAD"), "HEAD", null))).status,
+    ).toBe(409);
+    expect(worker.process).not.toHaveBeenCalled();
+  });
   it("returns a generic private 503 without leaking provider errors", async () => {
     worker.process.mockRejectedValue(new Error("SYNTHETIC_PRIVATE_PROVIDER_DETAIL"));
-    const response = await receiveAffiliateMailWorker(request("Bearer " + secret));
+    const response = await receiveAffiliateMailWorker(request(credential()));
     expect(response.status).toBe(503);
     privateResponse(response);
     expect(await response.text()).toBe("worker unavailable");

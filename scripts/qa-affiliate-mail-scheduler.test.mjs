@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { runAffiliateMailScheduler } from "./run-affiliate-mail-scheduler.mjs";
 const expectedRelease = "r77-" + "a".repeat(64);
 const run = (options) => runAffiliateMailScheduler({ expectedRelease, ...options });
@@ -9,7 +10,7 @@ const validProbe = () =>
   new Response(null, {
     status: 204,
     headers: {
-      "x-vonix-worker-probe": "authenticated-v1",
+      "x-vonix-worker-probe": "authenticated-v2",
       "cache-control": "private, no-store",
       "x-vonix-worker-release": expectedRelease,
     },
@@ -25,7 +26,11 @@ function fixture(...responses) {
     assert.equal(url, "https://vonixhair.com/api/internal/affiliate-mail-worker");
     assert.equal(options.redirect, "error");
     assert.equal(options.cache, "no-store");
-    assert.equal(options.headers.authorization, "Bearer " + secret);
+    const expected = createHmac("sha256", secret)
+      .update("vonix-affiliate-worker:v2:" + options.method + ":" + expectedRelease)
+      .digest("hex");
+    assert.equal(options.headers.authorization, "VonixWorkerV2 " + expected);
+    assert.ok(!options.headers.authorization.includes(secret));
     assert.equal(options.headers["x-vonix-worker-release"], expectedRelease);
     const next = responses.shift();
     if (next instanceof Error) throw next;
@@ -68,18 +73,18 @@ test("processing requires verified deployment marker and cannot follow redirects
     new Response(null, {
       status: 204,
       headers: {
-        "x-vonix-worker-probe": "authenticated-v1",
+        "x-vonix-worker-probe": "authenticated-v2",
         "cache-control": "private, no-store",
         "x-vonix-worker-release": "r77-" + "b".repeat(64),
       },
     }),
     new Response(null, {
       status: 204,
-      headers: { "x-vonix-worker-probe": "authenticated-v1", "cache-control": "private, no-store" },
+      headers: { "x-vonix-worker-probe": "authenticated-v2", "cache-control": "private, no-store" },
     }),
     new Response(null, {
       status: 204,
-      headers: { "x-vonix-worker-probe": "authenticated-v1", "cache-control": "x-no-store" },
+      headers: { "x-vonix-worker-probe": "authenticated-v2", "cache-control": "x-no-store" },
     }),
     new Error("redirect"),
   ]) {
@@ -148,4 +153,37 @@ test("ambiguous response never retries and cannot expose response details", asyn
       ["HEAD", "POST"],
     );
   }
+});
+
+test("legacy HEAD cannot authorize processing; legacy POST cannot accept v2 credential after rollback", async () => {
+  let legacyPosts = 0;
+  const legacy = (options) => {
+    if (options.headers.authorization !== "Bearer " + secret)
+      return new Response(null, { status: 401 });
+    if (options.method === "POST") legacyPosts++;
+    return new Response(null, {
+      status: 204,
+      headers: { "x-vonix-worker-probe": "authenticated-v1", "cache-control": "private,no-store" },
+    });
+  };
+  await assert.rejects(
+    run({
+      secret,
+      enabled: true,
+      mode: "process",
+      fetchImpl: async (_url, options) => legacy(options),
+    }),
+    /authenticated_probe_not_confirmed/,
+  );
+  await assert.rejects(
+    run({
+      secret,
+      enabled: true,
+      mode: "process",
+      fetchImpl: async (_url, options) =>
+        options.method === "HEAD" ? validProbe() : legacy(options),
+    }),
+    /processing_response_unconfirmed/,
+  );
+  assert.equal(legacyPosts, 0);
 });
