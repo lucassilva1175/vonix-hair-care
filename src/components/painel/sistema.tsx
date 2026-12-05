@@ -1,3 +1,4 @@
+import type { LeituraGa4 } from "@/lib/analytics-ga4.server";
 import type { GastoMeta } from "@/lib/meta-gasto.server";
 import type { Ligacoes } from "@/lib/painel-integracoes.server";
 import type { Painel } from "@/lib/painel-metricas";
@@ -20,7 +21,9 @@ export function Integracoes({
   demo,
   ligacoes,
   blingAutorizar,
+  ga4,
 }: {
+  ga4?: LeituraGa4 | undefined;
   ligacoes?: Ligacoes | undefined;
   blingAutorizar?: string | undefined;
   painel: Painel;
@@ -80,7 +83,7 @@ export function Integracoes({
     ["YouShop", "nao", "Desligada na loja."],
     ["Google Ads", "nao", "Precisa de conta e autorização oficial."],
     ["TikTok Ads", "nao", "Precisa de conta e autorização oficial."],
-    ["Google Analytics 4", "nao", "Precisa de autorização de leitura."],
+    ["Google Analytics 4", ga4?.estado ?? "nao", ga4?.texto ?? "Precisa de autorização de leitura."],
     ["TikTok Shop", "nao", "Precisa de autorização oficial."],
     ["Shopee", "nao", "Precisa de autorização oficial."],
     ["Mercado Livre", "nao", "Precisa de autorização oficial."],

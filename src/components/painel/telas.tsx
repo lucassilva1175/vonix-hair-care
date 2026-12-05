@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { LeituraGa4 } from "@/lib/analytics-ga4.server";
 import type { GastoMeta } from "@/lib/meta-gasto.server";
 import { juntarAnuncios } from "@/lib/painel-anuncios-meta";
 import {
@@ -165,7 +166,9 @@ export function Campanhas({
   meta,
   aviso,
   filtrado = false,
+  ga4,
 }: {
+  ga4?: LeituraGa4 | undefined;
   dados: Dados;
   manual: Manual;
   meta: GastoMeta | null;
@@ -214,6 +217,19 @@ export function Campanhas({
       {meta?.anuncios && (
         <Bloco titulo="Cada anúncio na Meta" ajuda="Gasto, impressões e cliques vêm da Meta. Visitas e vendas são só as registradas no site (vendas desde 03/12).">
           {filtrado ? <Vazio>Tire o filtro de origem ou produto para ver cada anúncio.</Vazio> : <AnunciosDaMeta meta={meta} linhas={painel.anuncios} />}
+        </Bloco>
+      )}
+      {ga4?.dados && (
+        <Bloco titulo="Google Analytics" ajuda="Números do Google no mesmo período, sem os filtros do painel. Podem diferir dos registrados pela loja.">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Numero titulo="Usuários" valor={ga4.dados.usuarios.toLocaleString("pt-BR")} />
+            <Numero titulo="Sessões" valor={ga4.dados.sessoes.toLocaleString("pt-BR")} />
+            <Numero titulo="Compras" valor={ga4.dados.compras.toLocaleString("pt-BR")} />
+            <Numero titulo="Receita" valor={brl(ga4.dados.receita)} />
+          </div>
+          <div className="mt-3">
+            <Tabela vazio="Sem origem registrada no período." cabeca={["De onde veio", "Sessões", "Compras"]} linhas={ga4.dados.origens.map((o) => [o.origem, o.sessoes, o.compras])} />
+          </div>
         </Bloco>
       )}
       <Bloco titulo="Por campanha">
