@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { lerGa4 } from "./analytics-ga4.server";
 import { linkBling } from "./bling-token.server";
 import { env } from "./env.server";
 import { igual, jornadaEnabled, lerPainel } from "./jornada.server";
@@ -40,12 +41,13 @@ export const getJornada = createServerFn({ method: "POST" })
         reason: "Banco não ligado: faltam SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY.",
       };
     try {
-      const [painel, meta, gastoTotalMeta, ligacoes, recuperar] = await Promise.all([
+      const [painel, meta, gastoTotalMeta, ligacoes, recuperar, ga4] = await Promise.all([
         lerPainel(data.days, { origem: data.origem, produto: data.produto }),
         lerGastoMeta(data.days),
         lerGastoTotalMeta(),
         lerLigacoes(),
         lerRecuperacao(),
+        lerGa4(data.days),
       ]);
       // Cada leitura renova o prazo: só pede a senha depois de 30 dias sem abrir.
       return {
@@ -56,6 +58,7 @@ export const getJornada = createServerFn({ method: "POST" })
           gastoMeta: meta.gasto,
           gastoAviso: meta.aviso,
           gastoTotalMeta,
+          ga4,
           ligacoes,
           recuperar,
           // Fora do cache: o selo do endereço vence em 15 minutos.

@@ -5,7 +5,18 @@ import { diaBR } from "./painel-metricas";
  * Gasto com anúncios lido da Meta (só leitura, permissão ads_read), para o painel /jornada.
  * Secrets no Lovable: META_ADS_TOKEN e META_AD_ACCOUNT_ID. A chave vai no cabeçalho, nunca no endereço.
  */
-export type GastoMeta = { total: number; porAnuncio: Record<string, number> };
+export type AnuncioMeta = {
+  id: string;
+  nome: string;
+  campanha: string;
+  /** effective_status da Meta; vazio quando ela não informa. */
+  situacao: string;
+  gasto: number;
+  /** null: a Meta não mandou o número (a tela mostra traço, nunca zero). */
+  impressoes: number | null;
+  cliques: number | null;
+};
+export type GastoMeta = { total: number; porAnuncio: Record<string, number>; anuncios?: AnuncioMeta[] };
 export type LeituraGasto = { gasto: GastoMeta | null; aviso: string };
 
 /** Conta que não é da Vonix: nunca entra no painel. */
@@ -15,7 +26,7 @@ const VERSAO = "v27.0";
 const GUARDA = 5 * 60_000;
 const lembrado = new Map<string, { quando: number; leitura: LeituraGasto }>();
 
-type Linha = { ad_name?: string; spend?: string };
+type Linha = { ad_id?: string; ad_name?: string; campaign_name?: string; spend?: string; impressions?: string; inline_link_clicks?: string; id?: string; effective_status?: string };
 type Resposta = { data?: Linha[]; paging?: { next?: string } };
 
 /** Texto de erro da Meta para a tela do dono: sem a chave nem nada comprido que pareça uma. */
@@ -58,6 +69,29 @@ export async function lerGastoTotalMeta(agora = Date.now()): Promise<number | nu
   }
 }
 
+const centavos = (v: number) => Math.round(v * 100) / 100;
+const numero = (v?: string) => (v === undefined || !Number.isFinite(Number(v)) ? null : Number(v));
+
+/** Leitura que completa a lista: se a Meta negar, o painel segue sem ela. */
+async function extra(caminho: string, consulta: Record<string, string>, chave: string): Promise<Linha[] | null> {
+  try {
+    let url: string | undefined = `https://graph.facebook.com/${VERSAO}/${caminho}?${new URLSearchParams(consulta)}`;
+    const linhas: Linha[] = [];
+    for (let pagina = 0; url && pagina < 10; pagina++) {
+      const r: Response = await fetch(url, { headers: { authorization: `Bearer ${chave}` }, signal: AbortSignal.timeout(8000) });
+      if (!r.ok) return null;
+      const corpo = (await r.json()) as Resposta;
+      if (!Array.isArray(corpo.data)) return null;
+      linhas.push(...corpo.data);
+      const proxima: string | undefined = corpo.paging?.next;
+      url = proxima?.startsWith("https://graph.facebook.com/") ? proxima : undefined;
+    }
+    return linhas;
+  } catch {
+    return null;
+  }
+}
+
 export async function lerGastoMeta(dias: number, agora = Date.now()): Promise<LeituraGasto> {
   const chave = env("META_ADS_TOKEN").trim();
   const conta = env("META_AD_ACCOUNT_ID").trim().replace(/^act_/, "");
@@ -72,10 +106,11 @@ export async function lerGastoMeta(dias: number, agora = Date.now()): Promise<Le
 
   let explicacao = "";
   try {
-    const consulta = new URLSearchParams({ level: "ad", fields: "ad_name,spend", time_range: JSON.stringify({ since: desde, until: ate }), limit: "500" });
+    const consulta = new URLSearchParams({ level: "ad", fields: "ad_id,ad_name,campaign_name,spend,impressions,inline_link_clicks", time_range: JSON.stringify({ since: desde, until: ate }), limit: "500" });
     let url: string | undefined = `https://graph.facebook.com/${VERSAO}/act_${conta}/insights?${consulta}`;
     const porAnuncio: Record<string, number> = {};
     let total = 0;
+    const anuncios: AnuncioMeta[] = [];
     for (let pagina = 0; url && pagina < 10; pagina++) {
       const r: Response = await fetch(url, { headers: { authorization: `Bearer ${chave}` }, signal: AbortSignal.timeout(8000) });
       if (!r.ok) {
@@ -90,11 +125,20 @@ export async function lerGastoMeta(dias: number, agora = Date.now()): Promise<Le
         const valor = Number(l.spend) || 0;
         total += valor;
         if (l.ad_name) porAnuncio[l.ad_name] = Math.round(((porAnuncio[l.ad_name] ?? 0) + valor) * 100) / 100;
+        if (l.ad_id) anuncios.push({ id: l.ad_id, nome: l.ad_name || l.ad_id, campanha: l.campaign_name ?? "", situacao: "", gasto: centavos(valor), impressoes: numero(l.impressions), cliques: numero(l.inline_link_clicks) });
       }
       const proxima: string | undefined = corpo.paging?.next;
       url = proxima?.startsWith("https://graph.facebook.com/") ? proxima : undefined;
     }
-    const leitura = { gasto: { total: Math.round(total * 100) / 100, porAnuncio }, aviso: "" };
+    // O total da conta inclui o que a lista por anúncio pode não trazer (anúncio apagado).
+    const [daConta, estados] = await Promise.all([
+      extra(`act_${conta}/insights`, { level: "account", fields: "spend", time_range: JSON.stringify({ since: desde, until: ate }) }, chave),
+      anuncios.length ? extra(`act_${conta}/ads`, { fields: "id,effective_status", limit: "500" }, chave) : null,
+    ]);
+    const situacoes = new Map((estados ?? []).map((l) => [l.id ?? "", l.effective_status ?? ""]));
+    for (const a of anuncios) a.situacao = situacoes.get(a.id) ?? "";
+    const oficial = daConta?.length ? numero(daConta[0]!.spend) : null;
+    const leitura = { gasto: { total: centavos(oficial ?? total), porAnuncio, anuncios }, aviso: "" };
     lembrado.set(memoria, { quando: agora, leitura });
     return leitura;
   } catch (e) {

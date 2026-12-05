@@ -21,6 +21,16 @@ export const gastoDemonstracao = (dias: number) => ({
     "Exemplo: cabeleireira falando": 22 * Math.max(1, dias),
     "Exemplo: foto do produto": 12 * Math.max(1, dias),
   } as Record<string, number>,
+  anuncios: (
+    [
+      ["1", "Exemplo: video antes e depois", 27],
+      ["2", "Exemplo: cabeleireira falando", 22],
+      ["3", "Exemplo: foto do produto", 12],
+    ] as const
+  ).map(([id, nome, porDia]) => {
+    const gasto = porDia * Math.max(1, dias);
+    return { id, nome, campanha: "Exemplo", situacao: "ACTIVE", gasto, impressoes: gasto * 90, cliques: gasto * 2 };
+  }),
 });
 
 export function custosDemonstracao(): Custos {

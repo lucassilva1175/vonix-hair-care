@@ -105,6 +105,7 @@ type Lido = Painel & {
   gastoMeta?: GastoMeta | null;
   gastoAviso?: string;
   gastoTotalMeta?: number | null;
+  ga4?: import("@/lib/analytics-ga4.server").LeituraGa4;
   ligacoes?: Ligacoes;
   recuperar?: Recuperacao;
   blingAutorizar?: string;
@@ -544,11 +545,12 @@ function Jornada() {
                 />
               )}
               {aba === "anuncios" && (
-                <Campanhas
+                <Campanhas filtrado={!!(filtro.produto || filtro.origem)}
                   dados={dados}
                   manual={manual}
                   meta={meta}
                   aviso={painel.gastoAviso ?? ""}
+                  ga4={demo ? undefined : painel.ga4}
                 />
               )}
               {aba === "vendas" && <Vendas painel={painel} abrir={abrir} />}
@@ -625,6 +627,7 @@ function Jornada() {
                 <Integracoes
                   painel={painel}
                   ligacoes={painel.ligacoes}
+                  ga4={painel.ga4}
                   blingAutorizar={painel.blingAutorizar}
                   meta={meta}
                   aviso={painel.gastoAviso ?? ""}
