@@ -205,6 +205,11 @@ export function ShippingCalc({
     ]);
     if (current === request.current) setLoading(false);
   };
+  // Com os 8 números (digitados ou já salvos), busca sozinho; o botão fica para tentar de novo.
+  const digitos = cep.replace(/\D/g, "");
+  useEffect(() => {
+    if (digitos.length === 8) void calc();
+  }, [digitos, slug, variant, qty]);
   return (
     <div className="mt-3 rounded-xl border border-border bg-card p-3.5" data-testid="produto-frete">
       <div className="flex items-center gap-2 text-body font-medium">
@@ -428,7 +433,7 @@ function ProductPage() {
               </p>
             )}
             {galleryVideos && <p className="mt-2 text-small text-muted-foreground">Vários influenciadores estão usando este produto. Veja os vídeos na galeria.</p>}
-            <ShippingCalc subtotal={v.price} slug={p.slug} variant={v.label} qty={1} />
+            <ShippingCalc subtotal={sel.net} slug={p.slug} variant={v.label} qty={qty} />
             <div className="mt-3">
               <ShareButton
                 compact
