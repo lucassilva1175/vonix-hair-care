@@ -1,3 +1,4 @@
+import { PAGINAS_ANUNCIO, useRolou } from "@/lib/paginas-anuncio";
 import { thumb, webp } from "@/lib/images";
 import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { ArrowLeft, Barcode, ChevronLeft, ChevronRight, CreditCard, Facebook, Heart, Star, House, Instagram, Menu, QrCode, Scissors, Search, ShieldCheck, ShoppingBag, ShoppingCart, Truck, User, X, Sparkles } from "lucide-react";
@@ -269,6 +270,9 @@ export function Shell({ children, onBack, compactCheckout = false, semTopo = fal
   const path = useLocation().pathname;
   const router = useRouter();
   const whatsappRef = useNaoCobrirCompra(path);
+  const rolou = useRolou();
+  // Páginas dos anúncios no celular: o WhatsApp só aparece depois de rolar.
+  const zapEspera = !rolou && path.startsWith("/produto/") && path.slice("/produto/".length) in PAGINAS_ANUNCIO;
   // No formulário "Falar com a Vonix" o WhatsApp só abre depois das perguntas, então o botão flutuante some.
   const hideWhatsApp = path === "/falar-com-a-vonix";
   const isProduct = path.startsWith("/produto/");
@@ -457,7 +461,7 @@ export function Shell({ children, onBack, compactCheckout = false, semTopo = fal
           rel="noreferrer"
           aria-label="Falar no WhatsApp"
           ref={whatsappRef}
-          className={`fixed right-4 z-40 mb-[var(--aviso,0px)] grid ${path === "/checkout" ? "bottom-36 lg:bottom-5" : zapAcima ? "bottom-24 lg:bottom-5" : "bottom-5"} h-14 w-14 place-items-center rounded-full bg-whatsapp text-whatsapp-foreground shadow-lg`}
+          className={`fixed right-4 z-40 mb-[var(--aviso,0px)] grid ${zapEspera ? "max-lg:hidden" : ""} ${path === "/checkout" ? "bottom-36 lg:bottom-5" : zapAcima ? "bottom-24 lg:bottom-5" : "bottom-5"} h-14 w-14 place-items-center rounded-full bg-whatsapp text-whatsapp-foreground shadow-lg`}
         >
           <WhatsAppIcon className="h-8 w-8" />
         </a>
