@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, Clock, Flame, LayoutDashboard, Lightbulb, LogOut, Megaphone, QrCode, Route as Caminhos, ShoppingBag, Target, Trophy, Users, Wallet, type LucideIcon } from "lucide-react";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { GloboVendas } from "@/components/globo-vendas";
 import { LOGO } from "@/components/site";
 import { catalogId } from "@/lib/analytics";
@@ -460,6 +460,22 @@ function Gasto({ gasto, painel, meta, aviso }: { gasto: ReturnType<typeof useGas
   );
 }
 
+const CRACHA_KEY = "vonix-painel-entrada";
+const VISTA_KEY = "vonix-painel-vista";
+const guardado = (chave: string) => {
+  try {
+    return localStorage.getItem(chave) ?? "";
+  } catch {
+    return "";
+  }
+};
+const guardar = (chave: string, valor: string) => {
+  try {
+    if (valor) localStorage.setItem(chave, valor);
+    else localStorage.removeItem(chave);
+  } catch { /* sem armazenamento */ }
+};
+
 function Jornada() {
   const [password, setPassword] = useState("");
   const [dias, setDias] = useState(7);
@@ -472,20 +488,28 @@ function Jornada() {
   const [soEtapa, setSoEtapa] = useState(0);
   const [lido, setLido] = useState("");
   const [contarEste, setContarEste] = useState(false);
+  const [entrando, setEntrando] = useState(true);
+  const sessao = useRef(0);
   const gasto = useGasto(dias);
 
   const load = useCallback(
     async (d: number, silencioso = false) => {
       if (!silencioso) setLoading(true);
+      const minha = sessao.current;
       try {
-        const r = await getJornada({ data: { password, days: d } });
+        const r = await getJornada({ data: { password, cracha: guardado(CRACHA_KEY), days: d } });
+        if (minha !== sessao.current) return; // saiu enquanto lia
         if (r.ok) {
+          guardar(CRACHA_KEY, r.cracha);
+          setPassword("");
           setPainel(r.painel);
           setError("");
           setLido(new Date().toLocaleTimeString("pt-BR"));
         } else {
           setError(r.reason);
-          if (!silencioso) setPainel(null);
+          const venceu = "entrar" in r;
+          if (venceu) guardar(CRACHA_KEY, "");
+          if (!silencioso || venceu) setPainel(null);
         }
       } catch {
         setError("Falha ao carregar. Tente de novo.");
@@ -494,6 +518,21 @@ function Jornada() {
     },
     [password],
   );
+
+  // Ao atualizar a tela: volta para a mesma seção e período, sem pedir a senha de novo.
+  useEffect(() => {
+    const [secao, periodoSalvo] = guardado(VISTA_KEY).split(":");
+    const d = PERIODOS.some(([n]) => n === Number(periodoSalvo)) ? Number(periodoSalvo) : 7;
+    if (ABAS.some(([k]) => k === secao)) setAba(secao as Aba);
+    setDias(d);
+    if (!guardado(CRACHA_KEY)) return setEntrando(false);
+    void load(d).finally(() => setEntrando(false));
+    // Só na abertura da tela.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (painel && !demo) guardar(VISTA_KEY, `${aba}:${dias}`);
+  }, [painel, demo, aba, dias]);
 
   const aberta = painel !== null && !demo;
   useEffect(() => {
@@ -519,6 +558,10 @@ function Jornada() {
     else void load(d);
   };
   const sair = () => {
+    sessao.current++;
+    if (!demo) guardar(CRACHA_KEY, "");
+    setLoading(false);
+    setError("");
     setPainel(null);
     setDemo(false);
     setPassword("");
@@ -552,7 +595,8 @@ function Jornada() {
       </header>
 
       <main className="mx-auto max-w-[90rem] px-4 py-6">
-        {!painel && (
+        {!painel && entrando && <p role="status" className="mt-10 text-center">Abrindo seu painel…</p>}
+        {!painel && !entrando && (
           <div className="mx-auto mt-6 max-w-md">
             <h2 className="font-display text-h2">Sua loja em um painel</h2>
             <p className={`mt-2 ${fraco}`}>Vendas, anúncios e o caminho de cada visitante.</p>
