@@ -3,6 +3,7 @@ import { getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import * as appmax from "./appmax.server";
 import { isValidCpf } from "./cpf";
+import { guardarEntrega } from "./entrega-conferida.server";
 import { env } from "./env.server";
 import { ipDaCompradora } from "./ip-compradora";
 import { motivoSeguro, type Situacao } from "./recuperar";
@@ -194,6 +195,8 @@ export const createPayment = createServerFn({ method: "POST" })
         shipping_value: cents(option.price),
         products,
       });
+      // Para a etiqueta: antes de pagar, porque o aviso "Pedido pago" pode chegar em seguida.
+      await guardarEntrega(orderId, { cpf: document, cep: data.address.cep, rua: data.address.rua, numero: data.address.numero });
       const total = totals.net + option.price;
       // Venda pelo link de uma afiliada: o app de expedição registra como pendente; só conta comissão depois de paga.
       const ref = normalizeRef(data.ref);
