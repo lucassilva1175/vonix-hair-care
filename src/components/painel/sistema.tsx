@@ -1,4 +1,5 @@
 import type { GastoMeta } from "@/lib/meta-gasto.server";
+import type { Ligacoes } from "@/lib/painel-integracoes.server";
 import type { Painel } from "@/lib/painel-metricas";
 import { Bloco, botao, campo, fraco, hora, Numero } from "./pecas";
 
@@ -17,7 +18,9 @@ export function Integracoes({
   aviso,
   lido,
   demo,
+  ligacoes,
 }: {
+  ligacoes?: Ligacoes | undefined;
   painel: Painel;
   meta: GastoMeta | null;
   aviso: string;
@@ -52,10 +55,26 @@ export function Integracoes({
     ],
     [
       "Pixel e API de Conversões",
-      "parte",
-      "Instalados na loja; o painel não confere a entrega. Veja no Gerenciador de Eventos.",
+      ligacoes?.capi.estado ?? "parte",
+      ligacoes?.capi.texto ??
+        "Instalados na loja; o painel não confere a entrega. Veja no Gerenciador de Eventos.",
     ],
-    ["Melhor Envio", "parte", "Usado no frete e na etiqueta; o painel não lê o saldo."],
+    [
+      "Melhor Envio",
+      ligacoes?.melhorEnvio.estado ?? "parte",
+      ligacoes?.melhorEnvio.texto ?? "Usado no frete e na etiqueta.",
+    ],
+    [
+      "Bling",
+      ligacoes?.bling.estado ?? "nao",
+      ligacoes?.bling.texto ?? "Precisa de autorização oficial.",
+    ],
+    [
+      "Avisos por e-mail",
+      ligacoes?.email.estado ?? "nao",
+      ligacoes?.email.texto ?? "Sem leitura.",
+    ],
+    ["Total Express", "nao", "Aguardando o usuário e a senha da API."],
     ["YouShop", "nao", "Desligada na loja."],
     ["Google Ads", "nao", "Precisa de conta e autorização oficial."],
     ["TikTok Ads", "nao", "Precisa de conta e autorização oficial."],
@@ -63,7 +82,6 @@ export function Integracoes({
     ["TikTok Shop", "nao", "Precisa de autorização oficial."],
     ["Shopee", "nao", "Precisa de autorização oficial."],
     ["Mercado Livre", "nao", "Precisa de autorização oficial."],
-    ["Bling", "nao", "Precisa de autorização oficial."],
     ["Webhooks e APIs próprias", "nao", "Nenhum configurado pelo painel."],
   ];
   return (

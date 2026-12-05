@@ -54,6 +54,7 @@ import { useNovas } from "@/components/painel/vendas";
 import { EQUIPE_KEY } from "@/lib/jornada";
 import { getJornada } from "@/lib/jornada.functions";
 import type { GastoMeta } from "@/lib/meta-gasto.server";
+import type { Ligacoes } from "@/lib/painel-integracoes.server";
 import { custosDemonstracao, gastoDemonstracao, painelDemonstracao } from "@/lib/painel-demo";
 import { calcular, CUSTOS_VAZIOS, METAS_INICIAIS } from "@/lib/painel-financas";
 import { diaBR, diasSemRegistro, type Filtro, type Painel } from "@/lib/painel-metricas";
@@ -98,6 +99,7 @@ type Lido = Painel & {
   registroDesde?: string;
   gastoMeta?: GastoMeta | null;
   gastoAviso?: string;
+  ligacoes?: Ligacoes;
   recorte?: string;
 };
 
@@ -584,6 +586,7 @@ function Jornada() {
               {aba === "integracoes" && (
                 <Integracoes
                   painel={painel}
+                  ligacoes={painel.ligacoes}
                   meta={meta}
                   aviso={painel.gastoAviso ?? ""}
                   lido={lido}
