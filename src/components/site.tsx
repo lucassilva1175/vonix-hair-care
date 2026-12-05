@@ -614,13 +614,9 @@ export function ProductCard({ p }: { p: Product }) {
   const parValor = parcelaVitrine(comboNet > 0 ? comboNet : pricing.price);
   // Peso ou volume de cada apresentação (1Kg, 300ml, 1L...). Variantes sem medida ("Kit", "Unidade") não entram.
   const sizes = p.variants.map((v) => v.label).filter((l) => /\d/.test(l)).join(" · ");
-  // "Comprar" adiciona 1 unidade (tamanho padrão do produto) e vai direto ao pagamento; o resto do card abre a página.
-  // Escolher outro tamanho ou a quantidade continua na página do produto.
+  // "Comprar" do card abre a página do produto (pedido do dono, 04/12/2026); é o "Comprar" de lá que vai ao pagamento.
   const buy = () => {
-    const v = p.variants[0];
-    cart.add(p.slug, v.label, 1);
-    track("add_to_cart", { value: v.price, items: [toItem(p, v.label, v.price)] });
-    void nav({ to: "/checkout" });
+    void nav({ to: "/produto/$slug", params: { slug: p.slug } });
   };
   // Card no padrão da loja de referência (medido ao vivo): painel de foto cinza de ponta a ponta, título 14/700,
   // estrelas, selos 12/600, preço 16/700 (Pix), parcelamento 12 cinza e botão preto em pílula de 40 px.

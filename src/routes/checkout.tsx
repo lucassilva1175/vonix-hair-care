@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight, Barcode, ChevronDown, CreditCard, Lock, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Barcode, ChevronDown, CreditCard, Lock, ShieldCheck } from "lucide-react";
 import { CheckoutBanner } from "@/components/checkout-banner";
 import { OrderBump } from "@/components/order-bump";
 import { LOGO, Shell } from "@/components/site";
@@ -1024,8 +1024,11 @@ function Checkout() {
     {!lateral && (
       <header className="border-b border-[#e6e3dc] bg-white">
         <div className="mx-auto flex max-w-[1068px] items-center justify-between gap-3 px-4 py-2">
+          <Link to="/loja" aria-label="Voltar para os produtos" className="flex min-h-11 flex-1 items-center gap-1 text-small font-semibold">
+            <ArrowLeft className="h-5 w-5" aria-hidden="true" /> Produtos
+          </Link>
           <img src={LOGO} alt="Vonix Hair" className="h-8 w-auto" />
-          <span className="text-small font-semibold text-[#2c6e55]">Compra segura</span>
+          <span className="flex-1 text-right text-small font-semibold text-[#2c6e55]">Compra segura</span>
         </div>
       </header>
     )}
