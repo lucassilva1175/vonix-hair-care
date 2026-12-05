@@ -1,0 +1,54 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { lerGastoMeta, limparGastoLembrado } from "@/lib/meta-gasto.server";
+
+const AGORA = Date.parse("2026-12-05T12:00:00Z");
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  limparGastoLembrado();
+});
+
+function ligar(conta = "act_123456789") {
+  vi.stubEnv("META_ADS_TOKEN", "chave-de-teste");
+  vi.stubEnv("META_AD_ACCOUNT_ID", conta);
+}
+
+describe("gasto lido da Meta", () => {
+  it("sem os Secrets não chama ninguém", async () => {
+    const f = vi.fn();
+    vi.stubGlobal("fetch", f);
+    expect(await lerGastoMeta(7, AGORA)).toEqual({ gasto: null, aviso: "" });
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it("soma por anúncio, segue a próxima página, guarda a resposta e não põe a chave no endereço", async () => {
+    ligar();
+    const urls: string[] = [];
+    const f = vi.fn(async (url: string, init: RequestInit) => {
+      urls.push(url);
+      expect((init.headers as Record<string, string>)["authorization"]).toBe("Bearer chave-de-teste");
+      const corpo = urls.length === 1 ? { data: [{ ad_name: "video", spend: "10.10" }], paging: { next: "https://graph.facebook.com/proxima" } } : { data: [{ ad_name: "video", spend: "5.20" }, { ad_name: "foto", spend: "1" }] };
+      return new Response(JSON.stringify(corpo));
+    });
+    vi.stubGlobal("fetch", f);
+    const r = await lerGastoMeta(7, AGORA);
+    expect(r.gasto).toEqual({ total: 16.3, porAnuncio: { video: 15.3, foto: 1 } });
+    expect(urls[0]).toContain("/act_123456789/insights");
+    expect(decodeURIComponent(urls[0]!)).toContain('"since":"2026-11-29","until":"2026-12-05"');
+    expect(urls.join()).not.toContain("chave-de-teste");
+    await lerGastoMeta(7, AGORA + 60_000);
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+
+  it("recusa a conta que não é da Vonix e avisa quando a Meta nega", async () => {
+    ligar("274685547248682");
+    const f = vi.fn(async () => new Response("{}", { status: 401 }));
+    vi.stubGlobal("fetch", f);
+    expect((await lerGastoMeta(7, AGORA)).aviso).toContain("não é o da Vonix");
+    expect(f).not.toHaveBeenCalled();
+    ligar();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(await lerGastoMeta(7, AGORA)).toMatchObject({ gasto: null, aviso: expect.stringContaining("A Meta não respondeu") });
+  });
+});

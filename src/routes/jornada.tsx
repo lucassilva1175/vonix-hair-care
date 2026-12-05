@@ -6,6 +6,7 @@ import { LOGO } from "@/components/site";
 import { catalogId } from "@/lib/analytics";
 import { EQUIPE_KEY } from "@/lib/jornada";
 import { getJornada } from "@/lib/jornada.functions";
+import type { GastoMeta } from "@/lib/meta-gasto.server";
 import { painelDemonstracao } from "@/lib/painel-demo";
 import { conselhos, duracao, ETAPAS, maiorPerda, SEM_ANUNCIO, variacao, VISITAS_PARA_JULGAR, type Cliente, type LinhaAnuncio, type Painel, type Venda } from "@/lib/painel-metricas";
 import { brl, getProduct, products } from "@/lib/store";
@@ -140,7 +141,7 @@ function Grafico({ dias, gasto }: { dias: Painel["porDia"]; gasto: number }) {
   return (
     <>
       <div className={`mb-2 flex justify-between text-small ${fraco}`}>
-        <span>Maior dia: {brl(maximo)}</span>
+        <span>Maior dia: {brl(Math.max(0, ...dias.map((d) => d.faturamento)))}</span>
         <span>
           <span className="text-[#ff7ab8]">● vendeu</span>
           {gasto > 0 && <span className="ml-3 text-white/70">┄ anúncio por dia</span>}
@@ -218,7 +219,7 @@ function Capa({ painel }: { painel: Painel }) {
       {FOTO && <img src={FOTO} alt="" className="absolute bottom-0 right-0 hidden h-full w-56 rounded-l-[40%] object-cover opacity-90 lg:block" />}
       <div className="relative grid gap-4 lg:pr-60">
         <div>
-          <p className="text-small text-white/70">{h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"}! Hoje na sua loja:</p>
+          <p className="text-small text-white/70">{h >= 5 && h < 12 ? "Bom dia" : h >= 12 && h < 18 ? "Boa tarde" : "Boa noite"}! Hoje na sua loja:</p>
           <p className="font-display text-h1 tabular-nums">{brl(painel.hoje.faturamento)}</p>
           <p className="text-small text-white/80">{painel.hoje.vendas} venda(s) · {painel.hoje.visitantes} visitante(s) · {painel.online} na loja agora</p>
         </div>
@@ -323,7 +324,7 @@ const SELOS: Record<LinhaAnuncio["selo"], [string, string]> = {
   poucos: ["Poucas visitas ainda", "bg-white/10 text-white/60"],
 };
 
-function Anuncios({ linhas }: { linhas: LinhaAnuncio[] }) {
+function Anuncios({ linhas, meta }: { linhas: LinhaAnuncio[]; meta?: GastoMeta | null | undefined }) {
   if (!linhas.length) return <Vazio>Nenhuma visita no período.</Vazio>;
   return (
     <ol className="grid gap-3">
@@ -341,6 +342,12 @@ function Anuncios({ linhas }: { linhas: LinhaAnuncio[] }) {
           </div>
           <dl className="mt-3 grid grid-cols-3 gap-2 text-small md:grid-cols-7">
             {[
+              ...(meta && meta.porAnuncio[a.anuncio] !== undefined
+                ? [
+                    ["Gastou", brl(meta.porAnuncio[a.anuncio]!)],
+                    ["Cada venda custou", a.vendas ? brl(meta.porAnuncio[a.anuncio]! / a.vendas) : "sem venda"],
+                  ]
+                : []),
               ["Visitantes", a.visitantes],
               ["Viram produto", a.viram],
               ["Carrinho", a.carrinho],
@@ -429,14 +436,21 @@ function useGasto(dias: number) {
   return { texto, mudar, valor: Number(texto.replace(/\./g, "").replace(",", ".")) || 0 };
 }
 
-function Gasto({ gasto, painel }: { gasto: ReturnType<typeof useGasto>; painel: Painel }) {
-  const g = gasto.valor;
+function Gasto({ gasto, painel, meta, aviso }: { gasto: ReturnType<typeof useGasto>; painel: Painel; meta?: GastoMeta | null | undefined; aviso?: string | undefined }) {
+  const g = meta ? meta.total : gasto.valor;
   return (
-    <Bloco titulo="O anúncio está pagando?" ajuda="Escreva quanto gastou na Meta neste período. As contas saem na hora.">
-      <label className="grid max-w-xs gap-1 text-small">
-        Gasto com anúncios (R$)
-        <input inputMode="decimal" value={gasto.texto} onChange={(e) => gasto.mudar(e.target.value)} placeholder="Ex.: 47,82" className="h-12 rounded-xl border border-[#e8b04b]/50 bg-black/30 px-4 text-body" />
-      </label>
+    <Bloco titulo="O anúncio está pagando?" ajuda={meta ? "O gasto vem sozinho da Meta (atualiza a cada 5 minutos)." : "Escreva quanto gastou na Meta neste período. As contas saem na hora."}>
+      {meta ? (
+        <p className="text-small">
+          Gasto com anúncios: <strong className="font-display text-price tabular-nums">{brl(meta.total)}</strong>
+        </p>
+      ) : (
+        <label className="grid max-w-xs gap-1 text-small">
+          Gasto com anúncios (R$)
+          <input inputMode="decimal" value={gasto.texto} onChange={(e) => gasto.mudar(e.target.value)} placeholder="Ex.: 47,82" className="h-12 rounded-xl border border-[#e8b04b]/50 bg-black/30 px-4 text-body" />
+        </label>
+      )}
+      {aviso && <p role="status" className="mt-2 text-small text-amber-200">{aviso}</p>}
       <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
         <Numero titulo="Cada R$ 1 voltou" valor={g ? brl(painel.faturamento / g) : "–"} nota="ROAS" />
         <Numero titulo="Cada venda custou" valor={g && painel.vendas ? brl(g / painel.vendas) : "–"} nota="CPA" />
@@ -449,7 +463,7 @@ function Gasto({ gasto, painel }: { gasto: ReturnType<typeof useGasto>; painel: 
 function Jornada() {
   const [password, setPassword] = useState("");
   const [dias, setDias] = useState(7);
-  const [painel, setPainel] = useState<(Painel & { cortado?: boolean }) | null>(null);
+  const [painel, setPainel] = useState<(Painel & { cortado?: boolean; gastoMeta?: GastoMeta | null; gastoAviso?: string }) | null>(null);
   const [demo, setDemo] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -581,7 +595,7 @@ function Jornada() {
                 <div className="grid gap-4 xl:grid-cols-[1fr_19rem]">
                   <div className="grid min-w-0 content-start gap-4">
                     <Capa painel={painel} />
-                    <Conselhos painel={painel} gasto={gasto.valor} ir={(a) => { setAba(a); window.scrollTo({ top: 0 }); }} />
+                    <Conselhos painel={painel} gasto={painel.gastoMeta?.total ?? gasto.valor} ir={(a) => { setAba(a); window.scrollTo({ top: 0 }); }} />
                     <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
                       <Numero destaque icone={Wallet} titulo="Vendeu" valor={brl(painel.faturamento)} muda={variacao(painel.faturamento, painel.anterior.faturamento)} />
                       <Numero destaque icone={ShoppingBag} titulo="Vendas pagas" valor={painel.vendas} muda={variacao(painel.vendas, painel.anterior.vendas)} nota={painel.vendas ? `média ${brl(painel.ticket)}` : ""} />
@@ -590,7 +604,7 @@ function Jornada() {
                       <Numero icone={Clock} titulo="Tempo médio na loja" valor={duracao(painel.tempoMedio)} />
                       <Numero icone={QrCode} titulo="Pix sem pagar" valor={painel.pendentes.length} nota={brl(painel.pendentes.reduce((t, v) => t + v.valor, 0))} />
                     </div>
-                    {dias > 1 && <Bloco titulo="Vendas dia a dia" ajuda="Embaixo de cada data, quantas vendas."><Grafico dias={painel.porDia} gasto={gasto.valor} /></Bloco>}
+                    {dias > 1 && <Bloco titulo="Vendas dia a dia" ajuda="Embaixo de cada data, quantas vendas."><Grafico dias={painel.porDia} gasto={painel.gastoMeta?.total ?? gasto.valor} /></Bloco>}
                     <Bloco titulo="De onde veio a venda" ajuda="Cada ponto verde é um estado que comprou. Quanto maior, mais vendas.">
                       <div className="grid items-center gap-4 lg:grid-cols-2">
                         <GloboVendas estados={painel.estados} />
@@ -601,7 +615,7 @@ function Jornada() {
                       <Bloco titulo="Onde o cliente para"><Funil funil={painel.funil} /></Bloco>
                       <Bloco titulo="Hora que o cliente chega"><Horarios horas={painel.porHora} /></Bloco>
                     </div>
-                    <Gasto gasto={gasto} painel={painel} />
+                    <Gasto gasto={gasto} painel={painel} meta={painel.gastoMeta} aviso={painel.gastoAviso} />
                     <Bloco titulo="Produtos mais vistos">
                       {painel.produtos.length === 0 ? <Vazio>Ninguém viu produto no período.</Vazio> : (
                         <ul className="grid gap-3 text-small sm:grid-cols-2">
@@ -624,7 +638,7 @@ function Jornada() {
 
               {aba === "anuncios" && (
                 <Bloco titulo="Qual anúncio traz o melhor cliente" ajuda={`A nota (0 a 100) sobe quando a visita vê produto, põe no carrinho, vai ao pagamento e compra. O selo só aparece com ${VISITAS_PARA_JULGAR} visitas ou mais.`}>
-                  <Anuncios linhas={painel.anuncios} />
+                  <Anuncios linhas={painel.anuncios} meta={painel.gastoMeta} />
                 </Bloco>
               )}
 
