@@ -213,7 +213,7 @@ export async function salvarPedidoSemTravar(p: PedidoDoSite, limite = 2500) {
 const POR_PAGINA = 1000;
 const PAGINAS = 20;
 
-export async function lerPainel(dias: number, filtro: Filtro = {}): Promise<Painel & { cortado: boolean }> {
+export async function lerPainel(dias: number, filtro: Filtro = {}): Promise<Painel & { cortado: boolean; registroDesde: string }> {
   await apagarVencidos();
   const passos: Passo[] = [];
   let cortado = false;
@@ -230,5 +230,7 @@ export async function lerPainel(dias: number, filtro: Filtro = {}): Promise<Pain
   const compradores = [...new Set(pedidos.map((p) => p.visitante).filter((v): v is string => Boolean(v)))].slice(0, 200);
   if (compradores.length)
     passos.push(...(await rest<Passo[]>(`jornada_passos?select=${COLUNAS}&visitante=in.(${compradores.join(",")})&criado_em=lt.${desde(janela)}&order=criado_em.desc&limit=1000`)));
-  return { ...montarPainel(passos, pedidos, dias, Date.now(), filtro), cortado };
+  // Primeiro registro guardado: antes dele o painel não tem como saber de venda nenhuma.
+  const [primeiro] = await rest<{ criado_em: string }[]>("jornada_passos?select=criado_em&order=criado_em.asc&limit=1");
+  return { ...montarPainel(passos, pedidos, dias, Date.now(), filtro), cortado, registroDesde: primeiro?.criado_em ?? "" };
 }

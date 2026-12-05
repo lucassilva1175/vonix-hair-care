@@ -56,7 +56,7 @@ import { getJornada } from "@/lib/jornada.functions";
 import type { GastoMeta } from "@/lib/meta-gasto.server";
 import { custosDemonstracao, gastoDemonstracao, painelDemonstracao } from "@/lib/painel-demo";
 import { calcular, CUSTOS_VAZIOS, METAS_INICIAIS } from "@/lib/painel-financas";
-import type { Filtro, Painel } from "@/lib/painel-metricas";
+import { diaBR, diasSemRegistro, type Filtro, type Painel } from "@/lib/painel-metricas";
 
 export const Route = createFileRoute("/jornada")({
   head: () => ({
@@ -95,6 +95,7 @@ const MENU_KEY = "vonix-painel-menu";
 
 type Lido = Painel & {
   cortado?: boolean;
+  registroDesde?: string;
   gastoMeta?: GastoMeta | null;
   gastoAviso?: string;
   recorte?: string;
@@ -270,6 +271,12 @@ function Jornada() {
       regras,
     };
   }
+
+  const semRegistro =
+    !demo && dados?.gasto && painel?.registroDesde !== undefined
+      ? diasSemRegistro(painel.registroDesde, dias)
+      : 0;
+  const comeco = painel?.registroDesde ? diaBR(Date.parse(painel.registroDesde)) : "";
 
   const filtrados = painel?.clientes.filter((c) => c.etapa >= soEtapa) ?? [];
   const i = filtrados.findIndex((c) => c.id === aberto);
@@ -486,6 +493,18 @@ function Jornada() {
             {error && (
               <p role="alert" className="text-small text-[#ffb3bf]">
                 {error}
+              </p>
+            )}
+            {semRegistro > 0 && (
+              <p
+                role="status"
+                className="rounded-xl border border-[#ff9a3c] bg-[#ff9a3c]/15 p-3 text-small"
+              >
+                <strong>Atenção ao lucro:</strong>{" "}
+                {comeco
+                  ? `o painel só registra vendas desde ${comeco.slice(8)}/${comeco.slice(5, 7)}, e o gasto com anúncios deste período inclui ${semRegistro} dia(s) de antes.`
+                  : "o painel ainda não tem registro de vendas, e o gasto com anúncios cobre o período todo."}{" "}
+                Por isso lucro, ROAS, ROI e CPA parecem piores do que são.
               </p>
             )}
             {painel.cortado && (
