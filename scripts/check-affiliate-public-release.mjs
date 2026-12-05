@@ -39,6 +39,8 @@ const remediation = {
   server_release_marker_mismatch:
     "Conferir a versão do servidor em cada resposta HTML, inclusive HEAD.",
   worker_allow_missing: "Conferir o contrato HTTP de leitura do worker sem executar POST.",
+  anonymous_worker_release_marker:
+    "Preservar o identificador do worker somente nas respostas autenticadas.",
   anonymous_probe_marker:
     "Revisar o isolamento da sonda autenticada; não utilizar credenciais nesta auditoria.",
   unexpected_status: "Conferir o roteamento e a resposta HTTP da rota indicada.",
@@ -48,7 +50,14 @@ const remediation = {
     "Repetir a consulta de leitura e verificar disponibilidade e conectividade.",
 };
 
-function summarizeReleaseGate(results, expectedEntry, deployedEntry, strictReferrer) {
+function summarizeReleaseGate(
+  results,
+  expectedEntry,
+  deployedEntry,
+  expectedMarker,
+  candidateMarkerMatched,
+  strictReferrer,
+) {
   const blockers = new Map();
   for (const row of results) {
     for (const [severity, codes] of [
@@ -76,10 +85,14 @@ function summarizeReleaseGate(results, expectedEntry, deployedEntry, strictRefer
   if (!strictReferrer) missing.push("strict_public_audit_not_requested");
   if (expectedEntry === undefined) missing.push("candidate_entry_not_provided");
   else if (expectedEntry !== deployedEntry) missing.push("candidate_entry_not_matched");
+  if (expectedMarker === undefined) missing.push("candidate_marker_not_provided");
+  else if (!candidateMarkerMatched) missing.push("candidate_marker_not_matched");
   const failed = results.some((row) => !row.ok);
   return {
     status:
-      failed || missing.includes("candidate_entry_not_matched")
+      failed ||
+      missing.includes("candidate_entry_not_matched") ||
+      missing.includes("candidate_marker_not_matched")
         ? "BLOCKED"
         : missing.length
           ? "UNVERIFIED"
@@ -193,6 +206,8 @@ export async function checkAffiliatePublicRelease({
               row.issues.push("worker_allow_missing");
             if (route === worker && header(response, "x-vonix-worker-probe"))
               row.issues.push("anonymous_probe_marker");
+            if (route === worker && header(response, "x-vonix-worker-release"))
+              row.issues.push("anonymous_worker_release_marker");
             if (route === landing && method === "GET" && response.status === 200) {
               const marker = await readLandingMarker(response);
               row.marker = marker;
@@ -216,6 +231,12 @@ export async function checkAffiliatePublicRelease({
       }
     }
   }
+  const candidateMarkerMatched =
+    expectedMarker !== undefined &&
+    results.filter((r) => r.domain === official && r.route !== worker).length === 10 &&
+    results
+      .filter((r) => r.domain === official && r.route !== worker)
+      .every((r) => r.status === 200 && r.serverReleaseMarker === expectedMarker);
   return {
     ok: results.every((row) => row.ok),
     checked: results.length,
@@ -223,13 +244,15 @@ export async function checkAffiliatePublicRelease({
     strictReferrer,
     strictPublicChecksPassed: strictReferrer && results.every((row) => row.ok),
     candidateEntryMatched: expectedEntry !== undefined && expectedEntry === deployedEntry,
-    candidateMarkerMatched:
-      expectedMarker !== undefined &&
-      results.filter((r) => r.domain === official && r.route !== worker).length === 10 &&
-      results
-        .filter((r) => r.domain === official && r.route !== worker)
-        .every((r) => r.status === 200 && r.serverReleaseMarker === expectedMarker),
-    releaseGate: summarizeReleaseGate(results, expectedEntry, deployedEntry, strictReferrer),
+    candidateMarkerMatched,
+    releaseGate: summarizeReleaseGate(
+      results,
+      expectedEntry,
+      deployedEntry,
+      expectedMarker,
+      candidateMarkerMatched,
+      strictReferrer,
+    ),
     productionAcceptanceVerified: false,
     deployedEntry,
     warningCount: results.reduce((n, row) => n + row.warnings.length, 0),

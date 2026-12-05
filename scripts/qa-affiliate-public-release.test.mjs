@@ -4,6 +4,7 @@ import { checkAffiliatePublicRelease } from "./check-affiliate-public-release.mj
 const official = "https://vonixhair.com";
 const worker = "/api/internal/affiliate-mail-worker";
 const entry = "index-synthetic.js";
+const marker = "r77-" + "a".repeat(64);
 function fixture(overrides = {}) {
   const calls = [];
   const fetchImpl = async (input, options) => {
@@ -41,7 +42,12 @@ function fixture(overrides = {}) {
           : '<script src="/assets/' +
               (overrides.entry ?? entry) +
               '"></script> Montar minha lista de referências Já me inscrevi',
-        { headers: { "referrer-policy": overrides.edge ?? "no-referrer" } },
+        {
+          headers: {
+            "referrer-policy": overrides.edge ?? "no-referrer",
+            "x-vonix-affiliate-release": marker,
+          },
+        },
       );
     return new Response(null, {
       status: path === worker ? (options.method === "GET" ? 405 : 401) : 200,
@@ -50,6 +56,7 @@ function fixture(overrides = {}) {
         "x-robots-tag": "noindex, nofollow, noarchive",
         "referrer-policy": overrides.edge ?? "no-referrer",
         allow: "POST, HEAD",
+        ...(path !== worker ? { "x-vonix-affiliate-release": marker } : {}),
       },
     });
   };
@@ -60,6 +67,7 @@ test("read-only audit covers 60 requests and accepts exact canonical alias redir
   const r = await checkAffiliatePublicRelease({
     fetchImpl: f.fetchImpl,
     expectedEntry: entry,
+    expectedMarker: marker,
     strictReferrer: true,
   });
   assert.equal(r.ok, true);
@@ -229,13 +237,17 @@ test("read-only green diagnostics cannot certify a candidate without an expected
   assert.deepEqual(diagnostic.releaseGate.missing, [
     "strict_public_audit_not_requested",
     "candidate_entry_not_provided",
+    "candidate_marker_not_provided",
   ]);
   const strict = await checkAffiliatePublicRelease({
     fetchImpl: f.fetchImpl,
     strictReferrer: true,
   });
   assert.equal(strict.releaseGate.status, "UNVERIFIED");
-  assert.deepEqual(strict.releaseGate.missing, ["candidate_entry_not_provided"]);
+  assert.deepEqual(strict.releaseGate.missing, [
+    "candidate_entry_not_provided",
+    "candidate_marker_not_provided",
+  ]);
   assert.equal(strict.productionAcceptanceVerified, false);
 });
 
@@ -276,3 +288,39 @@ for (const domain of ["https://www.vonixhair.com", "https://www.vonixhaircosmeti
     assert.ok(bad.every((x) => x.domain === domain && x.route === "/consultar-candidatura"));
   });
 }
+
+test("strict public gate cannot mark ready with an entry alone", async () => {
+  const f = fixture();
+  const r = await checkAffiliatePublicRelease({
+    fetchImpl: f.fetchImpl,
+    expectedEntry: entry,
+    strictReferrer: true,
+  });
+  assert.equal(r.releaseGate.status, "UNVERIFIED");
+  assert.deepEqual(r.releaseGate.missing, ["candidate_marker_not_provided"]);
+});
+test("strict public gate rejects stale server marker and anonymous worker revision", async () => {
+  const f = fixture({
+    response: ({ alias, path, method }) =>
+      !alias && path === worker && method === "HEAD"
+        ? new Response(null, {
+            status: 401,
+            headers: {
+              "cache-control": "private,no-store",
+              "x-robots-tag": "noindex,nofollow,noarchive",
+              "referrer-policy": "no-referrer",
+              "x-vonix-worker-release": marker,
+            },
+          })
+        : null,
+  });
+  const r = await checkAffiliatePublicRelease({
+    fetchImpl: f.fetchImpl,
+    expectedEntry: entry,
+    expectedMarker: "r77-" + "b".repeat(64),
+    strictReferrer: true,
+  });
+  assert.equal(r.releaseGate.status, "BLOCKED");
+  assert.ok(r.releaseGate.missing.includes("candidate_marker_not_matched"));
+  assert.ok(r.results.some((x) => x.issues.includes("anonymous_worker_release_marker")));
+});
