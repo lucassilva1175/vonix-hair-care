@@ -190,7 +190,8 @@ export function ShippingCalc({
       shippingLookup({ data: { cep: d, items: [{ slug, variant, qty }] } })
         .then((q) => {
           if (current !== request.current) return;
-          setOpts(q.ok ? q.options : []);
+          // A mais barata (ou grátis) vem primeiro: é a única visível antes de abrir as outras.
+          setOpts(q.ok ? [...q.options].sort((a, b) => a.price - b.price || a.days - b.days) : []);
           if (!q.ok) setErr((old) => [old, q.message].filter(Boolean).join(" "));
         })
         .catch(() => {
