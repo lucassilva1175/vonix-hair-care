@@ -1,6 +1,6 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { consentimento, foraDaJornada, JORNADA_EVENT, registrarPasso, responderAviso, type Consentimento } from "@/lib/jornada";
+import { consentimento, enviarPendente, foraDaJornada, JORNADA_EVENT, registrarPasso, responderAviso, type Consentimento } from "@/lib/jornada";
 
 function useConsentimento(): Consentimento | undefined {
   // undefined: ainda no servidor ou antes de ler o navegador (não mostra nada).
@@ -30,6 +30,7 @@ export function AvisoJornada() {
       registrada.current = pathname;
     } else registrada.current = "";
     registrarPasso("pagina");
+    if (valor === "sim") enviarPendente();
   }, [pathname, valor]);
 
   if (valor !== null || foraDaJornada(pathname)) return null;

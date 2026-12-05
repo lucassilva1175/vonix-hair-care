@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "./env.server";
 import { cabecalhosDoBanco } from "./supabase-cabecalhos";
 import { situacaoDoPedido, type Aviso } from "./youshop-aviso";
-import { montarPainel, type Painel, type Filtro } from "./painel-metricas";
+import { arrumarPassos, montarPainel, type Painel, type Filtro } from "./painel-metricas";
 
 /** Banco da loja (Supabase do Lovable Cloud), tabelas de supabase/jornada.sql. Só o servidor lê e escreve. */
 export const jornadaEnabled = () => Boolean(env("SUPABASE_URL") && env("SUPABASE_SERVICE_ROLE_KEY"));
@@ -118,7 +118,7 @@ const semCodigo = ({ visitante: _v, ...p }: Passo): PassoNaTela => p;
 export async function lerVisitante(codigo: string): Promise<Visita | null> {
   const passos = await rest<Passo[]>(`jornada_passos?select=${COLUNAS}&visitante=eq.${codigo}&order=criado_em.asc&limit=300`);
   if (!passos.length) return null;
-  return { visitante: codigo.slice(0, 6), ultimo: passos.at(-1)!.criado_em ?? "", passos: passos.map(semCodigo) };
+  return { visitante: codigo.slice(0, 6), ultimo: passos.at(-1)!.criado_em ?? "", passos: arrumarPassos(passos).map(semCodigo) };
 }
 
 export async function lerJornada(dias: number): Promise<{ pedidos: PedidoNaTela[]; visitas: Visita[] }> {
@@ -154,13 +154,13 @@ export async function lerJornada(dias: number): Promise<{ pedidos: PedidoNaTela[
       ...p,
       ligado: Boolean(visitante),
       primeiraCompra: comprador ? !pagos.some((x) => x.comprador === comprador && x.pedido !== p.pedido && x.criado_em < p.criado_em) : null,
-      passos: doPedido.filter((s) => s.pedido === p.pedido || (visitante && !s.pedido && s.visitante === visitante)).map(semCodigo),
+      passos: arrumarPassos(doPedido.filter((s) => s.pedido === p.pedido || (visitante && !s.pedido && s.visitante === visitante))).map(semCodigo),
     })),
     visitas: [...visitas.entries()].slice(0, 50).map(([visitante, lista]) => ({
       // Só o começo do código vai para a tela.
       visitante: visitante.slice(0, 6),
       ultimo: lista[0]!.criado_em ?? "",
-      passos: lista.map(semCodigo).reverse(),
+      passos: arrumarPassos(lista).map(semCodigo),
     })),
   };
 }

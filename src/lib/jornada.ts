@@ -26,6 +26,9 @@ export const TIPOS_PASSO = [
   "add_payment_info",
   "purchase",
   "saiu_para_pagamento",
+  /** Só com ação da pessoa no checkout (abrir a tela e o frete automático não contam). */
+  "preencheu_checkout",
+  "escolheu_frete",
 ] as const;
 export type TipoPasso = (typeof TIPOS_PASSO)[number];
 
@@ -116,6 +119,16 @@ function origem(): Record<string, string> {
   return utm;
 }
 
+/** Produto visto antes de responder o aviso: fica só na memória da aba até a resposta. */
+let aguardando: { caminho: string; params: Record<string, unknown> } | null = null;
+
+/** Depois do aceite, registra o produto que já estava na tela, para o caminho não começar no carrinho. */
+export function enviarPendente() {
+  const p = aguardando;
+  aguardando = null;
+  if (p && p.caminho === window.location.pathname) registrarPasso("view_item", p.params);
+}
+
 export function registrarPasso(tipo: string, params: Record<string, unknown> = {}) {
   if (typeof window === "undefined" || foraDaJornada(window.location.pathname)) return;
   if (!(TIPOS_PASSO as readonly string[]).includes(tipo)) return;
@@ -123,7 +136,10 @@ export function registrarPasso(tipo: string, params: Record<string, unknown> = {
   const visitante = codigoVisitante();
   if (!visitante) {
     // Sem resposta ainda: guarda só a origem na própria aba, para não perdê-la se a pessoa aceitar adiante.
-    if (consentimento() === null) origem();
+    if (consentimento() === null) {
+      origem();
+      if (tipo === "view_item") aguardando = { caminho: window.location.pathname, params };
+    }
     return;
   }
   const item = (params["items"] as { item_id?: string }[] | undefined)?.[0]?.item_id;
