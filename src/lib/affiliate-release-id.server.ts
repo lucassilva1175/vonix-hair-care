@@ -1,3 +1,4 @@
-// Generated from the exact Git tree manifest (excluding this file). Public build identifier, not a credential.
+// Generated from exact Git tree entries (excluding this file) by scripts/affiliate-candidate-marker.mjs.
+// Public build identifier, not a credential or attestation.
 export const AFFILIATE_RELEASE_MARKER =
-  "r77-0c1b8c4b4de9799a5fd5d54be6fda054e920d4724dd91464d661bec6f7b36c5b";
+  "r77-8cb4b7873b8807042002a936cb640d8106983e7b95a7d30382bec44690c7562b";
