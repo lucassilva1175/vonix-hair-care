@@ -43,7 +43,7 @@ describe("gasto lido da Meta", () => {
 
   it("recusa a conta que não é da Vonix e avisa quando a Meta nega", async () => {
     ligar("274685547248682");
-    const f = vi.fn(async () => new Response(JSON.stringify({ error: { code: 190, message: "chave-de-teste" } }), { status: 401 }));
+    const f = vi.fn(async () => new Response(JSON.stringify({ error: { code: 190, message: "Sem permissão para chave-de-teste e " + "A1".repeat(40) } }), { status: 401 }));
     vi.stubGlobal("fetch", f);
     expect((await lerGastoMeta(7, AGORA)).aviso).toContain("não é o da Vonix");
     expect(f).not.toHaveBeenCalled();
@@ -51,6 +51,7 @@ describe("gasto lido da Meta", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const r = await lerGastoMeta(7, AGORA);
     expect(r).toMatchObject({ gasto: null, aviso: expect.stringContaining("A Meta não respondeu o gasto (código 190)") });
+    expect(r.aviso).toContain("A Meta disse: Sem permissão para … e …");
     expect(r.aviso).not.toContain("chave-de-teste");
   });
 });
