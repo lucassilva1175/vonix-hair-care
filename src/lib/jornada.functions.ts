@@ -57,6 +57,7 @@ export const getJornada = createServerFn({ method: "POST" })
           gastoAviso: meta.aviso,
           gastoTotalMeta,
           ligacoes,
+          recuperar,
           // Fora do cache: o selo do endereço vence em 15 minutos.
           blingAutorizar: ligacoes.bling.autorizar ? linkBling() : "",
         },
