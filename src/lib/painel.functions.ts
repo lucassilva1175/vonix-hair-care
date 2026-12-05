@@ -13,7 +13,7 @@ export const getPainel = createServerFn({ method: "POST" })
     const secret = env("PANEL_PASSWORD");
     if (!secret) return { ok: false as const, reason: "Painel desligado: cadastre PANEL_PASSWORD nos Secrets do Lovable." };
     if (!same(data.password, secret)) return { ok: false as const, reason: "Senha incorreta." };
-    if (!bling.blingEnabled()) return { ok: false as const, reason: "Bling ainda não conectado: faltam BLING_CLIENT_ID, BLING_CLIENT_SECRET e BLING_REFRESH_TOKEN." };
+    if (!(await bling.blingEnabled())) return { ok: false as const, reason: "Bling ainda não conectado: use o botão Conectar Bling na tela Integrações do painel." };
     try {
       return { ok: true as const, orders: await bling.listOrders(data.days) };
     } catch (e) {
@@ -26,7 +26,7 @@ export const getPedido = createServerFn({ method: "POST" })
   .inputValidator(z.object({ password: z.string().max(200), id: z.number().int().positive() }))
   .handler(async ({ data }) => {
     const secret = env("PANEL_PASSWORD");
-    if (!secret || !same(data.password, secret) || !bling.blingEnabled()) return { ok: false as const };
+    if (!secret || !same(data.password, secret) || !(await bling.blingEnabled())) return { ok: false as const };
     try {
       return { ok: true as const, pedido: await bling.getOrderDetail(data.id) };
     } catch (e) {
