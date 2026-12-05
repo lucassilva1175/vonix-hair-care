@@ -544,7 +544,7 @@ function Jornada() {
                 />
               )}
               {aba === "anuncios" && (
-                <Campanhas
+                <Campanhas filtrado={!!(filtro.produto || filtro.origem)}
                   dados={dados}
                   manual={manual}
                   meta={meta}
