@@ -57,7 +57,7 @@ export async function lerGastoMeta(dias: number, agora = Date.now()): Promise<Le
     lembrado.set(memoria, { quando: agora, leitura });
     return leitura;
   } catch (e) {
-    const motivo = /^(código|resposta) d+$/.test((e as Error).message) ? (e as Error).message : "sem resposta";
+    const motivo = /^(código|resposta) \d+$/.test((e as Error).message) ? (e as Error).message : "sem resposta";
     console.error("[meta-gasto]", motivo);
     return { gasto: null, aviso: `A Meta não respondeu o gasto (${motivo}). Confira se a chave ainda vale e tem a permissão de leitura de anúncios.` };
   }
