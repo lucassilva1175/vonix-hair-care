@@ -12,7 +12,7 @@ import { isValidCpf } from "@/lib/cpf";
 import { boletoDueDateLabel, type BoletoPayment } from "@/lib/boleto";
 import { clearRef, getRef } from "@/lib/affiliate-ref";
 import { comOrigemGuardada, useCartYouShopCheckout } from "@/lib/youshop";
-import { marcarLink, registrarPasso } from "@/lib/jornada";
+import { codigoVisitante, marcarLink, registrarPasso } from "@/lib/jornada";
 import { registerCartLead } from "@/lib/leads.functions";
 import {
   createPayment,
@@ -700,6 +700,7 @@ function Checkout() {
           ...(applied ? { coupon: applied.code } : {}),
           ...(ip.current ? { ip: ip.current } : {}),
           ...(getRef() ? { ref: getRef() as string } : {}),
+          ...(codigoVisitante() ? { visitante: codigoVisitante() as string } : {}),
           ...(token ? { token, holderName: card.holder, installments: parcels } : {}),
         },
       });

@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "./env.server";
 import { cabecalhosDoBanco } from "./supabase-cabecalhos";
 import { situacaoDoPedido, type Aviso } from "./youshop-aviso";
+import { montarPainel, type Painel } from "./painel-metricas";
 
 /** Banco da loja (Supabase do Lovable Cloud), tabelas de supabase/jornada.sql. Só o servidor lê e escreve. */
 export const jornadaEnabled = () => Boolean(env("SUPABASE_URL") && env("SUPABASE_SERVICE_ROLE_KEY"));
@@ -162,4 +163,68 @@ export async function lerJornada(dias: number): Promise<{ pedidos: PedidoNaTela[
       passos: lista.map(semCodigo).reverse(),
     })),
   };
+}
+
+export type PedidoDoSite = {
+  pedido: string;
+  visitante?: string | null | undefined;
+  situacao: "pix_gerado" | "checkout_iniciado" | "pago" | "cancelado";
+  valor?: number | null | undefined;
+  forma?: string | null | undefined;
+  itens?: Pedido["itens"] | undefined;
+  /** E-mail do pedido: nunca é guardado, só o resumo embaralhado, para saber se é a 1ª compra. */
+  email?: string | undefined;
+};
+
+/** Pedido feito no checkout do site (Appmax). Junta com o que já estava salvo; pago não volta a pendente. */
+export async function salvarPedido(p: PedidoDoSite) {
+  if (!jornadaEnabled()) return;
+  const [antes] = await rest<Pedido[]>(`jornada_pedidos?pedido=eq.${encodeURIComponent(p.pedido)}&limit=1`);
+  const agora = new Date().toISOString();
+  const situacao = antes?.situacao === "pago" && p.situacao !== "cancelado" ? "pago" : p.situacao;
+  const linha: Pedido = {
+    pedido: p.pedido,
+    visitante: p.visitante ?? antes?.visitante ?? null,
+    situacao,
+    valor: p.valor ?? antes?.valor ?? null,
+    forma: p.forma ?? antes?.forma ?? null,
+    itens: p.itens?.length ? p.itens : (antes?.itens ?? []),
+    utm: antes?.utm ?? {},
+    comprador: p.email ? hashComprador(p.email.trim().toLowerCase(), env("SUPABASE_SERVICE_ROLE_KEY")) : (antes?.comprador ?? null),
+    criado_em: antes?.criado_em ?? agora,
+    // Aviso repetido não muda a hora da venda.
+    atualizado_em: antes && antes.situacao === situacao ? antes.atualizado_em : agora,
+  };
+  await rest("jornada_pedidos?on_conflict=pedido", { method: "POST", headers: { prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(linha) });
+}
+
+/** Salvar o pedido nunca pode atrasar nem derrubar o pagamento. */
+export async function salvarPedidoSemTravar(p: PedidoDoSite, limite = 2500) {
+  let relogio: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    salvarPedido(p).catch((e) => console.error("[jornada] pedido", (e as Error).message)),
+    new Promise<void>((ok) => (relogio = setTimeout(ok, limite))),
+  ]);
+  clearTimeout(relogio);
+}
+
+const POR_PAGINA = 1000;
+const PAGINAS = 20;
+
+export async function lerPainel(dias: number): Promise<Painel & { cortado: boolean }> {
+  await apagarVencidos();
+  const passos: Passo[] = [];
+  let cortado = false;
+  for (let i = 0; i < PAGINAS; i++) {
+    const parte = await rest<Passo[]>(`jornada_passos?select=${COLUNAS}&criado_em=gte.${desde(dias * 86_400_000)}&order=criado_em.desc&limit=${POR_PAGINA}&offset=${i * POR_PAGINA}`);
+    passos.push(...parte);
+    if (parte.length < POR_PAGINA) break;
+    cortado = i === PAGINAS - 1;
+  }
+  const pedidos = await rest<Pedido[]>(`jornada_pedidos?atualizado_em=gte.${desde(dias * 86_400_000)}&order=atualizado_em.desc&limit=1000`);
+  // Quem comprou: busca também o caminho anterior ao período.
+  const compradores = [...new Set(pedidos.map((p) => p.visitante).filter((v): v is string => Boolean(v)))].slice(0, 200);
+  if (compradores.length)
+    passos.push(...(await rest<Passo[]>(`jornada_passos?select=${COLUNAS}&visitante=in.(${compradores.join(",")})&criado_em=lt.${desde(dias * 86_400_000)}&order=criado_em.desc&limit=1000`)));
+  return { ...montarPainel(passos, pedidos, dias), cortado };
 }

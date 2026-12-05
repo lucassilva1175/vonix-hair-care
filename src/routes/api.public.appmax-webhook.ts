@@ -7,6 +7,7 @@ import { createLabelForPaidOrder } from "@/lib/shipping-label.server";
 import { purchaseFromPaidOrder } from "@/lib/capi-purchase";
 import { sendMetaEvent } from "@/lib/meta-capi.server";
 import { SITE_URL } from "@/lib/store";
+import { salvarPedidoSemTravar } from "@/lib/jornada.server";
 
 /**
  * Appmax webhooks carry no signature, so the payload is never trusted:
@@ -28,6 +29,15 @@ export const Route = createFileRoute("/api/public/appmax-webhook")({
             const statusText = String(order.data.order.status).toLowerCase();
             if (appmax.isPaid(order)) await notifyAffiliateSale({ orderId, status: "pago" });
             else if (/cancel|estorn|reembols|refund/.test(statusText)) await notifyAffiliateSale({ orderId, status: "cancelado" });
+            // Painel /jornada: marca o pedido como pago ou cancelado.
+            if (appmax.isPaid(order) || /cancel|estorn|reembols|refund/.test(statusText)) {
+              const total = Number(hook.data["total"]);
+              await salvarPedidoSemTravar({
+                pedido: String(orderId),
+                situacao: appmax.isPaid(order) ? "pago" : "cancelado",
+                ...(Number.isFinite(total) && total > 0 ? { valor: total } : {}),
+              });
+            }
             if (appmax.isPaid(order)) {
               // Venda para a Meta pelo servidor: conta mesmo se o cliente pagou o Pix no app do banco e fechou o navegador.
               // O eventID é o mesmo do pixel, então a Meta não conta em dobro. Falha aqui nunca atrapalha o pedido.

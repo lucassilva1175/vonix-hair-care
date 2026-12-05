@@ -10,6 +10,7 @@ import { CEP_INVALIDO_MSG, FREE_SHIPPING_MIN, PAID_SHIPPING_MARKUP, cepAtendido,
 import { normalizeRef, refCampaign } from "./affiliate-ref";
 import { notifyAffiliateSale } from "./affiliate-notify.server";
 import { MAX_INSTALLMENTS, checkoutTotals, getProduct, lineTotals, type Offer } from "./store";
+import { salvarPedidoSemTravar } from "./jornada.server";
 import { couponCheck, couponFreeShipping, couponPercent, findCoupon, isAffiliateCouponCode } from "./coupons";
 import { lastAffiliateLookupError, resolveAffiliateCoupon } from "./affiliate-coupon.server";
 
@@ -109,6 +110,8 @@ const paySchema = z.object({
   coupon: couponSchema,
   ip: z.string().max(64).optional(),
   ref: z.string().max(30).optional(),
+  /** Código sorteado do visitante (só com o aceite do aviso): liga o pedido aos passos. */
+  visitante: z.string().regex(/^[a-z0-9]{16}$/).optional(),
   method: z.enum(["pix", "card", "boleto"]),
   token: z.string().max(200).optional(),
   holderName: z.string().max(120).optional(),
@@ -178,6 +181,18 @@ export const createPayment = createServerFn({ method: "POST" })
       const ref = normalizeRef(data.ref);
       if (ref) await notifyAffiliateSale({ orderId, status: "pendente", ref, totalCents: cents(total) });
 
+      const salvar = (situacao: "pix_gerado" | "checkout_iniciado" | "pago") =>
+        salvarPedidoSemTravar({
+          pedido: String(orderId),
+          visitante: data.visitante,
+          situacao,
+          valor: Math.round(total * 100) / 100,
+          forma: data.method,
+          itens: lines.map((l) => ({ nome: `${l.product.name} (${l.variant})`, quantidade: l.units })),
+          email: data.customer.email,
+        });
+      await salvar(data.method === "pix" ? "pix_gerado" : "checkout_iniciado");
+
       if (data.method === "pix") {
         const pix = await appmax.payWithPix(orderId, document);
         return { ok: true as const, method: "pix" as const, orderId, total, pix: { emv: pix.pix_emv, qrcode: pix.pix_qrcode, expiresAt: pix.pix_expiration_date } };
@@ -199,6 +214,7 @@ export const createPayment = createServerFn({ method: "POST" })
       });
       const order = await appmax.getOrder(orderId);
       if (ref && appmax.isPaid(order)) await notifyAffiliateSale({ orderId, status: "pago" });
+      if (appmax.isPaid(order)) await salvar("pago");
       return { ok: true as const, method: "card" as const, orderId, total, paid: appmax.isPaid(order), status: order.data.order.status };
     } catch (e) {
       console.error("[pagamento]", e);

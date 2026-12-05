@@ -10,6 +10,8 @@ const CODE_KEY = "vonix-jornada-codigo";
 const CAMPAIGN_KEY = "vonix-jornada-origem";
 export const JORNADA_EVENT = "vonix-jornada";
 export const JORNADA_URL = "/api/public/jornada";
+/** Marcado no aparelho de quem abre o painel: a equipe não entra nos números. */
+export const EQUIPE_KEY = "vonix-jornada-equipe";
 export const VISITOR_TAG = /vx_([a-z0-9]{16})/;
 
 export const TIPOS_PASSO = [
@@ -113,6 +115,7 @@ function origem(): Record<string, string> {
 export function registrarPasso(tipo: string, params: Record<string, unknown> = {}) {
   if (typeof window === "undefined" || foraDaJornada(window.location.pathname)) return;
   if (!(TIPOS_PASSO as readonly string[]).includes(tipo)) return;
+  if (read(local, EQUIPE_KEY) === "1") return;
   const visitante = codigoVisitante();
   if (!visitante) {
     // Sem resposta ainda: guarda só a origem na própria aba, para não perdê-la se a pessoa aceitar adiante.
