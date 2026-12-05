@@ -315,7 +315,7 @@ function KitCross({ p }: { p: NonNullable<ReturnType<typeof getProduct>> }) {
   );
 }
 
-/** Produto solo cujo combo ganha destaque logo abaixo do preço (a progressiva pede o anti-resíduo antes). */
+/** Produto solo cujo combo ganha destaque logo abaixo do preço (os dois serviços começam pelo anti-resíduo). */
 const COMBO_EM_DESTAQUE: Record<string, string> = {
   "progressiva-fio-de-luz": "combo-fio-de-luz-shampoo-anti-residuo",
   "botox-vonix": "combo-botox-vonix-anti-residuo",
@@ -337,7 +337,7 @@ function ComboDestaque({ slug }: { slug: string }) {
       <img src={combo.images[0]} alt="" width={80} height={80} loading="lazy" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
       <span className="min-w-0">
         <span className="block text-small font-bold">Leve junto o Shampoo Anti-Resíduo</span>
-        <span className="block text-small text-muted-foreground">É o primeiro passo antes da progressiva.</span>
+        <span className="block text-small text-muted-foreground">É o primeiro passo antes {slug === "botox-vonix" ? "do botox" : "da progressiva"}.</span>
         <span className="mt-1 block text-body">
           <s className="text-muted-foreground">{brl(variante.price)}</s> <b className="money">{brl(pixPrice(net))}</b> no Pix
         </span>
