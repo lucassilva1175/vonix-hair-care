@@ -1,12 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, Clock, Flame, LayoutDashboard, Lightbulb, LogOut, Megaphone, QrCode, Route as Caminhos, ShoppingBag, Target, Trophy, Users, Wallet, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { GloboVendas } from "@/components/globo-vendas";
 import { LOGO } from "@/components/site";
 import { catalogId } from "@/lib/analytics";
 import { EQUIPE_KEY } from "@/lib/jornada";
 import { getJornada } from "@/lib/jornada.functions";
 import { painelDemonstracao } from "@/lib/painel-demo";
-import { duracao, ETAPAS, maiorPerda, SEM_ANUNCIO, VISITAS_PARA_JULGAR, type Cliente, type LinhaAnuncio, type Painel, type Venda } from "@/lib/painel-metricas";
-import { brl, products } from "@/lib/store";
+import { conselhos, duracao, ETAPAS, maiorPerda, SEM_ANUNCIO, variacao, VISITAS_PARA_JULGAR, type Cliente, type LinhaAnuncio, type Painel, type Venda } from "@/lib/painel-metricas";
+import { brl, getProduct, products } from "@/lib/store";
 
 export const Route = createFileRoute("/jornada")({
   head: () => ({ meta: [{ title: "Vonix Jornada" }, { name: "robots", content: "noindex,nofollow" }] }),
@@ -30,6 +32,7 @@ const NOMES: Record<string, string> = {
 };
 
 const NOME_PRODUTO = new Map(products.map((p) => [catalogId(p.slug), p.name]));
+const FOTOS = new Map(products.map((p) => [catalogId(p.slug), p.images[0]]));
 const produtoNome = (id: string) => NOME_PRODUTO.get(id) ?? id.replace(/^VONIX-/, "").replace(/-/g, " ").toLowerCase();
 
 const hora = (iso: string) =>
@@ -44,25 +47,41 @@ const PERIODOS = [
   [90, "90 dias"],
 ] as const;
 const ABAS = [
-  ["painel", "Painel"],
-  ["anuncios", "Anúncios"],
-  ["vendas", "Vendas"],
-  ["clientes", "Jornada do cliente"],
+  ["painel", "Painel", LayoutDashboard],
+  ["anuncios", "Anúncios", Megaphone],
+  ["vendas", "Vendas", ShoppingBag],
+  ["clientes", "Jornada do cliente", Caminhos],
 ] as const;
 type Aba = (typeof ABAS)[number][0];
+const FOTO = getProduct("combo-fio-de-luz-shampoo-anti-residuo")?.images[0];
 
-const caixa = "rounded-2xl border border-white/10 bg-white/[0.04] p-4";
+const caixa = "rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.07] to-white/[0.02] p-4 shadow-[0_18px_40px_-24px_rgba(0,0,0,.9)] backdrop-blur";
 const fraco = "text-white/60";
 const botao = "inline-flex min-h-11 items-center justify-center rounded-full border border-white/20 px-4 text-small font-semibold hover:bg-white/10 disabled:opacity-40";
 const botaoForte = "inline-flex min-h-12 items-center justify-center rounded-full bg-[#e8b04b] px-6 text-small font-semibold text-[#1a1018] disabled:opacity-50";
-const ativo = "!border-[#e8b04b] bg-[#e8b04b] !text-[#1a1018]";
+const ativo = "!border-[#e8b04b] bg-[#e8b04b] !text-[#1a1018] shadow-[0_0_24px_-6px_#e8b04b]";
 
-function Numero({ titulo, valor, nota, destaque }: { titulo: string; valor: ReactNode; nota?: string; destaque?: boolean }) {
+function Numero({ titulo, valor, nota, destaque, icone: Icone, muda }: { titulo: string; valor: ReactNode; nota?: string; destaque?: boolean; icone?: LucideIcon; muda?: number | null }) {
   return (
-    <div className={`${caixa} ${destaque ? "!border-[#e8b04b]/60 bg-[#e8b04b]/10" : ""}`}>
-      <div className={`text-small ${fraco}`}>{titulo}</div>
+    <div className={`${caixa} relative overflow-hidden ${destaque ? "!border-[#e8b04b]/60 !from-[#e8b04b]/20 !to-[#b8326e]/10" : ""}`}>
+      <div className="flex items-start justify-between gap-2">
+        <div className={`text-small ${fraco}`}>{titulo}</div>
+        {Icone && (
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/10 text-[#e8b04b]">
+            <Icone className="h-4 w-4" aria-hidden="true" />
+          </span>
+        )}
+      </div>
       <div className="mt-1 font-display text-h2 tabular-nums">{valor}</div>
-      {nota && <div className={`mt-1 text-small ${fraco}`}>{nota}</div>}
+      <div className="mt-1 flex flex-wrap items-center gap-2 text-small">
+        {typeof muda === "number" && (
+          <span className={`inline-flex items-center gap-0.5 rounded-full px-2 font-semibold ${muda >= 0 ? "bg-emerald-500/20 text-emerald-300" : "bg-red-500/20 text-red-300"}`}>
+            {muda >= 0 ? <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" /> : <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />}
+            {pct(Math.abs(muda))}
+          </span>
+        )}
+        {nota && <span className={fraco}>{nota}</span>}
+      </div>
     </div>
   );
 }
@@ -83,23 +102,26 @@ function Funil({ funil }: { funil: number[] }) {
   const perda = maiorPerda(funil);
   return (
     <>
-      <ol className="grid gap-3">
-        {ETAPAS.map((nome, i) => (
-          <li key={nome}>
-            <div className="flex justify-between gap-3 text-small">
-              <span>{nome}</span>
-              <span className="tabular-nums">
-                <strong>{funil[i]}</strong> <span className={fraco}>{funil[0] ? pct(funil[i]! / funil[0]) : "0%"}</span>
-              </span>
-            </div>
-            <div className="mt-1 h-3 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full rounded-full bg-gradient-to-r from-[#b8326e] to-[#e8b04b]" style={{ width: `${funil[0] ? (funil[i]! / funil[0]) * 100 : 0}%` }} />
-            </div>
-          </li>
-        ))}
+      <ol className="grid gap-1.5">
+        {ETAPAS.map((nome, i) => {
+          const parte = funil[0] ? funil[i]! / funil[0] : 0;
+          return (
+            <li key={nome} className="grid gap-1">
+              <div
+                className={`mx-auto flex min-h-12 items-center justify-center rounded-xl bg-gradient-to-r px-3 text-center ${perda && perda.de + 1 === i ? "from-red-700 to-[#b8326e]" : "from-[#7a1f4f] via-[#b8326e] to-[#c98a35]"}`}
+                style={{ width: `${Math.max(46, 100 - i * 4 - (1 - parte) * 34)}%` }}
+              >
+                <span className="text-small">
+                  <strong className="mr-2 font-display text-price tabular-nums">{funil[i]}</strong>
+                  {nome} · {pct(parte)}
+                </span>
+              </div>
+            </li>
+          );
+        })}
       </ol>
       {perda && (
-        <p className="mt-4 rounded-xl bg-[#b8326e]/25 p-3 text-small">
+        <p className="mt-4 rounded-xl bg-red-500/15 p-3 text-small">
           <strong>Maior perda:</strong> de “{ETAPAS[perda.de]}” para “{ETAPAS[perda.de + 1]}” saíram {perda.perdidos} pessoas ({pct(perda.taxa)}).
         </p>
       )}
@@ -107,26 +129,165 @@ function Funil({ funil }: { funil: number[] }) {
   );
 }
 
-function PorDia({ dias }: { dias: Painel["porDia"] }) {
-  const maximo = Math.max(1, ...dias.map((d) => d.faturamento));
-  const visitas = Math.max(1, ...dias.map((d) => d.visitantes));
+function Grafico({ dias, gasto }: { dias: Painel["porDia"]; gasto: number }) {
+  const gastoDia = gasto / dias.length;
+  const maximo = Math.max(1, gastoDia, ...dias.map((d) => d.faturamento));
+  const L = 600, A = 180;
+  const x = (i: number) => (dias.length > 1 ? (i / (dias.length - 1)) * L : L / 2);
+  const y = (v: number) => A - (v / maximo) * (A - 14);
+  const linha = dias.map((d, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(d.faturamento).toFixed(1)}`).join(" ");
   const rotulo = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`;
   return (
     <>
-      <div className="flex h-44 items-end gap-1">
-        {dias.map((d) => (
-          <div key={d.dia} className="flex h-full min-w-0 flex-1 items-end justify-center gap-0.5" title={`${rotulo(d.dia)}: ${d.visitantes} visitantes, ${d.vendas} vendas, ${brl(d.faturamento)}`}>
-            <div className="w-1/3 rounded-t bg-white/25" style={{ height: `${(d.visitantes / visitas) * 100}%` }} />
-            <div className="w-1/2 rounded-t bg-gradient-to-t from-[#b8326e] to-[#e8b04b]" style={{ height: `${(d.faturamento / maximo) * 100}%` }} />
-          </div>
-        ))}
+      <div className={`mb-2 flex justify-between text-small ${fraco}`}>
+        <span>Maior dia: {brl(maximo)}</span>
+        <span>
+          <span className="text-[#ff7ab8]">● vendeu</span>
+          {gasto > 0 && <span className="ml-3 text-white/70">┄ anúncio por dia</span>}
+        </span>
       </div>
-      <div className={`mt-2 flex justify-between text-small ${fraco}`}>
-        <span>{rotulo(dias[0]!.dia)}</span>
-        <span>colorido: dinheiro · cinza: visitantes</span>
-        <span>{rotulo(dias.at(-1)!.dia)}</span>
+      <svg viewBox={`0 0 ${L} ${A}`} preserveAspectRatio="none" role="img" aria-label="Vendas por dia" className="h-48 w-full">
+        <defs>
+          <linearGradient id="area-vendas" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#ff4f9d" stopOpacity="0.55" />
+            <stop offset="1" stopColor="#ff4f9d" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {[0.25, 0.5, 0.75, 1].map((g) => (
+          <line key={g} x1="0" x2={L} y1={A * g - 1} y2={A * g - 1} stroke="white" strokeOpacity="0.08" vectorEffect="non-scaling-stroke" />
+        ))}
+        <path d={`${linha} L${x(dias.length - 1)},${A} L${x(0)},${A} Z`} fill="url(#area-vendas)" />
+        <path d={linha} fill="none" stroke="#ff4f9d" strokeWidth="3" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        {gasto > 0 && <line x1="0" x2={L} y1={y(gastoDia)} y2={y(gastoDia)} stroke="white" strokeOpacity="0.7" strokeDasharray="6 6" vectorEffect="non-scaling-stroke" />}
+      </svg>
+      <div className="mt-1 flex justify-between gap-1 overflow-hidden text-small tabular-nums">
+        {dias.length <= 8
+          ? dias.map((d) => (
+              <span key={d.dia} className={`text-center ${fraco}`}>
+                {rotulo(d.dia)}
+                <br />
+                <strong className="text-white">{d.vendas}</strong>
+              </span>
+            ))
+          : [dias[0]!, dias[Math.floor(dias.length / 2)]!, dias.at(-1)!].map((d) => <span key={d.dia} className={fraco}>{rotulo(d.dia)}</span>)}
       </div>
     </>
+  );
+}
+
+function Estados({ lista }: { lista: Painel["estados"] }) {
+  if (!lista.length) return <Vazio>O estado aparece nas vendas feitas a partir de agora.</Vazio>;
+  return (
+    <ul className="grid gap-3">
+      {lista.slice(0, 6).map((e) => (
+        <li key={e.uf} className="grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 text-small">
+          <strong>{e.uf}</strong>
+          <span className="h-2.5 overflow-hidden rounded-full bg-white/10">
+            <span className="block h-full rounded-full bg-gradient-to-r from-[#b8326e] to-[#e8b04b]" style={{ width: `${(e.vendas / lista[0]!.vendas) * 100}%` }} />
+          </span>
+          <span className="tabular-nums">{e.vendas} · {brl(e.faturamento)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Horarios({ horas }: { horas: number[] }) {
+  const maximo = Math.max(...horas);
+  if (!maximo) return <Vazio>Sem visitas no período.</Vazio>;
+  const pico = horas.indexOf(maximo);
+  return (
+    <>
+      <div className="flex h-24 items-end gap-0.5">
+        {horas.map((n, h) => (
+          <div key={h} title={`${h}h: ${n} visitantes`} className={`flex-1 rounded-t ${h === pico ? "bg-[#e8b04b]" : "bg-[#b8326e]/60"}`} style={{ height: `${Math.max(3, (n / maximo) * 100)}%` }} />
+        ))}
+      </div>
+      <div className={`mt-1 flex justify-between text-small ${fraco}`}><span>0h</span><span>12h</span><span>23h</span></div>
+      <p className="mt-2 text-small">Mais gente chega às <strong>{pico}h</strong>: bom horário para postar.</p>
+    </>
+  );
+}
+
+function Capa({ painel }: { painel: Painel }) {
+  const feito = painel.hoje.vendas >= 1;
+  const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", hourCycle: "h23" }).format(Date.now()));
+  return (
+    <section className="relative overflow-hidden rounded-3xl border border-[#e8b04b]/40 bg-gradient-to-br from-[#6d1747] via-[#3a1030] to-[#1b0f22] p-5">
+      <div aria-hidden="true" className="absolute -right-16 -top-24 h-72 w-72 rounded-full bg-[#e8b04b]/30 blur-3xl" />
+      {FOTO && <img src={FOTO} alt="" className="absolute bottom-0 right-0 hidden h-full w-56 rounded-l-[40%] object-cover opacity-90 lg:block" />}
+      <div className="relative grid gap-4 lg:pr-60">
+        <div>
+          <p className="text-small text-white/70">{h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"}! Hoje na sua loja:</p>
+          <p className="font-display text-h1 tabular-nums">{brl(painel.hoje.faturamento)}</p>
+          <p className="text-small text-white/80">{painel.hoje.vendas} venda(s) · {painel.hoje.visitantes} visitante(s) · {painel.online} na loja agora</p>
+        </div>
+        <div className="max-w-md rounded-2xl bg-black/30 p-3">
+          <div className="flex items-center justify-between gap-3 text-small">
+            <span className="inline-flex items-center gap-2 font-semibold"><Target className="h-4 w-4 text-[#e8b04b]" aria-hidden="true" /> Meta: 1 venda por dia</span>
+            <span>{feito ? "Batida hoje ✓" : "Falta 1"}</span>
+          </div>
+          <div className="mt-2 h-3 overflow-hidden rounded-full bg-white/10">
+            <div className={`h-full rounded-full ${feito ? "bg-emerald-400" : "bg-[#e8b04b]"}`} style={{ width: feito ? "100%" : "6%" }} />
+          </div>
+          <p className="mt-2 inline-flex items-center gap-2 text-small text-white/80"><Flame className="h-4 w-4 text-orange-300" aria-hidden="true" /> {painel.sequencia} dia(s) seguidos vendendo</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Conselhos({ painel, gasto, ir }: { painel: Painel; gasto: number; ir: (aba: Aba) => void }) {
+  const lista = conselhos(painel, gasto);
+  if (!lista.length) return null;
+  const estilo = { alerta: ["border-red-400/40 bg-red-500/10", AlertTriangle], dica: ["border-amber-300/40 bg-amber-400/10", Lightbulb], bom: ["border-emerald-400/40 bg-emerald-500/10", Trophy] } as const;
+  return (
+    <section aria-label="O que fazer agora">
+      <h2 className="font-display text-h3">O que fazer agora</h2>
+      <div className="mt-2 grid gap-3 sm:grid-cols-2">
+        {lista.map((c) => {
+          const [cor, Icone] = estilo[c.tom];
+          return (
+            <button key={c.titulo} type="button" onClick={() => ir(c.aba)} className={`flex gap-3 rounded-2xl border p-3 text-left hover:brightness-125 ${cor}`}>
+              <Icone className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+              <span>
+                <strong className="block">{c.titulo}</strong>
+                <span className="text-small text-white/75">{c.texto}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function AoVivo({ vendas, abrir }: { vendas: Venda[]; abrir: (id: string) => void }) {
+  return (
+    <aside className={`${caixa} content-start`} aria-label="Vendas ao vivo">
+      <h2 className="flex items-center gap-2 font-display text-h3">
+        <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true" /> Vendas ao vivo
+      </h2>
+      {vendas.length === 0 ? (
+        <p className={`mt-3 text-small ${fraco}`}>Quando entrar um pedido, ele aparece aqui.</p>
+      ) : (
+        <ul className="mt-3 grid gap-2">
+          {vendas.map((v, i) => (
+            <li key={`${v.pedido}-${i}`}>
+              <button type="button" disabled={!v.clienteId} onClick={() => abrir(v.clienteId!)} className={`flex w-full items-center gap-3 rounded-2xl border p-2.5 text-left ${v.situacao === "pago" ? "border-emerald-400/30 bg-emerald-500/10" : "border-amber-300/30 bg-amber-400/10"}`}>
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-black/30">
+                  {v.situacao === "pago" ? <Wallet className="h-4 w-4 text-emerald-300" aria-hidden="true" /> : <QrCode className="h-4 w-4 text-amber-200" aria-hidden="true" />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <strong className="block tabular-nums">{v.situacao === "pago" ? "+" : ""}{brl(v.valor)}</strong>
+                  <span className={`block truncate text-small ${fraco}`}>{[hora(v.quando), v.uf, v.situacao === "pago" ? "pago" : "sem pagar"].filter(Boolean).join(" · ")}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </aside>
   );
 }
 
@@ -251,7 +412,7 @@ function Caminho({ c, voltar, anterior, proximo }: { c: Cliente; voltar: () => v
   );
 }
 
-function Gasto({ dias, painel }: { dias: number; painel: Painel }) {
+function useGasto(dias: number) {
   const chave = `vonix-painel-gasto-${dias}`;
   const [texto, setTexto] = useState("");
   useEffect(() => {
@@ -259,28 +420,27 @@ function Gasto({ dias, painel }: { dias: number; painel: Painel }) {
       setTexto(localStorage.getItem(chave) ?? "");
     } catch { /* sem armazenamento */ }
   }, [chave]);
-  const gasto = Number(texto.replace(/\./g, "").replace(",", ".")) || 0;
+  const mudar = (v: string) => {
+    setTexto(v);
+    try {
+      localStorage.setItem(chave, v);
+    } catch { /* sem armazenamento */ }
+  };
+  return { texto, mudar, valor: Number(texto.replace(/\./g, "").replace(",", ".")) || 0 };
+}
+
+function Gasto({ gasto, painel }: { gasto: ReturnType<typeof useGasto>; painel: Painel }) {
+  const g = gasto.valor;
   return (
-    <Bloco titulo="Anúncios: está pagando?" ajuda="Escreva quanto gastou na Meta neste período. As contas saem na hora.">
+    <Bloco titulo="O anúncio está pagando?" ajuda="Escreva quanto gastou na Meta neste período. As contas saem na hora.">
       <label className="grid max-w-xs gap-1 text-small">
         Gasto com anúncios (R$)
-        <input
-          inputMode="decimal"
-          value={texto}
-          onChange={(e) => {
-            setTexto(e.target.value);
-            try {
-              localStorage.setItem(chave, e.target.value);
-            } catch { /* sem armazenamento */ }
-          }}
-          placeholder="Ex.: 47,82"
-          className="h-12 rounded-xl border border-white/20 bg-black/30 px-4 text-body"
-        />
+        <input inputMode="decimal" value={gasto.texto} onChange={(e) => gasto.mudar(e.target.value)} placeholder="Ex.: 47,82" className="h-12 rounded-xl border border-[#e8b04b]/50 bg-black/30 px-4 text-body" />
       </label>
       <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
-        <Numero titulo="Cada R$ 1 voltou" valor={gasto ? brl(painel.faturamento / gasto) : "–"} nota="ROAS" />
-        <Numero titulo="Cada venda custou" valor={gasto && painel.vendas ? brl(gasto / painel.vendas) : "–"} nota="CPA" />
-        <Numero titulo="Sobra depois do anúncio" valor={gasto ? brl(painel.faturamento - gasto) : "–"} nota="antes de produto e frete" />
+        <Numero titulo="Cada R$ 1 voltou" valor={g ? brl(painel.faturamento / g) : "–"} nota="ROAS" />
+        <Numero titulo="Cada venda custou" valor={g && painel.vendas ? brl(g / painel.vendas) : "–"} nota="CPA" />
+        <Numero titulo="Sobra depois do anúncio" valor={g ? brl(painel.faturamento - g) : "–"} nota="antes de produto e frete" />
       </div>
     </Bloco>
   );
@@ -298,6 +458,7 @@ function Jornada() {
   const [soEtapa, setSoEtapa] = useState(0);
   const [lido, setLido] = useState("");
   const [contarEste, setContarEste] = useState(false);
+  const gasto = useGasto(dias);
 
   const load = useCallback(
     async (d: number, silencioso = false) => {
@@ -361,18 +522,22 @@ function Jornada() {
   const cliente = i >= 0 ? filtrados[i] : painel?.clientes.find((c) => c.id === aberto);
 
   return (
-    <div className="min-h-screen bg-[#140d14] text-white">
+    <div className="min-h-screen bg-[#120a16] bg-[radial-gradient(60rem_40rem_at_0%_0%,rgba(184,50,110,.28),transparent),radial-gradient(50rem_40rem_at_100%_10%,rgba(232,176,75,.16),transparent),radial-gradient(60rem_50rem_at_50%_100%,rgba(99,60,180,.2),transparent)] text-white">
       <header className="border-b border-white/10">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-[90rem] items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
             <img src={LOGO} alt="Vonix Hair" className="h-10 w-auto rounded-lg bg-white p-1" />
-            <h1 className="font-display text-h3">Jornada</h1>
+            <h1 className="font-display text-h3">Jornada <span className="text-[#e8b04b]">· painel da loja</span></h1>
           </div>
-          {painel && <button type="button" onClick={sair} className={botao}>Sair</button>}
+          {painel && (
+            <button type="button" onClick={sair} className={`${botao} gap-2`}>
+              <LogOut className="h-4 w-4" aria-hidden="true" /> Sair
+            </button>
+          )}
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6">
+      <main className="mx-auto max-w-[90rem] px-4 py-6">
         {!painel && (
           <div className="mx-auto mt-6 max-w-md">
             <h2 className="font-display text-h2">Sua loja em um painel</h2>
@@ -390,10 +555,11 @@ function Jornada() {
         )}
 
         {painel && (
-          <div className="grid gap-4 md:grid-cols-[13rem_1fr]">
-            <nav aria-label="Seções do painel" className="flex gap-2 overflow-x-auto md:flex-col">
-              {ABAS.map(([k, nome]) => (
-                <button key={k} type="button" aria-current={aba === k ? "page" : undefined} onClick={() => { setAba(k); setAberto(""); }} className={`${botao} shrink-0 md:justify-start ${aba === k ? ativo : ""}`}>
+          <div className="grid gap-4 md:grid-cols-[14rem_1fr]">
+            <nav aria-label="Seções do painel" className="flex gap-2 overflow-x-auto md:sticky md:top-4 md:flex-col md:self-start">
+              {ABAS.map(([k, nome, Icone]) => (
+                <button key={k} type="button" aria-current={aba === k ? "page" : undefined} onClick={() => { setAba(k); setAberto(""); }} className={`${botao} shrink-0 gap-2 md:min-h-12 md:justify-start md:rounded-2xl ${aba === k ? ativo : ""}`}>
+                  <Icone className="h-4 w-4" aria-hidden="true" />
                   {nome}
                 </button>
               ))}
@@ -412,32 +578,48 @@ function Jornada() {
               {painel.cortado && <p className="text-small text-amber-200">Há mais registros do que o painel lê de uma vez. Escolha um período menor.</p>}
 
               {aba === "painel" && (
-                <>
-                  <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-                    <Numero destaque titulo="Vendeu" valor={brl(painel.faturamento)} />
-                    <Numero destaque titulo="Vendas pagas" valor={painel.vendas} nota={painel.vendas ? `média de ${brl(painel.ticket)}` : ""} />
-                    <Numero titulo="Visitantes" valor={painel.visitantes} nota={`${painel.online} na loja agora`} />
-                    <Numero titulo="De cada 100, compram" valor={(painel.conversao * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} />
-                    <Numero titulo="Tempo médio na loja" valor={duracao(painel.tempoMedio)} />
-                    <Numero titulo="Pix sem pagar" valor={painel.pendentes.length} nota="dá para recuperar" />
+                <div className="grid gap-4 xl:grid-cols-[1fr_19rem]">
+                  <div className="grid min-w-0 content-start gap-4">
+                    <Capa painel={painel} />
+                    <Conselhos painel={painel} gasto={gasto.valor} ir={(a) => { setAba(a); window.scrollTo({ top: 0 }); }} />
+                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+                      <Numero destaque icone={Wallet} titulo="Vendeu" valor={brl(painel.faturamento)} muda={variacao(painel.faturamento, painel.anterior.faturamento)} />
+                      <Numero destaque icone={ShoppingBag} titulo="Vendas pagas" valor={painel.vendas} muda={variacao(painel.vendas, painel.anterior.vendas)} nota={painel.vendas ? `média ${brl(painel.ticket)}` : ""} />
+                      <Numero icone={Users} titulo="Visitantes" valor={painel.visitantes} muda={variacao(painel.visitantes, painel.anterior.visitantes)} />
+                      <Numero icone={Target} titulo="De cada 100, compram" valor={(painel.conversao * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} />
+                      <Numero icone={Clock} titulo="Tempo médio na loja" valor={duracao(painel.tempoMedio)} />
+                      <Numero icone={QrCode} titulo="Pix sem pagar" valor={painel.pendentes.length} nota={brl(painel.pendentes.reduce((t, v) => t + v.valor, 0))} />
+                    </div>
+                    {dias > 1 && <Bloco titulo="Vendas dia a dia" ajuda="Embaixo de cada data, quantas vendas."><Grafico dias={painel.porDia} gasto={gasto.valor} /></Bloco>}
+                    <Bloco titulo="De onde veio a venda" ajuda="Cada ponto verde é um estado que comprou. Quanto maior, mais vendas.">
+                      <div className="grid items-center gap-4 lg:grid-cols-2">
+                        <GloboVendas estados={painel.estados} />
+                        <Estados lista={painel.estados} />
+                      </div>
+                    </Bloco>
+                    <div className="grid gap-4 lg:grid-cols-2">
+                      <Bloco titulo="Onde o cliente para"><Funil funil={painel.funil} /></Bloco>
+                      <Bloco titulo="Hora que o cliente chega"><Horarios horas={painel.porHora} /></Bloco>
+                    </div>
+                    <Gasto gasto={gasto} painel={painel} />
+                    <Bloco titulo="Produtos mais vistos">
+                      {painel.produtos.length === 0 ? <Vazio>Ninguém viu produto no período.</Vazio> : (
+                        <ul className="grid gap-3 text-small sm:grid-cols-2">
+                          {painel.produtos.map((p) => (
+                            <li key={p.produto} className="flex items-center gap-3 rounded-2xl bg-black/20 p-2">
+                              {FOTOS.get(p.produto) && <img src={FOTOS.get(p.produto)} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-xl bg-white object-cover" />}
+                              <span className="min-w-0">
+                                <span className="block">{produtoNome(p.produto)}</span>
+                                <span className={fraco}>{p.viram} viram · {p.carrinho} no carrinho</span>
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </Bloco>
                   </div>
-                  <Bloco titulo="Onde o cliente para" ajuda="Cada barra mostra quantas pessoas chegaram até ali."><Funil funil={painel.funil} /></Bloco>
-                  {dias > 1 && <Bloco titulo="Dia a dia"><PorDia dias={painel.porDia} /></Bloco>}
-                  <Gasto dias={dias} painel={painel} />
-                  <Bloco titulo="Últimas vendas"><ListaVendas vendas={painel.pagos.slice(0, 6)} vazio="Nenhuma venda paga no período." abrir={abrir} /></Bloco>
-                  <Bloco titulo="Produtos mais vistos">
-                    {painel.produtos.length === 0 ? <Vazio>Ninguém viu produto no período.</Vazio> : (
-                      <ul className="grid gap-2 text-small">
-                        {painel.produtos.map((p) => (
-                          <li key={p.produto} className="flex justify-between gap-3 border-t border-white/10 pt-2">
-                            <span>{produtoNome(p.produto)}</span>
-                            <span className="shrink-0 tabular-nums">{p.viram} viram · {p.carrinho} carrinho</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </Bloco>
-                </>
+                  <AoVivo vendas={[...painel.pagos, ...painel.pendentes].sort((a, b) => b.quando.localeCompare(a.quando)).slice(0, 12)} abrir={abrir} />
+                </div>
               )}
 
               {aba === "anuncios" && (

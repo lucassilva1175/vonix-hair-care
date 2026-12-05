@@ -19,7 +19,8 @@ export type PedidoBruto = {
   situacao: string;
   valor: number | null;
   forma: string | null;
-  itens: { nome: string; quantidade: number }[];
+  /** `uf` vai no primeiro item: só o estado, para o mapa de vendas. */
+  itens: { nome: string; quantidade: number; uf?: string }[];
   utm: Record<string, string>;
   comprador: string | null;
   criado_em: string;
@@ -78,7 +79,7 @@ export type LinhaAnuncio = {
   nota: number;
   selo: "melhor" | "bom" | "fraco" | "poucos";
 };
-export type Venda = { pedido: string; quando: string; situacao: string; valor: number; forma: string; itens: string; anuncio: string; clienteId: string | null };
+export type Venda = { pedido: string; quando: string; situacao: string; valor: number; forma: string; itens: string; anuncio: string; clienteId: string | null; uf: string };
 export type Painel = {
   visitantes: number;
   online: number;
@@ -94,6 +95,14 @@ export type Painel = {
   pagos: Venda[];
   pendentes: Venda[];
   clientes: Cliente[];
+  /** O mesmo tamanho de período, logo antes: para mostrar se subiu ou caiu. */
+  anterior: { visitantes: number; vendas: number; faturamento: number };
+  hoje: { vendas: number; faturamento: number; visitantes: number };
+  /** Dias seguidos, até hoje (ou ontem), com pelo menos uma venda. */
+  sequencia: number;
+  estados: { uf: string; vendas: number; faturamento: number }[];
+  /** Visitantes por hora do dia, no horário de Brasília. */
+  porHora: number[];
 };
 
 const ms = (iso?: string) => (iso ? new Date(iso).getTime() : 0);
@@ -104,6 +113,8 @@ const clique = (utm: Record<string, string> | undefined, quando: string): Clique
   if (!anuncio) return null;
   return { quando, anuncio, campanha: utm?.["utm_campaign"] ?? "", origem: [utm?.["utm_source"], utm?.["utm_medium"]].filter(Boolean).join(" · ") };
 };
+
+const horaBR = (quando: number) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", hourCycle: "h23" }).format(quando)) % 24;
 
 const media = (v: number[]) => (v.length ? v.reduce((s, x) => s + x, 0) / v.length : 0);
 
@@ -164,6 +175,7 @@ export function montarPainel(passos: PassoBruto[], pedidos: PedidoBruto[], dias:
       itens: p.itens.map((i) => `${i.quantidade}× ${i.nome}`).join(", "),
       anuncio: c?.anuncio ?? clique(p.utm, p.criado_em)?.anuncio ?? SEM_ANUNCIO,
       clienteId: c?.id ?? null,
+      uf: p.itens.find((i) => i.uf)?.uf ?? "",
     };
   };
 
@@ -171,7 +183,7 @@ export function montarPainel(passos: PassoBruto[], pedidos: PedidoBruto[], dias:
   // Compras que só o navegador registrou (sem o pedido salvo no servidor) também contam, uma por pessoa.
   for (const c of clientes) {
     if (c.etapa < 4 || pagos.some((p) => p.visitante === c.codigo || (c.pedido && p.pedido === c.pedido))) continue;
-    vendidos.push({ pedido: c.pedido ?? "", quando: c.ultimo, situacao: "pago", valor: c.valor ?? 0, forma: "", itens: "", anuncio: c.anuncio, clienteId: c.id });
+    vendidos.push({ pedido: c.pedido ?? "", quando: c.ultimo, situacao: "pago", valor: c.valor ?? 0, forma: "", itens: "", anuncio: c.anuncio, clienteId: c.id, uf: "" });
   }
   vendidos.sort((a, b) => ms(b.quando) - ms(a.quando));
   const pendentes = pedidos
@@ -228,7 +240,37 @@ export function montarPainel(passos: PassoBruto[], pedidos: PedidoBruto[], dias:
     };
   });
 
+  const antes = inicio - dias * 86_400_000;
+  const noAnterior = (iso?: string) => ms(iso) >= antes && ms(iso) < inicio;
+  const pagosAntes = pagos.filter((p) => noAnterior(p.atualizado_em));
+  const anterior = {
+    visitantes: [...porVisitante.values()].filter((l) => l.some((p) => noAnterior(p.criado_em))).length,
+    vendas: pagosAntes.length,
+    faturamento: pagosAntes.reduce((s, p) => s + (p.valor ?? 0), 0),
+  };
+
+  const hojeDia = diaBR(agora);
+  const deHoje = vendidos.filter((v) => diaBR(ms(v.quando)) === hojeDia);
+  const comVenda = new Set(vendidos.map((v) => diaBR(ms(v.quando))));
+  let sequencia = 0;
+  // O dia de hoje ainda pode vender: sem venda hoje, a sequência de ontem continua valendo.
+  for (let i = comVenda.has(hojeDia) ? 0 : 1; comVenda.has(diaBR(agora - i * 86_400_000)); i++) sequencia++;
+
+  const estados = new Map<string, { vendas: number; faturamento: number }>();
+  for (const v of vendidos) {
+    if (!v.uf) continue;
+    const x = estados.get(v.uf) ?? { vendas: 0, faturamento: 0 };
+    estados.set(v.uf, { vendas: x.vendas + 1, faturamento: x.faturamento + v.valor });
+  }
+  const porHora = Array<number>(24).fill(0);
+  for (const c of clientes) porHora[horaBR(ms(c.primeiro))]!++;
+
   return {
+    anterior,
+    hoje: { vendas: deHoje.length, faturamento: deHoje.reduce((s, v) => s + v.valor, 0), visitantes: clientes.filter((c) => diaBR(ms(c.ultimo)) === hojeDia).length },
+    sequencia,
+    estados: [...estados].map(([uf, x]) => ({ uf, ...x })).sort((a, b) => b.vendas - a.vendas || b.faturamento - a.faturamento),
+    porHora,
     visitantes: clientes.length,
     online: clientes.filter((c) => agora - ms(c.ultimo) <= 5 * 60_000).length,
     vendas: vendidos.length,
@@ -251,6 +293,28 @@ export function montarPainel(passos: PassoBruto[], pedidos: PedidoBruto[], dias:
       .map(({ codigo: _codigo, ...c }) => c),
   };
 }
+
+export type Conselho = { tom: "alerta" | "bom" | "dica"; titulo: string; texto: string; aba: "painel" | "anuncios" | "vendas" | "clientes" };
+
+/** O que fazer agora, em frases curtas, a partir dos próprios números. */
+export function conselhos(p: Painel, gasto: number): Conselho[] {
+  const lista: Conselho[] = [];
+  if (p.pendentes.length)
+    lista.push({ tom: "alerta", titulo: `${p.pendentes.length} pedido(s) sem pagar`, texto: "Chame no WhatsApp. É a venda mais fácil de recuperar.", aba: "vendas" });
+  if (!p.hoje.vendas) lista.push({ tom: "alerta", titulo: "Ainda sem venda hoje", texto: "Poste o combo no status e responda quem está parado.", aba: "clientes" });
+  const perda = maiorPerda(p.funil);
+  if (perda) {
+    const como = ["Melhore a primeira tela e o anúncio que traz a visita.", "Reveja preço, fotos e prova na página do produto.", "Facilite sair do carrinho: frete e total claros.", "Confira o checkout no celular: frete, Pix e cartão."][perda.de]!;
+    lista.push({ tom: "dica", titulo: `Maior perda: depois de “${ETAPAS[perda.de]}”`, texto: como, aba: "clientes" });
+  }
+  const melhor = p.anuncios.find((a) => a.selo === "melhor");
+  if (melhor) lista.push({ tom: "bom", titulo: "Anúncio com o melhor cliente", texto: melhor.anuncio, aba: "anuncios" });
+  if (gasto && p.faturamento < gasto) lista.push({ tom: "alerta", titulo: "O anúncio ainda não se pagou", texto: "Pause o anúncio de menor nota antes de gastar mais.", aba: "anuncios" });
+  return lista.slice(0, 4);
+}
+
+/** Variação sobre o período anterior; null quando não há com o que comparar. */
+export const variacao = (agora: number, antes: number) => (antes ? (agora - antes) / antes : null);
 
 /** Onde mais gente desiste entre uma etapa e a seguinte. */
 export function maiorPerda(funil: number[]): { de: number; perdidos: number; taxa: number } | null {

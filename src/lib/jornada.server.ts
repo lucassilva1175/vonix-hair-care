@@ -174,6 +174,8 @@ export type PedidoDoSite = {
   itens?: Pedido["itens"] | undefined;
   /** E-mail do pedido: nunca é guardado, só o resumo embaralhado, para saber se é a 1ª compra. */
   email?: string | undefined;
+  /** Estado da entrega (2 letras), para o painel. */
+  uf?: string | undefined;
 };
 
 /** Pedido feito no checkout do site (Appmax). Junta com o que já estava salvo; pago não volta a pendente. */
@@ -188,7 +190,7 @@ export async function salvarPedido(p: PedidoDoSite) {
     situacao,
     valor: p.valor ?? antes?.valor ?? null,
     forma: p.forma ?? antes?.forma ?? null,
-    itens: p.itens?.length ? p.itens : (antes?.itens ?? []),
+    itens: p.itens?.length ? p.itens.map((i, n) => (n === 0 && p.uf ? { ...i, uf: p.uf } : i)) : (antes?.itens ?? []),
     utm: antes?.utm ?? {},
     comprador: p.email ? hashComprador(p.email.trim().toLowerCase(), env("SUPABASE_SERVICE_ROLE_KEY")) : (antes?.comprador ?? null),
     criado_em: antes?.criado_em ?? agora,
@@ -215,16 +217,18 @@ export async function lerPainel(dias: number): Promise<Painel & { cortado: boole
   await apagarVencidos();
   const passos: Passo[] = [];
   let cortado = false;
+  // Lê também o período anterior, para comparar (até o limite de guarda).
+  const janela = Math.min(DIAS_DE_GUARDA, dias * 2) * 86_400_000;
   for (let i = 0; i < PAGINAS; i++) {
-    const parte = await rest<Passo[]>(`jornada_passos?select=${COLUNAS}&criado_em=gte.${desde(dias * 86_400_000)}&order=criado_em.desc&limit=${POR_PAGINA}&offset=${i * POR_PAGINA}`);
+    const parte = await rest<Passo[]>(`jornada_passos?select=${COLUNAS}&criado_em=gte.${desde(janela)}&order=criado_em.desc&limit=${POR_PAGINA}&offset=${i * POR_PAGINA}`);
     passos.push(...parte);
     if (parte.length < POR_PAGINA) break;
     cortado = i === PAGINAS - 1;
   }
-  const pedidos = await rest<Pedido[]>(`jornada_pedidos?atualizado_em=gte.${desde(dias * 86_400_000)}&order=atualizado_em.desc&limit=1000`);
+  const pedidos = await rest<Pedido[]>(`jornada_pedidos?atualizado_em=gte.${desde(janela)}&order=atualizado_em.desc&limit=1000`);
   // Quem comprou: busca também o caminho anterior ao período.
   const compradores = [...new Set(pedidos.map((p) => p.visitante).filter((v): v is string => Boolean(v)))].slice(0, 200);
   if (compradores.length)
-    passos.push(...(await rest<Passo[]>(`jornada_passos?select=${COLUNAS}&visitante=in.(${compradores.join(",")})&criado_em=lt.${desde(dias * 86_400_000)}&order=criado_em.desc&limit=1000`)));
+    passos.push(...(await rest<Passo[]>(`jornada_passos?select=${COLUNAS}&visitante=in.(${compradores.join(",")})&criado_em=lt.${desde(janela)}&order=criado_em.desc&limit=1000`)));
   return { ...montarPainel(passos, pedidos, dias), cortado };
 }

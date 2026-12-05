@@ -190,6 +190,7 @@ export const createPayment = createServerFn({ method: "POST" })
           forma: data.method,
           itens: lines.map((l) => ({ nome: `${l.product.name} (${l.variant})`, quantidade: l.units })),
           email: data.customer.email,
+          uf: data.address.uf.toUpperCase(),
         });
       await salvar(data.method === "pix" ? "pix_gerado" : "checkout_iniciado");
 

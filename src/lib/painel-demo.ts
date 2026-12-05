@@ -17,12 +17,14 @@ export function painelDemonstracao(dias: number, agora = Date.now()): Painel {
   ] as const;
   const passos: PassoBruto[] = [];
   const pedidos: PedidoBruto[] = [];
-  const total = Math.min(240, 30 * Math.max(1, dias));
+  const total = Math.min(520, 60 * Math.max(1, dias));
+  const ufs = ["MG", "MG", "MG", "SP", "SP", "RJ", "BA", "GO", "MT", "PR"];
   for (let i = 0; i < total; i++) {
     const a = anuncios[Math.floor(sorte() * anuncios.length)]!;
     const [produto, valor] = produtos[Math.floor(sorte() * produtos.length)]!;
     const visitante = `ex${String(i).padStart(4, "0")}demo000000`;
-    let t = agora - sorte() * Math.max(1, dias) * 86_400_000 * 0.98 - 20 * 60_000;
+    // Metade no período e metade no anterior, para a comparação aparecer.
+    let t = agora - sorte() * Math.max(1, dias) * 2 * 86_400_000 * 0.98 - 3 * 60_000;
     const dar = (tipo: string, extra: Partial<PassoBruto> = {}) => {
       passos.push({ visitante, tipo, utm: a.utm, criado_em: new Date(t).toISOString(), ...extra });
       t += 8_000 + sorte() * 110_000;
@@ -45,7 +47,7 @@ export function painelDemonstracao(dias: number, agora = Date.now()): Painel {
       situacao: pago ? "pago" : "pix_gerado",
       valor,
       forma: sorte() > 0.5 ? "pix" : "card",
-      itens: [{ nome: produto.replace("VONIX-", "").replace(/-/g, " ").toLowerCase(), quantidade: 1 }],
+      itens: [{ nome: produto.replace("VONIX-", "").replace(/-/g, " ").toLowerCase(), quantidade: 1, uf: ufs[Math.floor(sorte() * ufs.length)]! }],
       utm: {},
       comprador: null,
       criado_em: quando,
