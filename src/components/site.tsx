@@ -457,7 +457,7 @@ export function Shell({ children, onBack, compactCheckout = false, semTopo = fal
           rel="noreferrer"
           aria-label="Falar no WhatsApp"
           ref={whatsappRef}
-          className={`fixed right-4 z-40 grid ${path === "/checkout" ? "bottom-36 lg:bottom-5" : zapAcima ? "bottom-24 lg:bottom-5" : "bottom-5"} h-14 w-14 place-items-center rounded-full bg-whatsapp text-whatsapp-foreground shadow-lg`}
+          className={`fixed right-4 z-40 mb-[var(--aviso,0px)] grid ${path === "/checkout" ? "bottom-36 lg:bottom-5" : zapAcima ? "bottom-24 lg:bottom-5" : "bottom-5"} h-14 w-14 place-items-center rounded-full bg-whatsapp text-whatsapp-foreground shadow-lg`}
         >
           <WhatsAppIcon className="h-8 w-8" />
         </a>
