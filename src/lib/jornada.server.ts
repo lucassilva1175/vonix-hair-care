@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "./env.server";
 import { cabecalhosDoBanco } from "./supabase-cabecalhos";
 import { situacaoDoPedido, type Aviso } from "./youshop-aviso";
-import { montarPainel, type Painel } from "./painel-metricas";
+import { montarPainel, type Painel, type Filtro } from "./painel-metricas";
 
 /** Banco da loja (Supabase do Lovable Cloud), tabelas de supabase/jornada.sql. Só o servidor lê e escreve. */
 export const jornadaEnabled = () => Boolean(env("SUPABASE_URL") && env("SUPABASE_SERVICE_ROLE_KEY"));
@@ -213,7 +213,7 @@ export async function salvarPedidoSemTravar(p: PedidoDoSite, limite = 2500) {
 const POR_PAGINA = 1000;
 const PAGINAS = 20;
 
-export async function lerPainel(dias: number): Promise<Painel & { cortado: boolean }> {
+export async function lerPainel(dias: number, filtro: Filtro = {}): Promise<Painel & { cortado: boolean }> {
   await apagarVencidos();
   const passos: Passo[] = [];
   let cortado = false;
@@ -230,5 +230,5 @@ export async function lerPainel(dias: number): Promise<Painel & { cortado: boole
   const compradores = [...new Set(pedidos.map((p) => p.visitante).filter((v): v is string => Boolean(v)))].slice(0, 200);
   if (compradores.length)
     passos.push(...(await rest<Passo[]>(`jornada_passos?select=${COLUNAS}&visitante=in.(${compradores.join(",")})&criado_em=lt.${desde(janela)}&order=criado_em.desc&limit=1000`)));
-  return { ...montarPainel(passos, pedidos, dias), cortado };
+  return { ...montarPainel(passos, pedidos, dias, Date.now(), filtro), cortado };
 }
