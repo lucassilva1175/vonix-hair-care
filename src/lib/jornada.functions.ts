@@ -7,21 +7,51 @@ import { criarCracha, crachaVale } from "./painel-entrada.server";
 
 /** Tela /jornada. Mesma senha do painel (PANEL_PASSWORD). */
 export const getJornada = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ password: z.string().max(200), cracha: z.string().max(200).default(""), days: z.number().int().min(1).max(90) }))
+  .inputValidator(
+    z.object({
+      password: z.string().max(200),
+      cracha: z.string().max(200).default(""),
+      days: z.number().int().min(1).max(90),
+      origem: z.string().max(80).optional(),
+      produto: z.object({ id: z.string().max(120), nome: z.string().max(120) }).optional(),
+    }),
+  )
   .handler(async ({ data }) => {
     const secret = env("PANEL_PASSWORD");
-    if (!secret) return { ok: false as const, reason: "Tela desligada: cadastre PANEL_PASSWORD nos Secrets do Lovable." };
+    if (!secret)
+      return {
+        ok: false as const,
+        reason: "Tela desligada: cadastre PANEL_PASSWORD nos Secrets do Lovable.",
+      };
     if (!crachaVale(data.cracha) && !igual(data.password, secret)) {
       await new Promise((r) => setTimeout(r, 800));
-      return { ok: false as const, entrar: true, reason: data.password ? "Senha incorreta." : "Sua entrada venceu. Digite a senha de novo." };
+      return {
+        ok: false as const,
+        entrar: true,
+        reason: data.password ? "Senha incorreta." : "Sua entrada venceu. Digite a senha de novo.",
+      };
     }
-    if (!jornadaEnabled()) return { ok: false as const, reason: "Banco não ligado: faltam SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY." };
+    if (!jornadaEnabled())
+      return {
+        ok: false as const,
+        reason: "Banco não ligado: faltam SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY.",
+      };
     try {
-      const [painel, meta] = await Promise.all([lerPainel(data.days), lerGastoMeta(data.days)]);
+      const [painel, meta] = await Promise.all([
+        lerPainel(data.days, { origem: data.origem, produto: data.produto }),
+        lerGastoMeta(data.days),
+      ]);
       // Cada leitura renova o prazo: só pede a senha depois de 30 dias sem abrir.
-      return { ok: true as const, cracha: criarCracha(), painel: { ...painel, gastoMeta: meta.gasto, gastoAviso: meta.aviso } };
+      return {
+        ok: true as const,
+        cracha: criarCracha(),
+        painel: { ...painel, gastoMeta: meta.gasto, gastoAviso: meta.aviso },
+      };
     } catch (e) {
       console.error("[jornada]", (e as Error).message);
-      return { ok: false as const, reason: "Não consegui ler o banco. As tabelas de supabase/jornada.sql já foram criadas?" };
+      return {
+        ok: false as const,
+        reason: "Não consegui ler o banco. As tabelas de supabase/jornada.sql já foram criadas?",
+      };
     }
   });

@@ -1,0 +1,383 @@
+import { useState } from "react";
+import type { GastoMeta } from "@/lib/meta-gasto.server";
+import {
+  duracao,
+  SEM_ANUNCIO,
+  VISITAS_PARA_JULGAR,
+  type LinhaAnuncio,
+  type Painel,
+} from "@/lib/painel-metricas";
+import { brl } from "@/lib/store";
+import type { Dados } from "./dashboard";
+import { Barras, Calor, Funil, VendasNoTempo } from "./graficos";
+import {
+  ativo,
+  Bloco,
+  botao,
+  campo,
+  FOTOS,
+  fraco,
+  hora,
+  NOMES,
+  Numero,
+  ouTraco,
+  pct,
+  produtoNome,
+  Tabela,
+  Vazio,
+  vezes,
+} from "./pecas";
+import { ListaVendas } from "./vendas";
+
+const SELOS: Record<LinhaAnuncio["selo"], [string, string]> = {
+  melhor: ["Melhor cliente", "bg-[#39ff9f] text-[#06210f]"],
+  bom: ["Em andamento", "bg-[#22d3ee]/25"],
+  fraco: ["Não põe no carrinho", "bg-[#ff6b81]/30 text-[#ffd6dc]"],
+  poucos: ["Poucas visitas ainda", "bg-white/10 text-white/60"],
+};
+
+function Anuncios({
+  linhas,
+  porAnuncio,
+}: {
+  linhas: LinhaAnuncio[];
+  porAnuncio: Record<string, number> | null;
+}) {
+  if (!linhas.length) return <Vazio>Nenhuma visita no período.</Vazio>;
+  return (
+    <ol className="grid gap-3">
+      {linhas.map((a, i) => {
+        const gasto = porAnuncio?.[a.anuncio];
+        return (
+          <li
+            key={a.anuncio}
+            className={`rounded-2xl border bg-black/30 p-4 ${a.selo === "melhor" ? "border-[#39ff9f] shadow-[0_0_24px_-10px_#39ff9f]" : "border-white/10"}`}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <strong className="break-words">
+                  {i + 1}. {a.anuncio}
+                </strong>
+                {a.campanha && a.campanha !== a.anuncio && (
+                  <div className={`text-small ${fraco}`}>Campanha: {a.campanha}</div>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                {a.anuncio !== SEM_ANUNCIO && (
+                  <span
+                    className={`rounded-full px-3 py-1 text-small font-semibold ${SELOS[a.selo][1]}`}
+                  >
+                    {SELOS[a.selo][0]}
+                  </span>
+                )}
+                <span className="text-small">
+                  Nota <strong>{a.nota}</strong>
+                </span>
+              </div>
+            </div>
+            <dl className="mt-3 grid grid-cols-3 gap-2 text-small md:grid-cols-7">
+              {[
+                ...(gasto !== undefined
+                  ? [
+                      ["Gastou", brl(gasto)],
+                      ["Cada venda custou", a.vendas ? brl(gasto / a.vendas) : "sem venda"],
+                    ]
+                  : []),
+                ["Visitantes", a.visitantes],
+                ["Viram produto", a.viram],
+                ["Carrinho", a.carrinho],
+                ["Pagamento", a.pagamento],
+                ["Vendas", a.vendas],
+                ["Vendeu", brl(a.faturamento)],
+                ["Tempo médio", duracao(a.tempoMedio)],
+              ].map(([k, v]) => (
+                <div key={k}>
+                  <dt className={fraco}>{k}</dt>
+                  <dd className="font-semibold tabular-nums">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+type Manual = { texto: string; mudar: (v: string) => void };
+
+export function Campanhas({
+  dados,
+  manual,
+  meta,
+  aviso,
+}: {
+  dados: Dados;
+  manual: Manual;
+  meta: GastoMeta | null;
+  aviso: string;
+}) {
+  const { painel, gasto, porAnuncio, fin } = dados;
+  return (
+    <>
+      <Bloco
+        titulo="O anúncio está pagando?"
+        ajuda={
+          meta
+            ? "O gasto vem da Meta (atualiza a cada 5 minutos)."
+            : "Sem leitura da Meta: escreva quanto gastou neste período."
+        }
+      >
+        {!meta && (
+          <label className="grid max-w-xs gap-1 text-small">
+            Gasto com anúncios (R$)
+            <input
+              inputMode="decimal"
+              value={manual.texto}
+              onChange={(e) => manual.mudar(e.target.value)}
+              placeholder="Ex.: 47,82"
+              className={campo}
+            />
+          </label>
+        )}
+        {aviso && (
+          <p role="status" className="mt-2 text-small text-[#ffd0a3]">
+            {aviso}
+          </p>
+        )}
+        <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Numero titulo="Investimento" valor={ouTraco(gasto)} />
+          <Numero titulo="Cada R$ 1 voltou" valor={ouTraco(fin.roas)} nota="ROAS" />
+          <Numero titulo="Cada venda custou" valor={ouTraco(fin.cpa)} nota="CPA" />
+          <Numero
+            titulo="Sobra depois do anúncio"
+            valor={ouTraco(gasto === null ? null : fin.bruto - gasto)}
+            nota="antes de produto e frete"
+          />
+        </div>
+      </Bloco>
+      <Bloco titulo="Por campanha">
+        <Tabela
+          vazio="Nenhuma campanha com visita no período."
+          cabeca={["Campanha", "Gasto", "Visitantes", "Pagamento", "Vendas", "Vendeu", "ROAS"]}
+          linhas={painel.campanhas.map((c) => {
+            const conhecido = porAnuncio && c.anuncios.some((a) => porAnuncio[a] !== undefined);
+            const g = conhecido ? c.anuncios.reduce((s, a) => s + (porAnuncio[a] ?? 0), 0) : null;
+            return [
+              c.campanha,
+              ouTraco(g),
+              c.visitantes,
+              c.pagamento,
+              c.vendas,
+              brl(c.faturamento),
+              ouTraco(g ? c.faturamento / g : null, vezes),
+            ];
+          })}
+        />
+      </Bloco>
+      <Bloco
+        titulo="Qual anúncio traz o melhor cliente"
+        ajuda={`A nota (0 a 100) sobe quando a visita vê produto, põe no carrinho, vai ao pagamento e compra. O selo só aparece com ${VISITAS_PARA_JULGAR} visitas ou mais.`}
+      >
+        <Anuncios linhas={painel.anuncios} porAnuncio={porAnuncio} />
+      </Bloco>
+    </>
+  );
+}
+
+export function Vendas({ painel, abrir }: { painel: Painel; abrir: (id: string) => void }) {
+  return (
+    <>
+      <Bloco titulo="Quando as vendas acontecem">
+        <VendasNoTempo painel={painel} />
+      </Bloco>
+      <Bloco
+        titulo={`Pix e pedidos sem pagar (${painel.pendentes.length})`}
+        ajuda="Nome e telefone estão na Appmax, pelo número do pedido."
+      >
+        <ListaVendas vendas={painel.pendentes} vazio="Nada pendente no período." abrir={abrir} />
+      </Bloco>
+      <Bloco titulo={`Vendas pagas (${painel.vendas})`}>
+        <ListaVendas vendas={painel.pagos} vazio="Nenhuma venda paga no período." abrir={abrir} />
+      </Bloco>
+    </>
+  );
+}
+
+export function Produtos({ dados }: { dados: Dados }) {
+  const { painel, fin } = dados;
+  return (
+    <>
+      <Bloco titulo="Produtos mais vistos">
+        {painel.produtos.length === 0 ? (
+          <Vazio>Ninguém viu produto no período.</Vazio>
+        ) : (
+          <ul className="grid gap-3 text-small sm:grid-cols-2 xl:grid-cols-3">
+            {painel.produtos.map((p) => (
+              <li
+                key={p.produto}
+                className="flex items-center gap-3 rounded-2xl border border-white/10 bg-black/30 p-2 transition hover:border-[#ff3ea5]"
+              >
+                {FOTOS.get(p.produto) && (
+                  <img
+                    src={FOTOS.get(p.produto)}
+                    alt=""
+                    loading="lazy"
+                    className="h-16 w-16 shrink-0 rounded-xl bg-white object-cover"
+                  />
+                )}
+                <span className="min-w-0">
+                  <strong className="block">{produtoNome(p.produto)}</strong>
+                  <span className={fraco}>
+                    {p.viram} viram · {p.carrinho} no carrinho
+                    {p.viram ? ` (${pct(p.carrinho / p.viram)})` : ""}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Bloco>
+      <Bloco titulo="Receita por item vendido">
+        <Barras
+          vazio="Nenhuma venda paga no período."
+          itens={fin.porProduto.map((p) => ({
+            nome: p.nome,
+            valor: p.receita,
+            texto: brl(p.receita),
+            nota: `${p.unidades} unidade(s)${p.margem === null ? " · falta custo" : ` · margem ${brl(p.margem)}`}`,
+          }))}
+        />
+      </Bloco>
+    </>
+  );
+}
+
+const FILTROS_EVENTO = [
+  ["", "Todos"],
+  ["view_item", "Viu produto"],
+  ["add_to_cart", "Carrinho"],
+  ["begin_checkout", "Pagamento"],
+  ["purchase", "Compra"],
+] as const;
+
+export function Eventos({ painel, abrir }: { painel: Painel; abrir: (id: string) => void }) {
+  const [tipo, setTipo] = useState("");
+  const lista = painel.eventos.filter((e) => !tipo || e.tipo === tipo);
+  return (
+    <Bloco
+      titulo="Eventos da loja"
+      ajuda="Os registros mais recentes do período (até 150), do mais novo para o mais antigo."
+    >
+      <div className="mb-3 flex flex-wrap gap-2">
+        {FILTROS_EVENTO.map(([k, nome]) => (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={tipo === k}
+            onClick={() => setTipo(k)}
+            className={`${botao} ${tipo === k ? ativo : ""}`}
+          >
+            {nome}
+          </button>
+        ))}
+      </div>
+      <Tabela
+        vazio="Nenhum evento nesse filtro."
+        cabeca={["Quando", "O que fez", "Onde", "Anúncio", "Visitante"]}
+        linhas={lista.map((e) => [
+          hora(e.quando),
+          <strong key="t">{NOMES[e.tipo] ?? e.tipo}</strong>,
+          e.produto ? produtoNome(e.produto) : e.caminho,
+          e.anuncio,
+          <button
+            key="v"
+            type="button"
+            className="underline decoration-[#22d3ee] underline-offset-4"
+            onClick={() => abrir(e.clienteId)}
+          >
+            {e.clienteId}
+          </button>,
+        ])}
+      />
+    </Bloco>
+  );
+}
+
+export function MapaDeCalor({ painel }: { painel: Painel }) {
+  return (
+    <>
+      <Bloco
+        titulo="Quando o cliente chega"
+        ajuda="Dia da semana × hora (Brasília). Quanto mais forte o rosa, mais gente chegou."
+      >
+        <Calor calor={painel.calor} />
+      </Bloco>
+      <Bloco titulo="Onde o cliente para">
+        <Funil funil={painel.funil} />
+      </Bloco>
+      <p className={`text-small ${fraco}`}>
+        Mapa de cliques dentro da página ainda não é coletado pela loja.
+      </p>
+    </>
+  );
+}
+
+export function TestesAB({ painel }: { painel: Painel }) {
+  const lista = painel.anuncios;
+  const [a, setA] = useState("");
+  const [b, setB] = useState("");
+  const um = lista.find((x) => x.anuncio === a) ?? lista[0];
+  const dois = lista.find((x) => x.anuncio === b) ?? lista[1];
+  const escolha = (rotulo: string, valor: string, mudar: (v: string) => void) => (
+    <label className="grid gap-1 text-small">
+      {rotulo}
+      <select value={valor} onChange={(e) => mudar(e.target.value)} className={campo}>
+        {lista.map((x) => (
+          <option key={x.anuncio}>{x.anuncio}</option>
+        ))}
+      </select>
+    </label>
+  );
+  const taxa = (x: LinhaAnuncio, n: number) => (x.visitantes ? pct(n / x.visitantes) : "–");
+  return (
+    <>
+      <Bloco titulo="Testes A/B">
+        <Vazio>
+          Nenhum teste A/B rodando: a loja ainda não sorteia versões de página. Abaixo dá para
+          comparar dois anúncios pelos números reais.
+        </Vazio>
+      </Bloco>
+      <Bloco titulo="Comparar dois anúncios">
+        {!um || !dois ? (
+          <Vazio>É preciso ter visitas de pelo menos dois anúncios no período.</Vazio>
+        ) : (
+          <>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {escolha("Anúncio A", um.anuncio, setA)}
+              {escolha("Anúncio B", dois.anuncio, setB)}
+            </div>
+            <div className="mt-3">
+              <Tabela
+                vazio=""
+                cabeca={["Medida", "A", "B"]}
+                linhas={[
+                  ["Visitantes", um.visitantes, dois.visitantes],
+                  ["Viram produto", taxa(um, um.viram), taxa(dois, dois.viram)],
+                  ["Puseram no carrinho", taxa(um, um.carrinho), taxa(dois, dois.carrinho)],
+                  ["Foram ao pagamento", taxa(um, um.pagamento), taxa(dois, dois.pagamento)],
+                  ["Compraram", taxa(um, um.vendas), taxa(dois, dois.vendas)],
+                ]}
+              />
+            </div>
+            {Math.min(um.visitantes, dois.visitantes) < 100 && (
+              <p className="mt-2 text-small text-[#ffd0a3]">
+                Poucas visitas para declarar um vencedor; trate como pista.
+              </p>
+            )}
+          </>
+        )}
+      </Bloco>
+    </>
+  );
+}
