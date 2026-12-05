@@ -37,7 +37,7 @@ export function AvisoJornada() {
     <div role="region" aria-label="Aviso de privacidade" className="fixed inset-x-0 bottom-0 z-[60] border-t border-border bg-background p-4 shadow-lg">
       <div className="container-site flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <p className="text-small">
-          Podemos registrar seus passos nesta loja (páginas, produtos, carrinho e pagamento) com um código sem o seu nome? Se você comprar, o código é ligado ao pedido.{" "}
+          Podemos registrar seus passos nesta loja (páginas, produtos, carrinho e pagamento)? Se você digitar nome e WhatsApp no pagamento ou comprar, os passos ficam ligados a você.{" "}
           <Link to="/$page" params={{ page: "politica-de-privacidade" }} className="underline">Política de Privacidade</Link>
         </p>
         <div className="flex gap-2 md:w-72 md:shrink-0">

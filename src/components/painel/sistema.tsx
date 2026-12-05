@@ -19,8 +19,10 @@ export function Integracoes({
   lido,
   demo,
   ligacoes,
+  blingAutorizar,
 }: {
   ligacoes?: Ligacoes | undefined;
+  blingAutorizar?: string | undefined;
   painel: Painel;
   meta: GastoMeta | null;
   aviso: string;
@@ -104,6 +106,11 @@ export function Integracoes({
                 {rotulo}
               </span>
               {!demo && <span className={`break-words text-small ${fraco}`}>{texto}</span>}
+              {!demo && nome === "Bling" && blingAutorizar && (
+                <a className={`justify-self-start ${botao}`} href={blingAutorizar}>
+                  Conectar Bling
+                </a>
+              )}
             </li>
           );
         })}
@@ -186,8 +193,8 @@ export function Configuracoes({
           </label>
         )}
         <p className={`text-small ${fraco}`}>
-          Só aparece quem aceita o aviso de privacidade na loja. O painel não mostra nome, telefone
-          nem CPF de cliente.
+          Passos na loja: só de quem aceita o aviso de privacidade. Nome e WhatsApp aparecem em
+          Recuperar vendas e na Jornada do cliente. O painel nunca mostra CPF nem endereço.
         </p>
       </div>
     </Bloco>

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
+  MessageCircle,
   Activity,
   ChevronsLeft,
   ChevronsRight,
@@ -41,7 +42,10 @@ import {
   useGuardado,
   Vazio,
 } from "@/components/painel/pecas";
+import { Recuperar } from "@/components/painel/recuperar";
+import { PedidoDoCaminho } from "@/components/painel/pedido-do-caminho";
 import { Configuracoes, Integracoes, Uso } from "@/components/painel/sistema";
+import type { Recuperacao } from "@/lib/recuperar.server";
 import {
   Campanhas,
   Eventos,
@@ -55,7 +59,7 @@ import { EQUIPE_KEY } from "@/lib/jornada";
 import { getJornada } from "@/lib/jornada.functions";
 import type { GastoMeta } from "@/lib/meta-gasto.server";
 import type { Ligacoes } from "@/lib/painel-integracoes.server";
-import { custosDemonstracao, gastoDemonstracao, painelDemonstracao } from "@/lib/painel-demo";
+import { custosDemonstracao, gastoDemonstracao, totalMetaDemonstracao, painelDemonstracao, caminhoDemonstracao, recuperarDemonstracao } from "@/lib/painel-demo";
 import { calcular, CUSTOS_VAZIOS, METAS_INICIAIS } from "@/lib/painel-financas";
 import { diaBR, diasSemRegistro, type Filtro, type Painel } from "@/lib/painel-metricas";
 
@@ -76,6 +80,7 @@ const ABAS = [
   ["painel", "Dashboard", LayoutDashboard],
   ["anuncios", "Campanhas", Megaphone],
   ["vendas", "Vendas", ShoppingBag],
+  ["recuperar", "Recuperar vendas", MessageCircle],
   ["produtos", "Produtos", Package],
   ["eventos", "Eventos", Activity],
   ["clientes", "Jornada do cliente", Caminhos],
@@ -99,7 +104,10 @@ type Lido = Painel & {
   registroDesde?: string;
   gastoMeta?: GastoMeta | null;
   gastoAviso?: string;
+  gastoTotalMeta?: number | null;
   ligacoes?: Ligacoes;
+  recuperar?: Recuperacao;
+  blingAutorizar?: string;
   recorte?: string;
 };
 
@@ -283,6 +291,14 @@ function Jornada() {
   const filtrados = painel?.clientes.filter((c) => c.etapa >= soEtapa) ?? [];
   const i = filtrados.findIndex((c) => c.id === aberto);
   const cliente = i >= 0 ? filtrados[i] : painel?.clientes.find((c) => c.id === aberto);
+  const doCaminho = demo
+    ? caminhoDemonstracao(painel?.clientes ?? [])
+    : (painel?.recuperar?.pedidos ?? []);
+  const visitas = new Set(painel?.clientes.map((c) => c.id));
+  // Quem comprou sem aceitar o aviso não tem passos, mas não pode sumir da tela.
+  const semVisita = doCaminho.filter(
+    (p) => !visitas.has(p.visita) && Date.parse(p.quando) >= Date.now() - dias * 86_400_000,
+  );
   const produtos = [
     ...new Set([
       ...(painel?.opcoes.produtos ?? []),
@@ -522,6 +538,7 @@ function Jornada() {
               {aba === "painel" && (
                 <Dashboard
                   dados={dados}
+                  totalMeta={demo ? totalMetaDemonstracao : (painel.gastoTotalMeta ?? null)}
                   nome={ajustes.nome}
                   vivo={{ vendas: vendasVivas, novas, som, mudarSom, abrir }}
                 />
@@ -540,6 +557,8 @@ function Jornada() {
               {aba === "clientes" && cliente && (
                 <Caminho
                   c={cliente}
+                  pedidos={doCaminho.filter((p) => p.visita === cliente.id)}
+                  demo={demo}
                   voltar={() => setAberto("")}
                   anterior={i > 0 ? () => setAberto(filtrados[i - 1]!.id) : undefined}
                   proximo={
@@ -577,16 +596,36 @@ function Jornada() {
                   {filtrados.length === 0 ? (
                     <Vazio>Ninguém nesse filtro.</Vazio>
                   ) : (
-                    <ListaClientes clientes={filtrados} abrir={setAberto} />
+                    <ListaClientes clientes={filtrados} abrir={setAberto} pedidos={doCaminho} />
                   )}
                 </Bloco>
               )}
+              {aba === "clientes" && !cliente && semVisita.length > 0 && (
+                <Bloco
+                  titulo="Pedidos sem passos ligados"
+                  ajuda="A pessoa não aceitou o aviso de privacidade (ou usou outro aparelho): temos o pedido, não o caminho."
+                >
+                  <div className="grid gap-3 lg:grid-cols-2">
+                    {semVisita.map((p) => (
+                      <PedidoDoCaminho key={p.pedido || p.whatsapp + p.quando} p={p} demo={demo} />
+                    ))}
+                  </div>
+                </Bloco>
+              )}
               {aba === "calor" && <MapaDeCalor painel={painel} />}
+              {aba === "recuperar" && (
+                <Recuperar
+                  pessoas={demo ? recuperarDemonstracao() : (painel.recuperar?.pessoas ?? [])}
+                  ligado={painel.recuperar?.ligado ?? false}
+                  demo={demo}
+                />
+              )}
               {aba === "ab" && <TestesAB painel={painel} />}
               {aba === "integracoes" && (
                 <Integracoes
                   painel={painel}
                   ligacoes={painel.ligacoes}
+                  blingAutorizar={painel.blingAutorizar}
                   meta={meta}
                   aviso={painel.gastoAviso ?? ""}
                   lido={lido}

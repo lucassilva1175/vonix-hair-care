@@ -8,6 +8,7 @@ import { purchaseFromPaidOrder } from "@/lib/capi-purchase";
 import { sendMetaEvent } from "@/lib/meta-capi.server";
 import { SITE_URL } from "@/lib/store";
 import { salvarPedidoSemTravar } from "@/lib/jornada.server";
+import { mudarSituacao } from "@/lib/recuperar.server";
 
 /**
  * Appmax webhooks carry no signature, so the payload is never trusted:
@@ -29,6 +30,8 @@ export const Route = createFileRoute("/api/public/appmax-webhook")({
             const statusText = String(order.data.order.status).toLowerCase();
             if (appmax.isPaid(order)) await notifyAffiliateSale({ orderId, status: "pago" });
             else if (/cancel|estorn|reembols|refund/.test(statusText)) await notifyAffiliateSale({ orderId, status: "cancelado" });
+            if (appmax.isPaid(order)) await mudarSituacao(String(orderId), "pago");
+            else if (/recus|refus|negad|denied|n[aã]o.?autoriz/.test(statusText)) await mudarSituacao(String(orderId), "cartao_recusado", `Situação na Appmax: ${statusText}`);
             // Painel /jornada: marca o pedido como pago ou cancelado.
             if (appmax.isPaid(order) || /cancel|estorn|reembols|refund/.test(statusText)) {
               const total = Number(hook.data["total"]);

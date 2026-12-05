@@ -173,8 +173,11 @@ export function Dashboard({
   dados,
   nome,
   vivo,
+  totalMeta = null,
 }: {
   dados: Dados;
+  /** Tudo o que a conta da Meta já gastou; não muda com o filtro. */
+  totalMeta?: number | null;
   nome: string;
   vivo: React.ComponentProps<typeof AoVivo>;
 }) {
@@ -221,6 +224,13 @@ export function Dashboard({
             titulo="Investimento em anúncios"
             valor={ouTraco(gasto)}
             nota={gasto === null ? "sem gasto para este recorte" : undefined}
+          />
+          <Numero
+            brilho
+            icone={Megaphone}
+            titulo="Total já gasto na Meta"
+            valor={ouTraco(totalMeta)}
+            nota={totalMeta === null ? "a Meta não informou" : "desde o começo da conta"}
           />
           <Numero
             brilho

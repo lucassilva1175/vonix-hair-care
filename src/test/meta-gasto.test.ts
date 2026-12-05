@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { lerGastoMeta, limparGastoLembrado } from "@/lib/meta-gasto.server";
+import { lerGastoMeta, lerGastoTotalMeta, limparGastoLembrado } from "@/lib/meta-gasto.server";
 
 const AGORA = Date.parse("2026-12-05T12:00:00Z");
 afterEach(() => {
@@ -53,5 +53,29 @@ describe("gasto lido da Meta", () => {
     expect(r).toMatchObject({ gasto: null, aviso: expect.stringContaining("A Meta não respondeu o gasto (código 190)") });
     expect(r.aviso).toContain("A Meta disse: Sem permissão para … e …");
     expect(r.aviso).not.toContain("chave-de-teste");
+  });
+});
+
+describe("total já gasto na Meta", () => {
+  it("pede o período máximo da conta, guarda a resposta e não põe a chave no endereço", async () => {
+    ligar();
+    const urls: string[] = [];
+    const f = vi.fn(async (url: string) => {
+      urls.push(url);
+      return new Response(JSON.stringify({ data: [{ spend: "3675.16" }] }));
+    });
+    vi.stubGlobal("fetch", f);
+    expect(await lerGastoTotalMeta(AGORA)).toBe(3675.16);
+    expect(await lerGastoTotalMeta(AGORA + 60_000)).toBe(3675.16);
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(urls[0]).toContain("date_preset=maximum");
+    expect(urls[0]).not.toContain("chave-de-teste");
+  });
+
+  it("devolve vazio, e não zero, quando a Meta nega", async () => {
+    ligar();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 401 })));
+    expect(await lerGastoTotalMeta(AGORA)).toBeNull();
   });
 });

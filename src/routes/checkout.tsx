@@ -12,7 +12,8 @@ import { isValidCpf } from "@/lib/cpf";
 import { boletoDueDateLabel, type BoletoPayment } from "@/lib/boleto";
 import { clearRef, getRef } from "@/lib/affiliate-ref";
 import { comOrigemGuardada, useCartYouShopCheckout } from "@/lib/youshop";
-import { codigoVisitante, marcarLink, registrarPasso } from "@/lib/jornada";
+import { EQUIPE_KEY, codigoVisitante, marcarLink, registrarPasso } from "@/lib/jornada";
+import { foneLimpo } from "@/lib/recuperar";
 import { registerCartLead } from "@/lib/leads.functions";
 import {
   createPayment,
@@ -25,6 +26,7 @@ import {
   WHATSAPP,
   brl,
   checkoutTotals,
+  getProduct,
   getSavedCep,
   installments,
   MAX_INSTALLMENTS,
@@ -500,6 +502,29 @@ function Checkout() {
   }, []);
 
   const hasLines = c.lines.length > 0;
+  const formulariosNaTela = hydrated && hasLines;
+  // Compra não concluída: guarda nome e WhatsApp digitados (a tela avisa embaixo do campo). Aparelho da equipe não conta.
+  const contatoEnviado = useRef("");
+  useEffect(() => {
+    if (!formulariosNaTela || f.nome.trim().length < 3 || !foneLimpo(f.whatsapp)) return;
+    const espera = setTimeout(() => {
+      try {
+        if (localStorage.getItem(EQUIPE_KEY)) return;
+      } catch { /* sem armazenamento */ }
+      const corpo = JSON.stringify({
+        nome: f.nome.trim().slice(0, 120),
+        whatsapp: f.whatsapp,
+        produto: c.lines.map((l) => getProduct(l.slug)?.name ?? l.slug).join(", ").slice(0, 200),
+        valor: Math.round(checkoutTotals(c.lines, "card").net * 100) / 100,
+        // Só existe com o aceite do aviso: liga o contato ao caminho na loja.
+        ...(codigoVisitante() ? { visitante: codigoVisitante() as string } : {}),
+      });
+      if (corpo === contatoEnviado.current) return;
+      contatoEnviado.current = corpo;
+      void fetch("/api/public/checkout-contato", { method: "POST", headers: { "content-type": "application/json" }, body: corpo, keepalive: true }).catch(() => undefined);
+    }, 3000);
+    return () => clearTimeout(espera);
+  }, [formulariosNaTela, f.nome, f.whatsapp, c.lines]);
   useEffect(() => {
     if (hasLines)
       track("begin_checkout", {
@@ -741,7 +766,8 @@ function Checkout() {
 
   // Card: Appmax JS tokenizes the card fields; the number never reaches our server.
   useEffect(() => {
-    if (!cfg?.externalId) return;
+    // O script da Appmax só procura os formulários uma vez: espera a tela do pagamento existir.
+    if (!cfg?.externalId || !formulariosNaTela) return;
     const s = document.createElement("script");
     s.src = cfg.sandbox
       ? "https://scripts.sandboxappmax.com.br/appmax.min.js"
@@ -763,7 +789,7 @@ function Checkout() {
     return () => {
       s.remove();
     };
-  }, [cfg?.externalId, cfg?.sandbox]);
+  }, [cfg?.externalId, cfg?.sandbox, formulariosNaTela]);
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1045,6 +1071,7 @@ function Checkout() {
           <input required name="name" aria-label="Nome completo" placeholder="Nome completo*" value={f.nome} onChange={set("nome")} autoComplete="name" className={inp} />
           <input required type="email" name="email" inputMode="email" aria-label="E-mail" placeholder="E-mail*" value={f.email} onChange={set("email")} autoComplete="email" className={inp} />
           <input required type="tel" name="tel" inputMode="tel" aria-label="WhatsApp com DDD" placeholder="WhatsApp com DDD*" value={f.whatsapp} onChange={set("whatsapp")} autoComplete="tel" className={inp} />
+          <p className="text-small text-muted-foreground">Se a compra não for concluída, podemos te chamar neste WhatsApp.</p>
           <p className="flex items-start gap-2 text-small text-muted-foreground" data-testid="dados-confianca">
             <span>Usamos seus dados para emitir o pedido e enviar atualizações da entrega.</span>
           </p>

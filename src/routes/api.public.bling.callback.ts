@@ -1,14 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { gravarTokenBling, seloBlingVale } from "@/lib/bling-token.server";
 import { env } from "@/lib/env.server";
+import { limparLigacoes } from "@/lib/painel-integracoes.server";
 
 /**
- * Retorno da autorização do app no Bling (OAuth). O Bling devolve ?code=...&state=vonix;
- * aqui o código vira o refresh token, mostrado uma única vez para você cadastrar no Lovable
- * como BLING_REFRESH_TOKEN. Nada é guardado nem escrito no log.
+ * Retorno da autorização do app no Bling (OAuth). O Bling devolve ?code=...&state=<selo do painel>;
+ * aqui o código vira o refresh token, guardado direto no banco. Nenhuma chave aparece na tela nem no log.
  */
 const page = (title: string, body: string, status = 200) =>
   new Response(
-    `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title><style>body{font:16px/1.5 "Inter",system-ui,sans-serif;max-width:640px;margin:2rem auto;padding:0 1rem;color:#1c1712}pre{white-space:pre-wrap;word-break:break-all;background:#f6f1e6;padding:1rem;border-radius:12px}</style></head><body>${body}</body></html>`,
+    `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title><style>body{font:16px/1.5 "Inter",system-ui,sans-serif;max-width:640px;margin:2rem auto;padding:0 1rem;color:#1c1712}</style></head><body>${body}</body></html>`,
     { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },
   );
 
@@ -18,7 +19,7 @@ export const Route = createFileRoute("/api/public/bling/callback")({
       GET: async ({ request }) => {
         const url = new URL(request.url);
         const code = url.searchParams.get("code");
-        if (!code || url.searchParams.get("state") !== "vonix") return page("Bling", "<h1>Link inválido</h1><p>Abra a autorização pelo painel do Bling.</p>", 400);
+        if (!code || !seloBlingVale(url.searchParams.get("state") ?? "")) return page("Bling", "<h1>Link inválido ou vencido</h1><p>Abra o painel, vá em Integrações e clique em Conectar Bling.</p>", 400);
         const id = env("BLING_CLIENT_ID");
         const secret = env("BLING_CLIENT_SECRET");
         if (!id || !secret) return page("Bling", "<h1>Faltam as chaves</h1><p>Cadastre BLING_CLIENT_ID e BLING_CLIENT_SECRET nos Secrets do Lovable e autorize de novo.</p>", 500);
@@ -34,12 +35,12 @@ export const Route = createFileRoute("/api/public/bling/callback")({
             const tipo = String(e.error?.type ?? e.error_description ?? res.status).replace(/[^\w .:-]/g, "").slice(0, 60);
             return page("Bling", `<h1>O Bling recusou o código</h1><p>Motivo: <b>${tipo}</b> (HTTP ${res.status}).</p><p>Ele vale poucos minutos e só uma vez. Autorize o app de novo.</p>`, 400);
           }
-          const j = (await res.json()) as { refresh_token?: string };
+          const j = (await res.json()) as { access_token?: string; refresh_token?: string; expires_in?: number };
           if (!j.refresh_token) return page("Bling", "<h1>Sem token na resposta</h1>", 502);
-          return page(
-            "Bling conectado",
-            `<h1>Bling conectado</h1><p>Copie o valor abaixo e cadastre no Lovable (Settings &gt; Secrets) como <b>BLING_REFRESH_TOKEN</b>. Ele aparece só nesta tela.</p><pre>${j.refresh_token}</pre>`,
-          );
+          const salvo = await gravarTokenBling({ refresh: j.refresh_token, access: j.access_token ?? "", expiraEm: Date.now() + (j.expires_in ?? 0) * 1000 });
+          if (!salvo) return page("Bling", "<h1>Não consegui guardar a ligação</h1><p>Falta criar a tabela de supabase/bling.sql no banco da loja.</p>", 500);
+          limparLigacoes();
+          return page("Bling conectado", '<h1>Bling conectado</h1><p><a href="/jornada">Voltar ao painel</a></p>');
         } catch {
           return page("Bling", "<h1>Não consegui falar com o Bling</h1><p>Tente de novo em alguns minutos.</p>", 502);
         }
