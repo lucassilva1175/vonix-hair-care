@@ -22,7 +22,41 @@ type Resposta = { data?: Linha[]; paging?: { next?: string } };
 const semChave = (texto: unknown, chave: string) =>
   typeof texto === "string" ? texto.split(chave).join("…").replace(/[A-Za-z0-9_|%-]{30,}/g, "…").slice(0, 220) : "";
 
-export const limparGastoLembrado = () => lembrado.clear();
+export const limparGastoLembrado = () => {
+  lembrado.clear();
+  totalLembrado = null;
+};
+
+let totalLembrado: { quando: number; conta: string; valor: number } | null = null;
+const GUARDA_TOTAL = 30 * 60_000;
+
+/**
+ * Tudo o que a conta já gastou, sem depender do filtro de período (date_preset=maximum; a Meta guarda até 37 meses).
+ * null quando não há chave ou a Meta não respondeu: a tela mostra um traço, nunca zero.
+ */
+export async function lerGastoTotalMeta(agora = Date.now()): Promise<number | null> {
+  const chave = env("META_ADS_TOKEN").trim();
+  const conta = env("META_AD_ACCOUNT_ID").trim().replace(/^act_/, "");
+  if (!chave || !/^\d{5,25}$/.test(conta) || conta === CONTA_PROIBIDA) return null;
+  if (totalLembrado?.conta === conta && agora - totalLembrado.quando < GUARDA_TOTAL) return totalLembrado.valor;
+  try {
+    const consulta = new URLSearchParams({ level: "account", fields: "spend", date_preset: "maximum" });
+    const r = await fetch(`https://graph.facebook.com/${VERSAO}/act_${conta}/insights?${consulta}`, {
+      headers: { authorization: `Bearer ${chave}` },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!r.ok) throw new Error(`resposta ${r.status}`);
+    const corpo = (await r.json()) as Resposta;
+    if (!Array.isArray(corpo.data)) throw new Error("sem dados");
+    const valor = Math.round(corpo.data.reduce((s, l) => s + (Number(l.spend) || 0), 0) * 100) / 100;
+    totalLembrado = { quando: agora, conta, valor };
+    return valor;
+  } catch (e) {
+    const motivo = /^resposta \d+$/.test((e as Error).message) ? (e as Error).message : "sem resposta";
+    console.error("[meta-gasto] total", motivo);
+    return null;
+  }
+}
 
 export async function lerGastoMeta(dias: number, agora = Date.now()): Promise<LeituraGasto> {
   const chave = env("META_ADS_TOKEN").trim();

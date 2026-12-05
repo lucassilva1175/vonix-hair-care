@@ -19,8 +19,10 @@ export function Integracoes({
   lido,
   demo,
   ligacoes,
+  blingAutorizar,
 }: {
   ligacoes?: Ligacoes | undefined;
+  blingAutorizar?: string | undefined;
   painel: Painel;
   meta: GastoMeta | null;
   aviso: string;
@@ -104,6 +106,11 @@ export function Integracoes({
                 {rotulo}
               </span>
               {!demo && <span className={`break-words text-small ${fraco}`}>{texto}</span>}
+              {!demo && nome === "Bling" && blingAutorizar && (
+                <a className={`justify-self-start ${botao}`} href={blingAutorizar}>
+                  Conectar Bling
+                </a>
+              )}
             </li>
           );
         })}

@@ -7,7 +7,7 @@ import { balanceWarning, brl, parseBalance } from "./shipping-label";
  * Situação real das ligações para a tela Integrações do /jornada. Só leitura.
  * Nunca devolve valor de chave: só se existe, o saldo e a contagem de pedidos.
  */
-export type Ligacao = { estado: "ok" | "erro" | "parte" | "nao"; texto: string };
+export type Ligacao = { estado: "ok" | "erro" | "parte" | "nao"; texto: string; autorizar?: boolean };
 export type Ligacoes = { melhorEnvio: Ligacao; bling: Ligacao; capi: Ligacao; email: Ligacao };
 
 /** A tela relê a cada 30 s; as consultas de fora são feitas no máximo a cada 5 minutos. */
@@ -40,11 +40,13 @@ async function lerMelhorEnvio(): Promise<Ligacao> {
 }
 
 async function lerBling(): Promise<Ligacao> {
-  if (!bling.blingEnabled())
+  if (!(await bling.blingEnabled()))
     return {
       estado: "nao",
-      texto:
-        "Traz os pedidos de Shopee, TikTok Shop, Mercado Livre e Magalu. Falta autorizar: BLING_CLIENT_ID, BLING_CLIENT_SECRET e BLING_REFRESH_TOKEN nos Secrets.",
+      texto: bling.blingTemApp()
+        ? "Traz os pedidos de Shopee, TikTok Shop, Mercado Livre e Magalu. Falta só autorizar."
+        : "Falta BLING_CLIENT_ID e BLING_CLIENT_SECRET nos Secrets.",
+      autorizar: bling.blingTemApp(),
     };
   try {
     const pedidos = await comPrazo(bling.listOrders(7), 8000);
@@ -59,7 +61,7 @@ async function lerBling(): Promise<Ligacao> {
     };
   } catch (e) {
     console.error("[integracoes] bling", (e as Error).message.slice(0, 200));
-    return { estado: "erro", texto: "Chaves cadastradas, mas o Bling recusou ou não respondeu." };
+    return { estado: "erro", texto: "Chaves cadastradas, mas o Bling recusou ou não respondeu.", autorizar: true };
   }
 }
 

@@ -1,8 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { linkBling } from "./bling-token.server";
 import { env } from "./env.server";
 import { igual, jornadaEnabled, lerPainel } from "./jornada.server";
-import { lerGastoMeta } from "./meta-gasto.server";
+import { lerGastoMeta, lerGastoTotalMeta } from "./meta-gasto.server";
 import { criarCracha, crachaVale } from "./painel-entrada.server";
 import { lerLigacoes } from "./painel-integracoes.server";
 import { lerRecuperacao } from "./recuperar.server";
@@ -39,9 +40,10 @@ export const getJornada = createServerFn({ method: "POST" })
         reason: "Banco não ligado: faltam SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY.",
       };
     try {
-      const [painel, meta, ligacoes, recuperar] = await Promise.all([
+      const [painel, meta, gastoTotalMeta, ligacoes, recuperar] = await Promise.all([
         lerPainel(data.days, { origem: data.origem, produto: data.produto }),
         lerGastoMeta(data.days),
+        lerGastoTotalMeta(),
         lerLigacoes(),
         lerRecuperacao(),
       ]);
@@ -49,7 +51,15 @@ export const getJornada = createServerFn({ method: "POST" })
       return {
         ok: true as const,
         cracha: criarCracha(),
-        painel: { ...painel, gastoMeta: meta.gasto, gastoAviso: meta.aviso, ligacoes, recuperar },
+        painel: {
+          ...painel,
+          gastoMeta: meta.gasto,
+          gastoAviso: meta.aviso,
+          gastoTotalMeta,
+          ligacoes,
+          // Fora do cache: o selo do endereço vence em 15 minutos.
+          blingAutorizar: ligacoes.bling.autorizar ? linkBling() : "",
+        },
       };
     } catch (e) {
       console.error("[jornada]", (e as Error).message);

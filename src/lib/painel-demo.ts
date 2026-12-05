@@ -10,6 +10,9 @@ import { catalogId } from "./analytics";
 import type { PedidoNoCaminho, Pessoa } from "./recuperar";
 import { products } from "./store";
 
+/** "Total já gasto" inventado, para o exemplo. */
+export const totalMetaDemonstracao = 8450;
+
 /** Gasto e custos inventados, só para o exemplo mostrar as contas do financeiro. */
 export const gastoDemonstracao = (dias: number) => ({
   total: 61 * Math.max(1, dias),

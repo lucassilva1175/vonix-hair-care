@@ -59,7 +59,7 @@ import { EQUIPE_KEY } from "@/lib/jornada";
 import { getJornada } from "@/lib/jornada.functions";
 import type { GastoMeta } from "@/lib/meta-gasto.server";
 import type { Ligacoes } from "@/lib/painel-integracoes.server";
-import { custosDemonstracao, gastoDemonstracao, painelDemonstracao, caminhoDemonstracao, recuperarDemonstracao } from "@/lib/painel-demo";
+import { custosDemonstracao, gastoDemonstracao, totalMetaDemonstracao, painelDemonstracao, caminhoDemonstracao, recuperarDemonstracao } from "@/lib/painel-demo";
 import { calcular, CUSTOS_VAZIOS, METAS_INICIAIS } from "@/lib/painel-financas";
 import { diaBR, diasSemRegistro, type Filtro, type Painel } from "@/lib/painel-metricas";
 
@@ -104,8 +104,10 @@ type Lido = Painel & {
   registroDesde?: string;
   gastoMeta?: GastoMeta | null;
   gastoAviso?: string;
+  gastoTotalMeta?: number | null;
   ligacoes?: Ligacoes;
   recuperar?: Recuperacao;
+  blingAutorizar?: string;
   recorte?: string;
 };
 
@@ -536,6 +538,7 @@ function Jornada() {
               {aba === "painel" && (
                 <Dashboard
                   dados={dados}
+                  totalMeta={demo ? totalMetaDemonstracao : (painel.gastoTotalMeta ?? null)}
                   nome={ajustes.nome}
                   vivo={{ vendas: vendasVivas, novas, som, mudarSom, abrir }}
                 />
@@ -622,6 +625,7 @@ function Jornada() {
                 <Integracoes
                   painel={painel}
                   ligacoes={painel.ligacoes}
+                  blingAutorizar={painel.blingAutorizar}
                   meta={meta}
                   aviso={painel.gastoAviso ?? ""}
                   lido={lido}
