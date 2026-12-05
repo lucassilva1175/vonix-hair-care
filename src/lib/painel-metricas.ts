@@ -606,3 +606,15 @@ export function duracao(v: number) {
   if (s < 86_400) return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}min`;
   return `${Math.floor(s / 86_400)}d ${Math.floor((s % 86_400) / 3600)}h`;
 }
+
+/**
+ * Quantos dias do período são de antes do primeiro registro (0 = o período está coberto).
+ * O gasto da Meta cobre esses dias; as vendas, não. Menos de um dia de diferença não conta.
+ */
+export function diasSemRegistro(registroDesde: string, dias: number, agora = Date.now()) {
+  const primeiro = registroDesde ? Date.parse(registroDesde) : agora;
+  return Math.max(
+    0,
+    Math.min(dias, Math.floor((primeiro - (agora - dias * 86_400_000)) / 86_400_000)),
+  );
+}

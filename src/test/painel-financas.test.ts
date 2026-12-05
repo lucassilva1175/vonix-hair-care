@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { analisar, calcular, naMeta, CUSTOS_VAZIOS } from "@/lib/painel-financas";
-import { montarPainel, type PedidoBruto, type Venda } from "@/lib/painel-metricas";
+import { diasSemRegistro, montarPainel, type PedidoBruto, type Venda } from "@/lib/painel-metricas";
 
 const venda = (extra: Partial<Venda> = {}): Venda => ({
   pedido: "1",
@@ -125,5 +125,15 @@ describe("financeiro do painel", () => {
     const dois = montarPainel(passos, pedidos, 1, t, { produto: { id: "P2", nome: "Dois" } });
     expect(dois).toMatchObject({ visitantes: 1, vendas: 1, faturamento: 10 });
     expect(dois.origens).toEqual([{ origem: "direto", visitantes: 1, vendas: 1, faturamento: 10 }]);
+  });
+});
+
+describe("gasto mais antigo que o registro", () => {
+  it("conta os dias do período anteriores ao primeiro registro", () => {
+    const t = Date.parse("2026-12-05T12:00:00Z");
+    expect(diasSemRegistro("2026-12-02T12:00:00Z", 30, t)).toBe(27);
+    expect(diasSemRegistro("2026-12-02T12:00:00Z", 1, t)).toBe(0);
+    expect(diasSemRegistro("2026-09-01T00:00:00Z", 90, t)).toBe(0);
+    expect(diasSemRegistro("", 7, t)).toBe(7);
   });
 });
