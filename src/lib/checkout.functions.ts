@@ -5,6 +5,8 @@ import * as appmax from "./appmax.server";
 import { isValidCpf } from "./cpf";
 import { env } from "./env.server";
 import { ipDaCompradora } from "./ip-compradora";
+import { motivoSeguro, type Situacao } from "./recuperar";
+import { guardarContato, mudarSituacao } from "./recuperar.server";
 import { calculateShipping, unitWeightKg } from "./melhorenvio.server";
 import { pickStoreAndPaidShipping } from "./shipping-pick";
 import { CEP_INVALIDO_MSG, FREE_SHIPPING_MIN, PAID_SHIPPING_MARKUP, cepAtendido, flatShippingPrice, isFreeShippingCep } from "./free-shipping-region";
@@ -195,6 +197,19 @@ export const createPayment = createServerFn({ method: "POST" })
           uf: data.address.uf.toUpperCase(),
         });
       await salvar(data.method === "pix" ? "pix_gerado" : "checkout_iniciado");
+      // Tela "Recuperar vendas": só nome, WhatsApp, produto e valor.
+      const contato = (situacao: Situacao, motivo = "") =>
+        guardarContato({
+          chave: String(orderId),
+          pedido: String(orderId),
+          nome: data.customer.nome,
+          whatsapp: data.customer.whatsapp,
+          produto: lines.map((l) => l.product.name).join(", "),
+          valor: Math.round(total * 100) / 100,
+          situacao,
+          motivo,
+        });
+      await contato(data.method === "pix" ? "pix_gerado" : data.method === "boleto" ? "boleto" : "cartao");
 
       if (data.method === "pix") {
         const pix = await appmax.payWithPix(orderId, document);
@@ -207,15 +222,21 @@ export const createPayment = createServerFn({ method: "POST" })
       }
 
       if (!data.token) return { ok: false as const, message: "Não foi possível validar o cartão. Confira os dados e tente de novo." };
-      await appmax.payWithCard({
-        orderId,
-        customerId,
-        token: data.token,
-        holderName: data.holderName || data.customer.nome,
-        document,
-        installments: data.installments ?? 1,
-      });
+      try {
+        await appmax.payWithCard({
+          orderId,
+          customerId,
+          token: data.token,
+          holderName: data.holderName || data.customer.nome,
+          document,
+          installments: data.installments ?? 1,
+        });
+      } catch (e) {
+        await contato("cartao_recusado", motivoSeguro((e as Error).message));
+        throw e;
+      }
       const order = await appmax.getOrder(orderId);
+      await contato(appmax.isPaid(order) ? "pago" : "cartao", appmax.isPaid(order) ? "" : `Situação na Appmax: ${order.data.order.status}`);
       if (ref && appmax.isPaid(order)) await notifyAffiliateSale({ orderId, status: "pago" });
       if (appmax.isPaid(order)) await salvar("pago");
       return { ok: true as const, method: "card" as const, orderId, total, paid: appmax.isPaid(order), status: order.data.order.status };
@@ -232,6 +253,7 @@ export const getOrderStatus = createServerFn({ method: "POST" })
       const order = await appmax.getOrder(data.orderId);
       const paid = appmax.isPaid(order);
       if (paid) await notifyAffiliateSale({ orderId: data.orderId, status: "pago" }); // o app ignora pedidos que não são de afiliada
+      if (paid) await mudarSituacao(String(data.orderId), "pago");
       return { ok: true as const, paid, status: order.data.order.status };
     } catch (e) {
       console.error("[status]", e);

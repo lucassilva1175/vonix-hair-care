@@ -7,6 +7,7 @@ import {
   type PedidoBruto,
 } from "./painel-metricas";
 import { catalogId } from "./analytics";
+import type { Pessoa } from "./recuperar";
 import { products } from "./store";
 
 /** Gasto e custos inventados, só para o exemplo mostrar as contas do financeiro. */
@@ -118,4 +119,14 @@ export function painelDemonstracao(dias: number, agora = Date.now(), filtro: Fil
     if (pago) dar("purchase", { valor });
   }
   return montarPainel(passos, pedidos, dias, agora, filtro);
+}
+
+/** Pessoas inventadas para a tela "Recuperar vendas". */
+export function recuperarDemonstracao(agora = Date.now()): Pessoa[] {
+  const ha = (min: number) => new Date(agora - min * 60_000).toISOString();
+  return [
+    { whatsapp: "31900000001", nome: "Cliente Exemplo Um", produto: "Botox Vonix Matizador", valor: 194.9, quando: ha(12), caso: "Cartão recusado", motivo: "Exemplo: não autorizado pelo emissor", tentativas: 2 },
+    { whatsapp: "11900000002", nome: "Cliente Exemplo Dois", produto: "Progressiva Fio de Luz", valor: 214.9, quando: ha(48), caso: "Pix expirado", motivo: "", tentativas: 1 },
+    { whatsapp: "21900000003", nome: "Cliente Exemplo Três", produto: "Progressiva Fio de Luz", valor: 214.9, quando: ha(130), caso: "Checkout abandonado", motivo: "", tentativas: 0 },
+  ];
 }

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
+  MessageCircle,
   Activity,
   ChevronsLeft,
   ChevronsRight,
@@ -41,7 +42,9 @@ import {
   useGuardado,
   Vazio,
 } from "@/components/painel/pecas";
+import { Recuperar } from "@/components/painel/recuperar";
 import { Configuracoes, Integracoes, Uso } from "@/components/painel/sistema";
+import type { Recuperacao } from "@/lib/recuperar.server";
 import {
   Campanhas,
   Eventos,
@@ -55,7 +58,7 @@ import { EQUIPE_KEY } from "@/lib/jornada";
 import { getJornada } from "@/lib/jornada.functions";
 import type { GastoMeta } from "@/lib/meta-gasto.server";
 import type { Ligacoes } from "@/lib/painel-integracoes.server";
-import { custosDemonstracao, gastoDemonstracao, painelDemonstracao } from "@/lib/painel-demo";
+import { custosDemonstracao, gastoDemonstracao, painelDemonstracao, recuperarDemonstracao } from "@/lib/painel-demo";
 import { calcular, CUSTOS_VAZIOS, METAS_INICIAIS } from "@/lib/painel-financas";
 import { diaBR, diasSemRegistro, type Filtro, type Painel } from "@/lib/painel-metricas";
 
@@ -76,6 +79,7 @@ const ABAS = [
   ["painel", "Dashboard", LayoutDashboard],
   ["anuncios", "Campanhas", Megaphone],
   ["vendas", "Vendas", ShoppingBag],
+  ["recuperar", "Recuperar vendas", MessageCircle],
   ["produtos", "Produtos", Package],
   ["eventos", "Eventos", Activity],
   ["clientes", "Jornada do cliente", Caminhos],
@@ -100,6 +104,7 @@ type Lido = Painel & {
   gastoMeta?: GastoMeta | null;
   gastoAviso?: string;
   ligacoes?: Ligacoes;
+  recuperar?: Recuperacao;
   recorte?: string;
 };
 
@@ -582,6 +587,13 @@ function Jornada() {
                 </Bloco>
               )}
               {aba === "calor" && <MapaDeCalor painel={painel} />}
+              {aba === "recuperar" && (
+                <Recuperar
+                  pessoas={demo ? recuperarDemonstracao() : (painel.recuperar?.pessoas ?? [])}
+                  ligado={painel.recuperar?.ligado ?? false}
+                  demo={demo}
+                />
+              )}
               {aba === "ab" && <TestesAB painel={painel} />}
               {aba === "integracoes" && (
                 <Integracoes

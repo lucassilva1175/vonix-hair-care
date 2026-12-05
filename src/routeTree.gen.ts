@@ -32,6 +32,7 @@ import { Route as AdminAfiliadasRouteImport } from './routes/admin.afiliadas'
 import { Route as ProdutoSlugRouteImport } from './routes/produto.$slug'
 import { Route as ApiInternalAffiliateMailWorkerRouteImport } from './routes/api.internal.affiliate-mail-worker'
 import { Route as ApiPublicAppmaxWebhookRouteImport } from './routes/api.public.appmax-webhook'
+import { Route as ApiPublicCheckoutContatoRouteImport } from './routes/api.public.checkout-contato'
 import { Route as ApiPublicJornadaRouteImport } from './routes/api.public.jornada'
 import { Route as ApiPublicMetaCatalogRouteImport } from './routes/api.public.meta-catalog'
 import { Route as ApiPublicMetaEventRouteImport } from './routes/api.public.meta-event'
@@ -154,6 +155,12 @@ const ApiPublicAppmaxWebhookRoute = ApiPublicAppmaxWebhookRouteImport.update({
   path: '/api/public/appmax-webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCheckoutContatoRoute =
+  ApiPublicCheckoutContatoRouteImport.update({
+    id: '/api/public/checkout-contato',
+    path: '/api/public/checkout-contato',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJornadaRoute = ApiPublicJornadaRouteImport.update({
   id: '/api/public/jornada',
   path: '/api/public/jornada',
@@ -204,6 +211,7 @@ export interface FileRoutesByFullPath {
   '/produto/$slug': typeof ProdutoSlugRoute
   '/api/internal/affiliate-mail-worker': typeof ApiInternalAffiliateMailWorkerRoute
   '/api/public/appmax-webhook': typeof ApiPublicAppmaxWebhookRoute
+  '/api/public/checkout-contato': typeof ApiPublicCheckoutContatoRoute
   '/api/public/jornada': typeof ApiPublicJornadaRoute
   '/api/public/meta-catalog': typeof ApiPublicMetaCatalogRoute
   '/api/public/meta-event': typeof ApiPublicMetaEventRoute
@@ -234,6 +242,7 @@ export interface FileRoutesByTo {
   '/produto/$slug': typeof ProdutoSlugRoute
   '/api/internal/affiliate-mail-worker': typeof ApiInternalAffiliateMailWorkerRoute
   '/api/public/appmax-webhook': typeof ApiPublicAppmaxWebhookRoute
+  '/api/public/checkout-contato': typeof ApiPublicCheckoutContatoRoute
   '/api/public/jornada': typeof ApiPublicJornadaRoute
   '/api/public/meta-catalog': typeof ApiPublicMetaCatalogRoute
   '/api/public/meta-event': typeof ApiPublicMetaEventRoute
@@ -265,6 +274,7 @@ export interface FileRoutesById {
   '/produto/$slug': typeof ProdutoSlugRoute
   '/api/internal/affiliate-mail-worker': typeof ApiInternalAffiliateMailWorkerRoute
   '/api/public/appmax-webhook': typeof ApiPublicAppmaxWebhookRoute
+  '/api/public/checkout-contato': typeof ApiPublicCheckoutContatoRoute
   '/api/public/jornada': typeof ApiPublicJornadaRoute
   '/api/public/meta-catalog': typeof ApiPublicMetaCatalogRoute
   '/api/public/meta-event': typeof ApiPublicMetaEventRoute
@@ -297,6 +307,7 @@ export interface FileRouteTypes {
     | '/produto/$slug'
     | '/api/internal/affiliate-mail-worker'
     | '/api/public/appmax-webhook'
+    | '/api/public/checkout-contato'
     | '/api/public/jornada'
     | '/api/public/meta-catalog'
     | '/api/public/meta-event'
@@ -327,6 +338,7 @@ export interface FileRouteTypes {
     | '/produto/$slug'
     | '/api/internal/affiliate-mail-worker'
     | '/api/public/appmax-webhook'
+    | '/api/public/checkout-contato'
     | '/api/public/jornada'
     | '/api/public/meta-catalog'
     | '/api/public/meta-event'
@@ -357,6 +369,7 @@ export interface FileRouteTypes {
     | '/produto/$slug'
     | '/api/internal/affiliate-mail-worker'
     | '/api/public/appmax-webhook'
+    | '/api/public/checkout-contato'
     | '/api/public/jornada'
     | '/api/public/meta-catalog'
     | '/api/public/meta-event'
@@ -388,6 +401,7 @@ export interface RootRouteChildren {
   ProdutoSlugRoute: typeof ProdutoSlugRoute
   ApiInternalAffiliateMailWorkerRoute: typeof ApiInternalAffiliateMailWorkerRoute
   ApiPublicAppmaxWebhookRoute: typeof ApiPublicAppmaxWebhookRoute
+  ApiPublicCheckoutContatoRoute: typeof ApiPublicCheckoutContatoRoute
   ApiPublicJornadaRoute: typeof ApiPublicJornadaRoute
   ApiPublicMetaCatalogRoute: typeof ApiPublicMetaCatalogRoute
   ApiPublicMetaEventRoute: typeof ApiPublicMetaEventRoute
@@ -558,6 +572,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAppmaxWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/checkout-contato': {
+      id: '/api/public/checkout-contato'
+      path: '/api/public/checkout-contato'
+      fullPath: '/api/public/checkout-contato'
+      preLoaderRoute: typeof ApiPublicCheckoutContatoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jornada': {
       id: '/api/public/jornada'
       path: '/api/public/jornada'
@@ -620,6 +641,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProdutoSlugRoute: ProdutoSlugRoute,
   ApiInternalAffiliateMailWorkerRoute: ApiInternalAffiliateMailWorkerRoute,
   ApiPublicAppmaxWebhookRoute: ApiPublicAppmaxWebhookRoute,
+  ApiPublicCheckoutContatoRoute: ApiPublicCheckoutContatoRoute,
   ApiPublicJornadaRoute: ApiPublicJornadaRoute,
   ApiPublicMetaCatalogRoute: ApiPublicMetaCatalogRoute,
   ApiPublicMetaEventRoute: ApiPublicMetaEventRoute,
