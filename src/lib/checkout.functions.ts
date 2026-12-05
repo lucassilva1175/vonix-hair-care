@@ -14,6 +14,7 @@ import { normalizeRef, refCampaign } from "./affiliate-ref";
 import { notifyAffiliateSale } from "./affiliate-notify.server";
 import { MAX_INSTALLMENTS, checkoutTotals, getProduct, lineTotals, type Offer } from "./store";
 import { salvarPedidoSemTravar } from "./jornada.server";
+import { AVISO_TRAVA, conferirCartao } from "./trava-cartao.server";
 import { couponCheck, couponFreeShipping, couponPercent, findCoupon, isAffiliateCouponCode } from "./coupons";
 import { lastAffiliateLookupError, resolveAffiliateCoupon } from "./affiliate-coupon.server";
 
@@ -146,6 +147,19 @@ export const createPayment = createServerFn({ method: "POST" })
       const { ip, registro } = ipDaCompradora(data.ip, getRequestHeader("cf-connecting-ip"), getRequestHeader("x-forwarded-for"));
       console.log("[checkout] ip", registro);
 
+      // Teste de cartão roubado: para antes de criar cadastro e pedido na Appmax.
+      const trava =
+        data.method === "card"
+          ? await conferirCartao({
+              cpf: document,
+              email: data.customer.email,
+              whatsapp: data.customer.whatsapp,
+              borda: getRequestHeader("cf-connecting-ip"),
+              total: totals.net + option.price,
+            })
+          : null;
+      if (trava?.travado) return { ok: false as const, message: AVISO_TRAVA };
+
       const customerId = await appmax.createCustomer({
         first_name: first,
         last_name: rest.join(" ") || first,
@@ -242,6 +256,7 @@ export const createPayment = createServerFn({ method: "POST" })
       await contato(appmax.isPaid(order) ? "pago" : "cartao", appmax.isPaid(order) ? "" : `Situação na Appmax: ${order.data.order.status}`);
       if (ref && appmax.isPaid(order)) await notifyAffiliateSale({ orderId, status: "pago" });
       if (appmax.isPaid(order)) await salvar("pago");
+      if (appmax.isPaid(order)) await trava?.liberar();
       return { ok: true as const, method: "card" as const, orderId, total, paid: appmax.isPaid(order), status: order.data.order.status };
     } catch (e) {
       console.error("[pagamento]", e);
