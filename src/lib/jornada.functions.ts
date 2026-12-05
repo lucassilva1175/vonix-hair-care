@@ -4,6 +4,7 @@ import { env } from "./env.server";
 import { igual, jornadaEnabled, lerPainel } from "./jornada.server";
 import { lerGastoMeta } from "./meta-gasto.server";
 import { criarCracha, crachaVale } from "./painel-entrada.server";
+import { lerLigacoes } from "./painel-integracoes.server";
 
 /** Tela /jornada. Mesma senha do painel (PANEL_PASSWORD). */
 export const getJornada = createServerFn({ method: "POST" })
@@ -37,15 +38,16 @@ export const getJornada = createServerFn({ method: "POST" })
         reason: "Banco não ligado: faltam SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY.",
       };
     try {
-      const [painel, meta] = await Promise.all([
+      const [painel, meta, ligacoes] = await Promise.all([
         lerPainel(data.days, { origem: data.origem, produto: data.produto }),
         lerGastoMeta(data.days),
+        lerLigacoes(),
       ]);
       // Cada leitura renova o prazo: só pede a senha depois de 30 dias sem abrir.
       return {
         ok: true as const,
         cracha: criarCracha(),
-        painel: { ...painel, gastoMeta: meta.gasto, gastoAviso: meta.aviso },
+        painel: { ...painel, gastoMeta: meta.gasto, gastoAviso: meta.aviso, ligacoes },
       };
     } catch (e) {
       console.error("[jornada]", (e as Error).message);
