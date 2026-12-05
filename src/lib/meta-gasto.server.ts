@@ -18,6 +18,10 @@ const lembrado = new Map<string, { quando: number; leitura: LeituraGasto }>();
 type Linha = { ad_name?: string; spend?: string };
 type Resposta = { data?: Linha[]; paging?: { next?: string } };
 
+/** Texto de erro da Meta para a tela do dono: sem a chave nem nada comprido que pareça uma. */
+const semChave = (texto: unknown, chave: string) =>
+  typeof texto === "string" ? texto.split(chave).join("…").replace(/[A-Za-z0-9_|%-]{30,}/g, "…").slice(0, 220) : "";
+
 export const limparGastoLembrado = () => lembrado.clear();
 
 export async function lerGastoMeta(dias: number, agora = Date.now()): Promise<LeituraGasto> {
@@ -32,6 +36,7 @@ export async function lerGastoMeta(dias: number, agora = Date.now()): Promise<Le
   const antes = lembrado.get(memoria);
   if (antes && agora - antes.quando < GUARDA) return antes.leitura;
 
+  let explicacao = "";
   try {
     const consulta = new URLSearchParams({ level: "ad", fields: "ad_name,spend", time_range: JSON.stringify({ since: desde, until: ate }), limit: "500" });
     let url: string | undefined = `https://graph.facebook.com/${VERSAO}/act_${conta}/insights?${consulta}`;
@@ -41,7 +46,9 @@ export async function lerGastoMeta(dias: number, agora = Date.now()): Promise<Le
       const r: Response = await fetch(url, { headers: { authorization: `Bearer ${chave}` }, signal: AbortSignal.timeout(8000) });
       if (!r.ok) {
         // Só o número do erro: o texto da Meta pode repetir o que foi enviado.
-        const codigo = ((await r.json().catch(() => null)) as { error?: { code?: unknown } } | null)?.error?.code;
+        const erro = ((await r.json().catch(() => null)) as { error?: { code?: unknown; message?: unknown } } | null)?.error;
+        const codigo = erro?.code;
+        explicacao = semChave(erro?.message, chave);
         throw new Error(typeof codigo === "number" ? `código ${codigo}` : `resposta ${r.status}`);
       }
       const corpo = (await r.json()) as Resposta;
@@ -59,6 +66,6 @@ export async function lerGastoMeta(dias: number, agora = Date.now()): Promise<Le
   } catch (e) {
     const motivo = /^(código|resposta) \d+$/.test((e as Error).message) ? (e as Error).message : "sem resposta";
     console.error("[meta-gasto]", motivo);
-    return { gasto: null, aviso: `A Meta não respondeu o gasto (${motivo}). Confira se a chave ainda vale e tem a permissão de leitura de anúncios.` };
+    return { gasto: null, aviso: `A Meta não respondeu o gasto (${motivo}). Confira se a chave ainda vale e tem a permissão de leitura de anúncios.${explicacao && ` A Meta disse: ${explicacao}`}` };
   }
 }
