@@ -4,8 +4,11 @@ import {
   juntarPessoas,
   linkWhatsApp,
   motivoSeguro,
+  pedidosDoCaminho,
+  linkConversa,
   type Contato,
 } from "@/lib/recuperar";
+import { consentimento } from "@/lib/jornada";
 import { receberContato } from "@/routes/api.public.checkout-contato";
 
 const agora = Date.parse("2026-12-05T18:00:00Z");
@@ -107,13 +110,53 @@ describe("contato do checkout", () => {
       "atualizado_em",
       "chave",
       "criado_em",
+      "forma",
+      "frete",
       "motivo",
       "nome",
       "pedido",
       "produto",
       "situacao",
       "valor",
+      "visitante",
       "whatsapp",
     ]);
+  });
+});
+
+describe("pedido no caminho do visitante", () => {
+  const codigo = "abcdefgh12345678";
+  it("liga pelo começo do código e troca o abandono pelo pedido", () => {
+    const lista = pedidosDoCaminho(
+      [
+        linha({ min: 40, pedido: null, situacao: "checkout", visitante: codigo }),
+        linha({ min: 30, situacao: "pago", forma: "card", frete: 20, visitante: codigo }),
+      ],
+      agora,
+    );
+    expect(lista).toHaveLength(1);
+    expect(lista[0]).toMatchObject({
+      visita: "abcdef",
+      resultado: "Pago",
+      forma: "Cartão",
+      frete: 20,
+    });
+    expect(JSON.stringify(lista)).not.toContain(codigo);
+    expect(decodeURIComponent(linkConversa(lista[0]!))).not.toContain("não foi finalizado");
+  });
+  it("mantém o pedido sem visita e o abandono sozinho", () => {
+    const lista = pedidosDoCaminho([linha({ min: 20, pedido: null, situacao: "checkout" })], agora);
+    expect(lista[0]).toMatchObject({ visita: "", resultado: "Não gerou pedido" });
+  });
+});
+
+describe("aviso novo", () => {
+  it("pergunta de novo a quem aceitou o antigo e respeita quem recusou", () => {
+    localStorage.clear();
+    localStorage.setItem("vonix-jornada-consentimento", "sim");
+    expect(consentimento()).toBeNull();
+    localStorage.setItem("vonix-jornada-consentimento", "nao");
+    expect(consentimento()).toBe("nao");
+    localStorage.clear();
   });
 });

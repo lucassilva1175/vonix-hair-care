@@ -516,6 +516,8 @@ function Checkout() {
         whatsapp: f.whatsapp,
         produto: c.lines.map((l) => getProduct(l.slug)?.name ?? l.slug).join(", ").slice(0, 200),
         valor: Math.round(checkoutTotals(c.lines, "card").net * 100) / 100,
+        // Só existe com o aceite do aviso: liga o contato ao caminho na loja.
+        ...(codigoVisitante() ? { visitante: codigoVisitante() as string } : {}),
       });
       if (corpo === contatoEnviado.current) return;
       contatoEnviado.current = corpo;

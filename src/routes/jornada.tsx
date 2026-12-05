@@ -43,6 +43,7 @@ import {
   Vazio,
 } from "@/components/painel/pecas";
 import { Recuperar } from "@/components/painel/recuperar";
+import { PedidoDoCaminho } from "@/components/painel/pedido-do-caminho";
 import { Configuracoes, Integracoes, Uso } from "@/components/painel/sistema";
 import type { Recuperacao } from "@/lib/recuperar.server";
 import {
@@ -58,7 +59,7 @@ import { EQUIPE_KEY } from "@/lib/jornada";
 import { getJornada } from "@/lib/jornada.functions";
 import type { GastoMeta } from "@/lib/meta-gasto.server";
 import type { Ligacoes } from "@/lib/painel-integracoes.server";
-import { custosDemonstracao, gastoDemonstracao, painelDemonstracao, recuperarDemonstracao } from "@/lib/painel-demo";
+import { custosDemonstracao, gastoDemonstracao, painelDemonstracao, caminhoDemonstracao, recuperarDemonstracao } from "@/lib/painel-demo";
 import { calcular, CUSTOS_VAZIOS, METAS_INICIAIS } from "@/lib/painel-financas";
 import { diaBR, diasSemRegistro, type Filtro, type Painel } from "@/lib/painel-metricas";
 
@@ -288,6 +289,14 @@ function Jornada() {
   const filtrados = painel?.clientes.filter((c) => c.etapa >= soEtapa) ?? [];
   const i = filtrados.findIndex((c) => c.id === aberto);
   const cliente = i >= 0 ? filtrados[i] : painel?.clientes.find((c) => c.id === aberto);
+  const doCaminho = demo
+    ? caminhoDemonstracao(painel?.clientes ?? [])
+    : (painel?.recuperar?.pedidos ?? []);
+  const visitas = new Set(painel?.clientes.map((c) => c.id));
+  // Quem comprou sem aceitar o aviso não tem passos, mas não pode sumir da tela.
+  const semVisita = doCaminho.filter(
+    (p) => !visitas.has(p.visita) && Date.parse(p.quando) >= Date.now() - dias * 86_400_000,
+  );
   const produtos = [
     ...new Set([
       ...(painel?.opcoes.produtos ?? []),
@@ -545,6 +554,8 @@ function Jornada() {
               {aba === "clientes" && cliente && (
                 <Caminho
                   c={cliente}
+                  pedidos={doCaminho.filter((p) => p.visita === cliente.id)}
+                  demo={demo}
                   voltar={() => setAberto("")}
                   anterior={i > 0 ? () => setAberto(filtrados[i - 1]!.id) : undefined}
                   proximo={
@@ -582,8 +593,20 @@ function Jornada() {
                   {filtrados.length === 0 ? (
                     <Vazio>Ninguém nesse filtro.</Vazio>
                   ) : (
-                    <ListaClientes clientes={filtrados} abrir={setAberto} />
+                    <ListaClientes clientes={filtrados} abrir={setAberto} pedidos={doCaminho} />
                   )}
+                </Bloco>
+              )}
+              {aba === "clientes" && !cliente && semVisita.length > 0 && (
+                <Bloco
+                  titulo="Pedidos sem passos ligados"
+                  ajuda="A pessoa não aceitou o aviso de privacidade (ou usou outro aparelho): temos o pedido, não o caminho."
+                >
+                  <div className="grid gap-3 lg:grid-cols-2">
+                    {semVisita.map((p) => (
+                      <PedidoDoCaminho key={p.pedido || p.whatsapp + p.quando} p={p} demo={demo} />
+                    ))}
+                  </div>
                 </Bloco>
               )}
               {aba === "calor" && <MapaDeCalor painel={painel} />}

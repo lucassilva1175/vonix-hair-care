@@ -2,10 +2,12 @@ import { isAffiliateDocumentPath } from "@/lib/affiliate-document-privacy";
 
 /**
  * Passos do cliente na loja, guardados no banco da própria Vonix, sem depender da Meta.
- * Só registra depois que a pessoa aceita o aviso. O que identifica o visitante é um código sorteado,
- * sem nome, e-mail, telefone ou CPF. Na compra, o código vai no link da YouShop (utm_term) para ligar a venda aos passos.
+ * Só registra depois que a pessoa aceita o aviso. Os passos levam só um código sorteado; se a pessoa digitar
+ * nome e WhatsApp no pagamento, o painel liga esse contato ao código (tabela separada). Na compra, o código vai no link da YouShop (utm_term) para ligar a venda aos passos.
  */
-const CONSENT_KEY = "vonix-jornada-consentimento";
+// "-2": o aviso passou a dizer que nome e WhatsApp ligam os passos à pessoa; quem tinha aceitado o antigo responde de novo.
+const CONSENT_KEY = "vonix-jornada-consentimento-2";
+const CONSENT_ANTIGO = "vonix-jornada-consentimento";
 const CODE_KEY = "vonix-jornada-codigo";
 const CAMPAIGN_KEY = "vonix-jornada-origem";
 export const JORNADA_EVENT = "vonix-jornada";
@@ -43,7 +45,9 @@ const session = () => window.sessionStorage;
 export function consentimento(): Consentimento {
   if (typeof window === "undefined") return null;
   const v = read(local, CONSENT_KEY);
-  return v === "sim" || v === "nao" ? v : null;
+  if (v === "sim" || v === "nao") return v;
+  // Quem já tinha recusado continua recusado.
+  return read(local, CONSENT_ANTIGO) === "nao" ? "nao" : null;
 }
 
 /** Páginas internas (painéis) e do programa de afiliadas ficam fora. */

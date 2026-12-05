@@ -10,6 +10,9 @@ export type Contato = {
   valor: number | null;
   situacao: Situacao;
   motivo: string;
+  forma?: string | null;
+  frete?: number | null;
+  visitante?: string | null;
   criado_em: string;
   atualizado_em: string;
 };
@@ -86,6 +89,62 @@ export function mensagemRecuperar(p: Pick<Pessoa, "nome" | "produto">) {
   const primeiro = p.nome.trim().split(/\s+/)[0] ?? "";
   return `Oi${primeiro ? `, ${primeiro}` : ""}! Aqui é da Vonix Hair. Vi que seu pedido${p.produto ? ` de ${p.produto}` : ""} não foi finalizado. Posso te ajudar?`;
 }
+
+/** O pedido (ou a tentativa) mostrado dentro do caminho do visitante. */
+export type PedidoNoCaminho = {
+  /** Só o começo do código, o mesmo que a tela usa; vazio quando não há visita ligada. */
+  visita: string;
+  pedido: string;
+  nome: string;
+  whatsapp: string;
+  produto: string;
+  valor: number | null;
+  frete: number | null;
+  forma: string;
+  resultado: string;
+  pago: boolean;
+  motivo: string;
+  quando: string;
+};
+
+export const FORMAS: Record<string, string> = { pix: "Pix", card: "Cartão", boleto: "Boleto" };
+
+export function pedidosDoCaminho(linhas: Contato[], agora = Date.now()): PedidoNoCaminho[] {
+  return linhas
+    .filter((l) => {
+      const fone = foneLimpo(l.whatsapp);
+      if (!fone) return false;
+      // "Digitou e não gerou pedido" some quando o mesmo WhatsApp gerou um pedido depois.
+      return (
+        Boolean(l.pedido) ||
+        !linhas.some(
+          (x) => x.pedido && foneLimpo(x.whatsapp) === fone && x.atualizado_em >= l.atualizado_em,
+        )
+      );
+    })
+    .map((l) => ({
+      visita: l.visitante?.slice(0, 6) ?? "",
+      pedido: l.pedido ?? "",
+      nome: l.nome,
+      whatsapp: foneLimpo(l.whatsapp),
+      produto: l.produto,
+      valor: l.valor,
+      frete: l.frete ?? null,
+      forma: FORMAS[l.forma ?? ""] ?? "",
+      resultado:
+        l.situacao === "pago" ? "Pago" : l.pedido ? nomeDoCaso(l, agora) : "Não gerou pedido",
+      pago: l.situacao === "pago",
+      motivo: l.motivo,
+      quando: l.atualizado_em,
+    }))
+    .sort((a, b) => b.quando.localeCompare(a.quando));
+}
+
+/** Para quem já pagou a mensagem não pode dizer que o pedido ficou pela metade. */
+export const linkConversa = (p: PedidoNoCaminho) =>
+  p.pago
+    ? `https://wa.me/55${p.whatsapp}?text=${encodeURIComponent(`Oi, ${p.nome.trim().split(/\s+/)[0] ?? ""}! Aqui é da Vonix Hair, sobre o seu pedido${p.produto ? ` de ${p.produto}` : ""}. Posso te ajudar?`)}`
+    : linkWhatsApp(p);
 
 /** Abre a conversa com o texto pronto; quem envia é a pessoa da loja. */
 export const linkWhatsApp = (p: Pick<Pessoa, "nome" | "produto" | "whatsapp">) =>

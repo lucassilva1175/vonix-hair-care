@@ -1,5 +1,5 @@
--- Compras não concluídas, para a tela "Recuperar vendas". Rode uma vez no editor SQL do Supabase / Lovable Cloud.
--- Guarda só nome, WhatsApp, produto, valor, situação e motivo. Nunca CPF, e-mail, endereço ou cartão. Apagado após 90 dias.
+-- Contato de quem tentou ou fez uma compra, para as telas "Recuperar vendas" e "Jornada do cliente". Rode uma vez no editor SQL do Supabase / Lovable Cloud.
+-- Guarda só nome, WhatsApp, produto, valor, frete, forma, situação, motivo e o código da visita. Nunca CPF, e-mail, endereço ou cartão. Apagado após 90 dias.
 create table if not exists public.recuperar_vendas (
   chave text primary key,
   pedido text,
@@ -9,6 +9,10 @@ create table if not exists public.recuperar_vendas (
   valor numeric,
   situacao text not null,
   motivo text not null default '',
+  forma text not null default '',
+  frete numeric,
+  -- Código sorteado de quem aceitou o aviso: liga o pedido aos passos na Jornada do cliente.
+  visitante text,
   criado_em timestamptz not null default now(),
   atualizado_em timestamptz not null default now()
 );

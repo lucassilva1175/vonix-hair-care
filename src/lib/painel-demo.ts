@@ -7,7 +7,7 @@ import {
   type PedidoBruto,
 } from "./painel-metricas";
 import { catalogId } from "./analytics";
-import type { Pessoa } from "./recuperar";
+import type { PedidoNoCaminho, Pessoa } from "./recuperar";
 import { products } from "./store";
 
 /** Gasto e custos inventados, só para o exemplo mostrar as contas do financeiro. */
@@ -119,6 +119,47 @@ export function painelDemonstracao(dias: number, agora = Date.now(), filtro: Fil
     if (pago) dar("purchase", { valor });
   }
   return montarPainel(passos, pedidos, dias, agora, filtro);
+}
+
+/** Contatos inventados ligados aos primeiros caminhos do exemplo, mais um pedido sem passos. */
+export function caminhoDemonstracao(
+  clientes: { id: string; ultimo: string; etapa: number }[],
+  agora = Date.now(),
+): PedidoNoCaminho[] {
+  const base = (n: number) => ({
+    whatsapp: `3190000010${n}`,
+    nome: `Cliente Exemplo ${n + 1}`,
+    produto: "Progressiva Fio de Luz",
+    valor: 214.9,
+    frete: 19.9,
+    motivo: "",
+  });
+  const ligados = clientes
+    .filter((c) => c.etapa >= 3)
+    .slice(0, 6)
+    .map((c, n) => {
+      const pago = c.etapa >= 4;
+      return {
+        ...base(n),
+        visita: c.id,
+        pedido: `EX-${2000 + n}`,
+        forma: n % 2 ? "Pix" : "Cartão",
+        resultado: pago ? "Pago" : n % 2 ? "Pix expirado" : "Cartão recusado",
+        pago,
+        motivo: pago || n % 2 ? "" : "Exemplo: não autorizado pelo emissor",
+        quando: c.ultimo,
+      };
+    });
+  const solto = {
+    ...base(8),
+    visita: "",
+    pedido: "EX-2999",
+    forma: "Cartão",
+    resultado: "Cartão sem confirmação",
+    pago: false,
+    quando: new Date(agora - 90 * 60_000).toISOString(),
+  };
+  return [...ligados, solto];
 }
 
 /** Pessoas inventadas para a tela "Recuperar vendas". */

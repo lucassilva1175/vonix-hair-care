@@ -208,6 +208,9 @@ export const createPayment = createServerFn({ method: "POST" })
           valor: Math.round(total * 100) / 100,
           situacao,
           motivo,
+          forma: data.method,
+          frete: option.price,
+          visitante: data.visitante,
         });
       await contato(data.method === "pix" ? "pix_gerado" : data.method === "boleto" ? "boleto" : "cartao");
 

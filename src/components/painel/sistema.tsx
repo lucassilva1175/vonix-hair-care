@@ -186,8 +186,8 @@ export function Configuracoes({
           </label>
         )}
         <p className={`text-small ${fraco}`}>
-          Nos passos da loja só aparece quem aceita o aviso de privacidade, sem nome nem telefone.
-          Nome e WhatsApp aparecem só em Recuperar vendas. O painel nunca mostra CPF.
+          Passos na loja: só de quem aceita o aviso de privacidade. Nome e WhatsApp aparecem em
+          Recuperar vendas e na Jornada do cliente. O painel nunca mostra CPF nem endereço.
         </p>
       </div>
     </Bloco>

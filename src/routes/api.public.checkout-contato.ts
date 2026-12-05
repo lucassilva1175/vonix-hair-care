@@ -8,6 +8,10 @@ const contato = z
     whatsapp: z.string().max(25),
     produto: z.string().max(200),
     valor: z.number().min(0).max(100_000),
+    visitante: z
+      .string()
+      .regex(/^[a-z0-9]{16}$/)
+      .optional(),
   })
   .strict();
 
