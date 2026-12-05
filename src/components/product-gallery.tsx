@@ -31,8 +31,9 @@ function CardFace({ card, photo, small }: { card: GalleryCard; photo: string; sm
   );
 }
 
-export function ProductGallery({ images, name, cards = [], videos = [] }: { images: string[]; name: string; cards?: GalleryCard[]; videos?: GalleryVideo[] }) {
+export function ProductGallery({ images, name, cards = [], videos = [], noCelular }: { images: string[]; name: string; cards?: GalleryCard[]; videos?: GalleryVideo[]; /** Conteúdo que, no celular, entra entre a foto (menor) e as miniaturas. */ noCelular?: React.ReactNode }) {
   const photo = webp(images[0]!);
+  const quadro = noCelular ? "aspect-[2/1] lg:aspect-square" : "aspect-square";
   const slides: ({ kind: "img"; src: string; detail?: boolean } | { kind: "card"; card: GalleryCard } | { kind: "video"; video: GalleryVideo })[] = [
     ...images.map((src) => ({ kind: "img" as const, src: webp(src) })),
     ...videos.map((video) => ({ kind: "video" as const, video })),
@@ -113,10 +114,10 @@ export function ProductGallery({ images, name, cards = [], videos = [] }: { imag
             fetchPriority="high"
             draggable={false}
             style={pos ? { transform: `scale(${cur.detail ? ZOOM * 1.4 : ZOOM})`, transformOrigin: `${pos.x}% ${pos.y}%` } : cur.detail ? { transform: "scale(1.9)", transformOrigin: "50% 42%" } : undefined}
-            className={`aspect-square w-full object-contain ${pos ? "" : "transition-transform duration-200"}`}
+            className={`${quadro} w-full object-contain ${pos ? "" : "transition-transform duration-200"}`}
           />
         ) : cur.kind === "video" ? (
-          <video key={cur.video.id} src={cur.video.src} poster={cur.video.poster} controls autoPlay={!open} playsInline preload="none" aria-label={cur.video.own ? `Vídeo de quem usa ${name}` : "Vídeo de quem usa a linha Vonix"} className="aspect-square w-full bg-black object-contain" />
+          <video key={cur.video.id} src={cur.video.src} poster={cur.video.poster} controls autoPlay={!open} playsInline preload="none" aria-label={cur.video.own ? `Vídeo de quem usa ${name}` : "Vídeo de quem usa a linha Vonix"} className={`${quadro} w-full bg-black object-contain`} />
         ) : (
           <div className="aspect-square w-full"><CardFace card={cur.card} photo={photo} /></div>
         )}
@@ -135,6 +136,7 @@ export function ProductGallery({ images, name, cards = [], videos = [] }: { imag
           </>
         )}
       </div>
+      {noCelular && <div className="lg:hidden">{noCelular}</div>}
       <div className="mt-3 flex gap-2 overflow-x-auto">
         {slides.map((sl, k) => (
           <button key={k} type="button" aria-label={sl.kind === "video" ? `Ver vídeo ${videos.findIndex((v) => v.id === sl.video.id) + 1}` : `Ver imagem ${k + 1}`} aria-pressed={k === i} onClick={() => { setI(k); setBig(false); setPos(null); }} className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-lg border-2 bg-card-image ${k === i ? "border-foreground" : "border-transparent"}`}>

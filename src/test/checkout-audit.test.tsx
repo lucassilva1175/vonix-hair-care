@@ -516,7 +516,8 @@ describe("ordem do checkout: dados, entrega e CPF só no pagamento", () => {
     const banner = screen.getByTestId("banner-frete-checkout");
     const resumo = screen.getByTestId("checkout-total-topo");
     expect(banner.compareDocumentPosition(resumo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByTestId("checkout-pay-bar").className).toMatch(/fixed inset-x-0 bottom-0.*lg:static/);
+    // A barra fica logo acima do aviso de privacidade quando ele aparece (--aviso = altura dele).
+    expect(screen.getByTestId("checkout-pay-bar").className).toMatch(/fixed inset-x-0 bottom-\[var\(--aviso,0px\)\].*lg:static/);
   });
 
   it("o frete grátis não mostra prazo em dias; o pago mostra", async () => {

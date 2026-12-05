@@ -8,6 +8,7 @@ import { ProductDetails } from "@/components/product-details";
 import { ProductReviews, ReviewStrip, reviewsFor } from "@/components/reviews";
 import { ProvaSocial } from "@/components/prova-social";
 import { provaDe } from "@/lib/prova-social";
+import { PAGINAS_ANUNCIO, useRolou } from "@/lib/paginas-anuncio";
 import { productGalleryImagesFor, productGalleryVideosFor } from "@/lib/product-media";
 import { ShareButton } from "@/components/share-button";
 import { Grid, PaymentMethods, SecuritySeal, Shell, Stars } from "@/components/site";
@@ -379,9 +380,36 @@ function ProductPage() {
   const galleryVideos = productGalleryVideosFor(p.slug);
   const isComboLine = sel.combo;
   const total = sel.net;
+  const anuncio = PAGINAS_ANUNCIO[p.slug];
+  const rolou = useRolou();
+  const soNoComputador = anuncio ? "max-lg:hidden" : "";
+  const comprar = () => {
+    add();
+    void nav({ to: "/checkout" });
+  };
+  const primeiraTela = anuncio && !youshopCheckout && (
+    <div className="mt-2" data-testid="primeira-tela">
+      <h1 className="font-display text-h2 leading-tight">{anuncio.titulo}</h1>
+      <p className="mt-0.5 text-body font-bold">{anuncio.frase}</p>
+      <p className="text-small text-muted-foreground">{anuncio.apoio}</p>
+      <div className="mt-1 flex flex-wrap items-center gap-2">
+        <span className="money text-h1 font-bold leading-none">{brl(pixPrice(v.price))}</span>
+        <span className="text-body">no Pix</span>
+        <span className="rounded bg-emerald-600 px-1.5 py-0.5 text-small font-bold text-white">5% OFF</span>
+      </div>
+      <p className="mt-0.5 text-small text-muted-foreground">ou {brl(v.price)} em até {installments(v.price).count}x de {brl(parcelaVitrine(v.price))} sem juros</p>
+      <p className="mt-1 flex items-center gap-1.5 text-small font-semibold text-emerald-700">
+        <Truck className="h-4 w-4 shrink-0" aria-hidden="true" /> Frete grátis em SP e MG · entregamos para todo o Brasil
+      </p>
+      <button type="button" onClick={comprar} className="btn-compra mt-2 w-full rounded-full py-3 text-body font-bold">
+        Comprar
+      </button>
+      <p className="mt-1 text-center text-small text-muted-foreground">{anuncio.uso}</p>
+    </div>
+  );
   return (
     <Shell>
-      <div className="container-site py-4 pb-28 sm:py-8 lg:pb-8">
+      <div className={`container-site py-4 pb-28 sm:py-8 lg:pb-8 ${anuncio ? "max-lg:pt-2" : ""}`}>
         <nav className="mb-6 hidden text-small text-muted-foreground sm:block">
           <Link to="/">Início</Link> /{" "}
           <Link to="/loja" search={{ categoria: p.category }}>
@@ -389,14 +417,14 @@ function ProductPage() {
           </Link>{" "}
           / {p.name}
         </nav>
-        <div className="grid gap-10 lg:grid-cols-2">
-          <ProductGallery key={p.slug} images={productGalleryImagesFor(p.slug, p.images)} name={p.name} {...(galleryVideos ? { videos: galleryVideos } : {})} />
+        <div className={`grid lg:grid-cols-2 lg:gap-10 ${anuncio ? "gap-4" : "gap-10"}`}>
+          <ProductGallery noCelular={primeiraTela || undefined} key={p.slug} images={productGalleryImagesFor(p.slug, p.images)} name={p.name} {...(galleryVideos ? { videos: galleryVideos } : {})} />
           <div className="min-w-0">
-            {(comboPct(p.slug) > 0 || !youshopCheckout) && <span className="inline-block rounded-md bg-emerald-600 px-3 py-1.5 text-body font-bold text-white">{comboPct(p.slug) > 0 ? `${comboPct(p.slug)}% OFF no combo` : "5% OFF"}</span>}
-            <h1 className="mt-3 font-display text-h1">{p.name}</h1>
+            {!anuncio && (comboPct(p.slug) > 0 || !youshopCheckout) && <span className="inline-block rounded-md bg-emerald-600 px-3 py-1.5 text-body font-bold text-white">{comboPct(p.slug) > 0 ? `${comboPct(p.slug)}% OFF no combo` : "5% OFF"}</span>}
+            <h1 className={`mt-3 font-display text-h1 ${soNoComputador}`}>{anuncio?.titulo ?? p.name}</h1>
             <Stars slug={p.slug} />
             <ReviewStrip slug={p.slug} />
-            <div className="mt-4" data-testid="product-price-block">
+            <div className={`mt-4 ${soNoComputador}`} data-testid="product-price-block">
               {youshopCheckout ? (
                 <span className="money text-h1 font-bold leading-none">{brl(sel.net)}</span>
               ) : (
@@ -423,7 +451,7 @@ function ProductPage() {
                 </>
               )}
             </div>
-            <p className="mt-3 flex items-center gap-2 text-body font-semibold text-emerald-700" data-testid="frete-no-preco">
+            <p className={`mt-3 flex items-center gap-2 text-body font-semibold text-emerald-700 ${soNoComputador}`} data-testid="frete-no-preco">
               <Truck className="h-5 w-5 shrink-0" aria-hidden="true" /> Frete grátis em SP e MG · entregamos para todo o Brasil
             </p>
             <ComboDestaque slug={p.slug} />
@@ -590,7 +618,7 @@ function ProductPage() {
                 </a>
               </li>
             </ul>
-            <div className="mt-8"><ProvaSocial p={p} /></div>
+            <div className="mt-8"><ProvaSocial p={p} semRotulos={!!anuncio} /></div>
           </div>
         </div>
         <KitCross p={p} />
@@ -627,7 +655,7 @@ function ProductPage() {
           </section>
         )}
       </div>
-      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-border bg-white p-3 lg:px-[max(1rem,calc((100vw-1400px)/2+2rem))]">
+      <div className={`fixed inset-x-0 bottom-[var(--aviso,0px)] z-40 flex items-center gap-3 border-t border-border bg-white p-3 lg:px-[max(1rem,calc((100vw-1400px)/2+2rem))] ${anuncio && !rolou ? "max-lg:hidden" : ""}`}>
         <div className="min-w-0 leading-tight">
           {(discounted ? sel.gross : total) > (youshopCheckout || (discounted && !isComboLine) ? total : pixPrice(total)) && <div className="text-small text-muted-foreground line-through">{brl(discounted ? sel.gross : total)}</div>}
           <div className="flex flex-wrap items-center gap-x-2">
