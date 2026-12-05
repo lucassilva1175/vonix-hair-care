@@ -1489,7 +1489,7 @@ function Checkout() {
       </div>
 
         {/* No celular a barra de finalizar flutua na base da tela (pedido do dono, 04/12/2026). */}
-        <div data-testid="checkout-pay-bar" className={lateral ? "space-y-2" : "fixed inset-x-0 bottom-0 z-40 space-y-1.5 border-t border-[#e6e3dc] bg-white px-3 py-2 shadow-[0_-6px_18px_-12px_rgba(0,0,0,0.35)] lg:static lg:space-y-2 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"}>{paymentButton}</div>
+        <div data-testid="checkout-pay-bar" className={lateral ? "space-y-2" : "fixed inset-x-0 bottom-[var(--aviso,0px)] z-40 space-y-1.5 border-t border-[#e6e3dc] bg-white px-3 py-2 shadow-[0_-6px_18px_-12px_rgba(0,0,0,0.35)] lg:static lg:space-y-2 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"}>{paymentButton}</div>
         <ul className="space-y-2 px-3 text-small text-neutral-500">
           <li className="flex items-center gap-4"><Lock className="size-6 shrink-0 text-[var(--ck)] opacity-60" strokeWidth={1.8} aria-hidden="true" />Conexão criptografada entre o seu aparelho e o site.</li>
           <li className="flex items-center gap-4"><ShieldCheck className="size-6 shrink-0 text-[var(--ck)] opacity-60" strokeWidth={1.8} aria-hidden="true" />Pagamento processado pela Appmax. Você tem 7 dias para desistir da compra, conforme a lei.</li>

@@ -14,7 +14,7 @@ function useConsentimento(): Consentimento | undefined {
   return valor;
 }
 
-const botao = "inline-flex h-11 flex-1 items-center justify-center rounded-full border border-foreground px-5 text-small font-semibold";
+const botao = "inline-flex h-10 flex-1 items-center justify-center rounded-full border border-foreground px-5 text-small font-semibold";
 
 /** Pergunta se pode registrar os passos. Aceitar e recusar têm o mesmo destaque. Também registra as páginas abertas. */
 export function AvisoJornada() {
@@ -33,11 +33,32 @@ export function AvisoJornada() {
     if (valor === "sim") enviarPendente();
   }, [pathname, valor]);
 
-  if (valor !== null || foraDaJornada(pathname)) return null;
+  const visivel = valor === null && !foraDaJornada(pathname);
+  // As barras de comprar e de pagar ficam acima do aviso (--aviso), nunca embaixo dele.
+  const caixa = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = caixa.current;
+    if (!visivel || !el) return;
+    const raiz = document.documentElement;
+    const medir = () => {
+      raiz.style.setProperty("--aviso", `${el.offsetHeight}px`);
+      document.body.style.paddingBottom = `${el.offsetHeight}px`;
+    };
+    medir();
+    const olho = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(medir);
+    olho?.observe(el);
+    return () => {
+      olho?.disconnect();
+      raiz.style.removeProperty("--aviso");
+      document.body.style.paddingBottom = "";
+    };
+  }, [visivel]);
+
+  if (!visivel) return null;
   return (
-    <div role="region" aria-label="Aviso de privacidade" className="fixed inset-x-0 bottom-0 z-[60] border-t border-border bg-background p-4 shadow-lg">
-      <div className="container-site flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <p className="text-small">
+    <div ref={caixa} role="region" aria-label="Aviso de privacidade" className="fixed inset-x-0 bottom-0 z-[60] border-t border-border bg-background px-3 py-2 shadow-lg">
+      <div className="container-site flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+        <p className="text-small leading-snug">
           Podemos registrar seus passos nesta loja (páginas, produtos, carrinho e pagamento)? Se você digitar nome e WhatsApp no pagamento ou comprar, os passos ficam ligados a você.{" "}
           <Link to="/$page" params={{ page: "politica-de-privacidade" }} className="underline">Política de Privacidade</Link>
         </p>

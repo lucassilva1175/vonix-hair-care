@@ -627,7 +627,7 @@ function ProductPage() {
           </section>
         )}
       </div>
-      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-border bg-white p-3 lg:px-[max(1rem,calc((100vw-1400px)/2+2rem))]">
+      <div className="fixed inset-x-0 bottom-[var(--aviso,0px)] z-40 flex items-center gap-3 border-t border-border bg-white p-3 lg:px-[max(1rem,calc((100vw-1400px)/2+2rem))]">
         <div className="min-w-0 leading-tight">
           {(discounted ? sel.gross : total) > (youshopCheckout || (discounted && !isComboLine) ? total : pixPrice(total)) && <div className="text-small text-muted-foreground line-through">{brl(discounted ? sel.gross : total)}</div>}
           <div className="flex flex-wrap items-center gap-x-2">
