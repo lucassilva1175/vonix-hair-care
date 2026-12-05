@@ -502,6 +502,13 @@ function Checkout() {
   }, []);
 
   const hasLines = c.lines.length > 0;
+  // Painel /jornada: abrir o checkout não é ir pagar; conta quando a pessoa mexe nos campos.
+  const preencheu = useRef(false);
+  const comecouAPreencher = () => {
+    if (preencheu.current || !hasLines) return;
+    preencheu.current = true;
+    registrarPasso("preencheu_checkout", { value: c.netSubtotal });
+  };
   const formulariosNaTela = hydrated && hasLines;
   // Compra não concluída: guarda nome e WhatsApp digitados (a tela avisa embaixo do campo). Aparelho da equipe não conta.
   const contatoEnviado = useRef("");
@@ -814,6 +821,7 @@ function Checkout() {
     }
     if (!isValidCpf(f.cpf)) return fail("CPF inválido. Confira os números.", "CPF");
     if (busy || quoting || !chosen || !cfg?.pixEnabled) return;
+    comecouAPreencher();
     track("add_payment_info", { payment_type: pay, value: total });
     if (pay === "boleto" && !cfg.boletoEnabled) return setError("Boleto indisponível no momento. Escolha cartão ou Pix.");
     if (pay !== "card") void submitPayment();
@@ -1047,7 +1055,7 @@ function Checkout() {
   const caixa = (aberto: boolean) => (aberto ? panel : `${panel} !bg-[#fbf9f7]`);
 
   const body = (
-    <div style={{ "--ck": "#2c6e55" } as React.CSSProperties} className="bg-[#f5f4f1]">
+    <div style={{ "--ck": "#2c6e55" } as React.CSSProperties} className="bg-[#f5f4f1]" onInput={comecouAPreencher}>
     {!lateral && (
       <header className="border-b border-[#e6e3dc] bg-white">
         <div className="mx-auto flex max-w-[1068px] items-center justify-between gap-3 px-4 py-2">
@@ -1247,7 +1255,11 @@ function Checkout() {
                           name="frete"
                           checked={serviceId === o.id}
                           onChange={() => setServiceId(o.id)}
-                          onClick={() => setVerFretes(false)}
+                          onClick={() => {
+                            setVerFretes(false);
+                            comecouAPreencher();
+                            registrarPasso("escolheu_frete", { value: c.netSubtotal });
+                          }}
                         />
                         {o.free ? (
                           <span>{shippingText(o).title}</span>

@@ -275,6 +275,8 @@ export const getOrderStatus = createServerFn({ method: "POST" })
       const paid = appmax.isPaid(order);
       if (paid) await notifyAffiliateSale({ orderId: data.orderId, status: "pago" }); // o app ignora pedidos que não são de afiliada
       if (paid) await mudarSituacao(String(data.orderId), "pago");
+      // Painel /jornada: marca a venda mesmo se o aviso da Appmax atrasar ou falhar.
+      if (paid) await salvarPedidoSemTravar({ pedido: String(data.orderId), situacao: "pago" });
       return { ok: true as const, paid, status: order.data.order.status };
     } catch (e) {
       console.error("[status]", e);

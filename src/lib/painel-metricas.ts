@@ -39,8 +39,11 @@ const ETAPA_DO_PASSO: Record<string, number> = {
   view_item: 1,
   add_to_cart: 2,
   view_cart: 2,
-  begin_checkout: 3,
-  add_shipping_info: 3,
+  // Abrir o checkout e o frete calculado sozinho ainda são carrinho.
+  begin_checkout: 2,
+  add_shipping_info: 2,
+  preencheu_checkout: 3,
+  escolheu_frete: 3,
   add_payment_info: 3,
   saiu_para_pagamento: 3,
   aviso_checkout_iniciado: 3,
@@ -197,6 +200,48 @@ const semanaBR = (quando: number) => new Date(`${diaBR(quando)}T12:00:00Z`).getU
 
 const media = (v: number[]) => (v.length ? v.reduce((s, x) => s + x, 0) / v.length : 0);
 
+/** Passos quase juntos podem chegar ao banco trocados: dentro deste intervalo vale a ordem natural. */
+const JUNTOS = 3_000;
+const ORDEM = ["pagina", "view_item", "add_to_cart", "view_cart", "begin_checkout", "add_shipping_info", "preencheu_checkout", "escolheu_frete", "add_payment_info"];
+/** Mesmo passo de novo dentro deste intervalo é repetição (tela recarregada, frete recalculado). */
+const REPETE: Record<string, number> = {
+  pagina: 10 * 60_000,
+  view_item: 10 * 60_000,
+  begin_checkout: 30 * 60_000,
+  add_shipping_info: 30 * 60_000,
+  preencheu_checkout: 30 * 60_000,
+  escolheu_frete: 30 * 60_000,
+};
+
+/** Os passos de um visitante em ordem e sem repetição. */
+export function arrumarPassos<T extends Omit<PassoBruto, "visitante">>(passos: T[]): T[] {
+  const quando = (p: T) => Date.parse(p.criado_em ?? "") || 0;
+  const posicao = (p: T) => ORDEM.indexOf(p.tipo);
+  const lista = [...passos].sort((a, b) => quando(a) - quando(b));
+  for (let i = 1; i < lista.length; i++)
+    for (let j = i; j > 0; j--) {
+      const a = lista[j - 1]!;
+      const b = lista[j]!;
+      if (posicao(a) < 0 || posicao(b) < 0 || posicao(b) >= posicao(a) || Math.abs(quando(b) - quando(a)) > JUNTOS) break;
+      lista[j - 1] = b;
+      lista[j] = a;
+    }
+  const vistos = new Map<string, { chave: string; quando: number }>();
+  return lista.filter((p) => {
+    const janela = REPETE[p.tipo];
+    if (!janela) return true;
+    // Só é repetição se nada diferente do mesmo tipo veio no meio (outra página, outro produto, outro anúncio).
+    const chave = JSON.stringify([
+      p.tipo === "pagina" ? p.caminho : p.tipo === "view_item" ? p.produto : "",
+      p.utm?.["utm_campaign"] ?? "",
+      p.utm?.["utm_content"] ?? "",
+    ]);
+    const antes = vistos.get(p.tipo);
+    vistos.set(p.tipo, { chave, quando: quando(p) });
+    return !antes || antes.chave !== chave || quando(p) - antes.quando > janela;
+  });
+}
+
 export function montarPainel(
   passos: PassoBruto[],
   pedidos: PedidoBruto[],
@@ -245,8 +290,8 @@ export function montarPainel(
 
   const pagos = pedidos.filter((p) => p.situacao === "pago");
   const clientes: (Cliente & { codigo: string })[] = [];
-  for (const [codigo, lista] of porVisitante) {
-    lista.sort((a, b) => ms(a.criado_em) - ms(b.criado_em));
+  for (const [codigo, bruta] of porVisitante) {
+    const lista = arrumarPassos(bruta);
     // Só entra quem passou pela loja dentro do período; o histórico mais antigo de quem comprou serve para o caminho completo.
     if (ms(lista.at(-1)!.criado_em) < inicio) continue;
     const anuncios: CliqueAnuncio[] = [];
