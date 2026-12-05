@@ -383,6 +383,12 @@ function ProductPage() {
   const anuncio = PAGINAS_ANUNCIO[p.slug];
   const rolou = useRolou();
   const soNoComputador = anuncio ? "max-lg:hidden" : "";
+  const prova = provaDe(p);
+  const selo = prova.selo && (
+    <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#efe3cc] px-3 py-1 text-small font-semibold text-[#6b1e3a]" data-testid="prova-selo">
+      <BadgeCheck className="h-4 w-4" aria-hidden="true" /> {prova.selo}{prova.vendidos >= 10 && !prova.selo.includes("unidades") ? ` · ${prova.vendidos} unidades vendidas` : ""}
+    </p>
+  );
   const comprar = () => {
     add();
     void nav({ to: "/checkout" });
@@ -422,7 +428,8 @@ function ProductPage() {
           <div className="min-w-0">
             {!anuncio && (comboPct(p.slug) > 0 || !youshopCheckout) && <span className="inline-block rounded-md bg-emerald-600 px-3 py-1.5 text-body font-bold text-white">{comboPct(p.slug) > 0 ? `${comboPct(p.slug)}% OFF no combo` : "5% OFF"}</span>}
             <h1 className={`mt-3 font-display text-h1 ${soNoComputador}`}>{anuncio?.titulo ?? p.name}</h1>
-            <Stars slug={p.slug} />
+            {/* Nas páginas dos anúncios o número de vendidos aparece uma vez só, logo abaixo das fotos. */}
+            {anuncio ? selo : <Stars slug={p.slug} />}
             <ReviewStrip slug={p.slug} />
             <div className={`mt-4 ${soNoComputador}`} data-testid="product-price-block">
               {youshopCheckout ? (
@@ -455,12 +462,8 @@ function ProductPage() {
               <Truck className="h-5 w-5 shrink-0" aria-hidden="true" /> Frete grátis em SP e MG · entregamos para todo o Brasil
             </p>
             <ComboDestaque slug={p.slug} />
-            {provaDe(p).selo && (
-              <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#efe3cc] px-3 py-1 text-small font-semibold text-[#6b1e3a]" data-testid="prova-selo">
-                <BadgeCheck className="h-4 w-4" aria-hidden="true" /> {provaDe(p).selo}{provaDe(p).vendidos >= 10 && !provaDe(p).selo?.includes("unidades") ? ` · ${provaDe(p).vendidos} unidades vendidas` : ""}
-              </p>
-            )}
-            {galleryVideos && <p className="mt-2 text-small text-muted-foreground">Vários influenciadores estão usando este produto. Veja os vídeos na galeria.</p>}
+            {!anuncio && selo}
+            {galleryVideos && !anuncio && <p className="mt-2 text-small text-muted-foreground">Vários influenciadores estão usando este produto. Veja os vídeos na galeria.</p>}
             <ShippingCalc subtotal={sel.net} slug={p.slug} variant={v.label} qty={qty} />
             <div className="mt-3">
               <ShareButton
@@ -618,7 +621,7 @@ function ProductPage() {
                 </a>
               </li>
             </ul>
-            <div className="mt-8"><ProvaSocial p={p} semRotulos={!!anuncio} /></div>
+            <div className="mt-8"><ProvaSocial p={p} semRotulos={!!anuncio} semSelo={!!anuncio} /></div>
           </div>
         </div>
         <KitCross p={p} />
