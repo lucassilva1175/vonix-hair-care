@@ -1,3 +1,4 @@
+import { motivoParaNaoComprar } from "./entrega-conferida.server";
 import { env } from "./env.server";
 import { notifyLabelProblem } from "./label-alert.server";
 import { calculateShipping, melhorEnvio, packageSize, unitWeightKg } from "./melhorenvio.server";
@@ -98,6 +99,11 @@ export function createLabelForPaidOrder(rawOrder: Record<string, unknown>): Prom
 }
 
 async function run(order: PaidOrder): Promise<LabelResult> {
+  // Antes de tudo: o endereço veio de um aviso sem assinatura.
+  const { document, postcode, street, number } = order.customer;
+  const motivo = await motivoParaNaoComprar(order.id, { cpf: document, cep: postcode, rua: street, numero: number });
+  if (motivo) throw new Error(motivo);
+
   const existing = await findByTag(order);
   if (existing.length) return { status: "ja-existe", shipmentId: existing[0]?.id, protocol: existing[0]?.protocol };
 
