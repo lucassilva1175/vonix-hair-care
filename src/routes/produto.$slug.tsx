@@ -415,7 +415,7 @@ function ProductPage() {
           <Link to="/loja" search={{ categoria: p.category }}>
             {p.categoryLabel}
           </Link>{" "}
-          / {p.name}
+          / {anuncio ? p.name.replace(/ sem formol/i, "") : p.name}
         </nav>
         <div className={`grid lg:grid-cols-2 lg:gap-10 ${anuncio ? "gap-4" : "gap-10"}`}>
           <ProductGallery noCelular={primeiraTela || undefined} key={p.slug} images={productGalleryImagesFor(p.slug, p.images)} name={p.name} {...(galleryVideos ? { videos: galleryVideos } : {})} />
