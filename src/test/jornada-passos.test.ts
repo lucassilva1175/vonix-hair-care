@@ -19,6 +19,11 @@ describe("passos do cliente", () => {
     ]);
   });
 
+  it("não troca passos de páginas diferentes", () => {
+    const lista = [p(0, "view_item"), p(1, "pagina", "/produto/b", "")];
+    expect(arrumarPassos(lista).map((x) => x.tipo)).toEqual(["view_item", "pagina"]);
+  });
+
   it("não inverte passos separados no tempo", () => {
     expect(arrumarPassos([p(0, "add_to_cart"), p(60, "view_item")]).map((x) => x.tipo)).toEqual(["add_to_cart", "view_item"]);
   });

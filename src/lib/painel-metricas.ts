@@ -223,6 +223,8 @@ export function arrumarPassos<T extends Omit<PassoBruto, "visitante">>(passos: T
       const a = lista[j - 1]!;
       const b = lista[j]!;
       if (posicao(a) < 0 || posicao(b) < 0 || posicao(b) >= posicao(a) || Math.abs(quando(b) - quando(a)) > JUNTOS) break;
+      // Passos de páginas diferentes não trocam de lugar: a visão do produto anterior fica antes da página nova.
+      if (a.caminho && b.caminho && a.caminho !== b.caminho) break;
       lista[j - 1] = b;
       lista[j] = a;
     }
@@ -297,7 +299,8 @@ export function montarPainel(
     const anuncios: CliqueAnuncio[] = [];
     let tempo = 0;
     const tela: PassoCliente[] = lista.map((p, i) => {
-      const depois = i ? ms(p.criado_em) - ms(lista[i - 1]!.criado_em) : null;
+      // Passos que chegaram trocados podem dar um intervalo negativo de instantes.
+      const depois = i ? Math.max(0, ms(p.criado_em) - ms(lista[i - 1]!.criado_em)) : null;
       if (depois !== null && depois <= PAUSA_MAXIMA) tempo += depois;
       const c = clique(p.utm, p.criado_em ?? "");
       if (c && c.anuncio !== anuncios.at(-1)?.anuncio) anuncios.push(c);
