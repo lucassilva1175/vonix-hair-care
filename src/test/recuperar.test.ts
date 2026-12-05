@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   foneLimpo,
@@ -158,5 +159,12 @@ describe("aviso novo", () => {
     localStorage.setItem("vonix-jornada-consentimento", "nao");
     expect(consentimento()).toBe("nao");
     localStorage.clear();
+  });
+});
+
+describe("entrega para a tela", () => {
+  it("o painel devolve o que leu para Recuperar vendas", () => {
+    const fonte = readFileSync("src/lib/jornada.functions.ts", "utf8");
+    expect(fonte.slice(fonte.indexOf("painel: {"))).toMatch(/^\s+recuperar,$/m);
   });
 });
