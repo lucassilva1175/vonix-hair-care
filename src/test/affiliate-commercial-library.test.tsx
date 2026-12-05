@@ -18,12 +18,30 @@ describe("Commercial library", () => {
       media.flatMap((x) => x.slugs).filter((s) => getProduct(s) && !OUT_OF_STOCK.has(s)),
     );
     fireEvent.click(within(section).getByRole("button", { name: "Mais vídeos" }));
-    const links = within(section).getAllByRole("link");
-    expect(new Set(links.map((l) => l.getAttribute("href")!.split("/").pop()))).toEqual(eligible);
+    const revealRemaining = () => {
+      let links = within(section).getAllByRole("link");
+      while (links.length < eligible.size) {
+        const previousCount = links.length;
+        const more = within(section).getByRole("button", { name: /Mostrar mais \d+ linhas/ });
+        fireEvent.click(more);
+        links = within(section).getAllByRole("link");
+        expect(links.length).toBeGreaterThan(previousCount);
+        expect(links[previousCount]).toHaveFocus();
+      }
+      expect(links).toHaveLength(eligible.size);
+      expect(within(section).queryByRole("button", { name: /Mostrar mais/ })).toBeNull();
+      expect(new Set(links.map((l) => l.getAttribute("href")!.split("/").pop()))).toEqual(eligible);
+      return links;
+    };
+    const links = revealRemaining();
     expect(links[0]).toHaveTextContent("6 vídeos associados");
     expect(section.innerHTML).not.toMatch(/<video|\/depoimentos\//);
     fireEvent.click(within(section).getByRole("button", { name: "Nome A–Z" }));
-    expect(within(section).getAllByRole("link")).toHaveLength(eligible.size);
+    const alphabetical = revealRemaining();
+    const names = alphabetical.map(
+      (link) => getProduct(link.getAttribute("href")!.split("/").pop()!)!.name,
+    );
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "pt-BR")));
     fireEvent.click(within(section).getByRole("button", { name: "Limpar filtros do acervo" }));
     expect(within(section).getAllByRole("link")).toHaveLength(6);
   });

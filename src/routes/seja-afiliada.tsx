@@ -426,7 +426,7 @@ export function AffiliateApplicationPage({ sourceLinked = true }: { sourceLinked
                 Prepare seu perfil com nome, telefone, e-mail válido, endereço e Instagram com
                 número de seguidores. TikTok é opcional. A candidatura é gratuita e passa por
                 seleção individual; a disponibilidade não garante aprovação. Após um envio
-                confirmado, guarde seu código privado.
+                confirmado, guarde o código privado exibido na tela.
               </p>
               <div
                 data-testid="affiliate-c112-form-essentials"

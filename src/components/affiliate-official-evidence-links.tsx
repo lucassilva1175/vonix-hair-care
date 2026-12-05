@@ -177,6 +177,15 @@ export function AffiliateOfficialEvidenceLinks({
     return { allProducts, orderedProducts, featuredProducts, categories };
   }, []);
   const searchRef = useRef<HTMLInputElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const nextFocusIndex = useRef<number | null>(null);
+  useEffect(() => {
+    const index = nextFocusIndex.current;
+    nextFocusIndex.current = null;
+    if (index !== null) {
+      gridRef.current?.querySelectorAll<HTMLAnchorElement>("article > a")[index]?.focus();
+    }
+  }, [visibleLimit]);
   const currentCount = allProducts.filter((product) => product.current).length;
   const selectedVideoCount = allProducts.filter((product) =>
     selectedReferences.includes(product.slug),
@@ -441,6 +450,7 @@ export function AffiliateOfficialEvidenceLinks({
               )}
             </div>
             <div
+              ref={gridRef}
               id="affiliate-c158-catalog-grid"
               className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
             >
@@ -573,7 +583,10 @@ export function AffiliateOfficialEvidenceLinks({
               <button
                 type="button"
                 aria-controls="affiliate-c158-catalog-grid"
-                onClick={() => setVisibleLimit((limit) => limit + 12)}
+                onClick={() => {
+                  nextFocusIndex.current = visibleProducts.length;
+                  setVisibleLimit((limit) => limit + 12);
+                }}
                 className="mt-4 min-h-12 w-full rounded-xl border border-[var(--vx-rule)] px-4 py-3 text-sm font-bold text-[var(--vx-ink)] hover:bg-[var(--vx-paper)] focus-visible:outline-2 focus-visible:outline-offset-4"
               >
                 Mostrar mais {Math.min(12, matchingProducts.length - visibleProducts.length)} linhas
