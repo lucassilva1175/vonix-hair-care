@@ -527,7 +527,7 @@ function Jornada() {
         <div className="mx-auto flex max-w-[90rem] items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
             <img src={LOGO} alt="Vonix Hair" className="h-10 w-auto rounded-lg bg-white p-1" />
-            <h1 className="font-display text-h3">Jornada <span className="text-[#e8b04b]">· painel da loja</span></h1>
+            <h1 className="font-display text-h3">Jornada <span className="hidden text-[#e8b04b] sm:inline">· painel da loja</span></h1>
           </div>
           {painel && (
             <button type="button" onClick={sair} className={`${botao} gap-2`}>
@@ -556,7 +556,7 @@ function Jornada() {
 
         {painel && (
           <div className="grid gap-4 md:grid-cols-[14rem_1fr]">
-            <nav aria-label="Seções do painel" className="flex gap-2 overflow-x-auto md:sticky md:top-4 md:flex-col md:self-start">
+            <nav aria-label="Seções do painel" className="flex flex-wrap gap-2 md:sticky md:top-4 md:flex-col md:self-start">
               {ABAS.map(([k, nome, Icone]) => (
                 <button key={k} type="button" aria-current={aba === k ? "page" : undefined} onClick={() => { setAba(k); setAberto(""); }} className={`${botao} shrink-0 gap-2 md:min-h-12 md:justify-start md:rounded-2xl ${aba === k ? ativo : ""}`}>
                   <Icone className="h-4 w-4" aria-hidden="true" />
