@@ -4,6 +4,7 @@ import { z } from "zod";
 import * as appmax from "./appmax.server";
 import { isValidCpf } from "./cpf";
 import { env } from "./env.server";
+import { ipDaCompradora } from "./ip-compradora";
 import { calculateShipping, unitWeightKg } from "./melhorenvio.server";
 import { pickStoreAndPaidShipping } from "./shipping-pick";
 import { CEP_INVALIDO_MSG, FREE_SHIPPING_MIN, PAID_SHIPPING_MARKUP, cepAtendido, flatShippingPrice, isFreeShippingCep } from "./free-shipping-region";
@@ -140,7 +141,8 @@ export const createPayment = createServerFn({ method: "POST" })
       const totals = checkoutTotals(lines, data.method === "pix" ? "pix" : "card", couponPercent(coupon, gross), !!coupon?.vip);
       const document = data.customer.cpf.replace(/\D/g, "");
       const [first = "", ...rest] = data.customer.nome.trim().split(/\s+/);
-      const ip = data.ip || getRequestHeader("cf-connecting-ip") || getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim() || "0.0.0.0";
+      const { ip, registro } = ipDaCompradora(data.ip, getRequestHeader("cf-connecting-ip"), getRequestHeader("x-forwarded-for"));
+      console.log("[checkout] ip", registro);
 
       const customerId = await appmax.createCustomer({
         first_name: first,

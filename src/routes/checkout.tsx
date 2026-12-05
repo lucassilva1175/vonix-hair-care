@@ -500,6 +500,7 @@ function Checkout() {
   }, []);
 
   const hasLines = c.lines.length > 0;
+  const formulariosNaTela = hydrated && hasLines;
   useEffect(() => {
     if (hasLines)
       track("begin_checkout", {
@@ -741,7 +742,8 @@ function Checkout() {
 
   // Card: Appmax JS tokenizes the card fields; the number never reaches our server.
   useEffect(() => {
-    if (!cfg?.externalId) return;
+    // O script da Appmax só procura os formulários uma vez: espera a tela do pagamento existir.
+    if (!cfg?.externalId || !formulariosNaTela) return;
     const s = document.createElement("script");
     s.src = cfg.sandbox
       ? "https://scripts.sandboxappmax.com.br/appmax.min.js"
@@ -763,7 +765,7 @@ function Checkout() {
     return () => {
       s.remove();
     };
-  }, [cfg?.externalId, cfg?.sandbox]);
+  }, [cfg?.externalId, cfg?.sandbox, formulariosNaTela]);
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
