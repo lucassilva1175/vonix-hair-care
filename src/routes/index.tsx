@@ -4,6 +4,7 @@ import { FaqSection } from "@/components/faq";
 import { FAQ_LOJA } from "@/lib/faq";
 import { ProvaSocial } from "@/components/prova-social";
 import { QuemUsa } from "@/components/quem-usa";
+import { QuemJaUsou } from "@/components/quem-ja-usou";
 import { Grid, Shell } from "@/components/site";
 import { SITE_URL, bySales, forAudience, homeBestSellers, products, useAudience, vitrine } from "@/lib/store";
 import { HomeGiftBanner } from "@/components/home-gift-banner";
@@ -143,6 +144,7 @@ function Home() {
         <div className="grid gap-4 md:grid-cols-2">
           {provas.map((p) => <ProvaSocial key={p.slug} p={p} link />)}
         </div>
+        <QuemJaUsou grupo="marca" className="mt-12" />
         <QuemUsa className="mt-12" />
       </section>
 

@@ -7,6 +7,7 @@ import { thumb, webp } from "@/lib/images";
 import { ProductDetails } from "@/components/product-details";
 import { ProductReviews, ReviewStrip, reviewsFor } from "@/components/reviews";
 import { ProvaSocial } from "@/components/prova-social";
+import { QuemJaUsou } from "@/components/quem-ja-usou";
 import { provaDe } from "@/lib/prova-social";
 import { useVendidosDoSite } from "@/lib/use-vendidos";
 import { PAGINAS_ANUNCIO, useRolou } from "@/lib/paginas-anuncio";
@@ -453,6 +454,7 @@ function ProductPage() {
             {/* Nas páginas dos anúncios o número de vendidos aparece uma vez só, logo abaixo das fotos. */}
             {anuncio ? selo : <Stars slug={p.slug} />}
             <ReviewStrip slug={p.slug} />
+            {(p.slug === "progressiva-fio-de-luz" || p.slug === "botox-vonix") && <QuemJaUsou grupo={p.slug === "botox-vonix" ? "botox" : "fio"} className="mt-4" />}
             <div className={`mt-4 ${soNoComputador}`} data-testid="product-price-block">
               {youshopCheckout ? (
                 <span className="money text-h1 font-bold leading-none">{brl(sel.net)}</span>
