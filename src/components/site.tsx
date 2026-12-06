@@ -560,7 +560,7 @@ export function PriceBlock({ price, compare, big }: { price: number; compare?: n
  * A product with no reviews yet shows the five empty stars, never an invented score.
  */
 /** Decisão do dono (25/11/2026): as páginas mostram só a quantidade de vendidos; as estrelas ficam desligadas até haver avaliações suficientes. */
-const SHOW_STARS = false;
+const SHOW_STARS = true;
 const NO_STARS = new Set<string>();
 
 export function Stars({ slug, big = false, hideEmpty = false }: { slug: string; big?: boolean; hideEmpty?: boolean }) {
@@ -583,7 +583,7 @@ export function Stars({ slug, big = false, hideEmpty = false }: { slug: string; 
   // Nos cards, produto sem nota não mostra as cinco estrelas vazias (parecem "ninguém gostou"); fica só o número de vendidos.
   // Produtos em que a loja prefere não exibir a nota em estrelas (só o número de vendidos).
   const noRating = NO_STARS.has(slug);
-  const showStars = SHOW_STARS && !noRating && (count > 0 || !hideEmpty);
+  const showStars = SHOW_STARS && !noRating && count > 0;
   return (
     <div className="flex min-h-[1.25rem] items-center gap-2 text-small" role="img" aria-label={count ? `Nota ${label} de 5` : "Ainda sem avaliações"}>
       {showStars && (

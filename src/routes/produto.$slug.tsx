@@ -452,7 +452,7 @@ function ProductPage() {
             {!anuncio && (comboPct(p.slug) > 0 || !youshopCheckout) && <span className="inline-block rounded-md bg-emerald-600 px-3 py-1.5 text-body font-bold text-white">{comboPct(p.slug) > 0 ? `${comboPct(p.slug)}% OFF no combo` : "5% OFF"}</span>}
             <h1 className={`mt-3 font-display text-h1 ${soNoComputador}`}>{anuncio?.titulo ?? p.name}</h1>
             {/* Nas páginas dos anúncios o número de vendidos aparece uma vez só, logo abaixo das fotos. */}
-            {anuncio ? selo : <Stars slug={p.slug} />}
+            {anuncio ? <>{selo}<Stars slug={p.slug} hideEmpty /></> : <Stars slug={p.slug} />}
             <ReviewStrip slug={p.slug} />
             {(p.slug === "progressiva-fio-de-luz" || p.slug === "botox-vonix") && <QuemJaUsou grupo={p.slug === "botox-vonix" ? "botox" : "fio"} className="mt-4" />}
             <div className={`mt-4 ${soNoComputador}`} data-testid="product-price-block">

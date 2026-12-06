@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import raw from "@/data/reviews.json";
+import shopee from "@/data/avaliacoes-shopee.json";
 import { ReviewForm } from "@/components/review-form";
 import { listReviews } from "@/lib/reviews.functions";
 import { ShareButton } from "@/components/share-button";
@@ -20,7 +21,8 @@ export type Review = {
  * Avaliações aprovadas. Clientes reais (com foto ou vídeo) e visitantes (origem "visitante", aparece o selo).
  * As avaliações enviadas pelo site chegam ao dono pelo webhook; as aprovadas entram aqui.
  */
-export const reviews = raw as Review[];
+/** Clientes reais + 3 avaliações de 5 estrelas da Shopee (16/11/2026, compra verificada). */
+export const reviews = [...(raw as Review[]), ...(shopee as Review[])];
 export const reviewsFor = (slug: string) => reviews.filter((r) => r.slug === slug);
 
 const month = (d: string) =>
@@ -71,7 +73,7 @@ export function ReviewCard({ r }: { r: Review }) {
       )}
       <figcaption className="flex flex-1 flex-col p-4">
         <div className="text-star" aria-label={`${r.rating} de 5 estrelas`}>{"★".repeat(r.rating)}</div>
-        <blockquote className="mt-1 text-body">{r.comment}</blockquote>
+        {r.comment && <blockquote className="mt-1 text-body">{r.comment}</blockquote>}
         <div className="mt-2 text-small text-muted-foreground">
           <b className="text-foreground">{r.author}</b> · {month(r.date)}
           {r.origem === "visitante" && <span className="ml-1.5 rounded-full bg-muted px-2 py-0.5 text-[0.7rem] font-medium">Visitante</span>}
