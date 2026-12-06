@@ -185,7 +185,7 @@ export function AffiliateProductProof() {
                   <source srcSet="/images/products/botox-vonix.webp" type="image/webp" />
                   <img
                     src="/images/products/botox-vonix.jpg"
-                    alt="Embalagem oficial do Botox Vonix sem formol, produto do catálogo Vonix Hair"
+                    alt="Embalagem oficial do Botox Vonix, produto do catálogo Vonix Hair"
                     width={768}
                     height={768}
                     loading="lazy"
