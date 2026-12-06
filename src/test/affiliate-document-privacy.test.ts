@@ -76,10 +76,14 @@ describe("Affiliate document privacy isolation", () => {
     for (const spy of [gtag, clarity, fbq, fetcher, boot]) expect(spy).not.toHaveBeenCalled();
     window.history.replaceState(null, "", "/loja");
     track("view_item");
+    for (const spy of [gtag, clarity, fbq, fetcher, boot]) expect(spy).not.toHaveBeenCalled(); // sem aceite
+    window.localStorage.setItem("vonix-jornada-consentimento-3", "sim");
+    track("view_item");
+    window.localStorage.clear();
     expect(gtag).toHaveBeenCalledOnce();
     expect(clarity).toHaveBeenCalledOnce();
     expect(fbq).toHaveBeenCalledOnce();
-    expect(fetcher).toHaveBeenCalledOnce();
+    expect(fetcher.mock.calls.filter((c) => c[0] === "/api/public/meta-event")).toHaveLength(1);
     expect(boot).toHaveBeenCalledOnce();
   });
 });

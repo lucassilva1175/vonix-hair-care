@@ -79,6 +79,8 @@ beforeEach(() => {
   mocks.quote.mockResolvedValue({ ok: true, options: [option] });
   mocks.config.mockResolvedValue({ externalId: "test-only", sandbox: true, pixEnabled: true, boletoEnabled: true });
   mocks.payment.mockResolvedValue({ ok: false, message: "Pagamento mockado" });
+  // Medição só roda com o aceite do aviso.
+  localStorage.setItem("vonix-jornada-consentimento-3", "sim");
   window.gtag = vi.fn();
   window.fbq = vi.fn();
   window.clarity = vi.fn();

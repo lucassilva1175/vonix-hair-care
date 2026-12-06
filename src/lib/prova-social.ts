@@ -31,13 +31,13 @@ export const PROVAS: Record<string, Prova> = {
   },
   "botox-vonix": {
     dor: "Botox que pesa, que não controla o frizz ou que deixa cheiro forte afasta a cliente do serviço.",
-    solucao: "O Botox Vonix é o que o salão pede de novo: reduz o volume, controla o frizz e entrega maciez e brilho, em fórmula apresentada sem formol e derivados.",
-    pontos: ["Controle de volume e frizz", "Maciez e brilho no acabamento", "Apresentação sem formol e derivados", "Pote de 1 kg: rende vários atendimentos"],
+    solucao: "O Botox Vonix é o que o salão pede de novo: reduz o volume, controla o frizz e entrega maciez e brilho.",
+    pontos: ["Controle de volume e frizz", "Maciez e brilho no acabamento", "Pote de 1 kg: rende vários atendimentos"],
   },
   "botox-vonix-matizador": {
     dor: "Fazer botox e depois matizar é dois passos, mais tempo de cadeira e mais custo.",
-    solucao: "O Botox Vonix Matizador alinha e matiza fios claros no mesmo passo, com pigmentação azul e violeta, em base declarada sem formol.",
-    pontos: ["Alinha e ajusta reflexos juntos", "Base declarada sem formol", "Faça o teste de mecha antes da aplicação completa", "Pote de 1 kg"],
+    solucao: "O Botox Vonix Matizador alinha e matiza fios claros no mesmo passo, com pigmentação azul e violeta.",
+    pontos: ["Alinha e ajusta reflexos juntos", "Faça o teste de mecha antes da aplicação completa", "Pote de 1 kg"],
   },
   "botox-line": {
     dor: "Você quer um botox de redução de volume com bom custo para o dia a dia do salão.",
