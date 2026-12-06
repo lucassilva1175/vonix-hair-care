@@ -78,14 +78,16 @@ export function ReviewCard({ r }: { r: Review }) {
           <b className="text-foreground">{r.author}</b> · {month(r.date)}
           {r.origem === "visitante" && <span className="ml-1.5 rounded-full bg-muted px-2 py-0.5 text-[0.7rem] font-medium">Visitante</span>}
         </div>
-        <div className="mt-auto pt-3">
-          <ShareButton
-            compact
-            url={`${SITE_URL}/produto/${r.slug}#avaliacoes`}
-            title={`Avaliação de ${r.author} — ${name}`}
-            text={`"${r.comment}" — ${r.author}, sobre ${name} (Vonix Hair).`}
-          />
-        </div>
+        {r.comment && (
+          <div className="mt-auto pt-3">
+            <ShareButton
+              compact
+              url={`${SITE_URL}/produto/${r.slug}#avaliacoes`}
+              title={`Avaliação de ${r.author} — ${name}`}
+              text={`"${r.comment}" — ${r.author}, sobre ${name} (Vonix Hair).`}
+            />
+          </div>
+        )}
       </figcaption>
     </figure>
   );
@@ -101,10 +103,10 @@ export function ReviewStrip({ slug }: { slug: string }) {
   const [playing, setPlaying] = useState<number | null>(null);
   if (withMedia.length === 0) return null;
   return (
-    <section aria-label="Clientes reais usando" className="mt-4 rounded-2xl border border-border bg-card p-3">
+    <section aria-label="Avaliações no site" className="mt-4 rounded-2xl border border-border bg-card p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <p className="text-small font-semibold">
-          {all.length} {all.length === 1 ? "depoimento" : "depoimentos"} de clientes reais
+          {all.length} {all.length === 1 ? "avaliação" : "avaliações"} no site
         </p>
         <a href="#avaliacoes" className="text-small underline">Ver todas</a>
       </div>

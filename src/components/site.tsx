@@ -596,7 +596,7 @@ export function Stars({ slug, big = false, hideEmpty = false }: { slug: string; 
           )}
         </span>
       )}
-      {SHOW_STARS && count > 0 && !noRating && <span className="text-muted-foreground">{count} {count === 1 ? "avaliação" : "avaliações"} {list.length > 0 && list.every((r) => r.author.includes("Shopee")) ? "na Shopee" : "de clientes"}</span>}
+      {SHOW_STARS && count > 0 && !noRating && <span className="text-muted-foreground">{count} {count === 1 ? "avaliação" : "avaliações"} {list.length > 0 && list.every((r) => r.author.includes("Shopee")) ? "na Shopee" : "no site"}</span>}
       {sold > 0 && <span className="text-muted-foreground">{showStars ? "· " : ""}{sold} {sold === 1 ? "vendido" : "vendidos"} · {periodoVendas()}</span>}
     </div>
   );
