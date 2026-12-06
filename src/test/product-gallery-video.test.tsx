@@ -47,8 +47,7 @@ describe("Fio de Luz: fotos e vídeos na mesma galeria", () => {
     expect(screen.queryByTestId("gallery-grid")).not.toBeInTheDocument();
     const coluna = screen.getByTestId("gallery-thumbs");
     expect(coluna.querySelectorAll("img")).toHaveLength(product.images.length);
-    expect(coluna.className).toContain("overflow-x-auto"); // celular: fileira embaixo
-    expect(coluna.className).toMatch(/lg:flex-col.*lg:overflow-y-auto/);
+    expect(coluna.className).toMatch(/(^| )flex-col.*(^| )overflow-y-auto/);
     expect(screen.queryByRole("button", { name: /^Ver vídeo/ })).not.toBeInTheDocument();
   });
 
