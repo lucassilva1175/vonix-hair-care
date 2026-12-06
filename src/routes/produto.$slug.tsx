@@ -68,7 +68,7 @@ export const Route = createFileRoute("/produto/$slug")({
     // Prévia no WhatsApp/Facebook e Google exigem endereço completo da imagem.
     const images = p.images.map((src) => (src.startsWith("http") ? src : `${SITE_URL}${src}`));
     const url = `${SITE_URL}/produto/${p.slug}`;
-    const description = `${p.short || p.name} Frete grátis em SP e MG. Vonix Hair.`;
+    const description = `${p.short || p.name} Frete grátis acima de R$ 180. Vonix Hair.`;
     const rated = reviewsFor(p.slug);
     return {
       meta: [
@@ -254,7 +254,7 @@ export function ShippingCalc({
               : `Estimativa de frete para o CEP ${cep}`}
           </p>
           <p className="mt-1 font-medium">
-            {opts.some((o) => o.free) ? "Frete grátis para o seu CEP." : "Frete R$ 15 (grátis em SP, MG e a partir de R$ 250)."}
+            {opts.some((o) => o.free) ? "Frete grátis para o seu CEP." : "Frete R$ 15 (grátis a partir de R$ 180)."}
           </p>
           <ul className="mt-2 space-y-1">
             {(verTodas ? opts : opts.slice(0, 1)).map((o) => (
@@ -428,7 +428,7 @@ function ProductPage() {
       </div>
       <p className="mt-0.5 text-small text-muted-foreground">ou {brl(v.price)} em até {installments(v.price).count}x de {brl(parcelaVitrine(v.price))} sem juros</p>
       <p className="mt-1 flex items-center gap-1.5 text-small font-semibold text-emerald-700">
-        <Truck className="h-4 w-4 shrink-0" aria-hidden="true" /> Frete grátis em SP e MG · entregamos para todo o Brasil
+        <Truck className="h-4 w-4 shrink-0" aria-hidden="true" /> Frete grátis acima de R$ 180 · demais compras R$ 15 para todo o Brasil
       </p>
       <button type="button" onClick={comprar} className="btn-compra mt-2 w-full rounded-full py-3 text-body font-bold">
         Comprar
@@ -452,7 +452,7 @@ function ProductPage() {
             {!anuncio && (comboPct(p.slug) > 0 || !youshopCheckout) && <span className="inline-block rounded-md bg-emerald-600 px-3 py-1.5 text-body font-bold text-white">{comboPct(p.slug) > 0 ? `${comboPct(p.slug)}% OFF no combo` : "5% OFF"}</span>}
             <h1 className={`mt-3 font-display text-h1 ${soNoComputador}`}>{anuncio?.titulo ?? p.name}</h1>
             {/* Nas páginas dos anúncios o número de vendidos aparece uma vez só, logo abaixo das fotos. */}
-            {anuncio ? selo : <Stars slug={p.slug} />}
+            {anuncio ? <>{selo}<Stars slug={p.slug} hideEmpty /></> : <Stars slug={p.slug} />}
             <ReviewStrip slug={p.slug} />
             {(p.slug === "progressiva-fio-de-luz" || p.slug === "botox-vonix") && <QuemJaUsou grupo={p.slug === "botox-vonix" ? "botox" : "fio"} className="mt-4" />}
             <div className={`mt-4 ${soNoComputador}`} data-testid="product-price-block">
@@ -483,7 +483,7 @@ function ProductPage() {
               )}
             </div>
             <p className={`mt-3 flex items-center gap-2 text-body font-semibold text-emerald-700 ${soNoComputador}`} data-testid="frete-no-preco">
-              <Truck className="h-5 w-5 shrink-0" aria-hidden="true" /> Frete grátis em SP e MG · entregamos para todo o Brasil
+              <Truck className="h-5 w-5 shrink-0" aria-hidden="true" /> Frete grátis acima de R$ 180 · demais compras R$ 15 para todo o Brasil
             </p>
             <ComboDestaque slug={p.slug} />
             {!anuncio && selo}
@@ -628,7 +628,7 @@ function ProductPage() {
             )}
             <ul className="mt-4 space-y-1 text-body text-muted-foreground">
               <li>
-                Frete grátis em SP e MG · entregamos para todo o Brasil
+                Frete grátis acima de R$ 180 · demais compras R$ 15 para todo o Brasil
               </li>
               <li>
                 <Link

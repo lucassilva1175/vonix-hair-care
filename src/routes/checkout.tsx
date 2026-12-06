@@ -901,12 +901,12 @@ function Checkout() {
 
   const cardTotal = tCard.net + shipping;
   const cardMax = installments(cardTotal);
-  // Frete grátis já garantido pela mesma regra do servidor: CEP de SP/MG, valor mínimo dos produtos ou cupom.
+  // Frete grátis já garantido pela mesma regra do servidor: valor mínimo dos produtos ou cupom.
   const freeShip = isFreeShippingCep(f.cep) || checkoutTotals(c.lines, "card").net >= FREE_SHIPPING_MIN || couponFreeShipping(applied ?? undefined, gross);
   // Faixa verde: some se a cliente escolher uma entrega paga ou se a cotação falhar.
   const ganhouFrete = chosen ? chosen.free : freeShip && !quoteErr;
   const shipNote = chosen ? (chosen.free ? "frete grátis" : "com frete") : freeShip ? "frete grátis" : "sem frete";
-  // Só aparece com CEP completo fora de SP e MG e sem frete grátis: quanto falta em produtos (mesma regra do servidor).
+  // Só aparece com CEP completo e sem frete grátis: quanto falta em produtos (mesma regra do servidor).
   const faltaFrete = f.cep.replace(/\D/g, "").length === 8 && !freeShip ? FREE_SHIPPING_MIN - checkoutTotals(c.lines, "card").net : 0;
   const selectedInstallments = installmentText(total, parcels);
   const payDisabled = busy || quoting || !chosen || !cfg || !cfg.pixEnabled || (pay === "boleto" && !cfg.boletoEnabled);

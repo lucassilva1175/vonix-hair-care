@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import raw from "@/data/reviews.json";
+import shopee from "@/data/avaliacoes-shopee.json";
 import { ReviewForm } from "@/components/review-form";
 import { listReviews } from "@/lib/reviews.functions";
 import { ShareButton } from "@/components/share-button";
@@ -20,7 +21,8 @@ export type Review = {
  * Avaliações aprovadas. Clientes reais (com foto ou vídeo) e visitantes (origem "visitante", aparece o selo).
  * As avaliações enviadas pelo site chegam ao dono pelo webhook; as aprovadas entram aqui.
  */
-export const reviews = raw as Review[];
+/** Clientes reais + 3 avaliações de 5 estrelas da Shopee (16/11/2026, compra verificada). */
+export const reviews = [...(raw as Review[]), ...(shopee as Review[])];
 export const reviewsFor = (slug: string) => reviews.filter((r) => r.slug === slug);
 
 const month = (d: string) =>
@@ -71,19 +73,21 @@ export function ReviewCard({ r }: { r: Review }) {
       )}
       <figcaption className="flex flex-1 flex-col p-4">
         <div className="text-star" aria-label={`${r.rating} de 5 estrelas`}>{"★".repeat(r.rating)}</div>
-        <blockquote className="mt-1 text-body">{r.comment}</blockquote>
+        {r.comment && <blockquote className="mt-1 text-body">{r.comment}</blockquote>}
         <div className="mt-2 text-small text-muted-foreground">
           <b className="text-foreground">{r.author}</b> · {month(r.date)}
           {r.origem === "visitante" && <span className="ml-1.5 rounded-full bg-muted px-2 py-0.5 text-[0.7rem] font-medium">Visitante</span>}
         </div>
-        <div className="mt-auto pt-3">
-          <ShareButton
-            compact
-            url={`${SITE_URL}/produto/${r.slug}#avaliacoes`}
-            title={`Avaliação de ${r.author} — ${name}`}
-            text={`"${r.comment}" — ${r.author}, sobre ${name} (Vonix Hair).`}
-          />
-        </div>
+        {r.comment && (
+          <div className="mt-auto pt-3">
+            <ShareButton
+              compact
+              url={`${SITE_URL}/produto/${r.slug}#avaliacoes`}
+              title={`Avaliação de ${r.author} — ${name}`}
+              text={`"${r.comment}" — ${r.author}, sobre ${name} (Vonix Hair).`}
+            />
+          </div>
+        )}
       </figcaption>
     </figure>
   );
@@ -99,10 +103,10 @@ export function ReviewStrip({ slug }: { slug: string }) {
   const [playing, setPlaying] = useState<number | null>(null);
   if (withMedia.length === 0) return null;
   return (
-    <section aria-label="Clientes reais usando" className="mt-4 rounded-2xl border border-border bg-card p-3">
+    <section aria-label="Avaliações no site" className="mt-4 rounded-2xl border border-border bg-card p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <p className="text-small font-semibold">
-          {all.length} {all.length === 1 ? "depoimento" : "depoimentos"} de clientes reais
+          {all.length} {all.length === 1 ? "avaliação" : "avaliações"} no site
         </p>
         <a href="#avaliacoes" className="text-small underline">Ver todas</a>
       </div>

@@ -33,8 +33,8 @@ describe("pagamento de boleto no servidor", () => {
   it("usa preço do catálogo, sem desconto Pix, e mantém a venda pendente", async () => {
     const result = await createPayment({ data: request() });
     const price = getProduct("kit-banana-e-mel")!.variants[0]!.price;
-    expect(result).toMatchObject({ ok: true, method: "boleto", orderId: 42, total: price });
-    expect(mocks.order.mock.calls[0]?.[0]).toMatchObject({ products_value: Math.round(price * 100), discount_value: 0, shipping_value: 0 });
+    expect(result).toMatchObject({ ok: true, method: "boleto", orderId: 42, total: price + 15 });
+    expect(mocks.order.mock.calls[0]?.[0]).toMatchObject({ products_value: Math.round(price * 100), discount_value: 0, shipping_value: 1500 });
     expect(mocks.boleto).toHaveBeenCalledWith(42, "52998224725");
     expect(mocks.notify).toHaveBeenCalledWith(expect.objectContaining({ status: "pendente" }));
     expect(mocks.notify).not.toHaveBeenCalledWith(expect.objectContaining({ status: "pago" }));

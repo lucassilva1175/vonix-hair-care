@@ -37,11 +37,11 @@ describe("ambiente e preços dos cards", () => {
     if (!p) throw new Error("Produto obrigatório ausente");
     expect(cardPricing(p, "salao")).toMatchObject({
       professional: true,
-      price: 179.9,
-      pix: 170.9,
-      parcels: { count: 3, value: 59.96, first: 59.98 },
+      price: 189.9,
+      pix: 180.4,
+      parcels: { count: 3, value: 63.3, first: 63.3 },
     });
-    expect(cardPricing(p, "casa").price).toBe(179.9);
+    expect(cardPricing(p, "casa").price).toBe(189.9);
   });
   it("kits prontos também têm a promoção de levar 2 ou 3, e o Pix com 5%, no salão e em casa", () => {
     const p = getProduct("kit-banana-e-mel");
@@ -81,12 +81,12 @@ describe("regras comerciais", () => {
   it("catálogo tem 97 produtos (solos, kits antigos escondidos da vitrine e os 23 combos para donas de salão)", () =>
     expect(products.length).toBe(97));
   it("com o teste encerrado (14/11) valem os preços de products.json", () => {
-    expect(getProduct("progressiva-fio-de-luz")!.variants[0]?.price).toBe(179.9);
+    expect(getProduct("progressiva-fio-de-luz")!.variants[0]?.price).toBe(189.9);
     expect(getProduct("kit-cachos")!.variants.map((v) => v.price)).toEqual([70.9, 155.9]);
   });
   it("depois da data, os preços seguem os de products.json (teste encerrado)", () => {
     vi.setSystemTime(new Date("2026-11-21T00:00:01-03:00"));
-    expect(getProduct("progressiva-fio-de-luz")!.variants[0]?.price).toBe(179.9);
+    expect(getProduct("progressiva-fio-de-luz")!.variants[0]?.price).toBe(189.9);
     expect(getProduct("kit-cachos")!.variants.map((v) => v.price)).toEqual([70.9, 155.9]);
     vi.setSystemTime(new Date("2026-11-14T12:00:00-03:00"));
   });
@@ -240,7 +240,7 @@ describe("classificação e complementos", () => {
 
 describe("preços da YouShop no site", () => {
   it.each([
-    ["combo-fio-de-luz-shampoo-anti-residuo", 225.9],
+    ["combo-fio-de-luz-shampoo-anti-residuo", 235.9],
     ["combo-botox-vonix-anti-residuo", 219.9],
     ["combo-botox-vonix-nutri-repair", 235.9],
     ["combo-sos-queratina-cistina", 209.9],

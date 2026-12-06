@@ -14,8 +14,8 @@ describe("resumo curto do carrinho", () => {
   it("sem desconto: sem subtotal, frete por estado, Pix com 5% e cartão sem valor de parcela", () => {
     const t = texto([linha(70.9, "produto-comum")]);
     expect(t).not.toContain("Subtotal");
-    expect(t).toContain("Frete grátis em SP e MG");
-    expect(t).toContain("Outros estados: R$ 15 · grátis a partir de R$ 250");
+    expect(t).toContain("Frete grátis acima de R$ 180");
+    expect(t).toContain("Demais compras: R$ 15 para todo o Brasil");
     expect(t).toContain("Total (sem frete)R$ 70,90");
     expect(t).toContain("Total no Pix (5% OFF, sem frete)R$ 67,36");
     expect(t).not.toContain("não valem para os itens");

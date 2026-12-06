@@ -8,7 +8,7 @@ export const VENDAS_DO_SITE_DESDE = "2026-12-04T00:00:00-03:00";
 export function slugDoItem(nome: string): string | null {
   const corte = nome.lastIndexOf(" (");
   const base = corte > 0 ? nome.slice(0, corte) : nome;
-  return products.find((p) => p.name === base)?.slug ?? null;
+  return products.find((p) => p.name === base || (p.slug === "botox-vonix" && base === "Botox Vonix sem formol"))?.slug ?? null;
 }
 
 /** Soma as unidades dos pedidos pagos por produto. Item que não está no catálogo é ignorado. */

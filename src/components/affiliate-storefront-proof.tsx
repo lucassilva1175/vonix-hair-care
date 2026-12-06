@@ -11,7 +11,7 @@ const products = [
     idea: "Conheça a apresentação da linha profissional e as demonstrações da loja.",
   },
   {
-    name: "Botox Vonix sem formol",
+    name: "Botox Vonix",
     slug: "botox-vonix",
     units: 7,
     idea: "Explore a embalagem, as informações oficiais e as opiniões sobre o produto.",

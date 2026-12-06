@@ -79,6 +79,8 @@ beforeEach(() => {
   mocks.quote.mockResolvedValue({ ok: true, options: [option] });
   mocks.config.mockResolvedValue({ externalId: "test-only", sandbox: true, pixEnabled: true, boletoEnabled: true });
   mocks.payment.mockResolvedValue({ ok: false, message: "Pagamento mockado" });
+  // Medição só roda com o aceite do aviso.
+  localStorage.setItem("vonix-jornada-consentimento-3", "sim");
   window.gtag = vi.fn();
   window.fbq = vi.fn();
   window.clarity = vi.fn();
@@ -594,16 +596,16 @@ describe("ordem do checkout: dados, entrega e CPF só no pagamento", () => {
     expect(screen.queryByText(/SEDEX/)).toBeNull();
   });
 
-  it("fora de SP e MG avisa quanto falta para o frete grátis; em SP não", async () => {
+  it("avisa quanto falta para o frete grátis em qualquer CEP, SP incluído", async () => {
     mocks.quote.mockResolvedValue({ ok: true, options: [{ ...option, price: 15, free: false }] });
     render(<Checkout />);
     await tick();
     expect(screen.queryByTestId("faixa-falta-frete")).toBeNull();
     fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "69005070" } });
-    const falta = 250 - mocks.cart.netSubtotal;
+    const falta = 180 - mocks.cart.netSubtotal;
     expect(screen.getByTestId("faixa-falta-frete").textContent?.replace(/ /g, " ")).toContain(`R$ ${falta.toFixed(2).replace(".", ",")}`);
     fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "01310100" } });
-    expect(screen.queryByTestId("faixa-falta-frete")).toBeNull();
+    expect(screen.getByTestId("faixa-falta-frete").textContent?.replace(/ /g, " ")).toContain(`R$ ${falta.toFixed(2).replace(".", ",")}`);
   });
 
   it("no celular o resumo começa fechado e abre no toque", async () => {

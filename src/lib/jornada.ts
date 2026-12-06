@@ -5,8 +5,9 @@ import { isAffiliateDocumentPath } from "@/lib/affiliate-document-privacy";
  * Só registra depois que a pessoa aceita o aviso. Os passos levam só um código sorteado; se a pessoa digitar
  * nome e WhatsApp no pagamento, o painel liga esse contato ao código (tabela separada). Na compra, o código vai no link da YouShop (utm_term) para ligar a venda aos passos.
  */
-// "-2": o aviso passou a dizer que nome e WhatsApp ligam os passos à pessoa; quem tinha aceitado o antigo responde de novo.
-const CONSENT_KEY = "vonix-jornada-consentimento-2";
+// "-3": o aceite passou a valer também para Meta, Google e Clarity; quem tinha aceitado o antigo responde de novo.
+const CONSENT_KEY = "vonix-jornada-consentimento-3";
+const CONSENT_ANTERIOR = "vonix-jornada-consentimento-2";
 const CONSENT_ANTIGO = "vonix-jornada-consentimento";
 const CODE_KEY = "vonix-jornada-codigo";
 const CAMPAIGN_KEY = "vonix-jornada-origem";
@@ -45,12 +46,15 @@ const read = (store: () => Storage, key: string): string | null => {
 const local = () => window.localStorage;
 const session = () => window.sessionStorage;
 
+/** A mesma pergunta para os scripts que rodam antes de a página montar: Meta, Google e Clarity só ligam com o "sim". */
+export const consentCheckScript = `(function(){try{return window.localStorage.getItem('${CONSENT_KEY}')==='sim'}catch(e){return false}})()`;
+
 export function consentimento(): Consentimento {
   if (typeof window === "undefined") return null;
   const v = read(local, CONSENT_KEY);
   if (v === "sim" || v === "nao") return v;
   // Quem já tinha recusado continua recusado.
-  return read(local, CONSENT_ANTIGO) === "nao" ? "nao" : null;
+  return read(local, CONSENT_ANTIGO) === "nao" || read(local, CONSENT_ANTERIOR) === "nao" ? "nao" : null;
 }
 
 /** Páginas internas (painéis) e do programa de afiliadas ficam fora. */
@@ -102,6 +106,9 @@ export function responderAviso(resposta: "sim" | "nao") {
   // Recusar depois de ter aceitado apaga os passos guardados daquele código.
   if (resposta === "nao" && codigoAntigo) enviar({ visitante: codigoAntigo, apagar: true });
   window.dispatchEvent(new Event(JORNADA_EVENT));
+  // Meta, Google e Clarity já ligados só saem da memória recarregando a página.
+  const w = window as unknown as { __vonixTrk?: number; __vonixClarity?: number };
+  if (resposta === "nao" && (w.__vonixTrk || w.__vonixClarity)) window.location.reload();
 }
 
 /** utm_ da chegada, guardada na aba para acompanhar os passos seguintes. */

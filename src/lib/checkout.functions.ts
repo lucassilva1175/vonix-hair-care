@@ -60,7 +60,7 @@ async function shippingOptions(cep: string, lines: ReturnType<typeof buildLines>
   );
   const t = checkoutTotals(lines, "pix");
   const free = isFreeShippingCep(cep) || checkoutTotals(lines, "card").net >= FREE_SHIPPING_MIN || couponFreeShipping(findCoupon(couponCode), t.gross);
-  // Opção da loja (a mais barata): grátis em SP e MG, a partir de R$ 250 ou com cupom; nos demais casos, R$ 15.
+  // Opção da loja (a mais barata): grátis a partir de R$ 180 ou com cupom; nos demais casos, R$ 15 no Brasil todo.
   // A cliente também pode escolher uma opção mais rápida pagando o preço real da cotação.
   return pickStoreAndPaidShipping(quotes, free ? 0 : flatShippingPrice(cep), PAID_SHIPPING_MARKUP);
 }
