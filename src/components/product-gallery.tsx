@@ -125,7 +125,7 @@ export function ProductGallery({ images, name, cards = [], videos = [], noCelula
       </div>
       {noCelular && <div className="col-span-2 row-start-2 min-w-0 lg:hidden">{noCelular}</div>}
       <div className="relative col-start-1 row-start-1 self-stretch">
-      <div data-testid="gallery-thumbs" className="absolute inset-0 flex flex-col gap-1.5 overflow-y-auto overflow-x-hidden lg:gap-2">
+      <div data-testid="gallery-thumbs" className="absolute inset-0 flex flex-col gap-1.5 overflow-y-auto overflow-x-hidden [scrollbar-width:none] lg:gap-2 [&::-webkit-scrollbar]:hidden">
         {slides.map((sl, k) => (
           <button key={k} type="button" aria-label={sl.kind === "video" ? `Ver vídeo ${videos.findIndex((v) => v.id === sl.video.id) + 1}` : `Ver imagem ${k + 1}`} aria-pressed={k === i} onClick={() => { setI(k); setBig(false); setPos(null); }} className={`relative h-14 w-14 shrink-0 overflow-hidden lg:h-20 lg:w-20 rounded-lg border-2 bg-card-image ${k === i ? "border-foreground" : "border-transparent"}`}>
             {sl.kind === "img" ? (
