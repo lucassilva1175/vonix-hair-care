@@ -70,7 +70,7 @@ function Home() {
       {/* 1) O que mais vende, logo abaixo da oferta principal */}
       <section className="mt-12 bg-muted py-10" data-testid="home-vitrine-escura">
         <div className="container-site">
-          <Title a="Mais pedidos pelas" b="donas de salão" to={{ secao: "mais-vendidos" }} />
+          <Title a="Destaques para" b="donas de salão" to={{ secao: "mais-vendidos" }} />
           <Grid carousel items={bestSellers} />
         </div>
       </section>
