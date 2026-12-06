@@ -12,6 +12,7 @@ import { BfPopup } from "@/components/bf-popup";
 import { CartDrawer } from "@/components/cart-drawer";
 import { reviewsFor } from "@/components/reviews";
 import { soldFor } from "@/lib/sales";
+import { useVendidosDoSite } from "@/lib/use-vendidos";
 import { useVisitorSummary } from "@/lib/review-summary";
 import { PaymentLogos } from "@/components/payment-logos";
 import { toItem, track } from "@/lib/analytics";
@@ -564,6 +565,7 @@ const NO_STARS = new Set<string>();
 
 export function Stars({ slug, big = false, hideEmpty = false }: { slug: string; big?: boolean; hideEmpty?: boolean }) {
   const list = reviewsFor(slug);
+  useVendidosDoSite();
   const sold = soldFor(slug);
   // Clientes (reviews.json) + avaliações de visitantes já aprovadas (banco): as duas contam para a nota.
   const vis = useVisitorSummary()[slug];

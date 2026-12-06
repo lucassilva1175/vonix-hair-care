@@ -8,6 +8,7 @@ import { ProductDetails } from "@/components/product-details";
 import { ProductReviews, ReviewStrip, reviewsFor } from "@/components/reviews";
 import { ProvaSocial } from "@/components/prova-social";
 import { provaDe } from "@/lib/prova-social";
+import { useVendidosDoSite } from "@/lib/use-vendidos";
 import { PAGINAS_ANUNCIO, useRolou } from "@/lib/paginas-anuncio";
 import { productGalleryImagesFor, productGalleryVideosFor } from "@/lib/product-media";
 import { ShareButton } from "@/components/share-button";
@@ -403,6 +404,7 @@ function ProductPage() {
   const anuncio = PAGINAS_ANUNCIO[p.slug];
   const rolou = useRolou();
   const soNoComputador = anuncio ? "max-lg:hidden" : "";
+  useVendidosDoSite();
   const prova = provaDe(p);
   const selo = prova.selo && (
     <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#efe3cc] px-3 py-1 text-small font-semibold text-[#6b1e3a]" data-testid="prova-selo">

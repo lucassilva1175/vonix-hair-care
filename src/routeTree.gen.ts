@@ -36,6 +36,7 @@ import { Route as ApiPublicCheckoutContatoRouteImport } from './routes/api.publi
 import { Route as ApiPublicJornadaRouteImport } from './routes/api.public.jornada'
 import { Route as ApiPublicMetaCatalogRouteImport } from './routes/api.public.meta-catalog'
 import { Route as ApiPublicMetaEventRouteImport } from './routes/api.public.meta-event'
+import { Route as ApiPublicVendidosRouteImport } from './routes/api.public.vendidos'
 import { Route as ApiPublicYoushopWebhookRouteImport } from './routes/api.public.youshop-webhook'
 import { Route as ApiPublicBlingCallbackRouteImport } from './routes/api.public.bling.callback'
 
@@ -176,6 +177,11 @@ const ApiPublicMetaEventRoute = ApiPublicMetaEventRouteImport.update({
   path: '/api/public/meta-event',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicVendidosRoute = ApiPublicVendidosRouteImport.update({
+  id: '/api/public/vendidos',
+  path: '/api/public/vendidos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicYoushopWebhookRoute = ApiPublicYoushopWebhookRouteImport.update({
   id: '/api/public/youshop-webhook',
   path: '/api/public/youshop-webhook',
@@ -215,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/api/public/jornada': typeof ApiPublicJornadaRoute
   '/api/public/meta-catalog': typeof ApiPublicMetaCatalogRoute
   '/api/public/meta-event': typeof ApiPublicMetaEventRoute
+  '/api/public/vendidos': typeof ApiPublicVendidosRoute
   '/api/public/youshop-webhook': typeof ApiPublicYoushopWebhookRoute
   '/api/public/bling/callback': typeof ApiPublicBlingCallbackRoute
 }
@@ -246,6 +253,7 @@ export interface FileRoutesByTo {
   '/api/public/jornada': typeof ApiPublicJornadaRoute
   '/api/public/meta-catalog': typeof ApiPublicMetaCatalogRoute
   '/api/public/meta-event': typeof ApiPublicMetaEventRoute
+  '/api/public/vendidos': typeof ApiPublicVendidosRoute
   '/api/public/youshop-webhook': typeof ApiPublicYoushopWebhookRoute
   '/api/public/bling/callback': typeof ApiPublicBlingCallbackRoute
 }
@@ -278,6 +286,7 @@ export interface FileRoutesById {
   '/api/public/jornada': typeof ApiPublicJornadaRoute
   '/api/public/meta-catalog': typeof ApiPublicMetaCatalogRoute
   '/api/public/meta-event': typeof ApiPublicMetaEventRoute
+  '/api/public/vendidos': typeof ApiPublicVendidosRoute
   '/api/public/youshop-webhook': typeof ApiPublicYoushopWebhookRoute
   '/api/public/bling/callback': typeof ApiPublicBlingCallbackRoute
 }
@@ -311,6 +320,7 @@ export interface FileRouteTypes {
     | '/api/public/jornada'
     | '/api/public/meta-catalog'
     | '/api/public/meta-event'
+    | '/api/public/vendidos'
     | '/api/public/youshop-webhook'
     | '/api/public/bling/callback'
   fileRoutesByTo: FileRoutesByTo
@@ -342,6 +352,7 @@ export interface FileRouteTypes {
     | '/api/public/jornada'
     | '/api/public/meta-catalog'
     | '/api/public/meta-event'
+    | '/api/public/vendidos'
     | '/api/public/youshop-webhook'
     | '/api/public/bling/callback'
   id:
@@ -373,6 +384,7 @@ export interface FileRouteTypes {
     | '/api/public/jornada'
     | '/api/public/meta-catalog'
     | '/api/public/meta-event'
+    | '/api/public/vendidos'
     | '/api/public/youshop-webhook'
     | '/api/public/bling/callback'
   fileRoutesById: FileRoutesById
@@ -405,6 +417,7 @@ export interface RootRouteChildren {
   ApiPublicJornadaRoute: typeof ApiPublicJornadaRoute
   ApiPublicMetaCatalogRoute: typeof ApiPublicMetaCatalogRoute
   ApiPublicMetaEventRoute: typeof ApiPublicMetaEventRoute
+  ApiPublicVendidosRoute: typeof ApiPublicVendidosRoute
   ApiPublicYoushopWebhookRoute: typeof ApiPublicYoushopWebhookRoute
   ApiPublicBlingCallbackRoute: typeof ApiPublicBlingCallbackRoute
 }
@@ -600,6 +613,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMetaEventRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/vendidos': {
+      id: '/api/public/vendidos'
+      path: '/api/public/vendidos'
+      fullPath: '/api/public/vendidos'
+      preLoaderRoute: typeof ApiPublicVendidosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/youshop-webhook': {
       id: '/api/public/youshop-webhook'
       path: '/api/public/youshop-webhook'
@@ -645,6 +665,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJornadaRoute: ApiPublicJornadaRoute,
   ApiPublicMetaCatalogRoute: ApiPublicMetaCatalogRoute,
   ApiPublicMetaEventRoute: ApiPublicMetaEventRoute,
+  ApiPublicVendidosRoute: ApiPublicVendidosRoute,
   ApiPublicYoushopWebhookRoute: ApiPublicYoushopWebhookRoute,
   ApiPublicBlingCallbackRoute: ApiPublicBlingCallbackRoute,
 }
