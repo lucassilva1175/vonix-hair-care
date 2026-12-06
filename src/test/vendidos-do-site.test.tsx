@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { products } from "@/lib/store";
 
 const fn = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/vendidos.functions", () => ({ vendidosDoSiteFn: fn }));
+vi.mock("@/lib/vendidos-cliente", () => ({ buscarVendidosDoSite: fn }));
 vi.mock("@/lib/jornada.server", () => ({ jornadaEnabled: () => true, lerPedidosPagosDesde: vi.fn() }));
 
 import { slugDoItem, somarUnidades } from "@/lib/vendidos.server";

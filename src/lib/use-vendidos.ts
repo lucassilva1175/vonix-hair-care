@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { definirExtraDoSite } from "@/lib/sales";
-import { vendidosDoSiteFn } from "@/lib/vendidos.functions";
+import { buscarVendidosDoSite } from "@/lib/vendidos-cliente";
 
 let carregou = false;
 const inscritos = new Set<() => void>();
@@ -8,7 +8,7 @@ const inscritos = new Set<() => void>();
 function carregar() {
   if (carregou || typeof window === "undefined") return;
   carregou = true;
-  vendidosDoSiteFn()
+  buscarVendidosDoSite()
     .then((r) => {
       definirExtraDoSite(r.extra ?? {});
       inscritos.forEach((f) => f());
