@@ -8,7 +8,7 @@ import { ProductDetails } from "@/components/product-details";
 import { ProductReviews, ReviewStrip, reviewsFor } from "@/components/reviews";
 import { ProvaSocial } from "@/components/prova-social";
 import { provaDe } from "@/lib/prova-social";
-import { useVendidosDoSite } from "@/lib/sales";
+import { useVendidosDoSite } from "@/lib/use-vendidos";
 import { PAGINAS_ANUNCIO, useRolou } from "@/lib/paginas-anuncio";
 import { productGalleryImagesFor, productGalleryVideosFor } from "@/lib/product-media";
 import { ShareButton } from "@/components/share-button";

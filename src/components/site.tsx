@@ -11,7 +11,8 @@ import { DIRECT_BUY_FROM_PRODUCT, rememberYouShopCampaign, useYouShopCheckout } 
 import { BfPopup } from "@/components/bf-popup";
 import { CartDrawer } from "@/components/cart-drawer";
 import { reviewsFor } from "@/components/reviews";
-import { soldFor, useVendidosDoSite } from "@/lib/sales";
+import { soldFor } from "@/lib/sales";
+import { useVendidosDoSite } from "@/lib/use-vendidos";
 import { useVisitorSummary } from "@/lib/review-summary";
 import { PaymentLogos } from "@/components/payment-logos";
 import { toItem, track } from "@/lib/analytics";

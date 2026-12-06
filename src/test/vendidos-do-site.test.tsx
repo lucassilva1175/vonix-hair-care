@@ -7,7 +7,8 @@ vi.mock("@/lib/vendidos.functions", () => ({ vendidosDoSiteFn: fn }));
 vi.mock("@/lib/jornada.server", () => ({ jornadaEnabled: () => true, lerPedidosPagosDesde: vi.fn() }));
 
 import { slugDoItem, somarUnidades } from "@/lib/vendidos.server";
-import { soldFor, useVendidosDoSite } from "@/lib/sales";
+import { soldFor } from "@/lib/sales";
+import { useVendidosDoSite } from "@/lib/use-vendidos";
 
 const fio = products.find((p) => p.slug === "progressiva-fio-de-luz")!;
 
