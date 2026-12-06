@@ -17,6 +17,6 @@ describe("Quem já usou", () => {
   });
   it("Fio de Luz mostra a nota real da Shopee", () => {
     render(<QuemJaUsou grupo="fio" />);
-    expect(screen.getByTestId("quem-ja-usou-shopee")).toHaveTextContent("3 avaliações de 5 estrelas na Shopee");
+    expect(screen.getByTestId("quem-ja-usou-shopee")).toHaveTextContent("2 avaliações de 5 estrelas da Progressiva na Shopee");
   });
 });

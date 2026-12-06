@@ -81,7 +81,7 @@ export async function lerPedidosPagosDesde(desdeISO: string): Promise<{ itens: P
   const todos: { itens: Pedido["itens"] }[] = [];
   for (let pagina = 0; pagina < 20; pagina++) {
     const lote = await rest<{ itens: Pedido["itens"] }[]>(
-      `jornada_pedidos?select=itens&situacao=eq.pago&atualizado_em=gte.${encodeURIComponent(new Date(desdeISO).toISOString())}&order=criado_em.asc&limit=1000&offset=${pagina * 1000}`,
+      `jornada_pedidos?select=itens&situacao=eq.pago&valor=gte.10&criado_em=gte.${encodeURIComponent(new Date(desdeISO).toISOString())}&order=criado_em.asc&limit=1000&offset=${pagina * 1000}`,
     );
     todos.push(...lote);
     if (lote.length < 1000) break;

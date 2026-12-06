@@ -20,7 +20,7 @@ export function QuemJaUsou({ grupo, titulo = "Quem já usou", className = "" }: 
       <p className="text-small font-semibold">{titulo}</p>
       {grupo === "fio" && (
         <p className="mt-1 flex items-center gap-1.5 text-small text-muted-foreground" data-testid="quem-ja-usou-shopee">
-          <Estrelas n={5} /> 3 avaliações de 5 estrelas na Shopee
+          <Estrelas n={5} /> 2 avaliações de 5 estrelas da Progressiva na Shopee
         </p>
       )}
       <ul className="mt-2 grid gap-2">

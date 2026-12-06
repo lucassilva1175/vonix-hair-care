@@ -1,7 +1,7 @@
 import { jornadaEnabled, lerPedidosPagosDesde } from "./jornada.server";
 import { products } from "./store";
 
-/** Data do último acerto do dono em src/data/vendas.json (24/11/2026): compras pagas no site depois dela somam ao número. */
+/** Fim do período provado de src/data/vendas.json (23/09 a 03/12/2026); conta pelo criado_em e ignora pedido de teste ou de valor baixo (menos de R$ 10): compras pagas no site depois dela somam ao número. */
 export const VENDAS_DO_SITE_DESDE = "2026-12-04T00:00:00-03:00";
 
 /** Tira " (tamanho)" do fim do nome do item do pedido e acha o produto do catálogo. */

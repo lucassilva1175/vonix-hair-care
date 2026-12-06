@@ -37,7 +37,7 @@ export function AffiliateStorefrontProof() {
             Conheça os produtos que você poderá apresentar
           </h3>
           <p className="mt-2 text-xs leading-relaxed text-[var(--vx-muted)]">
-            Vendas comprovadas de 23/09 a 03/12/2026. Não são vendas de afiliadas,
+            Vendas registradas pela loja de 23/09 a 03/12/2026 (sistemas e confirmação do dono). Não são vendas de afiliadas,
             garantia de ganhos ou contadores em tempo real.
           </p>
         </div>

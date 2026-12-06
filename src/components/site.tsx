@@ -11,7 +11,7 @@ import { DIRECT_BUY_FROM_PRODUCT, rememberYouShopCampaign, useYouShopCheckout } 
 import { BfPopup } from "@/components/bf-popup";
 import { CartDrawer } from "@/components/cart-drawer";
 import { reviewsFor } from "@/components/reviews";
-import { soldFor } from "@/lib/sales";
+import { periodoVendas, vendidosVisiveis } from "@/lib/sales";
 import { useVendidosDoSite } from "@/lib/use-vendidos";
 import { useVisitorSummary } from "@/lib/review-summary";
 import { PaymentLogos } from "@/components/payment-logos";
@@ -566,7 +566,7 @@ const NO_STARS = new Set<string>();
 export function Stars({ slug, big = false, hideEmpty = false }: { slug: string; big?: boolean; hideEmpty?: boolean }) {
   const list = reviewsFor(slug);
   useVendidosDoSite();
-  const sold = soldFor(slug);
+  const sold = vendidosVisiveis(slug);
   // Clientes (reviews.json) + avaliações de visitantes já aprovadas (banco): as duas contam para a nota.
   const vis = useVisitorSummary()[slug];
   const count = list.length + (vis?.[0] ?? 0);
@@ -597,7 +597,7 @@ export function Stars({ slug, big = false, hideEmpty = false }: { slug: string; 
         </span>
       )}
       {SHOW_STARS && count > 0 && !noRating && <b className="text-body">{label}</b>}
-      {sold > 0 && <span className="text-muted-foreground">{showStars ? "· " : ""}{sold} {sold === 1 ? "vendido" : "vendidos"}</span>}
+      {sold > 0 && <span className="text-muted-foreground">{showStars ? "· " : ""}{sold} {sold === 1 ? "vendido" : "vendidos"} · {periodoVendas()}</span>}
     </div>
   );
 }

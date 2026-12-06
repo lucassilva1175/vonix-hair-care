@@ -12,14 +12,13 @@ describe("vendas reais", () => {
   });
   it("produto sem venda registrada mostra 0, nunca um número estimado", () => {
     expect(soldFor("produto-que-nao-existe")).toBe(0);
-    expect(soldFor("progressiva-fio-de-luz")).toBe(128);
-    expect(Object.values(SOLD).reduce((s, n) => s + n, 0)).toBe(812);
+    expect(soldFor("progressiva-fio-de-luz")).toBe(9);
+    expect(Object.values(SOLD).reduce((s, n) => s + n, 0)).toBe(573);
   });
   it("o total que o dono informa por produto vale como está, sem somar com o Bling", () => {
     const informado: Record<string, number> = {
       "kit-banana-e-mel": 43,
       "mascara-efeito-teia-coco-nutri": 25,
-      "botox-vonix": 58,
       "kit-cronograma-capilar": 32,
       "kit-whey-protein": 25,
       "mascara-efeito-teia-anabolizante": 22,
