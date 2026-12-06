@@ -4,6 +4,7 @@ import { FaqSection } from "@/components/faq";
 import { FAQ_LOJA } from "@/lib/faq";
 import { ProvaSocial } from "@/components/prova-social";
 import { QuemUsa } from "@/components/quem-usa";
+import { QuemJaUsou } from "@/components/quem-ja-usou";
 import { Grid, Shell } from "@/components/site";
 import { SITE_URL, bySales, forAudience, homeBestSellers, products, useAudience, vitrine } from "@/lib/store";
 import { HomeGiftBanner } from "@/components/home-gift-banner";
@@ -12,7 +13,7 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Vonix Hair — Cosméticos Capilares Profissionais" },
-      { name: "description", content: "Site feito para cabeleireiras e donas de salão: progressivas, botox e combos profissionais. Fio de Luz, a mais vendida em São Paulo e Minas Gerais. Cartão em até 3x sem juros e frete grátis em SP e MG." },
+      { name: "description", content: "Site feito para cabeleireiras e donas de salão: progressivas, botox e combos profissionais. Cartão em até 3x sem juros e frete grátis em SP e MG." },
       { property: "og:title", content: "Vonix Hair — Cosméticos Capilares Profissionais" },
       { property: "og:description", content: "Para donas de salão de todo o Brasil. Cartão em até 3x sem juros e frete grátis em SP e MG." },
       { property: "og:url", content: SITE_URL },
@@ -143,6 +144,7 @@ function Home() {
         <div className="grid gap-4 md:grid-cols-2">
           {provas.map((p) => <ProvaSocial key={p.slug} p={p} link />)}
         </div>
+        <QuemJaUsou grupo="marca" className="mt-12" />
         <QuemUsa className="mt-12" />
       </section>
 

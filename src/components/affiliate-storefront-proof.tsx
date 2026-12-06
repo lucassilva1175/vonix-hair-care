@@ -7,13 +7,13 @@ const products = [
   {
     name: "Progressiva Fio de Luz",
     slug: "progressiva-fio-de-luz",
-    units: 128,
+    units: 9,
     idea: "Conheça a apresentação da linha profissional e as demonstrações da loja.",
   },
   {
     name: "Botox Vonix sem formol",
     slug: "botox-vonix",
-    units: 58,
+    units: 7,
     idea: "Explore a embalagem, as informações oficiais e as opiniões sobre o produto.",
   },
 ] as const;
@@ -37,7 +37,7 @@ export function AffiliateStorefrontProof() {
             Conheça os produtos que você poderá apresentar
           </h3>
           <p className="mt-2 text-xs leading-relaxed text-[var(--vx-muted)]">
-            Vendas de produtos informadas na loja em 03/12/2026. Não são vendas de afiliadas,
+            Vendas registradas pela loja de 23/09 a 03/12/2026 (sistemas e confirmação do dono). Não são vendas de afiliadas,
             garantia de ganhos ou contadores em tempo real.
           </p>
         </div>

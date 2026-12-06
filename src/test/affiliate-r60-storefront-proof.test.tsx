@@ -15,8 +15,8 @@ describe("R60 official storefront evidence", () => {
     const { container } = render(<AffiliateStorefrontProof />);
     const proof = screen.getByTestId("affiliate-r60-storefront-proof");
     expect(proof).toHaveTextContent("03/12/2026");
-    expect(proof).toHaveTextContent("128 unidades vendidas");
-    expect(proof).toHaveTextContent("58 unidades vendidas");
+    expect(proof).toHaveTextContent("9 unidades vendidas");
+    expect(proof).toHaveTextContent("7 unidades vendidas");
     expect(proof).toHaveTextContent("Não são vendas de afiliadas");
     expect(proof).toHaveTextContent("contadores em tempo real");
     expect(within(proof).getAllByRole("article")).toHaveLength(2);

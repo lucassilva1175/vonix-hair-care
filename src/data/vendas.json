@@ -1,8 +1,8 @@
 {
-  "_fonte": "Unidades vendidas por produto, até 03/11/2026. Onde o dono informou o total de um produto, vale o número dele (banana e mel 43, máscara coco nutri 25, botox vonix 58, cronograma 32, kit whey 25, máscara anabolizante 22, máscara whey 14); nos demais, pedidos do Bling + vendas diretas pelo WhatsApp somados. Atualize aqui conforme as vendas crescerem. Correção do dono em 24/11/2026: Fio de Luz 128, Diamond 26, Lift em Gel 34, Special Matizadora 34, shampoo anti-resíduo 75, Botox Vonix Matizador 56.",
+  "_fonte": "Unidades vendidas por produto, até 03/11/2026. Onde o dono informou o total de um produto, vale o número dele (banana e mel 43, máscara coco nutri 25, botox vonix 58, cronograma 32, kit whey 25, máscara anabolizante 22, máscara whey 14); nos demais, pedidos do Bling + vendas diretas pelo WhatsApp somados. Atualize aqui conforme as vendas crescerem. Em 06/12/2026 o dono mandou mostrar só vendas comprovadas, de 23/09 a 03/12/2026: Fio de Luz 9, shampoo anti-resíduo 6 (3 provados + 3 da Simone, confirmado pelo dono) e Botox Vonix 7 (nota do Oráculo 2026-12-06-vendas-reais-por-canal). Antes disso, correção do dono em 24/11/2026: Fio de Luz 128, Diamond 26, Lift em Gel 34, Special Matizadora 34, shampoo anti-resíduo 75, Botox Vonix Matizador 56.",
   "unidades": {
     "botox-line": 10,
-    "botox-vonix": 58,
+    "botox-vonix": 7,
     "botox-vonix-matizador": 56,
     "defrizante": 1,
     "kit-banana-e-mel": 43,
@@ -22,7 +22,7 @@
     "mascara-whey-protein": 14,
     "mousse-flash": 5,
     "progressiva-diamond": 26,
-    "progressiva-fio-de-luz": 128,
+    "progressiva-fio-de-luz": 9,
     "progressiva-lift-em-gel": 34,
     "progressiva-vonix-special-matizadora": 34,
     "queratina-em-gel": 3,
@@ -30,7 +30,7 @@
     "reparador-de-pontas": 1,
     "selagem-termica-diamond": 3,
     "shampoo-diamond-anti-residuo": 14,
-    "shampoo-fio-de-luz-anti-residuo": 75,
+    "shampoo-fio-de-luz-anti-residuo": 6,
     "shampoo-hidratante-anabolizante-capilar": 17,
     "shampoo-hidratante-dep-toc": 29,
     "shampoo-hidratante-desmaia-cabelo": 21,

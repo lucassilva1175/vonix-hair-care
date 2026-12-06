@@ -23,7 +23,7 @@ import {
   Star,
 } from "lucide-react";
 import { getProduct, OUT_OF_STOCK, vitrine } from "@/lib/store";
-import { soldFor } from "@/lib/sales";
+import { periodoVendas, soldFor } from "@/lib/sales";
 import publishedMedia from "@/data/provas-em-video.json";
 import reviews from "@/data/reviews.json";
 import packagingImages from "@/data/sacolinhas.json";
@@ -850,7 +850,7 @@ export function AffiliateOfficialEvidenceLinks({
                       <strong className="font-display text-3xl text-[var(--vx-ink)]">
                         {units.toLocaleString("pt-BR")}
                       </strong>
-                      <span className="text-xs font-medium">unidades vendidas no catálogo</span>
+                      <span className="text-xs font-medium">unidades vendidas · {periodoVendas()}</span>
                       <span className="mt-2 text-sm font-bold leading-tight">{name}</span>
                       <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold underline underline-offset-4">
                         Consultar fonte (nova aba)

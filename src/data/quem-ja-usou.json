@@ -1,0 +1,198 @@
+[
+  {
+    "id": 1,
+    "grupo": "fio",
+    "nome": "Graziela",
+    "textos": [
+      "Esse produto é ótimo eu só uso ele. Os cabelos ficam brilhantes e sem frizz.❤️🥰"
+    ]
+  },
+  {
+    "id": 2,
+    "grupo": "fio",
+    "nome": "Graziela",
+    "textos": [
+      "Adorei a escova progressiva Fio de Luz ela deixou meu cabelo liso e com brilho adorei❤️😍"
+    ]
+  },
+  {
+    "id": 3,
+    "grupo": "fio",
+    "nome": "Cliente",
+    "textos": [
+      "Benefícios:Cabelos macios, leveza e brilho, alinha de verdade."
+    ],
+    "estrelas": 5,
+    "origem": "Avaliação na Shopee, compra verificada"
+  },
+  {
+    "id": 18,
+    "grupo": "fio",
+    "nome": "Lena",
+    "textos": [
+      "Maravilhosa! Uso a muito tempo e super recomendo!"
+    ]
+  },
+  {
+    "id": 19,
+    "grupo": "fio",
+    "nome": "Luciana",
+    "textos": [
+      "Excelente produto 😊"
+    ]
+  },
+  {
+    "id": 22,
+    "grupo": "fio",
+    "nome": "Cliente",
+    "textos": [
+      "Produto de excelência já trabalho com ela a anos ,super indico"
+    ]
+  },
+  {
+    "id": 7,
+    "grupo": "botox",
+    "nome": "Luciana",
+    "textos": [
+      "Produto ótimo"
+    ]
+  },
+  {
+    "id": 8,
+    "grupo": "botox",
+    "nome": "Katia",
+    "textos": [
+      "E otimo"
+    ]
+  },
+  {
+    "id": 9,
+    "grupo": "botox",
+    "nome": "Cliente",
+    "textos": [
+      "Show sensacional"
+    ]
+  },
+  {
+    "id": 4,
+    "grupo": "marca",
+    "nome": "Estela",
+    "textos": [
+      "Muito bom os produtos! Eu recomendo!"
+    ]
+  },
+  {
+    "id": 6,
+    "grupo": "marca",
+    "nome": "Jeciara",
+    "textos": [
+      "Eu comprei e gostei muito"
+    ]
+  },
+  {
+    "id": 13,
+    "grupo": "marca",
+    "nome": "Marlene",
+    "textos": [
+      "Este é bom mesmo pq lavou dp da prancha lê ficou liso"
+    ]
+  },
+  {
+    "id": 14,
+    "grupo": "marca",
+    "nome": "Elisabete",
+    "textos": [
+      "Muito bom"
+    ]
+  },
+  {
+    "id": 15,
+    "grupo": "marca",
+    "nome": "Daguia",
+    "textos": [
+      "Muito bom"
+    ]
+  },
+  {
+    "id": 16,
+    "grupo": "marca",
+    "nome": "Kenia",
+    "textos": [
+      "Maravil maravilhoso"
+    ]
+  },
+  {
+    "id": 17,
+    "grupo": "marca",
+    "nome": "Leda",
+    "textos": [
+      "Ótimo",
+      "Gostei"
+    ]
+  },
+  {
+    "id": 21,
+    "grupo": "marca",
+    "nome": "Marilia",
+    "textos": [
+      "Amei"
+    ]
+  },
+  {
+    "id": 24,
+    "grupo": "marca",
+    "nome": "Cliente",
+    "textos": [
+      "Os produtos são ótimos eu adorei e vou continuar comprando"
+    ]
+  },
+  {
+    "id": 25,
+    "grupo": "marca",
+    "nome": "Cliente",
+    "textos": [
+      "Produtos de qualidade"
+    ]
+  },
+  {
+    "id": 28,
+    "grupo": "marca",
+    "nome": "Cliente",
+    "textos": [
+      "Super recomendo"
+    ]
+  },
+  {
+    "id": 29,
+    "grupo": "marca",
+    "nome": "Cliente",
+    "textos": [
+      "Muito bom super encomendo"
+    ]
+  },
+  {
+    "id": 30,
+    "grupo": "marca",
+    "nome": "Nubia",
+    "textos": [
+      "Já usei esses produtos",
+      "Perfeito"
+    ]
+  },
+  {
+    "id": 20,
+    "grupo": "marca",
+    "nome": "Silvânia",
+    "textos": [
+      "Verdade eu também comprei chegou rápido amei o cheirinho é tudo perfeito"
+    ]
+  },
+  {
+    "id": 26,
+    "grupo": "marca",
+    "nome": "Cliente",
+    "textos": [
+      "Entrega sim eu sempre compro e recebo muito bom eu eu indico 👏👏"
+    ]
+  }
+]
