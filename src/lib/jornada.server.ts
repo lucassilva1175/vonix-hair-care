@@ -71,7 +71,22 @@ export async function apagarVisitante(visitante: string) {
 export async function apagarVencidos() {
   const limite = desde(DIAS_DE_GUARDA * 86_400_000);
   await rest(`jornada_passos?criado_em=lt.${limite}`, { method: "DELETE" });
-  await rest(`jornada_pedidos?atualizado_em=lt.${limite}`, { method: "DELETE" });
+  // Pedido pago fica para o contador de vendas, mas perde o código do visitante e o resumo do comprador.
+  await rest(`jornada_pedidos?atualizado_em=lt.${limite}&situacao=neq.pago`, { method: "DELETE" });
+  await rest(`jornada_pedidos?atualizado_em=lt.${limite}&situacao=eq.pago&or=(visitante.not.is.null,comprador.not.is.null)`, { method: "PATCH", body: JSON.stringify({ visitante: null, comprador: null }) });
+}
+
+/** Itens dos pedidos pagos desde a data (para somar ao número de vendidos). Só itens: nada de pessoa. */
+export async function lerPedidosPagosDesde(desdeISO: string): Promise<{ itens: Pedido["itens"] }[]> {
+  const todos: { itens: Pedido["itens"] }[] = [];
+  for (let pagina = 0; pagina < 20; pagina++) {
+    const lote = await rest<{ itens: Pedido["itens"] }[]>(
+      `jornada_pedidos?select=itens&situacao=eq.pago&atualizado_em=gte.${encodeURIComponent(new Date(desdeISO).toISOString())}&order=criado_em.asc&limit=1000&offset=${pagina * 1000}`,
+    );
+    todos.push(...lote);
+    if (lote.length < 1000) break;
+  }
+  return todos;
 }
 
 export const hashComprador = (chave: string, segredo: string) => createHmac("sha256", segredo).update(chave).digest("hex").slice(0, 32);

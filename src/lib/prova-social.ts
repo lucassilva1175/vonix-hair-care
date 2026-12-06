@@ -1,4 +1,4 @@
-import { SOLD } from "@/lib/sales";
+import { soldFor } from "@/lib/sales";
 import type { Product } from "@/lib/store";
 
 /**
@@ -104,7 +104,7 @@ export type ProvaView = Prova & { nome: string; quantidade: string; vendidos: nu
 export function provaDe(p: Product): ProvaView {
   const base = PROVAS[p.slug];
   const cat = POR_CATEGORIA[p.slug.startsWith("combo-") ? "kits" : p.category] ?? POR_CATEGORIA["quimica"]!;
-  const vendidos = SOLD[p.slug] ?? 0;
+  const vendidos = soldFor(p.slug);
   const quantidade = p.variants.map((v) => v.label).join(" ou ");
   const pontos = base?.pontos ?? [p.short, `Quantidade: ${quantidade}`, "Frete grátis em SP e MG", "Pix com 5% OFF nos combos e nos produtos sem outra oferta"];
   const prova: Prova = base ?? { dor: cat.dor, solucao: cat.solucao, pontos };
