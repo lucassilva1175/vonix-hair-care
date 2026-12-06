@@ -6,7 +6,7 @@ import { brl, getProduct, incluidosNosCombos, lineTotals, pixPrice, useCart, use
 import { upsellPlan } from "@/lib/upsell";
 
 /** O combo (ou o kit) oferecido já traz este produto: somar os dois faria a pessoa pagar o mesmo item duas vezes. */
-const jaTraz = (oferta: Product, item: Product) => incluidosNosCombos([oferta.slug]).has(item.slug) || (item.category === "avulsos" && item.kit === oferta.slug);
+export const jaTraz = (oferta: Product, item: Product) => incluidosNosCombos([oferta.slug]).has(item.slug) || (item.category === "avulsos" && item.kit === oferta.slug);
 
 /** O que uma unidade da linha custa no cartão e no Pix, pelas mesmas regras do carrinho. */
 function unidade(price: number, slug: string, offer?: Offer) {

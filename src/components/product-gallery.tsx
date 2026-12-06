@@ -5,6 +5,8 @@ type GalleryCard = { id: string; title: string; lines: string[] };
 type GalleryVideo = { id: string; src: string; poster: string; own: boolean };
 
 const ZOOM = 2.4;
+/** Altura máxima da foto no computador: tela menos topo, barra de comprar e aviso de privacidade. */
+const ALTURA = "lg:max-h-[max(20rem,calc(100dvh-var(--aviso,0px)-19.25rem))]";
 /** Faixa (em %) junto às bordas da foto em que a lupa fica desligada. */
 const EDGE = 18;
 
@@ -33,7 +35,8 @@ function CardFace({ card, photo, small }: { card: GalleryCard; photo: string; sm
 
 export function ProductGallery({ images, name, cards = [], videos = [], noCelular }: { images: string[]; name: string; cards?: GalleryCard[]; videos?: GalleryVideo[]; /** Conteúdo que, no celular, entra entre a foto (menor) e as miniaturas. */ noCelular?: React.ReactNode }) {
   const photo = webp(images[0]!);
-  const quadro = noCelular ? "aspect-[2/1] lg:aspect-square" : "aspect-square";
+  // No computador a foto não passa da altura livre da tela, para a coluna de miniaturas aparecer sem rolar.
+  const quadro = `${noCelular ? "aspect-[2/1] lg:aspect-square" : "aspect-square"} ${ALTURA}`;
   const slides: ({ kind: "img"; src: string; detail?: boolean } | { kind: "card"; card: GalleryCard } | { kind: "video"; video: GalleryVideo })[] = [
     ...images.map((src) => ({ kind: "img" as const, src: webp(src) })),
     ...videos.map((video) => ({ kind: "video" as const, video })),
@@ -46,7 +49,6 @@ export function ProductGallery({ images, name, cards = [], videos = [], noCelula
   const [big, setBig] = useState(false);
   const n = slides.length;
   const cur = slides[i]!;
-  const showGrid = videos.length === 0 && images.length >= 2;
   const go = useCallback((d: number) => { setI((c) => (c + d + n) % n); setBig(false); }, [n]);
 
   useEffect(() => {
@@ -75,27 +77,12 @@ export function ProductGallery({ images, name, cards = [], videos = [], noCelula
     setPos({ x, y });
   };
 
-  const gridSlides = slides.map((sl, k) => ({ sl, k })).filter((x) => x.sl.kind === "img" && !(x.sl as { detail?: boolean }).detail).slice(0, 4);
   return (
     <div className="min-w-0">
-      {/* Computador: fotos em grade 2x2 (cada uma abre o visualizador com lupa). Celular: carrossel abaixo. */}
-      {showGrid && (
-        <div className="hidden grid-cols-2 gap-3 lg:grid" data-testid="gallery-grid">
-          {gridSlides.map(({ sl, k }) => (
-            <button
-              key={k}
-              type="button"
-              aria-label={`Ampliar imagem ${k + 1} de ${name}`}
-              onClick={() => { setI(k); setBig(false); setOpen(true); }}
-              className="aspect-square cursor-zoom-in overflow-hidden rounded-2xl border border-border bg-muted"
-            >
-              <img src={(sl as { src: string }).src} alt={name} width={640} height={640} loading={k === 0 ? "eager" : "lazy"} decoding="async" className="h-full w-full object-contain" />
-            </button>
-          ))}
-        </div>
-      )}
-      <div className={showGrid ? "lg:hidden" : ""}>
+      {/* Computador: miniaturas em coluna à esquerda da foto grande. Celular: miniaturas embaixo. */}
+      <div className="lg:grid lg:grid-cols-[5rem_minmax(0,1fr)] lg:items-start lg:gap-x-3">
       <div
+        data-testid="gallery-photo"
         role={cur.kind === "video" ? undefined : "button"}
         tabIndex={cur.kind === "video" ? undefined : 0}
         aria-label={cur.kind === "video" ? "Vídeo da galeria do produto" : "Ampliar imagem do produto"}
@@ -103,7 +90,7 @@ export function ProductGallery({ images, name, cards = [], videos = [], noCelula
         onPointerLeave={() => setPos(null)}
         onClick={() => cur.kind !== "video" && setOpen(true)}
         onKeyDown={(e) => cur.kind !== "video" && (e.key === "Enter" || e.key === " ") && setOpen(true)}
-        className={`relative block w-full overflow-hidden rounded-2xl bg-card-image ${cur.kind === "video" ? "" : "cursor-zoom-in"}`}
+        className={`relative block w-full overflow-hidden rounded-2xl bg-card-image lg:col-start-2 lg:row-start-1 ${cur.kind === "video" ? "" : "cursor-zoom-in"}`}
       >
         {cur.kind === "img" ? (
           <img
@@ -119,7 +106,7 @@ export function ProductGallery({ images, name, cards = [], videos = [], noCelula
         ) : cur.kind === "video" ? (
           <video key={cur.video.id} src={cur.video.src} poster={cur.video.poster} controls autoPlay={!open} playsInline preload="none" aria-label={cur.video.own ? `Vídeo de quem usa ${name}` : "Vídeo de quem usa a linha Vonix"} className={`${quadro} w-full bg-black object-contain`} />
         ) : (
-          <div className="aspect-square w-full"><CardFace card={cur.card} photo={photo} /></div>
+          <div className={`aspect-square w-full ${ALTURA}`}><CardFace card={cur.card} photo={photo} /></div>
         )}
         {cur.kind !== "video" && <span className="pointer-events-none absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-background/90 px-3 py-1.5 text-small font-semibold shadow">
           <ZoomIn className="h-4 w-4" aria-hidden="true" /> Ampliar
@@ -137,7 +124,8 @@ export function ProductGallery({ images, name, cards = [], videos = [], noCelula
         )}
       </div>
       {noCelular && <div className="lg:hidden">{noCelular}</div>}
-      <div className="mt-3 flex gap-2 overflow-x-auto">
+      <div className="lg:relative lg:col-start-1 lg:row-start-1 lg:self-stretch">
+      <div data-testid="gallery-thumbs" className="mt-3 flex gap-2 overflow-x-auto lg:absolute lg:inset-0 lg:mt-0 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto">
         {slides.map((sl, k) => (
           <button key={k} type="button" aria-label={sl.kind === "video" ? `Ver vídeo ${videos.findIndex((v) => v.id === sl.video.id) + 1}` : `Ver imagem ${k + 1}`} aria-pressed={k === i} onClick={() => { setI(k); setBig(false); setPos(null); }} className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-lg border-2 bg-card-image ${k === i ? "border-foreground" : "border-transparent"}`}>
             {sl.kind === "img" ? (
@@ -152,6 +140,7 @@ export function ProductGallery({ images, name, cards = [], videos = [], noCelula
             )}
           </button>
         ))}
+      </div>
       </div>
       </div>
 
