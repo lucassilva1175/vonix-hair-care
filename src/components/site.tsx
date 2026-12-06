@@ -35,7 +35,7 @@ import {
   type Audience,
   type Product,
 } from "@/lib/store";
-import { FREE_SHIPPING_MIN, FREE_SHIPPING_STATES_LABEL } from "@/lib/free-shipping-region";
+import { FREE_SHIPPING_MIN } from "@/lib/free-shipping-region";
 
 export const LOGO = logoUrl;
 
@@ -65,7 +65,7 @@ function GoldLogo({ className = "h-12" }: { className?: string }) {
 
 const MARQUEE = [
   "SITE FEITO PARA CABELEIREIRAS E DONAS DE SALÃO · COMBOS: 5% OFF + 5% NO PIX",
-  "FRETE GRÁTIS EM SP E MG · ENTREGAMOS PARA TODO O BRASIL",
+  "FRETE GRÁTIS ACIMA DE R$ 180 · DEMAIS COMPRAS R$ 15 PARA TODO O BRASIL",
   "CARTÃO EM ATÉ 3X SEM JUROS",
   "PIX COM 5% OFF NOS ITENS SEM OUTRA OFERTA",
 ];
@@ -162,7 +162,7 @@ export function SecuritySeal({ dark = false }: { dark?: boolean }) {
 /** Reassurance strip: only conditions the store already advertises. */
 export function Benefits() {
   const items = [
-    { Icon: Truck, title: "Todo o Brasil", text: "frete grátis em SP e MG" },
+    { Icon: Truck, title: "Todo o Brasil", text: "grátis acima de R$ 180 · demais R$ 15" },
     { Icon: CreditCard, title: "Cartão de crédito", text: "até 3x sem juros" },
     { Icon: QrCode, title: "Pix com 5% OFF", text: "nos itens sem outra oferta" },
     { Icon: ShieldCheck, title: "Compra segura", text: "seus dados protegidos" },
@@ -478,7 +478,7 @@ function Footer() {
         <span>Entregamos para todo o Brasil</span>
         <span>Compra 100% segura</span>
         <span>Cartão em até 3x sem juros</span>
-        <span>Frete grátis para {FREE_SHIPPING_STATES_LABEL} · demais estados acima de {brl(FREE_SHIPPING_MIN).replace(",00", "")}</span>
+        <span>Frete grátis acima de {brl(FREE_SHIPPING_MIN).replace(",00", "")} · demais compras R$ 15 para todo o Brasil</span>
       </div>
       <div className="container-site grid gap-8 py-8 text-body sm:grid-cols-4">
         <div>
@@ -657,7 +657,7 @@ export function ProductCard({ p }: { p: Product }) {
             <span className="rounded bg-[#e7fbfa] px-1 py-px text-[12px] font-semibold text-[#007979]">5% OFF no Pix</span>
           )}
           <span className="inline-flex items-center gap-1 rounded bg-muted px-1 py-px text-[12px] font-semibold">
-            <Truck className="h-3 w-3" aria-hidden="true" /> Frete grátis SP/MG
+            <Truck className="h-3 w-3" aria-hidden="true" /> Frete grátis acima de R$ 180
           </span>
         </div>
         <div className="mt-1.5 leading-tight">
