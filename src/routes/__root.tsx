@@ -20,6 +20,7 @@ import { AvisoJornada } from "@/components/aviso-jornada";
 import { META_PIXEL_ID } from "@/lib/analytics";
 import { affiliateDocumentCheckScript, affiliateDocumentNeedsReload, affiliateTrackersAllowed, isAffiliateDocumentPath } from "@/lib/affiliate-document-privacy";
 import { captureRef } from "@/lib/affiliate-ref";
+import { consentCheckScript, consentimento, JORNADA_EVENT } from "@/lib/jornada";
 import { markPaidVisit } from "@/lib/paid-visit";
 import { FACEBOOK, INSTAGRAM, SITE_URL } from "@/lib/store";
 
@@ -147,11 +148,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       {
         // Google e Meta só baixam depois da página abrir (primeiro toque ou 3,5 s). Os eventos ficam na fila e saem quando carregam; nada se perde.
-        children: `(function(){if(${affiliateDocumentCheckScript})return;window.__vonixLoadTrackers=function(){if(${affiliateDocumentCheckScript}||window.__vonixTrk)return;window.__vonixTrk=1;var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=${GA_ID}';document.head.appendChild(s);if(window.__vonixLoadMeta)window.__vonixLoadMeta();};var ev=['pointerdown','keydown','scroll','touchstart'];function go(){ev.forEach(function(e){window.removeEventListener(e,go)});window.__vonixLoadTrackers();}ev.forEach(function(e){window.addEventListener(e,go,{passive:true,once:true})});window.addEventListener('load',function(){setTimeout(go,3500)});})();`,
+        children: `(function(){if(${affiliateDocumentCheckScript})return;window.__vonixLoadTrackers=function(){if(${affiliateDocumentCheckScript}||!${consentCheckScript}||window.__vonixTrk)return;window.__vonixTrk=1;var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=${GA_ID}';document.head.appendChild(s);if(window.__vonixLoadMeta)window.__vonixLoadMeta();};var ev=['pointerdown','keydown','scroll','touchstart'];function go(){ev.forEach(function(e){window.removeEventListener(e,go)});window.__vonixLoadTrackers();}ev.forEach(function(e){window.addEventListener(e,go,{passive:true,once:true})});window.addEventListener('load',function(){setTimeout(go,3500)});window.addEventListener('${JORNADA_EVENT}',function(){window.__vonixLoadTrackers()});})();`,
       },
       {
         // Clarity só carrega depois da página abrir, para não competir com o conteúdo.
-        children: `if(!${affiliateDocumentCheckScript})window.addEventListener('load',function(){setTimeout(function(){if(${affiliateDocumentCheckScript})return;(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${CLARITY_ID}");},3000)});`,
+        children: `if(!${affiliateDocumentCheckScript})(function(){function ligar(){if(${affiliateDocumentCheckScript}||!${consentCheckScript}||window.__vonixClarity)return;window.__vonixClarity=1;(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${CLARITY_ID}");}window.addEventListener('load',function(){setTimeout(ligar,3000)});window.addEventListener('${JORNADA_EVENT}',ligar);})();`,
       },
       {
         // A prévia da Lovable não deve gerar eventos de produção.
@@ -207,7 +208,7 @@ function RootComponent() {
   useEffect(() => {
     if (previousPathname.current === pathname) return;
     previousPathname.current = pathname;
-    if (!crossingPrivacyBoundary && !isAffiliateDocumentPath(pathname) && window.location.origin === SITE_URL)
+    if (!crossingPrivacyBoundary && !isAffiliateDocumentPath(pathname) && window.location.origin === SITE_URL && consentimento() === "sim")
       window.fbq?.("track", "PageView");
   }, [pathname, crossingPrivacyBoundary]);
 
