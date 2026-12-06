@@ -585,7 +585,7 @@ export function Stars({ slug, big = false, hideEmpty = false }: { slug: string; 
   const noRating = NO_STARS.has(slug);
   const showStars = SHOW_STARS && !noRating && count > 0;
   return (
-    <div className="flex min-h-[1.25rem] items-center gap-2 text-small" role="img" aria-label={count ? `Nota ${label} de 5` : "Ainda sem avaliações"}>
+    <div className="flex min-h-[1.25rem] items-center gap-2 text-small" role="img" aria-label={count ? `${count} ${count === 1 ? "avaliação" : "avaliações"} de 5 estrelas` : "Ainda sem avaliações"}>
       {showStars && (
         <span className="relative inline-block text-[#d4a22f]" aria-hidden="true">
           {five(false)}
@@ -596,7 +596,7 @@ export function Stars({ slug, big = false, hideEmpty = false }: { slug: string; 
           )}
         </span>
       )}
-      {SHOW_STARS && count > 0 && !noRating && <b className="text-body">{label}</b>}
+      {SHOW_STARS && count > 0 && !noRating && <span className="text-muted-foreground">{count} {count === 1 ? "avaliação" : "avaliações"} {list.length > 0 && list.every((r) => r.author.includes("Shopee")) ? "na Shopee" : "de clientes"}</span>}
       {sold > 0 && <span className="text-muted-foreground">{showStars ? "· " : ""}{sold} {sold === 1 ? "vendido" : "vendidos"} · {periodoVendas()}</span>}
     </div>
   );
