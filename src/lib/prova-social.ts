@@ -15,7 +15,7 @@ export const PROVAS: Record<string, Prova> = {
     selo: MAIS_VENDIDA_SP_MG,
     dor: "Cliente que sai do salão e volta reclamando do resultado custa caro: retrabalho, tempo perdido e indicação que não vem.",
     solucao: "A Fio de Luz é a progressiva que as donas de salão de São Paulo e Minas Gerais mais pedem. Desliza na aplicação, alinha os fios e deixa o brilho que a cliente mostra para as amigas.",
-    pontos: ["Desliza na aplicação: menos esforço da sua equipe", "Realinha, reduz o volume e finaliza com brilho", "Toque macio no resultado", "Vários influenciadores já usam e mostram em vídeo", "Use com o Shampoo Fio de Luz Anti Resíduo: o primeiro passo certo"],
+    pontos: ["Desliza na aplicação: menos esforço da sua equipe", "Realinha, reduz o volume e finaliza com brilho", "Toque macio no resultado", "Use com o Shampoo Fio de Luz Anti Resíduo: o primeiro passo certo"],
   },
   "progressiva-diamond": {
     dor: "Cabelo poroso é o que mais dá dor de cabeça: absorve irregular e o resultado não fica parelho.",
@@ -35,7 +35,7 @@ export const PROVAS: Record<string, Prova> = {
   "botox-vonix": {
     dor: "Botox que pesa, que não controla o frizz ou que deixa cheiro forte afasta a cliente do serviço.",
     solucao: "O Botox Vonix é o que o salão pede de novo: reduz o volume, controla o frizz e entrega maciez e brilho, em fórmula apresentada sem formol e derivados.",
-    pontos: ["Controle de volume e frizz", "Maciez e brilho no acabamento", "Apresentação sem formol e derivados", "Vários influenciadores já usam e mostram em vídeo", "Pote de 1 kg: rende vários atendimentos"],
+    pontos: ["Controle de volume e frizz", "Maciez e brilho no acabamento", "Apresentação sem formol e derivados", "Pote de 1 kg: rende vários atendimentos"],
   },
   "botox-vonix-matizador": {
     dor: "Fazer botox e depois matizar é dois passos, mais tempo de cadeira e mais custo.",

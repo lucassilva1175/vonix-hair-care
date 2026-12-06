@@ -15,6 +15,7 @@ import { Grid, PaymentMethods, SecuritySeal, Shell, Stars } from "@/components/s
 import { toItem, track } from "@/lib/analytics";
 import { FaqSection } from "@/components/faq";
 import { openCartDrawer } from "@/components/cart-drawer";
+import { jaTraz } from "@/components/order-bump";
 import { FAQ_LOJA } from "@/lib/faq";
 import { DIRECT_BUY_FROM_PRODUCT, useYouShopCheckout } from "@/lib/youshop";
 import { useServerFn } from "@tanstack/react-start";
@@ -322,19 +323,33 @@ const COMBO_EM_DESTAQUE: Record<string, string> = {
   "botox-vonix": "combo-botox-vonix-anti-residuo",
 };
 
-function ComboDestaque({ slug }: { slug: string }) {
+export function ComboDestaque({ slug }: { slug: string }) {
+  const cart = useCart();
+  const nav = useNavigate();
   const alvo = COMBO_EM_DESTAQUE[slug];
   const combo = alvo ? getProduct(alvo) : undefined;
   const variante = combo?.variants[0];
   if (!combo || !variante) return null;
   const net = lineTotals(variante.price, 1, undefined, combo.slug).net;
+  const solo = getProduct(slug)!.variants[0]!;
+  const aMais = (Math.round(pixPrice(net) * 100) - Math.round(pixPrice(solo.price) * 100)) / 100;
+  // Um toque leva o combo ao pagamento. O que o combo já traz e estava avulso no carrinho sai (1 unidade), para não pagar em dobro.
+  const levar = () => {
+    if (!cart.lines.some((l) => l.slug === combo.slug)) {
+      const saiu = new Set<string>();
+      for (const l of [...cart.lines].sort((x, y) => Number(!!x.offer) - Number(!!y.offer)))
+        if (jaTraz(combo, l.product) && !saiu.has(l.slug)) {
+          saiu.add(l.slug);
+          cart.setQty(l.slug, l.variant, l.qty - 1, l.offer);
+        }
+      cart.add(combo.slug, variante.label, 1);
+      track("add_to_cart", { value: net, items: [toItem(combo, variante.label, net)] });
+    }
+    void nav({ to: "/checkout" });
+  };
   return (
-    <Link
-      to="/produto/$slug"
-      params={{ slug: combo.slug }}
-      className="mt-3 flex items-center gap-3 rounded-xl border-2 border-[#c9a24b] bg-white p-3"
-      data-testid="combo-destaque"
-    >
+    <div className="mt-3 rounded-xl border-2 border-[#c9a24b] bg-white p-3" data-testid="combo-destaque">
+    <Link to="/produto/$slug" params={{ slug: combo.slug }} className="flex items-center gap-3">
       <img src={combo.images[0]} alt="" width={80} height={80} loading="lazy" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
       <span className="min-w-0">
         <span className="block text-small font-bold">Leve junto o Shampoo Anti-Resíduo</span>
@@ -345,6 +360,11 @@ function ComboDestaque({ slug }: { slug: string }) {
         <span className="block text-small font-semibold underline">Ver o combo</span>
       </span>
     </Link>
+      {aMais > 0 && <p className="mt-3 text-center text-small font-bold text-emerald-700">+ {brl(aMais)} no Pix e o shampoo vai junto</p>}
+      <button type="button" onClick={levar} className="mt-2 flex min-h-11 w-full items-center justify-center rounded-full border-2 border-[#7a5a14] bg-white px-4 text-body font-bold text-[#3f2c06]">
+        Levar o combo
+      </button>
+    </div>
   );
 }
 
@@ -383,6 +403,12 @@ function ProductPage() {
   const anuncio = PAGINAS_ANUNCIO[p.slug];
   const rolou = useRolou();
   const soNoComputador = anuncio ? "max-lg:hidden" : "";
+  const prova = provaDe(p);
+  const selo = prova.selo && (
+    <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#efe3cc] px-3 py-1 text-small font-semibold text-[#6b1e3a]" data-testid="prova-selo">
+      <BadgeCheck className="h-4 w-4" aria-hidden="true" /> {prova.selo}{prova.vendidos >= 10 && !prova.selo.includes("unidades") ? ` · ${prova.vendidos} unidades vendidas` : ""}
+    </p>
+  );
   const comprar = () => {
     add();
     void nav({ to: "/checkout" });
@@ -422,7 +448,8 @@ function ProductPage() {
           <div className="min-w-0">
             {!anuncio && (comboPct(p.slug) > 0 || !youshopCheckout) && <span className="inline-block rounded-md bg-emerald-600 px-3 py-1.5 text-body font-bold text-white">{comboPct(p.slug) > 0 ? `${comboPct(p.slug)}% OFF no combo` : "5% OFF"}</span>}
             <h1 className={`mt-3 font-display text-h1 ${soNoComputador}`}>{anuncio?.titulo ?? p.name}</h1>
-            <Stars slug={p.slug} />
+            {/* Nas páginas dos anúncios o número de vendidos aparece uma vez só, logo abaixo das fotos. */}
+            {anuncio ? selo : <Stars slug={p.slug} />}
             <ReviewStrip slug={p.slug} />
             <div className={`mt-4 ${soNoComputador}`} data-testid="product-price-block">
               {youshopCheckout ? (
@@ -455,12 +482,8 @@ function ProductPage() {
               <Truck className="h-5 w-5 shrink-0" aria-hidden="true" /> Frete grátis em SP e MG · entregamos para todo o Brasil
             </p>
             <ComboDestaque slug={p.slug} />
-            {provaDe(p).selo && (
-              <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#efe3cc] px-3 py-1 text-small font-semibold text-[#6b1e3a]" data-testid="prova-selo">
-                <BadgeCheck className="h-4 w-4" aria-hidden="true" /> {provaDe(p).selo}{provaDe(p).vendidos >= 10 && !provaDe(p).selo?.includes("unidades") ? ` · ${provaDe(p).vendidos} unidades vendidas` : ""}
-              </p>
-            )}
-            {galleryVideos && <p className="mt-2 text-small text-muted-foreground">Vários influenciadores estão usando este produto. Veja os vídeos na galeria.</p>}
+            {!anuncio && selo}
+            {galleryVideos && !anuncio && <p className="mt-2 text-small text-muted-foreground">Vários influenciadores estão usando este produto. Veja os vídeos na galeria.</p>}
             <ShippingCalc subtotal={sel.net} slug={p.slug} variant={v.label} qty={qty} />
             <div className="mt-3">
               <ShareButton
@@ -618,7 +641,7 @@ function ProductPage() {
                 </a>
               </li>
             </ul>
-            <div className="mt-8"><ProvaSocial p={p} semRotulos={!!anuncio} /></div>
+            <div className="mt-8"><ProvaSocial p={p} semRotulos={!!anuncio} semSelo={!!anuncio} /></div>
           </div>
         </div>
         <KitCross p={p} />

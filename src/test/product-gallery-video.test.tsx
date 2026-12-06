@@ -42,9 +42,12 @@ describe("Fio de Luz: fotos e vídeos na mesma galeria", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("preserva a grade das outras galerias sem vídeos", () => {
+  it("galerias sem vídeos usam a mesma coluna de miniaturas no computador", () => {
     render(<ProductGallery images={product.images} name={product.name} />);
-    expect(screen.getByTestId("gallery-grid").querySelectorAll("img")).toHaveLength(product.images.length);
+    expect(screen.queryByTestId("gallery-grid")).not.toBeInTheDocument();
+    const coluna = screen.getByTestId("gallery-thumbs");
+    expect(coluna.querySelectorAll("img")).toHaveLength(product.images.length);
+    expect(coluna.className).toMatch(/(^| )flex-col.*(^| )overflow-y-auto/);
     expect(screen.queryByRole("button", { name: /^Ver vídeo/ })).not.toBeInTheDocument();
   });
 
