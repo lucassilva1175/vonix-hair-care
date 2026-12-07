@@ -1,6 +1,6 @@
 import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { AffiliateStorefrontProof } from "@/components/affiliate-storefront-proof";
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
   EDITORIAL_REFERENCE_LIMIT,
   editorialReferenceDownload,
@@ -22,8 +22,9 @@ import {
   Search,
   Star,
 } from "lucide-react";
-import { getProduct, OUT_OF_STOCK, vitrine } from "@/lib/store";
-import { periodoVendas, soldFor } from "@/lib/sales";
+import { getProduct, isProOnly, OUT_OF_STOCK, vitrine } from "@/lib/store";
+import { AffiliateProductImage } from "@/components/affiliate-product-image";
+import { SOLD } from "@/lib/sales";
 import publishedMedia from "@/data/provas-em-video.json";
 import reviews from "@/data/reviews.json";
 import packagingImages from "@/data/sacolinhas.json";
@@ -79,7 +80,7 @@ const marketEvidence = [
   "botox-vonix",
 ].flatMap((slug) => {
   const product = vitrine.find((item) => item.slug === slug);
-  const units = soldFor(slug);
+  const units = SOLD[slug] ?? 0;
   return product && Number.isSafeInteger(units) && units > 0
     ? [{ slug, name: product.name, units }]
     : [];
@@ -88,9 +89,11 @@ const marketEvidence = [
 export function AffiliateOfficialEvidenceLinks({
   variant,
   referenceSelection,
+  onPlanProduct,
 }: {
   variant: "teaser" | "preview" | "reviews" | "videos";
   referenceSelection?: readonly [string[], Dispatch<SetStateAction<string[]>>];
+  onPlanProduct?: (slug: string) => void;
 }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -99,6 +102,7 @@ export function AffiliateOfficialEvidenceLinks({
   const selectedCount = selectedItems.length;
   const referenceDownload = editorialReferenceDownload(selectedReferences);
   const [expanded, setExpanded] = useState(false);
+  const [visibleLimit, setVisibleLimit] = useState(12);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [currentOnly, setCurrentOnly] = useState(false);
@@ -117,47 +121,71 @@ export function AffiliateOfficialEvidenceLinks({
         : videos
           ? "catalogo-em-video"
           : undefined;
-  const catalogProducts = (items: readonly { slug: string; idea: string }[]) =>
-    items.flatMap(({ slug, idea }) => {
-      const product = getProduct(slug);
-      const count = publishedMedia.filter((media) => media.slugs.includes(slug)).length;
-      return product && !OUT_OF_STOCK.has(slug) && count > 0
-        ? [
-            {
-              slug,
-              name: product.name,
-              category: product.categoryLabel,
-              count,
-              current: vitrine.some((item) => item.slug === slug),
-              idea,
-              // The official Kit Monovonix bag shows different label colors than the
-              // current product photo. Keep the catalog photo until the brand confirms it.
-              packaging:
-                slug === "kit-monovonix"
-                  ? undefined
-                  : (packagingImages as Record<string, string>)[slug],
-            },
-          ]
-        : [];
-    });
-  const products = videos || compact ? catalogProducts(videoProducts) : [];
-  // Automatically discover eligible first-party associations, while retaining editorial ordering.
-  const knownSlugs = new Set<string>(
-    [...videoProducts, ...additionalVideoProducts].map(({ slug }) => slug),
-  );
-  const discovered = [...new Set(publishedMedia.flatMap((media) => media.slugs))]
-    .filter((slug) => !knownSlugs.has(slug) && /^[a-z0-9-]+$/.test(slug))
-    .map((slug) => ({
-      slug,
-      idea: "Consulte a apresentação e as orientações oficiais antes de criar seu conteúdo.",
-    }));
-  const additionalProducts =
-    videos || compact ? catalogProducts([...additionalVideoProducts, ...discovered]) : [];
-  const allProducts = [...products, ...additionalProducts];
-  const categories = [...new Set(allProducts.map((product) => product.category))].sort((a, b) =>
-    a.localeCompare(b, "pt-BR"),
-  );
+  const { allProducts, orderedProducts, featuredProducts, categories } = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const media of publishedMedia) {
+      for (const slug of new Set(media.slugs)) counts.set(slug, (counts.get(slug) ?? 0) + 1);
+    }
+    const currentSlugs = new Set(vitrine.map((item) => item.slug));
+    const catalogProducts = (items: readonly { slug: string; idea: string }[]) =>
+      items.flatMap(({ slug, idea }) => {
+        const product = getProduct(slug);
+        const count = counts.get(slug) ?? 0;
+        return product && !OUT_OF_STOCK.has(slug) && count > 0
+          ? [
+              {
+                slug,
+                name: product.name,
+                category: product.categoryLabel,
+                count,
+                current: currentSlugs.has(slug),
+                idea,
+                professional: isProOnly(slug),
+                // The official Kit Monovonix bag shows different label colors than the
+                // current product photo. Keep the catalog photo until the brand confirms it.
+                packaging:
+                  slug === "kit-monovonix"
+                    ? undefined
+                    : (packagingImages as Record<string, string>)[slug],
+              },
+            ]
+          : [];
+      });
+    const products = catalogProducts(videoProducts);
+    // Automatically discover eligible first-party associations, while retaining editorial ordering.
+    const knownSlugs = new Set<string>(
+      [...videoProducts, ...additionalVideoProducts].map(({ slug }) => slug),
+    );
+    const discovered = [...new Set(publishedMedia.flatMap((media) => media.slugs))]
+      .filter((slug) => !knownSlugs.has(slug) && /^[a-z0-9-]+$/.test(slug))
+      .map((slug) => ({
+        slug,
+        idea: "Consulte a apresentação e as orientações oficiais antes de criar seu conteúdo.",
+      }));
+    const additionalProducts = catalogProducts([...additionalVideoProducts, ...discovered]);
+    const allProducts = [...products, ...additionalProducts];
+    // Current catalog first; stable editorial order within each group.
+    // Historical official demonstrations remain accessible in the expanded library.
+    const orderedProducts = [
+      ...allProducts.filter((product) => product.current),
+      ...allProducts.filter((product) => !product.current),
+    ];
+    const featuredProducts = orderedProducts.slice(0, 6);
+    const categories = [...new Set(allProducts.map((product) => product.category))].sort((a, b) =>
+      a.localeCompare(b, "pt-BR"),
+    );
+    return { allProducts, orderedProducts, featuredProducts, categories };
+  }, []);
   const searchRef = useRef<HTMLInputElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const nextFocusIndex = useRef<number | null>(null);
+  useEffect(() => {
+    const index = nextFocusIndex.current;
+    nextFocusIndex.current = null;
+    if (index !== null) {
+      gridRef.current?.querySelectorAll<HTMLAnchorElement>("article > a")[index]?.focus();
+    }
+  }, [visibleLimit]);
   const currentCount = allProducts.filter((product) => product.current).length;
   const selectedVideoCount = allProducts.filter((product) =>
     selectedReferences.includes(product.slug),
@@ -170,7 +198,7 @@ export function AffiliateOfficialEvidenceLinks({
     order !== "featured",
   );
   const filteredProducts = searching
-    ? allProducts.filter(
+    ? orderedProducts.filter(
         (product) =>
           (!currentOnly || product.current) &&
           (!savedOnly || selectedReferences.includes(product.slug)) &&
@@ -178,9 +206,9 @@ export function AffiliateOfficialEvidenceLinks({
           matchesAffiliateSearch(product.name + " " + product.category + " " + product.slug, query),
       )
     : expanded
-      ? allProducts
-      : products;
-  const visibleProducts =
+      ? orderedProducts
+      : featuredProducts;
+  const matchingProducts =
     order === "featured"
       ? filteredProducts
       : [...filteredProducts].sort((a, b) =>
@@ -188,6 +216,8 @@ export function AffiliateOfficialEvidenceLinks({
             ? b.count - a.count || a.name.localeCompare(b.name, "pt-BR")
             : a.name.localeCompare(b.name, "pt-BR"),
         );
+  const visibleProducts = matchingProducts.slice(0, visibleLimit);
+  const currentFeatured = featuredProducts.filter((product) => product.current).slice(0, 3);
   const summary = summarizeAffiliateProductReviews(reviews, "botox-vonix");
   const reviewCount = summary.count;
   const reviewMedia = reviews.filter((review) => review.slug === "botox-vonix");
@@ -228,7 +258,7 @@ export function AffiliateOfficialEvidenceLinks({
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-[var(--vx-muted)]">
               {videos
-                ? "Explore as demonstrações disponíveis nas páginas oficiais dos produtos, inclusive materiais de linhas anteriores. Consulte a vitrine atual para conhecer os combos disponíveis. São conteúdos de produto, não resultados de afiliadas."
+                ? "Encontre ideias de conteúdo por produto e veja as demonstrações na loja oficial. A vitrine atual aparece primeiro; materiais de linhas anteriores continuam disponíveis. São demonstrações de produto, não resultados de afiliadas."
                 : compact
                   ? "Conheça o catálogo, a história da marca e as avaliações de clientes sobre produtos — não depoimentos de afiliadas nem promessa de ganhos."
                   : "Confira as avaliações de produto na página oficial do Botox Vonix. São opiniões de clientes sobre produtos, não depoimentos de afiliadas nem promessa de ganhos."}
@@ -253,7 +283,10 @@ export function AffiliateOfficialEvidenceLinks({
                     type="search"
                     value={query}
                     maxLength={80}
-                    onChange={(event) => setQuery(event.target.value)}
+                    onChange={(event) => {
+                      setQuery(event.target.value);
+                      setVisibleLimit(12);
+                    }}
                     placeholder="Ex.: cachos, Botox, shampoo"
                     className="min-h-12 w-full min-w-0 bg-transparent text-sm text-[var(--vx-ink)] focus-visible:outline-2"
                   />
@@ -269,7 +302,10 @@ export function AffiliateOfficialEvidenceLinks({
                 <select
                   id="affiliate-media-category"
                   value={category}
-                  onChange={(event) => setCategory(event.target.value)}
+                  onChange={(event) => {
+                    setCategory(event.target.value);
+                    setVisibleLimit(12);
+                  }}
                   className="mt-2 min-h-12 w-full max-w-full rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 text-sm text-[var(--vx-ink)] focus-visible:outline-2"
                 >
                   <option value="">Todas as categorias</option>
@@ -284,7 +320,10 @@ export function AffiliateOfficialEvidenceLinks({
                 <button
                   type="button"
                   aria-pressed={currentOnly}
-                  onClick={() => setCurrentOnly((value) => !value)}
+                  onClick={() => {
+                    setCurrentOnly((value) => !value);
+                    setVisibleLimit(12);
+                  }}
                   className="min-h-11 rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 text-xs font-bold text-[var(--vx-ink)] aria-pressed:border-[var(--vx-rule-strong)] aria-pressed:bg-[var(--vx-accent)] aria-pressed:text-[var(--vx-on-accent)] focus-visible:outline-2 focus-visible:outline-offset-2"
                 >
                   Somente vitrine atual ({currentCount})
@@ -293,7 +332,10 @@ export function AffiliateOfficialEvidenceLinks({
                   <button
                     type="button"
                     aria-pressed={savedOnly}
-                    onClick={() => setSavedOnly((value) => !value)}
+                    onClick={() => {
+                      setSavedOnly((value) => !value);
+                      setVisibleLimit(12);
+                    }}
                     className="min-h-11 rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 text-xs font-bold text-[var(--vx-ink)] aria-pressed:border-[var(--vx-rule-strong)] aria-pressed:bg-[var(--vx-accent)] aria-pressed:text-[var(--vx-on-accent)] focus-visible:outline-2 focus-visible:outline-offset-2"
                   >
                     Minhas referências ({selectedVideoCount})
@@ -310,10 +352,13 @@ export function AffiliateOfficialEvidenceLinks({
                   <button
                     key={term}
                     type="button"
-                    aria-pressed={query === term && !category}
+                    aria-pressed={query === term && !category && !savedOnly}
                     onClick={() => {
+                      const active = query === term && !category && !savedOnly;
                       setCategory("");
-                      setQuery(query === term && !category ? "" : term);
+                      setSavedOnly(false);
+                      setVisibleLimit(12);
+                      setQuery(active ? "" : term);
                     }}
                     className="min-h-11 rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 text-xs font-bold text-[var(--vx-ink)] aria-pressed:border-[var(--vx-rule-strong)] aria-pressed:bg-[var(--vx-accent)] aria-pressed:text-[var(--vx-on-accent)] focus-visible:outline-2 focus-visible:outline-offset-2"
                   >
@@ -338,7 +383,10 @@ export function AffiliateOfficialEvidenceLinks({
                     key={value}
                     type="button"
                     aria-pressed={order === value}
-                    onClick={() => setOrder(value)}
+                    onClick={() => {
+                      setOrder(value);
+                      setVisibleLimit(12);
+                    }}
                     className="min-h-11 rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 text-xs font-bold text-[var(--vx-ink)] aria-pressed:border-[var(--vx-rule-strong)] aria-pressed:bg-[var(--vx-accent)] aria-pressed:text-[var(--vx-on-accent)] focus-visible:outline-2 focus-visible:outline-offset-2"
                   >
                     {label}
@@ -354,6 +402,7 @@ export function AffiliateOfficialEvidenceLinks({
                     setCurrentOnly(false);
                     setSavedOnly(false);
                     setOrder("featured");
+                    setVisibleLimit(12);
                     searchRef.current?.focus();
                   }}
                   className="min-h-11 justify-self-start text-sm font-bold text-[var(--vx-ink)] underline underline-offset-4 focus-visible:outline-2"
@@ -367,11 +416,10 @@ export function AffiliateOfficialEvidenceLinks({
               aria-live="polite"
               data-testid="affiliate-c157-video-count"
             >
-              {visibleProducts.length} linhas ·{" "}
-              {visibleProducts.reduce((total, product) => total + product.count, 0)} vínculos de
-              vídeos no acervo oficial;{" "}
-              {visibleProducts.filter((product) => product.current).length} na vitrine atual. Abra a
-              loja em outra aba para manter sua candidatura aqui.
+              Mostrando {visibleProducts.length} de {matchingProducts.length} linhas.{" "}
+              {matchingProducts.reduce((total, product) => total + product.count, 0)} vínculos de
+              vídeos no resultado; {matchingProducts.filter((product) => product.current).length} na
+              vitrine atual. As demonstrações abrem na loja, em outra aba.
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3 sm:p-4">
               <div className="min-w-0 flex-1">
@@ -379,7 +427,8 @@ export function AffiliateOfficialEvidenceLinks({
                   Explore a apresentação dos produtos
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-[var(--vx-muted)]">
-                  Fotos de catálogo ou embalagens oficiais, para inspirar sua criação.
+                  Fotos de catálogo ou embalagens oficiais, para inspirar sua criação. Os destaques
+                  priorizam a vitrine atual; referências anteriores continuam disponíveis no acervo.
                 </p>
               </div>
               <button
@@ -401,127 +450,148 @@ export function AffiliateOfficialEvidenceLinks({
               )}
             </div>
             <div
+              ref={gridRef}
               id="affiliate-c158-catalog-grid"
               className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
             >
-              {visibleProducts.map(({ slug, name, category, count, current, idea, packaging }) => {
-                const selectable = Boolean(
-                  referenceSelection && resolveEditorialReferences([slug]).length,
-                );
-                const selected = selectedReferences.includes(slug);
-                const photoBase = "/images/products/" + slug;
-                const photoSources = [
-                  photoBase + "-480.webp",
-                  photoBase + ".webp",
-                  photoBase + ".jpg",
-                ];
-                const photoAttempt = photoAttempts[slug] ?? 0;
-                const productPhoto = photoSources[photoAttempt];
-                const showPackaging =
-                  packagingView &&
-                  typeof packaging === "string" &&
-                  /^\/images\/sacolinhas\/[a-z0-9-]+\.webp$/.test(packaging) &&
-                  !failedPackaging.includes(slug);
-                return (
-                  <article
-                    key={slug}
-                    className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] shadow-none"
-                  >
-                    <a
-                      href={affiliateStorefrontHref("/produto/" + slug)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => trackAffiliateFunnel("affiliate_catalog_source_open")}
-                      className="group flex min-h-24 min-w-0 flex-1 items-start gap-3 rounded-2xl bg-[var(--vx-surface)] p-3 text-sm font-bold text-[var(--vx-ink)] hover:bg-[var(--vx-surface)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] sm:flex-col sm:gap-2 sm:p-4"
+              {visibleProducts.map(
+                ({ slug, name, category, count, current, idea, packaging, professional }) => {
+                  const selectable = Boolean(
+                    referenceSelection && resolveEditorialReferences([slug]).length,
+                  );
+                  const selected = selectedReferences.includes(slug);
+                  const photoBase = "/images/products/" + slug;
+                  const photoSources = [
+                    photoBase + "-480.webp",
+                    photoBase + ".webp",
+                    photoBase + ".jpg",
+                  ];
+                  const photoAttempt = photoAttempts[slug] ?? 0;
+                  const productPhoto = photoSources[photoAttempt];
+                  const showPackaging =
+                    packagingView &&
+                    typeof packaging === "string" &&
+                    /^\/images\/sacolinhas\/[a-z0-9-]+\.webp$/.test(packaging) &&
+                    !failedPackaging.includes(slug);
+                  return (
+                    <article
+                      key={slug}
+                      className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] shadow-none"
                     >
-                      {showPackaging || productPhoto ? (
-                        <img
-                          src={showPackaging ? packaging : productPhoto}
-                          onError={() => {
-                            if (showPackaging) {
-                              setFailedPackaging((previous) =>
-                                previous.includes(slug) ? previous : [...previous, slug],
-                              );
-                            } else {
-                              setPhotoAttempts((previous) =>
-                                (previous[slug] ?? 0) === photoAttempt
-                                  ? { ...previous, [slug]: photoAttempt + 1 }
-                                  : previous,
-                              );
-                            }
-                          }}
-                          alt=""
-                          width={480}
-                          height={480}
-                          loading="lazy"
-                          decoding="async"
-                          className="size-24 shrink-0 rounded-xl bg-[var(--vx-surface)] object-contain sm:aspect-square sm:h-auto sm:w-full"
-                        />
-                      ) : (
-                        <span
-                          className="grid size-24 shrink-0 place-items-center rounded-xl bg-[var(--vx-surface)] text-[var(--vx-muted)] sm:aspect-square sm:h-auto sm:w-full"
-                          aria-hidden="true"
-                        >
-                          <Images className="size-8" />
-                        </span>
-                      )}
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-xs font-semibold normal-case tracking-normal text-[var(--vx-muted)]">
-                          {category}
-                        </span>
-                        <span className="mt-1 block leading-tight sm:text-base">{name}</span>
-                        <span className="mt-1 inline-block rounded-md border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-2 py-1 text-xs font-semibold text-[var(--vx-ink)]">
-                          {current ? "Vitrine atual" : "Referência de linha anterior"}
-                        </span>
-                        <span className="mt-1 block text-xs font-semibold text-[var(--vx-muted)]">
-                          {count} {count === 1 ? "vídeo associado" : "vídeos associados"}
-                        </span>
-                        <span className="mt-1 block text-xs font-normal leading-relaxed text-[var(--vx-muted)]">
-                          {idea}
-                        </span>
-                        <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[var(--vx-ink)] underline underline-offset-4">
-                          Ver demonstrações na loja (nova aba){" "}
-                          <ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0" />
-                        </span>
-                      </span>
-                    </a>
-                    {selectable && (
-                      <button
-                        type="button"
-                        disabled={
-                          !ready || (!selected && selectedCount >= EDITORIAL_REFERENCE_LIMIT)
-                        }
-                        aria-pressed={selected}
-                        aria-label={
-                          (selected ? "Remover " : "Adicionar ") +
-                          name +
-                          (selected ? " do planejamento" : " ao planejamento")
-                        }
-                        onClick={() =>
-                          referenceSelection?.[1]((previous) =>
-                            toggleEditorialReference(previous, slug),
-                          )
-                        }
-                        className="mx-3 mb-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 py-2 text-xs font-bold text-[var(--vx-ink)] aria-pressed:border-[var(--vx-rule-strong)] aria-pressed:bg-[var(--vx-accent)] aria-pressed:text-[var(--vx-on-accent)] disabled:opacity-50 focus-visible:outline-2 sm:mx-4"
+                      <a
+                        href={affiliateStorefrontHref("/produto/" + slug)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => trackAffiliateFunnel("affiliate_catalog_source_open")}
+                        className="group flex min-h-24 min-w-0 flex-1 items-start gap-3 rounded-2xl bg-[var(--vx-surface)] p-3 text-sm font-bold text-[var(--vx-ink)] hover:bg-[var(--vx-surface)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] sm:flex-col sm:gap-2 sm:p-4"
                       >
-                        {selected ? (
-                          <Check aria-hidden="true" className="size-4" />
+                        {showPackaging || productPhoto ? (
+                          <img
+                            src={showPackaging ? packaging : productPhoto}
+                            onError={() => {
+                              if (showPackaging) {
+                                setFailedPackaging((previous) =>
+                                  previous.includes(slug) ? previous : [...previous, slug],
+                                );
+                              } else {
+                                setPhotoAttempts((previous) =>
+                                  (previous[slug] ?? 0) === photoAttempt
+                                    ? { ...previous, [slug]: photoAttempt + 1 }
+                                    : previous,
+                                );
+                              }
+                            }}
+                            alt=""
+                            width={480}
+                            height={480}
+                            loading="lazy"
+                            decoding="async"
+                            className="size-24 shrink-0 rounded-xl bg-[var(--vx-surface)] object-contain sm:aspect-square sm:h-auto sm:w-full"
+                          />
                         ) : (
-                          <Bookmark aria-hidden="true" className="size-4" />
+                          <span
+                            className="grid size-24 shrink-0 place-items-center rounded-xl bg-[var(--vx-surface)] text-[var(--vx-muted)] sm:aspect-square sm:h-auto sm:w-full"
+                            aria-hidden="true"
+                          >
+                            <Images className="size-8" />
+                          </span>
                         )}
-                        {selected ? "No seu planejamento" : "Salvar como referência"}
-                      </button>
-                    )}
-                    {referenceSelection && !selectable && (
-                      <p className="mx-3 mb-3 rounded-lg bg-[var(--vx-surface)] p-2 text-xs leading-relaxed text-[var(--vx-muted)] sm:mx-4">
-                        Acervo de linhas anteriores. Consulte como inspiração; a lista de
-                        planejamento aceita apenas itens da vitrine atual.
-                      </p>
-                    )}
-                  </article>
-                );
-              })}
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-xs font-semibold normal-case tracking-normal text-[var(--vx-muted)]">
+                            {category}
+                          </span>
+                          <span className="mt-1 block leading-tight sm:text-base">{name}</span>
+                          <span className="mt-1 inline-block rounded-md border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-2 py-1 text-xs font-semibold text-[var(--vx-ink)]">
+                            {current ? "Vitrine atual" : "Referência de linha anterior"}
+                          </span>
+                          {professional && (
+                            <span className="mt-1 block text-xs font-semibold text-[var(--vx-muted)]">
+                              Uso exclusivamente profissional
+                            </span>
+                          )}
+                          <span className="mt-1 block text-xs font-semibold text-[var(--vx-muted)]">
+                            {count} {count === 1 ? "vídeo associado" : "vídeos associados"}
+                          </span>
+                          <span className="mt-1 block text-xs font-normal leading-relaxed text-[var(--vx-muted)]">
+                            {idea}
+                          </span>
+                          <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[var(--vx-ink)] underline underline-offset-4">
+                            Ver demonstrações na loja (nova aba){" "}
+                            <ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0" />
+                          </span>
+                        </span>
+                      </a>
+                      {selectable && (
+                        <button
+                          type="button"
+                          disabled={
+                            !ready || (!selected && selectedCount >= EDITORIAL_REFERENCE_LIMIT)
+                          }
+                          aria-pressed={selected}
+                          aria-label={
+                            (selected ? "Remover " : "Adicionar ") +
+                            name +
+                            (selected ? " do planejamento" : " ao planejamento")
+                          }
+                          onClick={() =>
+                            referenceSelection?.[1]((previous) =>
+                              toggleEditorialReference(previous, slug),
+                            )
+                          }
+                          className="mx-3 mb-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 py-2 text-xs font-bold text-[var(--vx-ink)] aria-pressed:border-[var(--vx-rule-strong)] aria-pressed:bg-[var(--vx-accent)] aria-pressed:text-[var(--vx-on-accent)] disabled:opacity-50 focus-visible:outline-2 sm:mx-4"
+                        >
+                          {selected ? (
+                            <Check aria-hidden="true" className="size-4" />
+                          ) : (
+                            <Bookmark aria-hidden="true" className="size-4" />
+                          )}
+                          {selected ? "No seu planejamento" : "Salvar como referência"}
+                        </button>
+                      )}
+                      {referenceSelection && !selectable && (
+                        <p className="mx-3 mb-3 rounded-lg bg-[var(--vx-surface)] p-2 text-xs leading-relaxed text-[var(--vx-muted)] sm:mx-4">
+                          Acervo de linhas anteriores. Consulte como inspiração; a lista de
+                          planejamento aceita apenas itens da vitrine atual.
+                        </p>
+                      )}
+                    </article>
+                  );
+                },
+              )}
             </div>
+            {matchingProducts.length > visibleProducts.length && (
+              <button
+                type="button"
+                aria-controls="affiliate-c158-catalog-grid"
+                onClick={() => {
+                  nextFocusIndex.current = visibleProducts.length;
+                  setVisibleLimit((limit) => limit + 12);
+                }}
+                className="mt-4 min-h-12 w-full rounded-xl border border-[var(--vx-rule)] px-4 py-3 text-sm font-bold text-[var(--vx-ink)] hover:bg-[var(--vx-paper)] focus-visible:outline-2 focus-visible:outline-offset-4"
+              >
+                Mostrar mais {Math.min(12, matchingProducts.length - visibleProducts.length)} linhas
+              </button>
+            )}
             {referenceSelection && (
               <section
                 aria-labelledby="affiliate-research-basket-title"
@@ -663,17 +733,20 @@ export function AffiliateOfficialEvidenceLinks({
                   : "Nenhuma inspiração encontrada. Tente outro produto ou categoria."}
               </p>
             )}
-            {!searching && additionalProducts.length > 0 && (
+            {!searching && allProducts.length > featuredProducts.length && (
               <button
                 type="button"
                 aria-expanded={expanded}
                 aria-controls="affiliate-c158-catalog-grid"
-                onClick={() => setExpanded((value) => !value)}
+                onClick={() => {
+                  setExpanded((value) => !value);
+                  setVisibleLimit(12);
+                }}
                 className="mt-4 min-h-12 w-full rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-5 py-3 text-sm font-bold text-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 {expanded
                   ? "Mostrar apenas as linhas em destaque"
-                  : `Explorar mais ${additionalProducts.length} produtos do acervo`}
+                  : `Explorar mais ${allProducts.length - featuredProducts.length} produtos do acervo`}
               </button>
             )}
           </>
@@ -724,7 +797,7 @@ export function AffiliateOfficialEvidenceLinks({
               Ver avaliações na loja oficial (nova aba){" "}
               <ArrowUpRight aria-hidden="true" className="size-4" />
             </a>
-            {!compact && (videoReviewCount > 0 || photoReviewCount > 0) && (
+            {(videoReviewCount > 0 || photoReviewCount > 0) && (
               <p className="w-full rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-paper)] p-3 text-sm leading-relaxed text-[var(--vx-ink)]">
                 No catálogo editorial: {videoReviewCount} avaliações com vídeo e {photoReviewCount}{" "}
                 com foto. Consulte a página oficial para assistir e conferir os comentários
@@ -809,6 +882,89 @@ export function AffiliateOfficialEvidenceLinks({
                 )}
               </div>
             )}
+            {compact && currentFeatured.length > 0 && (
+              <section
+                aria-labelledby="affiliate-current-ideas-title"
+                className="w-full border-t border-[var(--vx-rule)] pt-5"
+              >
+                <h3
+                  id="affiliate-current-ideas-title"
+                  className="font-display text-xl text-[var(--vx-ink)] sm:text-2xl"
+                >
+                  Ideias para o seu próximo conteúdo
+                </h3>
+                <p className="mt-1 text-sm text-[var(--vx-muted)]">
+                  Produtos da vitrine atual com demonstrações oficiais. Pesquise antes de criar; não
+                  é necessário simular o uso.
+                </p>
+                <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                  {currentFeatured.map((product) => (
+                    <article
+                      key={product.slug}
+                      className="flex min-w-0 flex-col border-b border-[var(--vx-rule)] pb-3"
+                    >
+                      <a
+                        href={affiliateStorefrontHref("/produto/" + product.slug)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => trackAffiliateFunnel("affiliate_catalog_source_open")}
+                        className="group grid min-w-0 flex-1 grid-cols-[5rem_minmax(0,1fr)] items-center gap-3 py-3 text-[var(--vx-ink)] hover:bg-[var(--vx-paper)] focus-visible:outline-2 focus-visible:outline-offset-4 sm:grid-cols-1 sm:items-start"
+                      >
+                        <AffiliateProductImage
+                          slug={product.slug}
+                          className="aspect-square w-full rounded-xl bg-[var(--vx-surface)] object-contain"
+                        />
+                        <span className="min-w-0">
+                          <span className="block font-display text-lg leading-tight">
+                            {product.name}
+                          </span>
+                          {product.professional && (
+                            <span className="mt-1 block text-xs font-semibold text-[var(--vx-muted)]">
+                              Uso exclusivamente profissional
+                            </span>
+                          )}
+                          <span className="mt-1 block text-xs leading-relaxed text-[var(--vx-muted)]">
+                            {product.idea}
+                          </span>
+                          <span className="mt-2 inline-flex min-h-11 items-center gap-1 text-xs font-bold underline underline-offset-4">
+                            Ver produto na loja{" "}
+                            <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
+                          </span>
+                        </span>
+                      </a>
+                      {onPlanProduct && resolveEditorialReferences([product.slug]).length > 0 && (
+                        <a
+                          href="#planejamento-criativo"
+                          aria-label={"Planejar conteúdo com " + product.name}
+                          onClick={(event) => {
+                            if (
+                              event.defaultPrevented ||
+                              event.button !== 0 ||
+                              event.ctrlKey ||
+                              event.metaKey ||
+                              event.altKey ||
+                              event.shiftKey
+                            )
+                              return;
+                            onPlanProduct(product.slug);
+                          }}
+                          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--vx-rule)] px-3 py-2 text-xs font-bold text-[var(--vx-ink)] hover:bg-[var(--vx-paper)] focus-visible:outline-2 focus-visible:outline-offset-2"
+                        >
+                          <Bookmark aria-hidden="true" className="size-4" /> Planejar conteúdo
+                        </a>
+                      )}
+                    </article>
+                  ))}
+                </div>
+                <a
+                  href="#catalogo-em-video"
+                  className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--vx-ink)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
+                >
+                  Explorar todas as inspirações{" "}
+                  <ArrowUpRight aria-hidden="true" className="size-4" />
+                </a>
+              </section>
+            )}
             {compact && <AffiliateStorefrontProof />}
             {compact && marketEvidence.length > 0 && (
               <a
@@ -850,7 +1006,7 @@ export function AffiliateOfficialEvidenceLinks({
                       <strong className="font-display text-3xl text-[var(--vx-ink)]">
                         {units.toLocaleString("pt-BR")}
                       </strong>
-                      <span className="text-xs font-medium">unidades vendidas · {periodoVendas()}</span>
+                      <span className="text-xs font-medium">unidades vendidas · 23/09 a 03/12/2026</span>
                       <span className="mt-2 text-sm font-bold leading-tight">{name}</span>
                       <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold underline underline-offset-4">
                         Consultar fonte (nova aba)

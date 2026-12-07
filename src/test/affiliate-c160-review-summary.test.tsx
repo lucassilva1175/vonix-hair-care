@@ -83,8 +83,12 @@ describe("C160 catalog-only review summary", () => {
     ).toEqual([
       "#avaliacoes-produtos",
       "#catalogo-em-video",
+      "#catalogo-em-video",
       "#vitrine-afiliadas",
       "/produto/botox-vonix",
+      "/produto/botox-vonix",
+      "/produto/progressiva-fio-de-luz",
+      "/produto/shampoo-fio-de-luz-anti-residuo",
       "/sobre",
       "https://vonixhair.com/",
       "https://vonixhair.com/produto/botox-vonix",
