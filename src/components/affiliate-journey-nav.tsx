@@ -30,7 +30,7 @@ export function AffiliateJourneyNav({
     { href: "#simular-comissoes", label: "Simular comissões", icon: Calculator },
     { href: "#estilos-criativos", label: "Ideias para criadoras", icon: PenLine },
     ...(sourceLinked
-      ? [{ href: "#planejamento-criativo", label: "Planejar conteúdo", icon: PenLine }]
+      ? [{ href: "#planejamento-criativo", label: "Planejar conteúdo", icon: PenLine }, { href: "#primeira-semana", label: "Minha primeira semana", icon: ClipboardCheck }]
       : []),
     { href: "#duvidas", label: "Dúvidas frequentes", icon: CircleHelp },
     { href: "/consultar-candidatura", label: "Consultar candidatura", icon: Search },

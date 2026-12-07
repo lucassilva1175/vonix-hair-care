@@ -129,7 +129,7 @@ describe("C156 public source-linked media release", () => {
     fireEvent.click(screen.getByTestId("affiliate-c152-video-link"));
     expect(gate.open).toBe(true);
     const videos = screen.getByTestId("affiliate-c156-source-videos");
-    expect(within(videos).getAllByRole("link")).toHaveLength(6);
+    expect(within(videos).getAllByRole("link", { name: /Ver demonstrações na loja/ })).toHaveLength(6);
     expect(videos.querySelectorAll("img")).toHaveLength(6);
     expect(within(videos).getByTestId("affiliate-c157-video-count")).toHaveTextContent(
       "Mostrando 6 de 6 linhas. 19 vínculos de vídeos no resultado; 6 na vitrine atual.",
@@ -140,7 +140,16 @@ describe("C156 public source-linked media release", () => {
         .getAllByRole("article")
         .every((card) => card.textContent?.includes("Vitrine atual")),
     ).toBe(true);
-    const videoLinks = within(videos).getAllByRole("link");
+    const preparation = within(videos).getAllByRole("link", {name:/Preparar semana com/});
+    expect(preparation.length).toBeGreaterThan(0);
+    expect(preparation.every(link=>link.getAttribute("href")==="#primeira-semana")).toBe(true);
+    const kit = preparation[0]!;
+    const selectedSlug = kit.closest("article")?.querySelector<HTMLAnchorElement>('a[href^="/produto/"]')?.getAttribute("href")?.split("/").at(-1);
+    expect(selectedSlug).toBeTruthy();
+    fireEvent.click(kit);
+    expect(within(screen.getByRole("region",{name:"Sua primeira semana começa aqui."})).getByRole("combobox")).toHaveValue(selectedSlug);
+    expect(server.submit).not.toHaveBeenCalled();
+    const videoLinks = within(videos).getAllByRole("link", { name: /Ver demonstrações na loja/ });
     for (const link of videoLinks) {
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
@@ -150,7 +159,7 @@ describe("C156 public source-linked media release", () => {
     expect(analytics.track.mock.calls.every((call) => call.length === 1)).toBe(true);
     for (const image of videos.querySelectorAll("img"))
       expect(image.getAttribute("src")).toMatch(/^\/images\/products\/[a-z0-9-]+-480\.webp$/);
-    for (const link of within(videos).getAllByRole("link"))
+    for (const link of within(videos).getAllByRole("link", { name: /Ver demonstrações na loja/ }))
       expect(link.getAttribute("href")).toMatch(/^\/produto\/[a-z0-9-]+$/);
     const currentFilter = within(videos).getByRole("button", { name: /Somente vitrine atual/ });
     expect(currentFilter).toHaveAttribute("aria-pressed", "false");
@@ -171,7 +180,7 @@ describe("C156 public source-linked media release", () => {
     expect(within(videos).getByRole("searchbox")).toHaveValue("cachos");
     expect(
       within(videos)
-        .getAllByRole("link")
+        .getAllByRole("link", { name: /Ver demonstrações na loja/ })
         .map((link) => link.getAttribute("href")),
     ).toContain("/produto/kit-cachos");
     const professionalFilter = within(videos).getByRole("button", {
@@ -183,14 +192,14 @@ describe("C156 public source-linked media release", () => {
     expect(within(videos).getByRole("searchbox")).toHaveValue("progressiva");
     fireEvent.click(professionalFilter);
     expect(within(videos).getByRole("searchbox")).toHaveValue("");
-    expect(within(videos).getAllByRole("link")).toHaveLength(6);
+    expect(within(videos).getAllByRole("link", { name: /Ver demonstrações na loja/ })).toHaveLength(6);
     const more = within(videos).getByRole("button", { name: "Explorar mais 8 produtos do acervo" });
     expect(more).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(more);
     expect(more).toHaveAttribute("aria-expanded", "true");
-    expect(within(videos).getAllByRole("link")).toHaveLength(12);
+    expect(within(videos).getAllByRole("link", { name: /Ver demonstrações na loja/ })).toHaveLength(12);
     fireEvent.click(within(videos).getByRole("button", { name: /Mostrar mais 2 linhas/ }));
-    expect(within(videos).getAllByRole("link")).toHaveLength(14);
+    expect(within(videos).getAllByRole("link", { name: /Ver demonstrações na loja/ })).toHaveLength(14);
     expect(videos.querySelectorAll("img")).toHaveLength(14);
     expect(videos).toHaveTextContent("1 vídeo associado");
     expect(within(videos).getByTestId("affiliate-c157-video-count")).toHaveTextContent(
@@ -200,7 +209,7 @@ describe("C156 public source-linked media release", () => {
     expect(
       new Set(
         within(videos)
-          .getAllByRole("link")
+          .getAllByRole("link", { name: /Ver demonstrações na loja/ })
           .map((a) => a.getAttribute("href")),
       ).size,
     ).toBe(14);
@@ -234,7 +243,7 @@ describe("C156 public source-linked media release", () => {
     expect(await screen.findByTestId("c156-form")).toHaveTextContent("Simulação protegida");
     expect(server.submit).not.toHaveBeenCalled();
     fireEvent.click(more);
-    expect(within(videos).getAllByRole("link")).toHaveLength(6);
+    expect(within(videos).getAllByRole("link", { name: /Ver demonstrações na loja/ })).toHaveLength(6);
     expect(more).toHaveAttribute("aria-expanded", "false");
     expect(container.innerHTML).not.toMatch(forbidden);
     expect(container.querySelectorAll("video,iframe,blockquote")).toHaveLength(0);

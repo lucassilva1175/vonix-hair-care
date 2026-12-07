@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { getProduct, isProOnly, OUT_OF_STOCK, vitrine } from "@/lib/store";
 import { AffiliateProductImage } from "@/components/affiliate-product-image";
+import { canPrepareStarterProduct } from "@/components/affiliate-starter-week";
 import { SOLD } from "@/lib/sales";
 import publishedMedia from "@/data/provas-em-video.json";
 import reviews from "@/data/reviews.json";
@@ -90,10 +91,12 @@ export function AffiliateOfficialEvidenceLinks({
   variant,
   referenceSelection,
   onPlanProduct,
+  onPrepareProduct,
 }: {
   variant: "teaser" | "preview" | "reviews" | "videos";
   referenceSelection?: readonly [string[], Dispatch<SetStateAction<string[]>>];
   onPlanProduct?: (slug: string) => void;
+  onPrepareProduct?: (slug: string) => void;
 }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -568,6 +571,7 @@ export function AffiliateOfficialEvidenceLinks({
                           {selected ? "No seu planejamento" : "Salvar como referência"}
                         </button>
                       )}
+                      {onPrepareProduct && canPrepareStarterProduct(slug) && <a href="#primeira-semana" onClick={(event) => { if (!event.defaultPrevented && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) onPrepareProduct(slug); }} className="mx-3 mb-3 inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--vx-rule)] px-3 py-2 text-xs font-bold text-[var(--vx-ink)] focus-visible:outline-2 sm:mx-4" aria-label={"Preparar semana com " + name}>Preparar minha semana</a>}
                       {referenceSelection && !selectable && (
                         <p className="mx-3 mb-3 rounded-lg bg-[var(--vx-surface)] p-2 text-xs leading-relaxed text-[var(--vx-muted)] sm:mx-4">
                           Acervo de linhas anteriores. Consulte como inspiração; a lista de

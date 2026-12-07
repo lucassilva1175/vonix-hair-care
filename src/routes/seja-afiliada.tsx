@@ -19,6 +19,7 @@ import { AffiliateApplicationBridge } from "@/components/affiliate-application-b
 import { AffiliateDiscoveryGate } from "@/components/affiliate-discovery-gate";
 import { AffiliateMobileApplyBar } from "@/components/affiliate-mobile-apply-bar";
 import { AffiliateJourneyNav } from "@/components/affiliate-journey-nav";
+import { AffiliateStarterWeek } from "@/components/affiliate-starter-week";
 import {
   AffiliateLandingOffer,
   AffiliateLandingDiscovery,
@@ -80,6 +81,7 @@ export function AffiliateApplicationPage({ sourceLinked = true }: { sourceLinked
   }
   const [preview, setPreview] = useState(false);
   const [editorialSuggestion, setEditorialSuggestion] = useState<EditorialSuggestion | null>(null);
+  const starterSelection = useState("");
   const [backendDiagnostics, setBackendDiagnostics] = useState({
     storage: false,
     storageDiagnostic: "checking",
@@ -714,6 +716,7 @@ export function AffiliateApplicationPage({ sourceLinked = true }: { sourceLinked
           plannerAvailable={sourceLinked}
           onRecommend={(profile, slug) => setEditorialSuggestion({ profile, slug })}
         />
+        {sourceLinked && <AffiliateStarterWeek selection={starterSelection} recruitmentOpen={recruitment === "open"} onSafePreview={openSafePreview} onPlanProduct={(slug) => setEditorialSuggestion({ profile: "informacao", slug })} />}
         <AffiliateLandingFAQ recruitmentStatus={recruitment} onSafePreview={openSafePreview} />
         <AffiliateLandingOffer
           recruitmentStatus={recruitment}
@@ -768,6 +771,7 @@ export function AffiliateApplicationPage({ sourceLinked = true }: { sourceLinked
             sourceLinked={sourceLinked}
             editorialSuggestion={editorialSuggestion}
             onDismissSuggestion={() => setEditorialSuggestion(null)}
+            onPrepareProduct={starterSelection[1]}
             onSafePreview={openSafePreview}
           />
         </AffiliateDiscoveryGate>
