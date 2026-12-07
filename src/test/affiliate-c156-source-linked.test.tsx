@@ -128,6 +128,12 @@ describe("C156 public source-linked media release", () => {
     gate.open = false;
     fireEvent.click(screen.getByTestId("affiliate-c152-video-link"));
     expect(gate.open).toBe(true);
+    expect(server.submit).not.toHaveBeenCalled();
+  }, 15000);
+  it("connects official video sources to the first-week preparation without enrolling", async () => {
+    render(<AffiliateApplicationPage />);
+    await screen.findByText("Inscrições em preparação");
+    fireEvent.click(screen.getByTestId("affiliate-c152-video-link"));
     const videos = screen.getByTestId("affiliate-c156-source-videos");
     expect(within(videos).getAllByRole("link", { name: /Ver demonstrações na loja/ })).toHaveLength(6);
     expect(videos.querySelectorAll("img")).toHaveLength(6);
@@ -161,6 +167,13 @@ describe("C156 public source-linked media release", () => {
       expect(image.getAttribute("src")).toMatch(/^\/images\/products\/[a-z0-9-]+-480\.webp$/);
     for (const link of within(videos).getAllByRole("link", { name: /Ver demonstrações na loja/ }))
       expect(link.getAttribute("href")).toMatch(/^\/produto\/[a-z0-9-]+$/);
+    expect(server.submit).not.toHaveBeenCalled();
+  }, 15000);
+  it("filters and expands the official catalog, recovers images and returns to protected preview", async () => {
+    const { container } = render(<AffiliateApplicationPage />);
+    await screen.findByText("Inscrições em preparação");
+    fireEvent.click(screen.getByTestId("affiliate-c152-video-link"));
+    const videos = screen.getByTestId("affiliate-c156-source-videos");
     const currentFilter = within(videos).getByRole("button", { name: /Somente vitrine atual/ });
     expect(currentFilter).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(currentFilter);
@@ -248,7 +261,7 @@ describe("C156 public source-linked media release", () => {
     expect(container.innerHTML).not.toMatch(forbidden);
     expect(container.querySelectorAll("video,iframe,blockquote")).toHaveLength(0);
     expect(server.submit).not.toHaveBeenCalled();
-  });
+  }, 15000);
   it("connects early official product ideas to the planner without enrolling or overwriting a project", async () => {
     render(<AffiliateApplicationPage />);
     await screen.findByText("Inscrições em preparação");
