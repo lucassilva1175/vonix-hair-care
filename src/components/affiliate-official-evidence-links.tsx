@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import { getProduct, isProOnly, OUT_OF_STOCK, vitrine } from "@/lib/store";
 import { AffiliateProductImage } from "@/components/affiliate-product-image";
-import { soldFor } from "@/lib/sales";
+import { SOLD } from "@/lib/sales";
 import publishedMedia from "@/data/provas-em-video.json";
 import reviews from "@/data/reviews.json";
 import packagingImages from "@/data/sacolinhas.json";
@@ -80,7 +80,7 @@ const marketEvidence = [
   "botox-vonix",
 ].flatMap((slug) => {
   const product = vitrine.find((item) => item.slug === slug);
-  const units = soldFor(slug);
+  const units = SOLD[slug] ?? 0;
   return product && Number.isSafeInteger(units) && units > 0
     ? [{ slug, name: product.name, units }]
     : [];
@@ -1006,7 +1006,7 @@ export function AffiliateOfficialEvidenceLinks({
                       <strong className="font-display text-3xl text-[var(--vx-ink)]">
                         {units.toLocaleString("pt-BR")}
                       </strong>
-                      <span className="text-xs font-medium">unidades vendidas no catálogo</span>
+                      <span className="text-xs font-medium">unidades vendidas · 23/09 a 03/12/2026</span>
                       <span className="mt-2 text-sm font-bold leading-tight">{name}</span>
                       <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold underline underline-offset-4">
                         Consultar fonte (nova aba)

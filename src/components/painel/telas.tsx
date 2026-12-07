@@ -1,5 +1,7 @@
 import { useState } from "react";
+import type { LeituraGa4 } from "@/lib/analytics-ga4.server";
 import type { GastoMeta } from "@/lib/meta-gasto.server";
+import { juntarAnuncios } from "@/lib/painel-anuncios-meta";
 import {
   duracao,
   SEM_ANUNCIO,
@@ -104,6 +106,58 @@ function Anuncios({
   );
 }
 
+function AnunciosDaMeta({ meta, linhas }: { meta: GastoMeta; linhas: LinhaAnuncio[] }) {
+  const lista = juntarAnuncios(meta.anuncios ?? [], linhas);
+  const soma = Math.round(lista.reduce((s, a) => s + a.gasto, 0) * 100) / 100;
+  const fora = Math.round((meta.total - soma) * 100) / 100;
+  return (
+    <>
+      <p className="mb-3 text-small">
+        Total da conta no período: <strong>{brl(meta.total)}</strong>
+        {fora >= 0.01 && ` (anúncios abaixo: ${brl(soma)}; fora da lista, como anúncio apagado: ${brl(fora)})`}
+      </p>
+      {!lista.length ? (
+        <Vazio>A Meta não devolveu nenhum anúncio com entrega neste período.</Vazio>
+      ) : (
+        <ol className="grid gap-3">
+          {lista.map((a) => (
+            <li key={a.nome} className="rounded-2xl border border-white/10 bg-black/30 p-4" data-testid="anuncio-meta">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <strong className="break-words">{a.nome}</strong>
+                  {a.quantos > 1 && <span className={`text-small ${fraco}`}> ({a.quantos} anúncios com este nome)</span>}
+                  {a.campanha && <div className={`text-small ${fraco}`}>Campanha: {a.campanha}</div>}
+                </div>
+                {a.situacao && <span className="rounded-full bg-white/10 px-3 py-1 text-small">{a.situacao}</span>}
+              </div>
+              <dl className="mt-3 grid grid-cols-3 gap-2 text-small md:grid-cols-6">
+                {[
+                  ["Gastou", brl(a.gasto)],
+                  ["Impressões", ouTraco(a.impressoes, (n) => n.toLocaleString("pt-BR"))],
+                  ["Cliques no link", ouTraco(a.cliques, (n) => n.toLocaleString("pt-BR"))],
+                  ...(a.site
+                    ? [
+                        ["Visitantes", a.site.visitantes],
+                        ["Vendas", a.site.vendas],
+                        ["Vendeu", brl(a.site.faturamento)],
+                      ]
+                    : []),
+                ].map(([k, v]) => (
+                  <div key={k}>
+                    <dt className={fraco}>{k}</dt>
+                    <dd className="font-semibold tabular-nums">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              {!a.site && <p className="mt-2 text-small text-[#ffd0a3]">Sem visita registrada no site.</p>}
+            </li>
+          ))}
+        </ol>
+      )}
+    </>
+  );
+}
+
 type Manual = { texto: string; mudar: (v: string) => void };
 
 export function Campanhas({
@@ -111,11 +165,15 @@ export function Campanhas({
   manual,
   meta,
   aviso,
+  filtrado = false,
+  ga4,
 }: {
+  ga4?: LeituraGa4 | undefined;
   dados: Dados;
   manual: Manual;
   meta: GastoMeta | null;
   aviso: string;
+  filtrado?: boolean;
 }) {
   const { painel, gasto, porAnuncio, fin } = dados;
   return (
@@ -156,6 +214,24 @@ export function Campanhas({
           />
         </div>
       </Bloco>
+      {meta?.anuncios && (
+        <Bloco titulo="Cada anúncio na Meta" ajuda="Gasto, impressões e cliques vêm da Meta. Visitas e vendas são só as registradas no site (vendas desde 03/12).">
+          {filtrado ? <Vazio>Tire o filtro de origem ou produto para ver cada anúncio.</Vazio> : <AnunciosDaMeta meta={meta} linhas={painel.anuncios} />}
+        </Bloco>
+      )}
+      {ga4?.dados && (
+        <Bloco titulo="Google Analytics" ajuda="Números do Google no mesmo período, sem os filtros do painel. Podem diferir dos registrados pela loja.">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Numero titulo="Usuários" valor={ga4.dados.usuarios.toLocaleString("pt-BR")} />
+            <Numero titulo="Sessões" valor={ga4.dados.sessoes.toLocaleString("pt-BR")} />
+            <Numero titulo="Compras" valor={ga4.dados.compras.toLocaleString("pt-BR")} />
+            <Numero titulo="Receita" valor={brl(ga4.dados.receita)} />
+          </div>
+          <div className="mt-3">
+            <Tabela vazio="Sem origem registrada no período." cabeca={["De onde veio", "Sessões", "Compras"]} linhas={ga4.dados.origens.map((o) => [o.origem, o.sessoes, o.compras])} />
+          </div>
+        </Bloco>
+      )}
       <Bloco titulo="Por campanha">
         <Tabela
           vazio="Nenhuma campanha com visita no período."

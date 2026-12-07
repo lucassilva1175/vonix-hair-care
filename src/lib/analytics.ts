@@ -1,6 +1,6 @@
 import type { Product } from "@/lib/store";
 import { affiliateTrackersAllowed } from "@/lib/affiliate-document-privacy";
-import { registrarPasso } from "@/lib/jornada";
+import { consentimento, registrarPasso } from "@/lib/jornada";
 
 declare global {
   interface Window {
@@ -91,6 +91,8 @@ export function track(event: string, params: Record<string, unknown> = {}) {
   if (typeof window === "undefined" || !affiliateTrackersAllowed([window.location.pathname])) return;
   // Passos no banco da própria loja (só com o aceite do aviso).
   registrarPasso(event, params);
+  // Meta, Google e Clarity também só com o aceite.
+  if (consentimento() !== "sim") return;
   try {
     window.gtag?.("event", event, { currency: "BRL", ...params });
     window.clarity?.("event", event);

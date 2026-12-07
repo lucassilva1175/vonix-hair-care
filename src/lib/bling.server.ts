@@ -1,32 +1,41 @@
+import { gravarTokenBling, lerTokenBling } from "./bling-token.server";
 import { env, requireEnv } from "./env.server";
 import type { AppmaxOrder } from "./appmax.server";
 
 /**
  * Bling API v3 (ERP): cria o pedido de venda quando o pagamento é confirmado na Appmax.
- * Desligado até as chaves existirem (BLING_CLIENT_ID, BLING_CLIENT_SECRET e BLING_REFRESH_TOKEN).
- * O refresh token do Bling muda a cada renovação; aqui o mais novo fica só em memória.
- * Para produção estável, guarde o novo token num banco (pendência no docs/ESTRUTURA.md).
+ * Desligado até existirem BLING_CLIENT_ID, BLING_CLIENT_SECRET e a autorização (botão "Conectar Bling" no painel).
+ * O refresh token do Bling muda a cada renovação: o mais novo fica guardado no banco (supabase/bling.sql).
  */
 const AUTH = "https://www.bling.com.br/Api/v3/oauth/token";
 const API = "https://api.bling.com.br/Api/v3";
 
-export const blingEnabled = () => Boolean(env("BLING_CLIENT_ID") && env("BLING_CLIENT_SECRET") && env("BLING_REFRESH_TOKEN"));
+export const blingTemApp = () => Boolean(env("BLING_CLIENT_ID") && env("BLING_CLIENT_SECRET"));
+export const blingEnabled = async () =>
+  blingTemApp() && Boolean(env("BLING_REFRESH_TOKEN") || (await lerTokenBling()));
 
 let cached: { token: string; expiresAt: number } | null = null;
 let refreshToken = "";
 
 async function getToken(force = false) {
   if (!force && cached && cached.expiresAt > Date.now() + 60_000) return cached.token;
+  // Outra instância do site pode já ter renovado: o banco manda.
+  const salvo = await lerTokenBling();
+  if (!force && salvo?.access && salvo.expiraEm > Date.now() + 60_000) {
+    cached = { token: salvo.access, expiresAt: salvo.expiraEm };
+    return salvo.access;
+  }
   const basic = Buffer.from(`${requireEnv("BLING_CLIENT_ID")}:${requireEnv("BLING_CLIENT_SECRET")}`).toString("base64");
   const res = await fetch(AUTH, {
     method: "POST",
     headers: { Authorization: `Basic ${basic}`, "Content-Type": "application/x-www-form-urlencoded", Accept: "1.0" },
-    body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: refreshToken || requireEnv("BLING_REFRESH_TOKEN") }),
+    body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: salvo?.refresh || refreshToken || requireEnv("BLING_REFRESH_TOKEN") }),
   });
   if (!res.ok) throw new Error(`Bling auth ${res.status}`);
   const j = (await res.json()) as { access_token: string; refresh_token: string; expires_in: number };
   refreshToken = j.refresh_token;
   cached = { token: j.access_token, expiresAt: Date.now() + j.expires_in * 1000 };
+  await gravarTokenBling({ refresh: j.refresh_token, access: j.access_token, expiraEm: cached.expiresAt });
   return cached.token;
 }
 
@@ -52,7 +61,7 @@ type Loose = {
 
 /** Envia a venda paga ao Bling. Usa o número do pedido Appmax como numeroLoja para não duplicar. */
 export async function sendPaidOrder(order: AppmaxOrder) {
-  if (!blingEnabled()) return "bling desligado";
+  if (!(await blingEnabled())) return "bling desligado";
   const o = order.data.order as AppmaxOrder["data"]["order"] & Loose;
   const c = o.customer;
   if (!c || !o.products?.length) return "pedido da Appmax sem cliente ou itens: mapeamento a confirmar";

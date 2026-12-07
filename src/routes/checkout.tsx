@@ -12,7 +12,8 @@ import { isValidCpf } from "@/lib/cpf";
 import { boletoDueDateLabel, type BoletoPayment } from "@/lib/boleto";
 import { clearRef, getRef } from "@/lib/affiliate-ref";
 import { comOrigemGuardada, useCartYouShopCheckout } from "@/lib/youshop";
-import { codigoVisitante, marcarLink, registrarPasso } from "@/lib/jornada";
+import { EQUIPE_KEY, codigoVisitante, marcarLink, registrarPasso } from "@/lib/jornada";
+import { foneLimpo } from "@/lib/recuperar";
 import { registerCartLead } from "@/lib/leads.functions";
 import {
   createPayment,
@@ -25,6 +26,7 @@ import {
   WHATSAPP,
   brl,
   checkoutTotals,
+  getProduct,
   getSavedCep,
   installments,
   MAX_INSTALLMENTS,
@@ -500,6 +502,36 @@ function Checkout() {
   }, []);
 
   const hasLines = c.lines.length > 0;
+  // Painel /jornada: abrir o checkout não é ir pagar; conta quando a pessoa mexe nos campos.
+  const preencheu = useRef(false);
+  const comecouAPreencher = () => {
+    if (preencheu.current || !hasLines) return;
+    preencheu.current = true;
+    registrarPasso("preencheu_checkout", { value: c.netSubtotal });
+  };
+  const formulariosNaTela = hydrated && hasLines;
+  // Compra não concluída: guarda nome e WhatsApp digitados (a tela avisa embaixo do campo). Aparelho da equipe não conta.
+  const contatoEnviado = useRef("");
+  useEffect(() => {
+    if (!formulariosNaTela || f.nome.trim().length < 3 || !foneLimpo(f.whatsapp)) return;
+    const espera = setTimeout(() => {
+      try {
+        if (localStorage.getItem(EQUIPE_KEY)) return;
+      } catch { /* sem armazenamento */ }
+      const corpo = JSON.stringify({
+        nome: f.nome.trim().slice(0, 120),
+        whatsapp: f.whatsapp,
+        produto: c.lines.map((l) => getProduct(l.slug)?.name ?? l.slug).join(", ").slice(0, 200),
+        valor: Math.round(checkoutTotals(c.lines, "card").net * 100) / 100,
+        // Só existe com o aceite do aviso: liga o contato ao caminho na loja.
+        ...(codigoVisitante() ? { visitante: codigoVisitante() as string } : {}),
+      });
+      if (corpo === contatoEnviado.current) return;
+      contatoEnviado.current = corpo;
+      void fetch("/api/public/checkout-contato", { method: "POST", headers: { "content-type": "application/json" }, body: corpo, keepalive: true }).catch(() => undefined);
+    }, 3000);
+    return () => clearTimeout(espera);
+  }, [formulariosNaTela, f.nome, f.whatsapp, c.lines]);
   useEffect(() => {
     if (hasLines)
       track("begin_checkout", {
@@ -741,7 +773,8 @@ function Checkout() {
 
   // Card: Appmax JS tokenizes the card fields; the number never reaches our server.
   useEffect(() => {
-    if (!cfg?.externalId) return;
+    // O script da Appmax só procura os formulários uma vez: espera a tela do pagamento existir.
+    if (!cfg?.externalId || !formulariosNaTela) return;
     const s = document.createElement("script");
     s.src = cfg.sandbox
       ? "https://scripts.sandboxappmax.com.br/appmax.min.js"
@@ -763,7 +796,7 @@ function Checkout() {
     return () => {
       s.remove();
     };
-  }, [cfg?.externalId, cfg?.sandbox]);
+  }, [cfg?.externalId, cfg?.sandbox, formulariosNaTela]);
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -788,6 +821,7 @@ function Checkout() {
     }
     if (!isValidCpf(f.cpf)) return fail("CPF inválido. Confira os números.", "CPF");
     if (busy || quoting || !chosen || !cfg?.pixEnabled) return;
+    comecouAPreencher();
     track("add_payment_info", { payment_type: pay, value: total });
     if (pay === "boleto" && !cfg.boletoEnabled) return setError("Boleto indisponível no momento. Escolha cartão ou Pix.");
     if (pay !== "card") void submitPayment();
@@ -867,12 +901,12 @@ function Checkout() {
 
   const cardTotal = tCard.net + shipping;
   const cardMax = installments(cardTotal);
-  // Frete grátis já garantido pela mesma regra do servidor: CEP de SP/MG, valor mínimo dos produtos ou cupom.
+  // Frete grátis já garantido pela mesma regra do servidor: valor mínimo dos produtos ou cupom.
   const freeShip = isFreeShippingCep(f.cep) || checkoutTotals(c.lines, "card").net >= FREE_SHIPPING_MIN || couponFreeShipping(applied ?? undefined, gross);
   // Faixa verde: some se a cliente escolher uma entrega paga ou se a cotação falhar.
   const ganhouFrete = chosen ? chosen.free : freeShip && !quoteErr;
   const shipNote = chosen ? (chosen.free ? "frete grátis" : "com frete") : freeShip ? "frete grátis" : "sem frete";
-  // Só aparece com CEP completo fora de SP e MG e sem frete grátis: quanto falta em produtos (mesma regra do servidor).
+  // Só aparece com CEP completo e sem frete grátis: quanto falta em produtos (mesma regra do servidor).
   const faltaFrete = f.cep.replace(/\D/g, "").length === 8 && !freeShip ? FREE_SHIPPING_MIN - checkoutTotals(c.lines, "card").net : 0;
   const selectedInstallments = installmentText(total, parcels);
   const payDisabled = busy || quoting || !chosen || !cfg || !cfg.pixEnabled || (pay === "boleto" && !cfg.boletoEnabled);
@@ -1021,7 +1055,7 @@ function Checkout() {
   const caixa = (aberto: boolean) => (aberto ? panel : `${panel} !bg-[#fbf9f7]`);
 
   const body = (
-    <div style={{ "--ck": "#2c6e55" } as React.CSSProperties} className="bg-[#f5f4f1]">
+    <div style={{ "--ck": "#2c6e55" } as React.CSSProperties} className="bg-[#f5f4f1]" onInput={comecouAPreencher}>
     {!lateral && (
       <header className="border-b border-[#e6e3dc] bg-white">
         <div className="mx-auto flex max-w-[1068px] items-center justify-between gap-3 px-4 py-2">
@@ -1045,6 +1079,7 @@ function Checkout() {
           <input required name="name" aria-label="Nome completo" placeholder="Nome completo*" value={f.nome} onChange={set("nome")} autoComplete="name" className={inp} />
           <input required type="email" name="email" inputMode="email" aria-label="E-mail" placeholder="E-mail*" value={f.email} onChange={set("email")} autoComplete="email" className={inp} />
           <input required type="tel" name="tel" inputMode="tel" aria-label="WhatsApp com DDD" placeholder="WhatsApp com DDD*" value={f.whatsapp} onChange={set("whatsapp")} autoComplete="tel" className={inp} />
+          <p className="text-small text-muted-foreground">Se a compra não for concluída, podemos te chamar neste WhatsApp.</p>
           <p className="flex items-start gap-2 text-small text-muted-foreground" data-testid="dados-confianca">
             <span>Usamos seus dados para emitir o pedido e enviar atualizações da entrega.</span>
           </p>
@@ -1220,7 +1255,11 @@ function Checkout() {
                           name="frete"
                           checked={serviceId === o.id}
                           onChange={() => setServiceId(o.id)}
-                          onClick={() => setVerFretes(false)}
+                          onClick={() => {
+                            setVerFretes(false);
+                            comecouAPreencher();
+                            registrarPasso("escolheu_frete", { value: c.netSubtotal });
+                          }}
                         />
                         {o.free ? (
                           <span>{shippingText(o).title}</span>
@@ -1450,7 +1489,7 @@ function Checkout() {
       </div>
 
         {/* No celular a barra de finalizar flutua na base da tela (pedido do dono, 04/12/2026). */}
-        <div data-testid="checkout-pay-bar" className={lateral ? "space-y-2" : "fixed inset-x-0 bottom-0 z-40 space-y-1.5 border-t border-[#e6e3dc] bg-white px-3 py-2 shadow-[0_-6px_18px_-12px_rgba(0,0,0,0.35)] lg:static lg:space-y-2 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"}>{paymentButton}</div>
+        <div data-testid="checkout-pay-bar" className={lateral ? "space-y-2" : "fixed inset-x-0 bottom-[var(--aviso,0px)] z-40 space-y-1.5 border-t border-[#e6e3dc] bg-white px-3 py-2 shadow-[0_-6px_18px_-12px_rgba(0,0,0,0.35)] lg:static lg:space-y-2 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"}>{paymentButton}</div>
         <ul className="space-y-2 px-3 text-small text-neutral-500">
           <li className="flex items-center gap-4"><Lock className="size-6 shrink-0 text-[var(--ck)] opacity-60" strokeWidth={1.8} aria-hidden="true" />Conexão criptografada entre o seu aparelho e o site.</li>
           <li className="flex items-center gap-4"><ShieldCheck className="size-6 shrink-0 text-[var(--ck)] opacity-60" strokeWidth={1.8} aria-hidden="true" />Pagamento processado pela Appmax. Você tem 7 dias para desistir da compra, conforme a lei.</li>

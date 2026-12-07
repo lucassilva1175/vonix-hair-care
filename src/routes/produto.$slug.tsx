@@ -7,13 +7,17 @@ import { thumb, webp } from "@/lib/images";
 import { ProductDetails } from "@/components/product-details";
 import { ProductReviews, ReviewStrip, reviewsFor } from "@/components/reviews";
 import { ProvaSocial } from "@/components/prova-social";
+import { QuemJaUsou } from "@/components/quem-ja-usou";
 import { provaDe } from "@/lib/prova-social";
+import { useVendidosDoSite } from "@/lib/use-vendidos";
+import { PAGINAS_ANUNCIO, useRolou } from "@/lib/paginas-anuncio";
 import { productGalleryImagesFor, productGalleryVideosFor } from "@/lib/product-media";
 import { ShareButton } from "@/components/share-button";
 import { Grid, PaymentMethods, SecuritySeal, Shell, Stars } from "@/components/site";
 import { toItem, track } from "@/lib/analytics";
 import { FaqSection } from "@/components/faq";
 import { openCartDrawer } from "@/components/cart-drawer";
+import { jaTraz } from "@/components/order-bump";
 import { FAQ_LOJA } from "@/lib/faq";
 import { DIRECT_BUY_FROM_PRODUCT, useYouShopCheckout } from "@/lib/youshop";
 import { useServerFn } from "@tanstack/react-start";
@@ -64,8 +68,7 @@ export const Route = createFileRoute("/produto/$slug")({
     // Prévia no WhatsApp/Facebook e Google exigem endereço completo da imagem.
     const images = p.images.map((src) => (src.startsWith("http") ? src : `${SITE_URL}${src}`));
     const url = `${SITE_URL}/produto/${p.slug}`;
-    const description = `${p.short || p.name} Frete grátis em SP e MG. Vonix Hair.`;
-    const rated = reviewsFor(p.slug);
+    const description = `${p.short || p.name} Frete grátis acima de R$ 180. Vonix Hair.`;
     return {
       meta: [
         { title: `${p.name} — Vonix Hair` },
@@ -90,22 +93,11 @@ export const Route = createFileRoute("/produto/$slug")({
             image: images,
             sku: p.slug,
             brand: { "@type": "Brand", name: "Vonix Hair" },
-            ...(rated.length
-              ? {
-                  aggregateRating: {
-                    "@type": "AggregateRating",
-                    ratingValue: (rated.reduce((s, r) => s + r.rating, 0) / rated.length).toFixed(
-                      1,
-                    ),
-                    reviewCount: rated.length,
-                  },
-                }
-              : {}),
             offers: {
               "@type": "Offer",
               url,
               priceCurrency: "BRL",
-              price: p.variants[0].price.toFixed(2),
+              price: lineTotals(p.variants[0].price, 1, undefined, p.slug).net.toFixed(2),
               availability: "https://schema.org/InStock",
               itemCondition: "https://schema.org/NewCondition",
               hasMerchantReturnPolicy: {
@@ -250,7 +242,7 @@ export function ShippingCalc({
               : `Estimativa de frete para o CEP ${cep}`}
           </p>
           <p className="mt-1 font-medium">
-            {opts.some((o) => o.free) ? "Frete grátis para o seu CEP." : "Frete R$ 15 (grátis em SP, MG e a partir de R$ 250)."}
+            {opts.some((o) => o.free) ? "Frete grátis para o seu CEP." : "Frete R$ 15 (grátis a partir de R$ 180)."}
           </p>
           <ul className="mt-2 space-y-1">
             {(verTodas ? opts : opts.slice(0, 1)).map((o) => (
@@ -321,19 +313,33 @@ const COMBO_EM_DESTAQUE: Record<string, string> = {
   "botox-vonix": "combo-botox-vonix-anti-residuo",
 };
 
-function ComboDestaque({ slug }: { slug: string }) {
+export function ComboDestaque({ slug }: { slug: string }) {
+  const cart = useCart();
+  const nav = useNavigate();
   const alvo = COMBO_EM_DESTAQUE[slug];
   const combo = alvo ? getProduct(alvo) : undefined;
   const variante = combo?.variants[0];
   if (!combo || !variante) return null;
   const net = lineTotals(variante.price, 1, undefined, combo.slug).net;
+  const solo = getProduct(slug)!.variants[0]!;
+  const aMais = (Math.round(pixPrice(net) * 100) - Math.round(pixPrice(solo.price) * 100)) / 100;
+  // Um toque leva o combo ao pagamento. O que o combo já traz e estava avulso no carrinho sai (1 unidade), para não pagar em dobro.
+  const levar = () => {
+    if (!cart.lines.some((l) => l.slug === combo.slug)) {
+      const saiu = new Set<string>();
+      for (const l of [...cart.lines].sort((x, y) => Number(!!x.offer) - Number(!!y.offer)))
+        if (jaTraz(combo, l.product) && !saiu.has(l.slug)) {
+          saiu.add(l.slug);
+          cart.setQty(l.slug, l.variant, l.qty - 1, l.offer);
+        }
+      cart.add(combo.slug, variante.label, 1);
+      track("add_to_cart", { value: net, items: [toItem(combo, variante.label, net)] });
+    }
+    void nav({ to: "/checkout" });
+  };
   return (
-    <Link
-      to="/produto/$slug"
-      params={{ slug: combo.slug }}
-      className="mt-3 flex items-center gap-3 rounded-xl border-2 border-[#c9a24b] bg-white p-3"
-      data-testid="combo-destaque"
-    >
+    <div className="mt-3 rounded-xl border-2 border-[#c9a24b] bg-white p-3" data-testid="combo-destaque">
+    <Link to="/produto/$slug" params={{ slug: combo.slug }} className="flex items-center gap-3">
       <img src={combo.images[0]} alt="" width={80} height={80} loading="lazy" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
       <span className="min-w-0">
         <span className="block text-small font-bold">Leve junto o Shampoo Anti-Resíduo</span>
@@ -344,6 +350,11 @@ function ComboDestaque({ slug }: { slug: string }) {
         <span className="block text-small font-semibold underline">Ver o combo</span>
       </span>
     </Link>
+      {aMais > 0 && <p className="mt-3 text-center text-small font-bold text-emerald-700">+ {brl(aMais)} no Pix e o shampoo vai junto</p>}
+      <button type="button" onClick={levar} className="mt-2 flex min-h-11 w-full items-center justify-center rounded-full border-2 border-[#7a5a14] bg-white px-4 text-body font-bold text-[#3f2c06]">
+        Levar o combo
+      </button>
+    </div>
   );
 }
 
@@ -379,24 +390,60 @@ function ProductPage() {
   const galleryVideos = productGalleryVideosFor(p.slug);
   const isComboLine = sel.combo;
   const total = sel.net;
+  const anuncio = PAGINAS_ANUNCIO[p.slug];
+  const rolou = useRolou();
+  const soNoComputador = anuncio ? "max-lg:hidden" : "";
+  useVendidosDoSite();
+  const prova = provaDe(p);
+  const selo = prova.selo && (
+    <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#efe3cc] px-3 py-1 text-small font-semibold text-[#6b1e3a]" data-testid="prova-selo">
+      <BadgeCheck className="h-4 w-4" aria-hidden="true" /> {prova.selo}{prova.vendidos >= 10 && !prova.selo.includes("unidades") ? ` · ${prova.vendidos} unidades vendidas` : ""}
+    </p>
+  );
+  const comprar = () => {
+    add();
+    void nav({ to: "/checkout" });
+  };
+  const primeiraTela = anuncio && !youshopCheckout && (
+    <div className="mt-2" data-testid="primeira-tela">
+      <h1 className="font-display text-h2 leading-tight">{anuncio.titulo}</h1>
+      <p className="mt-0.5 text-body font-bold">{anuncio.frase}</p>
+      <p className="text-small text-muted-foreground">{anuncio.apoio}</p>
+      <div className="mt-1 flex flex-wrap items-center gap-2">
+        <span className="money text-h1 font-bold leading-none">{brl(pixPrice(v.price))}</span>
+        <span className="text-body">no Pix</span>
+        <span className="rounded bg-emerald-600 px-1.5 py-0.5 text-small font-bold text-white">5% OFF</span>
+      </div>
+      <p className="mt-0.5 text-small text-muted-foreground">ou {brl(v.price)} em até {installments(v.price).count}x de {brl(parcelaVitrine(v.price))} sem juros</p>
+      <p className="mt-1 flex items-center gap-1.5 text-small font-semibold text-emerald-700">
+        <Truck className="h-4 w-4 shrink-0" aria-hidden="true" /> Frete grátis acima de R$ 180 · demais compras R$ 15 para todo o Brasil
+      </p>
+      <button type="button" onClick={comprar} className="btn-compra mt-2 w-full rounded-full py-3 text-body font-bold">
+        Comprar
+      </button>
+      <p className="mt-1 text-center text-small text-muted-foreground">{anuncio.uso}</p>
+    </div>
+  );
   return (
     <Shell>
-      <div className="container-site py-4 pb-28 sm:py-8 lg:pb-8">
+      <div className={`container-site py-4 pb-28 sm:py-8 lg:pb-8 ${anuncio ? "max-lg:pt-2" : ""}`}>
         <nav className="mb-6 hidden text-small text-muted-foreground sm:block">
           <Link to="/">Início</Link> /{" "}
           <Link to="/loja" search={{ categoria: p.category }}>
             {p.categoryLabel}
           </Link>{" "}
-          / {p.name}
+          / {anuncio ? p.name.replace(/ sem formol/i, "") : p.name}
         </nav>
-        <div className="grid gap-10 lg:grid-cols-2">
-          <ProductGallery key={p.slug} images={productGalleryImagesFor(p.slug, p.images)} name={p.name} {...(galleryVideos ? { videos: galleryVideos } : {})} />
+        <div className={`grid lg:grid-cols-2 lg:gap-10 ${anuncio ? "gap-4" : "gap-10"}`}>
+          <ProductGallery noCelular={primeiraTela || undefined} key={p.slug} images={productGalleryImagesFor(p.slug, p.images)} name={p.name} {...(galleryVideos ? { videos: galleryVideos } : {})} />
           <div className="min-w-0">
-            {(comboPct(p.slug) > 0 || !youshopCheckout) && <span className="inline-block rounded-md bg-emerald-600 px-3 py-1.5 text-body font-bold text-white">{comboPct(p.slug) > 0 ? `${comboPct(p.slug)}% OFF no combo` : "5% OFF"}</span>}
-            <h1 className="mt-3 font-display text-h1">{p.name}</h1>
-            <Stars slug={p.slug} />
+            {!anuncio && (comboPct(p.slug) > 0 || !youshopCheckout) && <span className="inline-block rounded-md bg-emerald-600 px-3 py-1.5 text-body font-bold text-white">{comboPct(p.slug) > 0 ? `${comboPct(p.slug)}% OFF no combo` : "5% OFF"}</span>}
+            <h1 className={`mt-3 font-display text-h1 ${soNoComputador}`}>{anuncio?.titulo ?? p.name}</h1>
+            {/* Nas páginas dos anúncios o número de vendidos aparece uma vez só, logo abaixo das fotos. */}
+            {anuncio ? <>{selo}<Stars slug={p.slug} hideEmpty /></> : <Stars slug={p.slug} />}
             <ReviewStrip slug={p.slug} />
-            <div className="mt-4" data-testid="product-price-block">
+            {(p.slug === "progressiva-fio-de-luz" || p.slug === "botox-vonix") && <QuemJaUsou grupo={p.slug === "botox-vonix" ? "botox" : "fio"} className="mt-4" />}
+            <div className={`mt-4 ${soNoComputador}`} data-testid="product-price-block">
               {youshopCheckout ? (
                 <span className="money text-h1 font-bold leading-none">{brl(sel.net)}</span>
               ) : (
@@ -423,16 +470,12 @@ function ProductPage() {
                 </>
               )}
             </div>
-            <p className="mt-3 flex items-center gap-2 text-body font-semibold text-emerald-700" data-testid="frete-no-preco">
-              <Truck className="h-5 w-5 shrink-0" aria-hidden="true" /> Frete grátis em SP e MG · entregamos para todo o Brasil
+            <p className={`mt-3 flex items-center gap-2 text-body font-semibold text-emerald-700 ${soNoComputador}`} data-testid="frete-no-preco">
+              <Truck className="h-5 w-5 shrink-0" aria-hidden="true" /> Frete grátis acima de R$ 180 · demais compras R$ 15 para todo o Brasil
             </p>
             <ComboDestaque slug={p.slug} />
-            {provaDe(p).selo && (
-              <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#efe3cc] px-3 py-1 text-small font-semibold text-[#6b1e3a]" data-testid="prova-selo">
-                <BadgeCheck className="h-4 w-4" aria-hidden="true" /> {provaDe(p).selo}{provaDe(p).vendidos >= 10 && !provaDe(p).selo?.includes("unidades") ? ` · ${provaDe(p).vendidos} unidades vendidas` : ""}
-              </p>
-            )}
-            {galleryVideos && <p className="mt-2 text-small text-muted-foreground">Vários influenciadores estão usando este produto. Veja os vídeos na galeria.</p>}
+            {!anuncio && selo}
+            {galleryVideos && !anuncio && <p className="mt-2 text-small text-muted-foreground">Vários influenciadores estão usando este produto. Veja os vídeos na galeria.</p>}
             <ShippingCalc subtotal={sel.net} slug={p.slug} variant={v.label} qty={qty} />
             <div className="mt-3">
               <ShareButton
@@ -573,7 +616,7 @@ function ProductPage() {
             )}
             <ul className="mt-4 space-y-1 text-body text-muted-foreground">
               <li>
-                Frete grátis em SP e MG · entregamos para todo o Brasil
+                Frete grátis acima de R$ 180 · demais compras R$ 15 para todo o Brasil
               </li>
               <li>
                 <Link
@@ -590,7 +633,7 @@ function ProductPage() {
                 </a>
               </li>
             </ul>
-            <div className="mt-8"><ProvaSocial p={p} /></div>
+            <div className="mt-8"><ProvaSocial p={p} semRotulos={!!anuncio} semSelo={!!anuncio} /></div>
           </div>
         </div>
         <KitCross p={p} />
@@ -627,7 +670,7 @@ function ProductPage() {
           </section>
         )}
       </div>
-      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-border bg-white p-3 lg:px-[max(1rem,calc((100vw-1400px)/2+2rem))]">
+      <div className={`fixed inset-x-0 bottom-[var(--aviso,0px)] z-40 flex items-center gap-3 border-t border-border bg-white p-3 lg:px-[max(1rem,calc((100vw-1400px)/2+2rem))] ${anuncio && !rolou ? "max-lg:hidden" : ""}`}>
         <div className="min-w-0 leading-tight">
           {(discounted ? sel.gross : total) > (youshopCheckout || (discounted && !isComboLine) ? total : pixPrice(total)) && <div className="text-small text-muted-foreground line-through">{brl(discounted ? sel.gross : total)}</div>}
           <div className="flex flex-wrap items-center gap-x-2">

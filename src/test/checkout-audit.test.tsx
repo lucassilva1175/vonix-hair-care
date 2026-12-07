@@ -28,6 +28,7 @@ vi.mock("@/components/site", () => ({
 vi.mock("@/components/cart-summary", () => ({ ShippingBar: () => null, Summary: () => null }));
 vi.mock("@/components/reviews", () => ({ ProductReviews: () => null, reviewsFor: () => [] }));
 vi.mock("@/lib/address.functions", () => ({ lookupAddress: mocks.address }));
+vi.mock("@/lib/vendidos-cliente", () => ({ buscarVendidosDoSite: vi.fn(() => Promise.resolve({ extra: {} })) }));
 vi.mock("@/lib/leads.functions", () => ({ registerCartLead: vi.fn(() => Promise.resolve({ ok: true, saved: false })) }));
 vi.mock("@/lib/checkout.functions", () => ({
   quoteShipping: mocks.quote,
@@ -78,6 +79,8 @@ beforeEach(() => {
   mocks.quote.mockResolvedValue({ ok: true, options: [option] });
   mocks.config.mockResolvedValue({ externalId: "test-only", sandbox: true, pixEnabled: true, boletoEnabled: true });
   mocks.payment.mockResolvedValue({ ok: false, message: "Pagamento mockado" });
+  // Medição só roda com o aceite do aviso.
+  localStorage.setItem("vonix-jornada-consentimento-3", "sim");
   window.gtag = vi.fn();
   window.fbq = vi.fn();
   window.clarity = vi.fn();
@@ -520,7 +523,8 @@ describe("ordem do checkout: dados, entrega e CPF só no pagamento", () => {
     const banner = screen.getByTestId("banner-frete-checkout");
     const resumo = screen.getByTestId("checkout-total-topo");
     expect(banner.compareDocumentPosition(resumo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByTestId("checkout-pay-bar").className).toMatch(/fixed inset-x-0 bottom-0.*lg:static/);
+    // A barra fica logo acima do aviso de privacidade quando ele aparece (--aviso = altura dele).
+    expect(screen.getByTestId("checkout-pay-bar").className).toMatch(/fixed inset-x-0 bottom-\[var\(--aviso,0px\)\].*lg:static/);
   });
 
   it("o frete grátis não mostra prazo em dias; o pago mostra", async () => {
@@ -596,16 +600,16 @@ describe("ordem do checkout: dados, entrega e CPF só no pagamento", () => {
     expect(screen.queryByText(/SEDEX/)).toBeNull();
   });
 
-  it("fora de SP e MG avisa quanto falta para o frete grátis; em SP não", async () => {
+  it("avisa quanto falta para o frete grátis em qualquer CEP, SP incluído", async () => {
     mocks.quote.mockResolvedValue({ ok: true, options: [{ ...option, price: 15, free: false }] });
     render(<Checkout />);
     await tick();
     expect(screen.queryByTestId("faixa-falta-frete")).toBeNull();
     fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "69005070" } });
-    const falta = 250 - mocks.cart.netSubtotal;
+    const falta = 180 - mocks.cart.netSubtotal;
     expect(screen.getByTestId("faixa-falta-frete").textContent?.replace(/ /g, " ")).toContain(`R$ ${falta.toFixed(2).replace(".", ",")}`);
     fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "01310100" } });
-    expect(screen.queryByTestId("faixa-falta-frete")).toBeNull();
+    expect(screen.getByTestId("faixa-falta-frete").textContent?.replace(/ /g, " ")).toContain(`R$ ${falta.toFixed(2).replace(".", ",")}`);
   });
 
   it("no celular o resumo começa fechado e abre no toque", async () => {

@@ -1,3 +1,4 @@
+import type { LeituraGa4 } from "@/lib/analytics-ga4.server";
 import type { GastoMeta } from "@/lib/meta-gasto.server";
 import type { Ligacoes } from "@/lib/painel-integracoes.server";
 import type { Painel } from "@/lib/painel-metricas";
@@ -19,8 +20,12 @@ export function Integracoes({
   lido,
   demo,
   ligacoes,
+  blingAutorizar,
+  ga4,
 }: {
+  ga4?: LeituraGa4 | undefined;
   ligacoes?: Ligacoes | undefined;
+  blingAutorizar?: string | undefined;
   painel: Painel;
   meta: GastoMeta | null;
   aviso: string;
@@ -78,7 +83,7 @@ export function Integracoes({
     ["YouShop", "nao", "Desligada na loja."],
     ["Google Ads", "nao", "Precisa de conta e autorização oficial."],
     ["TikTok Ads", "nao", "Precisa de conta e autorização oficial."],
-    ["Google Analytics 4", "nao", "Precisa de autorização de leitura."],
+    ["Google Analytics 4", ga4?.estado ?? "nao", ga4?.texto ?? "Precisa de autorização de leitura."],
     ["TikTok Shop", "nao", "Precisa de autorização oficial."],
     ["Shopee", "nao", "Precisa de autorização oficial."],
     ["Mercado Livre", "nao", "Precisa de autorização oficial."],
@@ -104,6 +109,11 @@ export function Integracoes({
                 {rotulo}
               </span>
               {!demo && <span className={`break-words text-small ${fraco}`}>{texto}</span>}
+              {!demo && nome === "Bling" && blingAutorizar && (
+                <a className={`justify-self-start ${botao}`} href={blingAutorizar}>
+                  Conectar Bling
+                </a>
+              )}
             </li>
           );
         })}
@@ -186,8 +196,8 @@ export function Configuracoes({
           </label>
         )}
         <p className={`text-small ${fraco}`}>
-          Só aparece quem aceita o aviso de privacidade na loja. O painel não mostra nome, telefone
-          nem CPF de cliente.
+          Passos na loja: só de quem aceita o aviso de privacidade. Nome e WhatsApp aparecem em
+          Recuperar vendas e na Jornada do cliente. O painel nunca mostra CPF nem endereço.
         </p>
       </div>
     </Bloco>

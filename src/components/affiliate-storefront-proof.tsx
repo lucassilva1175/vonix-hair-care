@@ -1,20 +1,21 @@
 import { ArrowUpRight, Film } from "lucide-react";
 import { AffiliateProductImage } from "@/components/affiliate-product-image";
+import { SOLD } from "@/lib/sales";
 import { trackAffiliateFunnel } from "@/lib/affiliate-funnel";
 
-// First-party public storefront snapshot, checked 2026-12-03.
+// Store-confirmed sales snapshot, corrected 2026-12-06, through 2026-12-03.
 // These are product sales reported by the store, not affiliate earnings.
 const products = [
   {
     name: "Progressiva Fio de Luz",
     slug: "progressiva-fio-de-luz",
-    units: 128,
+    units: SOLD["progressiva-fio-de-luz"] ?? 0,
     idea: "Conheça a apresentação da linha profissional e as demonstrações da loja.",
   },
   {
-    name: "Botox Vonix sem formol",
+    name: "Botox Vonix",
     slug: "botox-vonix",
-    units: 58,
+    units: SOLD["botox-vonix"] ?? 0,
     idea: "Explore a embalagem, as informações oficiais e as opiniões sobre o produto.",
   },
 ] as const;
@@ -38,8 +39,8 @@ export function AffiliateStorefrontProof() {
             Conheça os produtos que você poderá apresentar
           </h3>
           <p className="mt-2 text-xs leading-relaxed text-[var(--vx-muted)]">
-            Vendas de produtos informadas na loja em 03/12/2026. Não são vendas de afiliadas,
-            garantia de ganhos ou contadores em tempo real.
+            Vendas registradas pela loja de 23/09 a 03/12/2026 (sistemas e confirmação do dono).
+            Não são vendas de afiliadas, garantia de ganhos ou contadores em tempo real.
           </p>
         </div>
         <a

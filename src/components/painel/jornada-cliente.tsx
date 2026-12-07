@@ -13,7 +13,9 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { duracao, ETAPAS, type Cliente } from "@/lib/painel-metricas";
+import type { PedidoNoCaminho } from "@/lib/recuperar";
 import { brl } from "@/lib/store";
+import { PedidoDoCaminho } from "./pedido-do-caminho";
 import {
   ativo,
   botao,
@@ -34,7 +36,9 @@ const ICONES: Record<string, [LucideIcon, string]> = {
   add_to_cart: [ShoppingCart, "#ff3ea5"],
   view_cart: [ShoppingCart, "#ff3ea5"],
   begin_checkout: [CreditCard, "#ff9a3c"],
+  preencheu_checkout: [CreditCard, "#ff9a3c"],
   add_shipping_info: [Truck, "#ff9a3c"],
+  escolheu_frete: [Truck, "#ff9a3c"],
   add_payment_info: [Wallet, "#fff27a"],
   purchase: [PartyPopper, "#39ff9f"],
   saiu_para_pagamento: [CreditCard, "#ff9a3c"],
@@ -113,8 +117,13 @@ export function Caminho({
   voltar,
   anterior,
   proximo,
+  pedidos = [],
+  demo = false,
 }: {
   c: Cliente;
+  /** Contato e pedidos ligados a este visitante, do mais novo ao mais antigo. */
+  pedidos?: PedidoNoCaminho[] | undefined;
+  demo?: boolean;
   voltar: () => void;
   anterior?: (() => void) | undefined;
   proximo?: (() => void) | undefined;
@@ -125,7 +134,7 @@ export function Caminho({
       <section className={`${neon} p-4`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-h3">
-            Visitante {c.id}
+            {pedidos[0]?.nome ?? `Visitante ${c.id}`}
             {c.pedido ? ` · pedido ${c.pedido}` : ""}
           </h2>
           <div className="flex flex-wrap gap-2">
@@ -177,6 +186,17 @@ export function Caminho({
           }
         />
       </div>
+
+      {pedidos.length > 0 && (
+        <section className={vidro}>
+          <h3 className="font-display text-h3">Pedido</h3>
+          <div className="mt-3 grid gap-3 lg:grid-cols-2">
+            {pedidos.map((p) => (
+              <PedidoDoCaminho key={p.pedido || p.quando} p={p} demo={demo} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className={vidro}>
         <h3 className="font-display text-h3">Passo a passo</h3>
@@ -248,13 +268,17 @@ export function Caminho({
 export function ListaClientes({
   clientes,
   abrir,
+  pedidos = [],
 }: {
   clientes: Cliente[];
   abrir: (id: string) => void;
+  pedidos?: PedidoNoCaminho[] | undefined;
 }) {
   return (
     <ul className="grid gap-2">
-      {clientes.map((c) => (
+      {clientes.map((c) => {
+        const contato = pedidos.find((p) => p.visita === c.id);
+        return (
         <li key={c.id + c.primeiro}>
           <button
             type="button"
@@ -262,7 +286,7 @@ export function ListaClientes({
             className="grid w-full gap-2 rounded-2xl border border-white/10 bg-black/30 p-3 text-left transition hover:border-[#ff3ea5] hover:shadow-[0_0_22px_-8px_#ff3ea5]"
           >
             <span className="flex flex-wrap items-center justify-between gap-2">
-              <strong>Visitante {c.id}</strong>
+              <strong>{contato ? contato.nome : `Visitante ${c.id}`}</strong>
               <span
                 className={`rounded-full px-3 py-1 text-small ${c.etapa >= 4 ? "bg-[#39ff9f]/20 text-[#39ff9f]" : c.etapa >= 2 ? "bg-[#ff9a3c]/20 text-[#ffd0a3]" : "bg-white/10"}`}
               >
@@ -270,6 +294,13 @@ export function ListaClientes({
               </span>
             </span>
             <Fases etapa={c.etapa} pequeno />
+            {contato && (
+              <span className="break-words text-small">
+                {contato.resultado}
+                {contato.valor !== null && ` · ${brl(contato.valor)}`}
+                {contato.forma && ` · ${contato.forma}`}
+              </span>
+            )}
             <span className="text-small text-[#9ff3ff]">{c.anuncio}</span>
             <span className={`text-small ${fraco}`}>
               {hora(c.ultimo)} · ficou {duracao(c.tempoNaLoja)} · {c.passos.length}{" "}
@@ -277,7 +308,8 @@ export function ListaClientes({
             </span>
           </button>
         </li>
-      ))}
+        );
+      })}
     </ul>
   );
 }

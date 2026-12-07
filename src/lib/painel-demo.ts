@@ -7,7 +7,11 @@ import {
   type PedidoBruto,
 } from "./painel-metricas";
 import { catalogId } from "./analytics";
+import type { PedidoNoCaminho, Pessoa } from "./recuperar";
 import { products } from "./store";
+
+/** "Total já gasto" inventado, para o exemplo. */
+export const totalMetaDemonstracao = 8450;
 
 /** Gasto e custos inventados, só para o exemplo mostrar as contas do financeiro. */
 export const gastoDemonstracao = (dias: number) => ({
@@ -17,6 +21,16 @@ export const gastoDemonstracao = (dias: number) => ({
     "Exemplo: cabeleireira falando": 22 * Math.max(1, dias),
     "Exemplo: foto do produto": 12 * Math.max(1, dias),
   } as Record<string, number>,
+  anuncios: (
+    [
+      ["1", "Exemplo: video antes e depois", 27],
+      ["2", "Exemplo: cabeleireira falando", 22],
+      ["3", "Exemplo: foto do produto", 12],
+    ] as const
+  ).map(([id, nome, porDia]) => {
+    const gasto = porDia * Math.max(1, dias);
+    return { id, nome, campanha: "Exemplo", situacao: "ACTIVE", gasto, impressoes: gasto * 90, cliques: gasto * 2 };
+  }),
 });
 
 export function custosDemonstracao(): Custos {
@@ -118,4 +132,55 @@ export function painelDemonstracao(dias: number, agora = Date.now(), filtro: Fil
     if (pago) dar("purchase", { valor });
   }
   return montarPainel(passos, pedidos, dias, agora, filtro);
+}
+
+/** Contatos inventados ligados aos primeiros caminhos do exemplo, mais um pedido sem passos. */
+export function caminhoDemonstracao(
+  clientes: { id: string; ultimo: string; etapa: number }[],
+  agora = Date.now(),
+): PedidoNoCaminho[] {
+  const base = (n: number) => ({
+    whatsapp: `3190000010${n}`,
+    nome: `Cliente Exemplo ${n + 1}`,
+    produto: "Progressiva Fio de Luz",
+    valor: 214.9,
+    frete: 19.9,
+    motivo: "",
+  });
+  const ligados = clientes
+    .filter((c) => c.etapa >= 3)
+    .slice(0, 6)
+    .map((c, n) => {
+      const pago = c.etapa >= 4;
+      return {
+        ...base(n),
+        visita: c.id,
+        pedido: `EX-${2000 + n}`,
+        forma: n % 2 ? "Pix" : "Cartão",
+        resultado: pago ? "Pago" : n % 2 ? "Pix expirado" : "Cartão recusado",
+        pago,
+        motivo: pago || n % 2 ? "" : "Exemplo: não autorizado pelo emissor",
+        quando: c.ultimo,
+      };
+    });
+  const solto = {
+    ...base(8),
+    visita: "",
+    pedido: "EX-2999",
+    forma: "Cartão",
+    resultado: "Cartão sem confirmação",
+    pago: false,
+    quando: new Date(agora - 90 * 60_000).toISOString(),
+  };
+  return [...ligados, solto];
+}
+
+/** Pessoas inventadas para a tela "Recuperar vendas". */
+export function recuperarDemonstracao(agora = Date.now()): Pessoa[] {
+  const ha = (min: number) => new Date(agora - min * 60_000).toISOString();
+  return [
+    { whatsapp: "31900000001", nome: "Cliente Exemplo Um", produto: "Botox Vonix Matizador", valor: 194.9, quando: ha(12), caso: "Cartão recusado", motivo: "Exemplo: não autorizado pelo emissor", tentativas: 2 },
+    { whatsapp: "11900000002", nome: "Cliente Exemplo Dois", produto: "Progressiva Fio de Luz", valor: 214.9, quando: ha(48), caso: "Pix expirado", motivo: "", tentativas: 1 },
+    { whatsapp: "21900000003", nome: "Cliente Exemplo Três", produto: "Progressiva Fio de Luz", valor: 214.9, quando: ha(130), caso: "Checkout abandonado", motivo: "", tentativas: 0 },
+  ];
 }

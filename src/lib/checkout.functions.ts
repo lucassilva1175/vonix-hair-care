@@ -3,7 +3,11 @@ import { getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import * as appmax from "./appmax.server";
 import { isValidCpf } from "./cpf";
+import { guardarEntrega } from "./entrega-conferida.server";
 import { env } from "./env.server";
+import { ipDaCompradora } from "./ip-compradora";
+import { motivoSeguro, type Situacao } from "./recuperar";
+import { guardarContato, mudarSituacao } from "./recuperar.server";
 import { calculateShipping, unitWeightKg } from "./melhorenvio.server";
 import { pickStoreAndPaidShipping } from "./shipping-pick";
 import { CEP_INVALIDO_MSG, FREE_SHIPPING_MIN, PAID_SHIPPING_MARKUP, cepAtendido, flatShippingPrice, isFreeShippingCep } from "./free-shipping-region";
@@ -11,6 +15,7 @@ import { normalizeRef, refCampaign } from "./affiliate-ref";
 import { notifyAffiliateSale } from "./affiliate-notify.server";
 import { MAX_INSTALLMENTS, checkoutTotals, getProduct, lineTotals, type Offer } from "./store";
 import { salvarPedidoSemTravar } from "./jornada.server";
+import { AVISO_TRAVA, conferirCartao } from "./trava-cartao.server";
 import { couponCheck, couponFreeShipping, couponPercent, findCoupon, isAffiliateCouponCode } from "./coupons";
 import { lastAffiliateLookupError, resolveAffiliateCoupon } from "./affiliate-coupon.server";
 
@@ -55,7 +60,7 @@ async function shippingOptions(cep: string, lines: ReturnType<typeof buildLines>
   );
   const t = checkoutTotals(lines, "pix");
   const free = isFreeShippingCep(cep) || checkoutTotals(lines, "card").net >= FREE_SHIPPING_MIN || couponFreeShipping(findCoupon(couponCode), t.gross);
-  // Opção da loja (a mais barata): grátis em SP e MG, a partir de R$ 250 ou com cupom; nos demais casos, R$ 15.
+  // Opção da loja (a mais barata): grátis a partir de R$ 180 ou com cupom; nos demais casos, R$ 15 no Brasil todo.
   // A cliente também pode escolher uma opção mais rápida pagando o preço real da cotação.
   return pickStoreAndPaidShipping(quotes, free ? 0 : flatShippingPrice(cep), PAID_SHIPPING_MARKUP);
 }
@@ -140,7 +145,21 @@ export const createPayment = createServerFn({ method: "POST" })
       const totals = checkoutTotals(lines, data.method === "pix" ? "pix" : "card", couponPercent(coupon, gross), !!coupon?.vip);
       const document = data.customer.cpf.replace(/\D/g, "");
       const [first = "", ...rest] = data.customer.nome.trim().split(/\s+/);
-      const ip = data.ip || getRequestHeader("cf-connecting-ip") || getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim() || "0.0.0.0";
+      const { ip, registro } = ipDaCompradora(data.ip, getRequestHeader("cf-connecting-ip"), getRequestHeader("x-forwarded-for"));
+      console.log("[checkout] ip", registro);
+
+      // Teste de cartão roubado: para antes de criar cadastro e pedido na Appmax.
+      const trava =
+        data.method === "card"
+          ? await conferirCartao({
+              cpf: document,
+              email: data.customer.email,
+              whatsapp: data.customer.whatsapp,
+              borda: getRequestHeader("cf-connecting-ip"),
+              total: totals.net + option.price,
+            })
+          : null;
+      if (trava?.travado) return { ok: false as const, message: AVISO_TRAVA };
 
       const customerId = await appmax.createCustomer({
         first_name: first,
@@ -176,6 +195,8 @@ export const createPayment = createServerFn({ method: "POST" })
         shipping_value: cents(option.price),
         products,
       });
+      // Para a etiqueta: antes de pagar, porque o aviso "Pedido pago" pode chegar em seguida.
+      await guardarEntrega(orderId, { cpf: document, cep: data.address.cep, rua: data.address.rua, numero: data.address.numero });
       const total = totals.net + option.price;
       // Venda pelo link de uma afiliada: o app de expedição registra como pendente; só conta comissão depois de paga.
       const ref = normalizeRef(data.ref);
@@ -193,6 +214,22 @@ export const createPayment = createServerFn({ method: "POST" })
           uf: data.address.uf.toUpperCase(),
         });
       await salvar(data.method === "pix" ? "pix_gerado" : "checkout_iniciado");
+      // Tela "Recuperar vendas": só nome, WhatsApp, produto e valor.
+      const contato = (situacao: Situacao, motivo = "") =>
+        guardarContato({
+          chave: String(orderId),
+          pedido: String(orderId),
+          nome: data.customer.nome,
+          whatsapp: data.customer.whatsapp,
+          produto: lines.map((l) => l.product.name).join(", "),
+          valor: Math.round(total * 100) / 100,
+          situacao,
+          motivo,
+          forma: data.method,
+          frete: option.price,
+          visitante: data.visitante,
+        });
+      await contato(data.method === "pix" ? "pix_gerado" : data.method === "boleto" ? "boleto" : "cartao");
 
       if (data.method === "pix") {
         const pix = await appmax.payWithPix(orderId, document);
@@ -205,17 +242,24 @@ export const createPayment = createServerFn({ method: "POST" })
       }
 
       if (!data.token) return { ok: false as const, message: "Não foi possível validar o cartão. Confira os dados e tente de novo." };
-      await appmax.payWithCard({
-        orderId,
-        customerId,
-        token: data.token,
-        holderName: data.holderName || data.customer.nome,
-        document,
-        installments: data.installments ?? 1,
-      });
+      try {
+        await appmax.payWithCard({
+          orderId,
+          customerId,
+          token: data.token,
+          holderName: data.holderName || data.customer.nome,
+          document,
+          installments: data.installments ?? 1,
+        });
+      } catch (e) {
+        await contato("cartao_recusado", motivoSeguro((e as Error).message));
+        throw e;
+      }
       const order = await appmax.getOrder(orderId);
+      await contato(appmax.isPaid(order) ? "pago" : "cartao", appmax.isPaid(order) ? "" : `Situação na Appmax: ${order.data.order.status}`);
       if (ref && appmax.isPaid(order)) await notifyAffiliateSale({ orderId, status: "pago" });
       if (appmax.isPaid(order)) await salvar("pago");
+      if (appmax.isPaid(order)) await trava?.liberar();
       return { ok: true as const, method: "card" as const, orderId, total, paid: appmax.isPaid(order), status: order.data.order.status };
     } catch (e) {
       console.error("[pagamento]", e);
@@ -230,6 +274,9 @@ export const getOrderStatus = createServerFn({ method: "POST" })
       const order = await appmax.getOrder(data.orderId);
       const paid = appmax.isPaid(order);
       if (paid) await notifyAffiliateSale({ orderId: data.orderId, status: "pago" }); // o app ignora pedidos que não são de afiliada
+      if (paid) await mudarSituacao(String(data.orderId), "pago");
+      // Painel /jornada: marca a venda mesmo se o aviso da Appmax atrasar ou falhar.
+      if (paid) await salvarPedidoSemTravar({ pedido: String(data.orderId), situacao: "pago" });
       return { ok: true as const, paid, status: order.data.order.status };
     } catch (e) {
       console.error("[status]", e);

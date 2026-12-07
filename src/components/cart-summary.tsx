@@ -1,5 +1,5 @@
 import { brl, checkoutTotals, installments, type Offer } from "@/lib/store";
-import { FLAT_SHIPPING_PRICE, FREE_SHIPPING_MIN, FREE_SHIPPING_STATES_LABEL } from "@/lib/free-shipping-region";
+import { FLAT_SHIPPING_PRICE, FREE_SHIPPING_MIN } from "@/lib/free-shipping-region";
 
 export function Summary({ lines, youshop = false }: { lines: { gross: number; net: number; offer?: Offer | undefined; combo?: boolean | undefined }[]; youshop?: boolean }) {
   const t = checkoutTotals(lines, "card");
@@ -33,8 +33,8 @@ export function Summary({ lines, youshop = false }: { lines: { gross: number; ne
         <div>Frete grátis</div>
       ) : (
         <div>
-          <div>Frete grátis em {FREE_SHIPPING_STATES_LABEL}</div>
-          <div>Outros estados: {reais(FLAT_SHIPPING_PRICE)} · grátis a partir de {reais(FREE_SHIPPING_MIN)}</div>
+          <div>Frete grátis acima de {reais(FREE_SHIPPING_MIN)}</div>
+          <div>Demais compras: {reais(FLAT_SHIPPING_PRICE)} para todo o Brasil</div>
         </div>
       )}
       <div className="flex justify-between gap-3 border-t border-border pt-2 font-semibold"><span>Total (sem frete)</span><span className="whitespace-nowrap">{brl(t.net)}</span></div>

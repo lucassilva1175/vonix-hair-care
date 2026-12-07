@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "./env.server";
 import { cabecalhosDoBanco } from "./supabase-cabecalhos";
 import { situacaoDoPedido, type Aviso } from "./youshop-aviso";
-import { montarPainel, type Painel, type Filtro } from "./painel-metricas";
+import { arrumarPassos, montarPainel, type Painel, type Filtro } from "./painel-metricas";
 
 /** Banco da loja (Supabase do Lovable Cloud), tabelas de supabase/jornada.sql. Só o servidor lê e escreve. */
 export const jornadaEnabled = () => Boolean(env("SUPABASE_URL") && env("SUPABASE_SERVICE_ROLE_KEY"));
@@ -71,7 +71,22 @@ export async function apagarVisitante(visitante: string) {
 export async function apagarVencidos() {
   const limite = desde(DIAS_DE_GUARDA * 86_400_000);
   await rest(`jornada_passos?criado_em=lt.${limite}`, { method: "DELETE" });
-  await rest(`jornada_pedidos?atualizado_em=lt.${limite}`, { method: "DELETE" });
+  // Pedido pago fica para o contador de vendas, mas perde o código do visitante e o resumo do comprador.
+  await rest(`jornada_pedidos?atualizado_em=lt.${limite}&situacao=neq.pago`, { method: "DELETE" });
+  await rest(`jornada_pedidos?atualizado_em=lt.${limite}&situacao=eq.pago&or=(visitante.not.is.null,comprador.not.is.null)`, { method: "PATCH", body: JSON.stringify({ visitante: null, comprador: null }) });
+}
+
+/** Itens dos pedidos pagos desde a data (para somar ao número de vendidos). Só itens: nada de pessoa. */
+export async function lerPedidosPagosDesde(desdeISO: string): Promise<{ itens: Pedido["itens"] }[]> {
+  const todos: { itens: Pedido["itens"] }[] = [];
+  for (let pagina = 0; pagina < 20; pagina++) {
+    const lote = await rest<{ itens: Pedido["itens"] }[]>(
+      `jornada_pedidos?select=itens&situacao=eq.pago&valor=gte.10&criado_em=gte.${encodeURIComponent(new Date(desdeISO).toISOString())}&order=criado_em.asc&limit=1000&offset=${pagina * 1000}`,
+    );
+    todos.push(...lote);
+    if (lote.length < 1000) break;
+  }
+  return todos;
 }
 
 export const hashComprador = (chave: string, segredo: string) => createHmac("sha256", segredo).update(chave).digest("hex").slice(0, 32);
@@ -118,7 +133,7 @@ const semCodigo = ({ visitante: _v, ...p }: Passo): PassoNaTela => p;
 export async function lerVisitante(codigo: string): Promise<Visita | null> {
   const passos = await rest<Passo[]>(`jornada_passos?select=${COLUNAS}&visitante=eq.${codigo}&order=criado_em.asc&limit=300`);
   if (!passos.length) return null;
-  return { visitante: codigo.slice(0, 6), ultimo: passos.at(-1)!.criado_em ?? "", passos: passos.map(semCodigo) };
+  return { visitante: codigo.slice(0, 6), ultimo: passos.at(-1)!.criado_em ?? "", passos: arrumarPassos(passos).map(semCodigo) };
 }
 
 export async function lerJornada(dias: number): Promise<{ pedidos: PedidoNaTela[]; visitas: Visita[] }> {
@@ -154,13 +169,13 @@ export async function lerJornada(dias: number): Promise<{ pedidos: PedidoNaTela[
       ...p,
       ligado: Boolean(visitante),
       primeiraCompra: comprador ? !pagos.some((x) => x.comprador === comprador && x.pedido !== p.pedido && x.criado_em < p.criado_em) : null,
-      passos: doPedido.filter((s) => s.pedido === p.pedido || (visitante && !s.pedido && s.visitante === visitante)).map(semCodigo),
+      passos: arrumarPassos(doPedido.filter((s) => s.pedido === p.pedido || (visitante && !s.pedido && s.visitante === visitante))).map(semCodigo),
     })),
     visitas: [...visitas.entries()].slice(0, 50).map(([visitante, lista]) => ({
       // Só o começo do código vai para a tela.
       visitante: visitante.slice(0, 6),
       ultimo: lista[0]!.criado_em ?? "",
-      passos: lista.map(semCodigo).reverse(),
+      passos: arrumarPassos(lista).map(semCodigo),
     })),
   };
 }

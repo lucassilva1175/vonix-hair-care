@@ -1,21 +1,18 @@
-import { SOLD } from "@/lib/sales";
+import { periodoVendas, vendidosVisiveis } from "@/lib/sales";
 import type { Product } from "@/lib/store";
 
 /**
  * Prova social em texto, UMA por produto, falando com dona de salão (dor -> solução).
  * Regras (Guia de persuasão da Vonix): só fato do cadastro/rótulo, número de vendas só do relatório (vendas.json),
- * nada de depoimento inventado, nada de "garantido", "100%" ou "cura". "Mais vendida em SP e MG" é informação do dono (24/11/2026).
+ * nada de depoimento inventado, nada de "garantido", "100%" ou "cura". Sem selo de "mais vendida": não há prova.
  */
 export type Prova = { dor: string; solucao: string; pontos: string[]; selo?: string };
 
-const MAIS_VENDIDA_SP_MG = "Mais vendida em São Paulo e Minas Gerais";
-
 export const PROVAS: Record<string, Prova> = {
   "progressiva-fio-de-luz": {
-    selo: MAIS_VENDIDA_SP_MG,
     dor: "Cliente que sai do salão e volta reclamando do resultado custa caro: retrabalho, tempo perdido e indicação que não vem.",
-    solucao: "A Fio de Luz é a progressiva que as donas de salão de São Paulo e Minas Gerais mais pedem. Desliza na aplicação, alinha os fios e deixa o brilho que a cliente mostra para as amigas.",
-    pontos: ["Desliza na aplicação: menos esforço da sua equipe", "Realinha, reduz o volume e finaliza com brilho", "Toque macio no resultado", "Vários influenciadores já usam e mostram em vídeo", "Use com o Shampoo Fio de Luz Anti Resíduo: o primeiro passo certo"],
+    solucao: "A Fio de Luz desliza na aplicação, alinha os fios e deixa o brilho que a cliente mostra para as amigas.",
+    pontos: ["Desliza na aplicação: menos esforço da sua equipe", "Realinha, reduz o volume e finaliza com brilho", "Toque macio no resultado", "Use com o Shampoo Fio de Luz Anti Resíduo: o primeiro passo certo"],
   },
   "progressiva-diamond": {
     dor: "Cabelo poroso é o que mais dá dor de cabeça: absorve irregular e o resultado não fica parelho.",
@@ -34,13 +31,13 @@ export const PROVAS: Record<string, Prova> = {
   },
   "botox-vonix": {
     dor: "Botox que pesa, que não controla o frizz ou que deixa cheiro forte afasta a cliente do serviço.",
-    solucao: "O Botox Vonix é o que o salão pede de novo: reduz o volume, controla o frizz e entrega maciez e brilho, em fórmula apresentada sem formol e derivados.",
-    pontos: ["Controle de volume e frizz", "Maciez e brilho no acabamento", "Apresentação sem formol e derivados", "Vários influenciadores já usam e mostram em vídeo", "Pote de 1 kg: rende vários atendimentos"],
+    solucao: "O Botox Vonix é o que o salão pede de novo: reduz o volume, controla o frizz e entrega maciez e brilho.",
+    pontos: ["Controle de volume e frizz", "Maciez e brilho no acabamento", "Pote de 1 kg: rende vários atendimentos"],
   },
   "botox-vonix-matizador": {
     dor: "Fazer botox e depois matizar é dois passos, mais tempo de cadeira e mais custo.",
-    solucao: "O Botox Vonix Matizador alinha e matiza fios claros no mesmo passo, com pigmentação azul e violeta, em base declarada sem formol.",
-    pontos: ["Alinha e ajusta reflexos juntos", "Base declarada sem formol", "Faça o teste de mecha antes da aplicação completa", "Pote de 1 kg"],
+    solucao: "O Botox Vonix Matizador alinha e matiza fios claros no mesmo passo, com pigmentação azul e violeta.",
+    pontos: ["Alinha e ajusta reflexos juntos", "Faça o teste de mecha antes da aplicação completa", "Pote de 1 kg"],
   },
   "botox-line": {
     dor: "Você quer um botox de redução de volume com bom custo para o dia a dia do salão.",
@@ -104,10 +101,10 @@ export type ProvaView = Prova & { nome: string; quantidade: string; vendidos: nu
 export function provaDe(p: Product): ProvaView {
   const base = PROVAS[p.slug];
   const cat = POR_CATEGORIA[p.slug.startsWith("combo-") ? "kits" : p.category] ?? POR_CATEGORIA["quimica"]!;
-  const vendidos = SOLD[p.slug] ?? 0;
+  const vendidos = vendidosVisiveis(p.slug);
   const quantidade = p.variants.map((v) => v.label).join(" ou ");
-  const pontos = base?.pontos ?? [p.short, `Quantidade: ${quantidade}`, "Frete grátis em SP e MG", "Pix com 5% OFF nos combos e nos produtos sem outra oferta"];
+  const pontos = base?.pontos ?? [p.short, `Quantidade: ${quantidade}`, "Frete grátis acima de R$ 180", "Pix com 5% OFF nos combos e nos produtos sem outra oferta"];
   const prova: Prova = base ?? { dor: cat.dor, solucao: cat.solucao, pontos };
-  const selo = base?.selo ?? (vendidos >= 10 ? `${vendidos} unidades vendidas` : undefined);
+  const selo = base?.selo ?? (vendidos >= 10 ? `${vendidos} unidades vendidas · ${periodoVendas()}` : undefined);
   return { ...prova, ...(selo ? { selo } : {}), nome: p.name, quantidade, vendidos };
 }

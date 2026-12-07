@@ -73,6 +73,22 @@
   ]
  },
  {
+  "id": "fio-5",
+  "src": "/provas/fio-5.mp4",
+  "poster": "/provas/fio-5.jpg",
+  "slugs": [
+   "progressiva-fio-de-luz"
+  ]
+ },
+ {
+  "id": "fio-6",
+  "src": "/provas/fio-6.mp4",
+  "poster": "/provas/fio-6.jpg",
+  "slugs": [
+   "progressiva-fio-de-luz"
+  ]
+ },
+ {
   "id": "plex",
   "src": "/provas/plex.mp4",
   "poster": "/provas/plex.jpg",

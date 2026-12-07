@@ -10,6 +10,6 @@ describe("banner de frete do checkout", () => {
     render(<CheckoutBanner />);
     const banner = screen.getByTestId("banner-frete-checkout");
     expect(banner.querySelector("img")?.getAttribute("src")).toBe("/images/banners/checkout-frete.webp");
-    expect(banner.textContent).toBe("R$ 250,00");
+    expect(banner.textContent).toBe("R$ 180,00");
   });
 });

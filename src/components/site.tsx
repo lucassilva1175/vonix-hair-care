@@ -1,3 +1,4 @@
+import { PAGINAS_ANUNCIO, useRolou } from "@/lib/paginas-anuncio";
 import { thumb, webp } from "@/lib/images";
 import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { ArrowLeft, Barcode, ChevronLeft, ChevronRight, CreditCard, Facebook, Heart, Star, House, Instagram, Menu, QrCode, Scissors, Search, ShieldCheck, ShoppingBag, ShoppingCart, Truck, User, X, Sparkles } from "lucide-react";
@@ -10,7 +11,8 @@ import { DIRECT_BUY_FROM_PRODUCT, rememberYouShopCampaign, useYouShopCheckout } 
 import { BfPopup } from "@/components/bf-popup";
 import { CartDrawer } from "@/components/cart-drawer";
 import { reviewsFor } from "@/components/reviews";
-import { soldFor } from "@/lib/sales";
+import { periodoVendas, vendidosVisiveis } from "@/lib/sales";
+import { useVendidosDoSite } from "@/lib/use-vendidos";
 import { useVisitorSummary } from "@/lib/review-summary";
 import { PaymentLogos } from "@/components/payment-logos";
 import { toItem, track } from "@/lib/analytics";
@@ -33,7 +35,7 @@ import {
   type Audience,
   type Product,
 } from "@/lib/store";
-import { FREE_SHIPPING_MIN, FREE_SHIPPING_STATES_LABEL } from "@/lib/free-shipping-region";
+import { FREE_SHIPPING_MIN } from "@/lib/free-shipping-region";
 
 export const LOGO = logoUrl;
 
@@ -63,7 +65,7 @@ function GoldLogo({ className = "h-12" }: { className?: string }) {
 
 const MARQUEE = [
   "SITE FEITO PARA CABELEIREIRAS E DONAS DE SALÃO · COMBOS: 5% OFF + 5% NO PIX",
-  "FRETE GRÁTIS EM SP E MG · ENTREGAMOS PARA TODO O BRASIL",
+  "FRETE GRÁTIS ACIMA DE R$ 180 · DEMAIS COMPRAS R$ 15 PARA TODO O BRASIL",
   "CARTÃO EM ATÉ 3X SEM JUROS",
   "PIX COM 5% OFF NOS ITENS SEM OUTRA OFERTA",
 ];
@@ -160,7 +162,7 @@ export function SecuritySeal({ dark = false }: { dark?: boolean }) {
 /** Reassurance strip: only conditions the store already advertises. */
 export function Benefits() {
   const items = [
-    { Icon: Truck, title: "Todo o Brasil", text: "frete grátis em SP e MG" },
+    { Icon: Truck, title: "Todo o Brasil", text: "grátis acima de R$ 180 · demais R$ 15" },
     { Icon: CreditCard, title: "Cartão de crédito", text: "até 3x sem juros" },
     { Icon: QrCode, title: "Pix com 5% OFF", text: "nos itens sem outra oferta" },
     { Icon: ShieldCheck, title: "Compra segura", text: "seus dados protegidos" },
@@ -269,6 +271,9 @@ export function Shell({ children, onBack, compactCheckout = false, semTopo = fal
   const path = useLocation().pathname;
   const router = useRouter();
   const whatsappRef = useNaoCobrirCompra(path);
+  const rolou = useRolou();
+  // Páginas dos anúncios no celular: o WhatsApp só aparece depois de rolar.
+  const zapEspera = !rolou && path.startsWith("/produto/") && path.slice("/produto/".length) in PAGINAS_ANUNCIO;
   // No formulário "Falar com a Vonix" o WhatsApp só abre depois das perguntas, então o botão flutuante some.
   const hideWhatsApp = path === "/falar-com-a-vonix";
   const isProduct = path.startsWith("/produto/");
@@ -457,7 +462,7 @@ export function Shell({ children, onBack, compactCheckout = false, semTopo = fal
           rel="noreferrer"
           aria-label="Falar no WhatsApp"
           ref={whatsappRef}
-          className={`fixed right-4 z-40 grid ${path === "/checkout" ? "bottom-36 lg:bottom-5" : zapAcima ? "bottom-24 lg:bottom-5" : "bottom-5"} h-14 w-14 place-items-center rounded-full bg-whatsapp text-whatsapp-foreground shadow-lg`}
+          className={`fixed right-4 z-40 mb-[var(--aviso,0px)] grid ${zapEspera ? "max-lg:hidden" : ""} ${path === "/checkout" ? "bottom-36 lg:bottom-5" : zapAcima ? "bottom-24 lg:bottom-5" : "bottom-5"} h-14 w-14 place-items-center rounded-full bg-whatsapp text-whatsapp-foreground shadow-lg`}
         >
           <WhatsAppIcon className="h-8 w-8" />
         </a>
@@ -473,7 +478,7 @@ function Footer() {
         <span>Entregamos para todo o Brasil</span>
         <span>Compra 100% segura</span>
         <span>Cartão em até 3x sem juros</span>
-        <span>Frete grátis para {FREE_SHIPPING_STATES_LABEL} · demais estados acima de {brl(FREE_SHIPPING_MIN).replace(",00", "")}</span>
+        <span>Frete grátis acima de {brl(FREE_SHIPPING_MIN).replace(",00", "")} · demais compras R$ 15 para todo o Brasil</span>
       </div>
       <div className="container-site grid gap-8 py-8 text-body sm:grid-cols-4">
         <div>
@@ -555,12 +560,13 @@ export function PriceBlock({ price, compare, big }: { price: number; compare?: n
  * A product with no reviews yet shows the five empty stars, never an invented score.
  */
 /** Decisão do dono (25/11/2026): as páginas mostram só a quantidade de vendidos; as estrelas ficam desligadas até haver avaliações suficientes. */
-const SHOW_STARS = false;
+const SHOW_STARS = true;
 const NO_STARS = new Set<string>();
 
-export function Stars({ slug, big = false, hideEmpty = false }: { slug: string; big?: boolean; hideEmpty?: boolean }) {
+export function Stars({ slug, big = false, hideEmpty = false, compact = false }: { slug: string; big?: boolean; hideEmpty?: boolean; compact?: boolean }) {
   const list = reviewsFor(slug);
-  const sold = soldFor(slug);
+  useVendidosDoSite();
+  const sold = vendidosVisiveis(slug);
   // Clientes (reviews.json) + avaliações de visitantes já aprovadas (banco): as duas contam para a nota.
   const vis = useVisitorSummary()[slug];
   const count = list.length + (vis?.[0] ?? 0);
@@ -577,9 +583,24 @@ export function Stars({ slug, big = false, hideEmpty = false }: { slug: string; 
   // Nos cards, produto sem nota não mostra as cinco estrelas vazias (parecem "ninguém gostou"); fica só o número de vendidos.
   // Produtos em que a loja prefere não exibir a nota em estrelas (só o número de vendidos).
   const noRating = NO_STARS.has(slug);
-  const showStars = SHOW_STARS && !noRating && (count > 0 || !hideEmpty);
+  const showStars = SHOW_STARS && !noRating && count > 0;
+  // Card: uma estrela só, com a nota e o total ("⭐ 4,5 (4)"). Média 5,0 não aparece: fica "⭐ (4)". "Vendidos" em linha separada, sem datas.
+  if (compact) {
+    const nota = avg > 0 && label !== "5,0" ? `${label} ` : "";
+    return (
+      <div className="min-h-[1.25rem] text-small leading-tight" data-testid="card-avaliacao">
+        {showStars && (
+          <div className="flex items-center gap-1" aria-label={`${count} ${count === 1 ? "avaliação" : "avaliações"}`}>
+            <Star className="h-3.5 w-3.5 shrink-0 fill-[#e9b01f] text-[#e9b01f]" strokeWidth={1.6} aria-hidden="true" />
+            <span className="font-semibold">{nota}<span className="font-normal text-muted-foreground">({count})</span></span>
+          </div>
+        )}
+        {sold > 0 && <div className="text-muted-foreground" data-testid="card-vendidos">{sold} {sold === 1 ? "vendido" : "vendidos"}</div>}
+      </div>
+    );
+  }
   return (
-    <div className="flex min-h-[1.25rem] items-center gap-2 text-small" role="img" aria-label={count ? `Nota ${label} de 5` : "Ainda sem avaliações"}>
+    <div className="flex min-h-[1.25rem] items-center gap-2 text-small" role="img" aria-label={count ? `${count} ${count === 1 ? "avaliação" : "avaliações"} de 5 estrelas` : "Ainda sem avaliações"}>
       {showStars && (
         <span className="relative inline-block text-[#d4a22f]" aria-hidden="true">
           {five(false)}
@@ -590,8 +611,8 @@ export function Stars({ slug, big = false, hideEmpty = false }: { slug: string; 
           )}
         </span>
       )}
-      {SHOW_STARS && count > 0 && !noRating && <b className="text-body">{label}</b>}
-      {sold > 0 && <span className="text-muted-foreground">{showStars ? "· " : ""}{sold} {sold === 1 ? "vendido" : "vendidos"}</span>}
+      {SHOW_STARS && count > 0 && !noRating && <span className="text-muted-foreground">{count} {count === 1 ? "avaliação" : "avaliações"} {list.length > 0 && list.every((r) => r.author.includes("Shopee")) ? "na Shopee" : "no site"}</span>}
+      {sold > 0 && <span className="text-muted-foreground">{showStars ? "· " : ""}{sold} {sold === 1 ? "vendido" : "vendidos"} · {periodoVendas()}</span>}
     </div>
   );
 }
@@ -643,15 +664,20 @@ export function ProductCard({ p }: { p: Product }) {
         <Link to="/produto/$slug" params={{ slug: p.slug }} className="line-clamp-2 min-h-[2.4rem] text-[14px] font-bold leading-tight after:absolute after:inset-0 after:z-[1] after:content-[''] hover:underline">
           {p.name}
         </Link>
-        {sizes && <div className="mt-0.5 text-[12px] text-[#505052]" data-testid="card-peso">{sizes}</div>}
-        <div className="mt-1"><Stars slug={p.slug} hideEmpty /></div>
+        {(p.short || sizes) && (
+          <div className="mt-0.5 flex min-w-0 gap-1 text-[12px] leading-snug text-[#505052]" data-testid="card-peso">
+            {p.short && <span className="min-w-0 truncate">{p.short.replace(/\.$/, "")}</span>}
+            {sizes && <span className="shrink-0">{p.short ? "· " : ""}{sizes}</span>}
+          </div>
+        )}
+        <div className="mt-1"><Stars slug={p.slug} hideEmpty compact /></div>
         <div className="mt-1.5 flex min-h-[22px] flex-wrap items-center gap-1">
           {comboOff > 0 && <span className="rounded bg-[#e7fbfa] px-1 py-px text-[12px] font-semibold text-[#007979]">{comboOff}% OFF no combo + 5% no Pix</span>}
           {comboOff === 0 && pricing.pix < pricing.price && (
             <span className="rounded bg-[#e7fbfa] px-1 py-px text-[12px] font-semibold text-[#007979]">5% OFF no Pix</span>
           )}
           <span className="inline-flex items-center gap-1 rounded bg-muted px-1 py-px text-[12px] font-semibold">
-            <Truck className="h-3 w-3" aria-hidden="true" /> Frete grátis SP/MG
+            <Truck className="h-3 w-3" aria-hidden="true" /> Frete grátis acima de R$ 180
           </span>
         </div>
         <div className="mt-1.5 leading-tight">

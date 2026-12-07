@@ -70,8 +70,8 @@ describe("C156 public source-linked media release", () => {
     expect(
       storefrontProof.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(storefrontProof).toHaveTextContent("128 unidades vendidas");
-    expect(storefrontProof).toHaveTextContent("58 unidades vendidas");
+    expect(storefrontProof).toHaveTextContent("9 unidades vendidas");
+    expect(storefrontProof).toHaveTextContent("7 unidades vendidas");
     expect(screen.queryByTestId("affiliate-c156-source-preview")).not.toBeInTheDocument();
     const simulator = screen.getByTestId("vonix-c69-optional-simulator") as HTMLDetailsElement;
     const simulatorLink = screen.getByRole("link", { name: "Simular comissão" });
@@ -132,9 +132,9 @@ describe("C156 public source-linked media release", () => {
     expect(within(videos).getAllByRole("link")).toHaveLength(6);
     expect(videos.querySelectorAll("img")).toHaveLength(6);
     expect(within(videos).getByTestId("affiliate-c157-video-count")).toHaveTextContent(
-      "Mostrando 6 de 6 linhas. 17 vínculos de vídeos no resultado; 6 na vitrine atual.",
+      "Mostrando 6 de 6 linhas. 19 vínculos de vídeos no resultado; 6 na vitrine atual.",
     );
-    expect(videos).toHaveTextContent("6 vídeos associados");
+    expect(videos).toHaveTextContent("8 vídeos associados");
     expect(
       within(videos)
         .getAllByRole("article")
@@ -194,7 +194,7 @@ describe("C156 public source-linked media release", () => {
     expect(videos.querySelectorAll("img")).toHaveLength(14);
     expect(videos).toHaveTextContent("1 vídeo associado");
     expect(within(videos).getByTestId("affiliate-c157-video-count")).toHaveTextContent(
-      "Mostrando 14 de 14 linhas. 28 vínculos",
+      "Mostrando 14 de 14 linhas. 30 vínculos",
     );
     expect(videos.querySelector('a[href="/produto/plex-vonix"]')).toBeNull();
     expect(
@@ -246,7 +246,7 @@ describe("C156 public source-linked media release", () => {
     const teaser = screen.getByTestId("affiliate-c156-source-teaser");
     const planner = screen.getByTestId("affiliate-editorial-planner");
     const link = within(teaser).getByRole("link", {
-      name: /Planejar conteúdo com Botox Vonix sem formol/,
+      name: /Planejar conteúdo com Botox Vonix/,
     });
     expect(link).toHaveAttribute("href", "#planejamento-criativo");
     fireEvent.click(link, { ctrlKey: true });
@@ -264,7 +264,7 @@ describe("C156 public source-linked media release", () => {
     expect(within(planner).getByLabelText("Meu estilo")).toHaveValue("rotina");
     fireEvent.click(
       within(suggestion).getByRole("button", {
-        name: /Salvar Botox Vonix sem formol como referência/,
+        name: /Salvar Botox Vonix como referência/,
       }),
     );
     expect(
@@ -336,9 +336,9 @@ describe("C156 public source-linked media release", () => {
     const items = within(section).getAllByRole("link", { hidden: true });
     expect(items).toHaveLength(3);
     for (const [slug, units] of [
-      ["progressiva-fio-de-luz", "128"],
-      ["shampoo-fio-de-luz-anti-residuo", "75"],
-      ["botox-vonix", "58"],
+      ["progressiva-fio-de-luz", "9"],
+      ["shampoo-fio-de-luz-anti-residuo", "6"],
+      ["botox-vonix", "7"],
     ] as const) {
       const source = items.find((item) => item.getAttribute("href") === "/produto/" + slug);
       expect(source).toHaveTextContent(units);

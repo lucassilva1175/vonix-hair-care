@@ -4,6 +4,7 @@ import { FaqSection } from "@/components/faq";
 import { FAQ_LOJA } from "@/lib/faq";
 import { ProvaSocial } from "@/components/prova-social";
 import { QuemUsa } from "@/components/quem-usa";
+import { QuemJaUsou } from "@/components/quem-ja-usou";
 import { Grid, Shell } from "@/components/site";
 import { SITE_URL, bySales, forAudience, homeBestSellers, products, useAudience, vitrine } from "@/lib/store";
 import { HomeGiftBanner } from "@/components/home-gift-banner";
@@ -12,9 +13,9 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Vonix Hair — Cosméticos Capilares Profissionais" },
-      { name: "description", content: "Site feito para cabeleireiras e donas de salão: progressivas, botox e combos profissionais. Fio de Luz, a mais vendida em São Paulo e Minas Gerais. Cartão em até 3x sem juros e frete grátis em SP e MG." },
+      { name: "description", content: "Site feito para cabeleireiras e donas de salão: progressivas, botox e combos profissionais. Cartão em até 3x sem juros e frete grátis acima de R$ 180." },
       { property: "og:title", content: "Vonix Hair — Cosméticos Capilares Profissionais" },
-      { property: "og:description", content: "Para donas de salão de todo o Brasil. Cartão em até 3x sem juros e frete grátis em SP e MG." },
+      { property: "og:description", content: "Para donas de salão de todo o Brasil. Cartão em até 3x sem juros e frete grátis acima de R$ 180." },
       { property: "og:url", content: SITE_URL },
       { property: "og:image", content: `${SITE_URL}/og-vonix.jpg` },
       { name: "twitter:image", content: `${SITE_URL}/og-vonix.jpg` },
@@ -69,7 +70,7 @@ function Home() {
       {/* 1) O que mais vende, logo abaixo da oferta principal */}
       <section className="mt-12 bg-muted py-10" data-testid="home-vitrine-escura">
         <div className="container-site">
-          <Title a="Mais pedidos pelas" b="donas de salão" to={{ secao: "mais-vendidos" }} />
+          <Title a="Destaques para" b="donas de salão" to={{ secao: "mais-vendidos" }} />
           <Grid carousel items={bestSellers} />
         </div>
       </section>
@@ -90,7 +91,7 @@ function Home() {
         <div className="flex flex-col items-start gap-4 rounded-2xl border border-border bg-muted p-6 md:flex-row md:items-center md:justify-between md:p-8">
           <div className="max-w-xl">
             <h2 className="font-display text-h2">Monte o kit de progressiva do seu salão</h2>
-            <p className="mt-2 text-body text-muted-foreground">Escolha a progressiva, o shampoo anti-resíduo, o defrizante e o perfume, na quantidade que o seu salão precisa. Tudo em um só pedido, com frete grátis em SP e MG.</p>
+            <p className="mt-2 text-body text-muted-foreground">Escolha a progressiva, o shampoo anti-resíduo, o defrizante e o perfume, na quantidade que o seu salão precisa. Tudo em um só pedido, com frete grátis acima de R$ 180.</p>
           </div>
           <Link to="/monte-seu-combo" search={{ cat: "quimica" }} className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-foreground px-6 font-medium text-background">
             Montar meu kit <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -118,7 +119,7 @@ function Home() {
       {avulsos.length > 0 && (
         <section className="container-site mt-16" data-testid="home-avulsos">
           <Title a="Avulsos dos" b="Kits" to={{ tiposProduto: "Avulsos" }} />
-          <p className="-mt-4 mb-4 text-body text-muted-foreground">Unidades dos kits vendidas separadas. Frete grátis em SP e MG.</p>
+          <p className="-mt-4 mb-4 text-body text-muted-foreground">Unidades dos kits vendidas separadas. Frete grátis acima de R$ 180 e R$ 15 nas demais compras, para todo o Brasil.</p>
           <Grid carousel items={avulsos} />
           <div className="mt-6 text-center">
             <Link to="/loja" className="inline-flex items-center gap-2 rounded-full border border-foreground px-6 py-2.5 text-body">
@@ -143,6 +144,7 @@ function Home() {
         <div className="grid gap-4 md:grid-cols-2">
           {provas.map((p) => <ProvaSocial key={p.slug} p={p} link />)}
         </div>
+        <QuemJaUsou grupo="marca" className="mt-12" />
         <QuemUsa className="mt-12" />
       </section>
 

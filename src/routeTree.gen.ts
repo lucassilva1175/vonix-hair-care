@@ -21,6 +21,7 @@ import { Route as ConsultarCandidaturaRouteImport } from './routes/consultar-can
 import { Route as ContaRouteImport } from './routes/conta'
 import { Route as EsquentaBlackFridayRouteImport } from './routes/esquenta-black-friday'
 import { Route as FalarComAVonixRouteImport } from './routes/falar-com-a-vonix'
+import { Route as FaqRouteImport } from './routes/faq'
 import { Route as FavoritosRouteImport } from './routes/favoritos'
 import { Route as JornadaRouteImport } from './routes/jornada'
 import { Route as LojaRouteImport } from './routes/loja'
@@ -32,9 +33,11 @@ import { Route as AdminAfiliadasRouteImport } from './routes/admin.afiliadas'
 import { Route as ProdutoSlugRouteImport } from './routes/produto.$slug'
 import { Route as ApiInternalAffiliateMailWorkerRouteImport } from './routes/api.internal.affiliate-mail-worker'
 import { Route as ApiPublicAppmaxWebhookRouteImport } from './routes/api.public.appmax-webhook'
+import { Route as ApiPublicCheckoutContatoRouteImport } from './routes/api.public.checkout-contato'
 import { Route as ApiPublicJornadaRouteImport } from './routes/api.public.jornada'
 import { Route as ApiPublicMetaCatalogRouteImport } from './routes/api.public.meta-catalog'
 import { Route as ApiPublicMetaEventRouteImport } from './routes/api.public.meta-event'
+import { Route as ApiPublicVendidosRouteImport } from './routes/api.public.vendidos'
 import { Route as ApiPublicYoushopWebhookRouteImport } from './routes/api.public.youshop-webhook'
 import { Route as ApiPublicBlingCallbackRouteImport } from './routes/api.public.bling.callback'
 
@@ -98,6 +101,11 @@ const FalarComAVonixRoute = FalarComAVonixRouteImport.update({
   path: '/falar-com-a-vonix',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FaqRoute = FaqRouteImport.update({
+  id: '/faq',
+  path: '/faq',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FavoritosRoute = FavoritosRouteImport.update({
   id: '/favoritos',
   path: '/favoritos',
@@ -154,6 +162,12 @@ const ApiPublicAppmaxWebhookRoute = ApiPublicAppmaxWebhookRouteImport.update({
   path: '/api/public/appmax-webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCheckoutContatoRoute =
+  ApiPublicCheckoutContatoRouteImport.update({
+    id: '/api/public/checkout-contato',
+    path: '/api/public/checkout-contato',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJornadaRoute = ApiPublicJornadaRouteImport.update({
   id: '/api/public/jornada',
   path: '/api/public/jornada',
@@ -167,6 +181,11 @@ const ApiPublicMetaCatalogRoute = ApiPublicMetaCatalogRouteImport.update({
 const ApiPublicMetaEventRoute = ApiPublicMetaEventRouteImport.update({
   id: '/api/public/meta-event',
   path: '/api/public/meta-event',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicVendidosRoute = ApiPublicVendidosRouteImport.update({
+  id: '/api/public/vendidos',
+  path: '/api/public/vendidos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicYoushopWebhookRoute = ApiPublicYoushopWebhookRouteImport.update({
@@ -193,6 +212,7 @@ export interface FileRoutesByFullPath {
   '/conta': typeof ContaRoute
   '/esquenta-black-friday': typeof EsquentaBlackFridayRoute
   '/falar-com-a-vonix': typeof FalarComAVonixRoute
+  '/faq': typeof FaqRoute
   '/favoritos': typeof FavoritosRoute
   '/jornada': typeof JornadaRoute
   '/loja': typeof LojaRoute
@@ -204,9 +224,11 @@ export interface FileRoutesByFullPath {
   '/produto/$slug': typeof ProdutoSlugRoute
   '/api/internal/affiliate-mail-worker': typeof ApiInternalAffiliateMailWorkerRoute
   '/api/public/appmax-webhook': typeof ApiPublicAppmaxWebhookRoute
+  '/api/public/checkout-contato': typeof ApiPublicCheckoutContatoRoute
   '/api/public/jornada': typeof ApiPublicJornadaRoute
   '/api/public/meta-catalog': typeof ApiPublicMetaCatalogRoute
   '/api/public/meta-event': typeof ApiPublicMetaEventRoute
+  '/api/public/vendidos': typeof ApiPublicVendidosRoute
   '/api/public/youshop-webhook': typeof ApiPublicYoushopWebhookRoute
   '/api/public/bling/callback': typeof ApiPublicBlingCallbackRoute
 }
@@ -223,6 +245,7 @@ export interface FileRoutesByTo {
   '/conta': typeof ContaRoute
   '/esquenta-black-friday': typeof EsquentaBlackFridayRoute
   '/falar-com-a-vonix': typeof FalarComAVonixRoute
+  '/faq': typeof FaqRoute
   '/favoritos': typeof FavoritosRoute
   '/jornada': typeof JornadaRoute
   '/loja': typeof LojaRoute
@@ -234,9 +257,11 @@ export interface FileRoutesByTo {
   '/produto/$slug': typeof ProdutoSlugRoute
   '/api/internal/affiliate-mail-worker': typeof ApiInternalAffiliateMailWorkerRoute
   '/api/public/appmax-webhook': typeof ApiPublicAppmaxWebhookRoute
+  '/api/public/checkout-contato': typeof ApiPublicCheckoutContatoRoute
   '/api/public/jornada': typeof ApiPublicJornadaRoute
   '/api/public/meta-catalog': typeof ApiPublicMetaCatalogRoute
   '/api/public/meta-event': typeof ApiPublicMetaEventRoute
+  '/api/public/vendidos': typeof ApiPublicVendidosRoute
   '/api/public/youshop-webhook': typeof ApiPublicYoushopWebhookRoute
   '/api/public/bling/callback': typeof ApiPublicBlingCallbackRoute
 }
@@ -254,6 +279,7 @@ export interface FileRoutesById {
   '/conta': typeof ContaRoute
   '/esquenta-black-friday': typeof EsquentaBlackFridayRoute
   '/falar-com-a-vonix': typeof FalarComAVonixRoute
+  '/faq': typeof FaqRoute
   '/favoritos': typeof FavoritosRoute
   '/jornada': typeof JornadaRoute
   '/loja': typeof LojaRoute
@@ -265,9 +291,11 @@ export interface FileRoutesById {
   '/produto/$slug': typeof ProdutoSlugRoute
   '/api/internal/affiliate-mail-worker': typeof ApiInternalAffiliateMailWorkerRoute
   '/api/public/appmax-webhook': typeof ApiPublicAppmaxWebhookRoute
+  '/api/public/checkout-contato': typeof ApiPublicCheckoutContatoRoute
   '/api/public/jornada': typeof ApiPublicJornadaRoute
   '/api/public/meta-catalog': typeof ApiPublicMetaCatalogRoute
   '/api/public/meta-event': typeof ApiPublicMetaEventRoute
+  '/api/public/vendidos': typeof ApiPublicVendidosRoute
   '/api/public/youshop-webhook': typeof ApiPublicYoushopWebhookRoute
   '/api/public/bling/callback': typeof ApiPublicBlingCallbackRoute
 }
@@ -286,6 +314,7 @@ export interface FileRouteTypes {
     | '/conta'
     | '/esquenta-black-friday'
     | '/falar-com-a-vonix'
+    | '/faq'
     | '/favoritos'
     | '/jornada'
     | '/loja'
@@ -297,9 +326,11 @@ export interface FileRouteTypes {
     | '/produto/$slug'
     | '/api/internal/affiliate-mail-worker'
     | '/api/public/appmax-webhook'
+    | '/api/public/checkout-contato'
     | '/api/public/jornada'
     | '/api/public/meta-catalog'
     | '/api/public/meta-event'
+    | '/api/public/vendidos'
     | '/api/public/youshop-webhook'
     | '/api/public/bling/callback'
   fileRoutesByTo: FileRoutesByTo
@@ -316,6 +347,7 @@ export interface FileRouteTypes {
     | '/conta'
     | '/esquenta-black-friday'
     | '/falar-com-a-vonix'
+    | '/faq'
     | '/favoritos'
     | '/jornada'
     | '/loja'
@@ -327,9 +359,11 @@ export interface FileRouteTypes {
     | '/produto/$slug'
     | '/api/internal/affiliate-mail-worker'
     | '/api/public/appmax-webhook'
+    | '/api/public/checkout-contato'
     | '/api/public/jornada'
     | '/api/public/meta-catalog'
     | '/api/public/meta-event'
+    | '/api/public/vendidos'
     | '/api/public/youshop-webhook'
     | '/api/public/bling/callback'
   id:
@@ -346,6 +380,7 @@ export interface FileRouteTypes {
     | '/conta'
     | '/esquenta-black-friday'
     | '/falar-com-a-vonix'
+    | '/faq'
     | '/favoritos'
     | '/jornada'
     | '/loja'
@@ -357,9 +392,11 @@ export interface FileRouteTypes {
     | '/produto/$slug'
     | '/api/internal/affiliate-mail-worker'
     | '/api/public/appmax-webhook'
+    | '/api/public/checkout-contato'
     | '/api/public/jornada'
     | '/api/public/meta-catalog'
     | '/api/public/meta-event'
+    | '/api/public/vendidos'
     | '/api/public/youshop-webhook'
     | '/api/public/bling/callback'
   fileRoutesById: FileRoutesById
@@ -377,6 +414,7 @@ export interface RootRouteChildren {
   ContaRoute: typeof ContaRoute
   EsquentaBlackFridayRoute: typeof EsquentaBlackFridayRoute
   FalarComAVonixRoute: typeof FalarComAVonixRoute
+  FaqRoute: typeof FaqRoute
   FavoritosRoute: typeof FavoritosRoute
   JornadaRoute: typeof JornadaRoute
   LojaRoute: typeof LojaRoute
@@ -388,9 +426,11 @@ export interface RootRouteChildren {
   ProdutoSlugRoute: typeof ProdutoSlugRoute
   ApiInternalAffiliateMailWorkerRoute: typeof ApiInternalAffiliateMailWorkerRoute
   ApiPublicAppmaxWebhookRoute: typeof ApiPublicAppmaxWebhookRoute
+  ApiPublicCheckoutContatoRoute: typeof ApiPublicCheckoutContatoRoute
   ApiPublicJornadaRoute: typeof ApiPublicJornadaRoute
   ApiPublicMetaCatalogRoute: typeof ApiPublicMetaCatalogRoute
   ApiPublicMetaEventRoute: typeof ApiPublicMetaEventRoute
+  ApiPublicVendidosRoute: typeof ApiPublicVendidosRoute
   ApiPublicYoushopWebhookRoute: typeof ApiPublicYoushopWebhookRoute
   ApiPublicBlingCallbackRoute: typeof ApiPublicBlingCallbackRoute
 }
@@ -481,6 +521,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FalarComAVonixRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/faq': {
+      id: '/faq'
+      path: '/faq'
+      fullPath: '/faq'
+      preLoaderRoute: typeof FaqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/favoritos': {
       id: '/favoritos'
       path: '/favoritos'
@@ -558,6 +605,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAppmaxWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/checkout-contato': {
+      id: '/api/public/checkout-contato'
+      path: '/api/public/checkout-contato'
+      fullPath: '/api/public/checkout-contato'
+      preLoaderRoute: typeof ApiPublicCheckoutContatoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jornada': {
       id: '/api/public/jornada'
       path: '/api/public/jornada'
@@ -577,6 +631,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/meta-event'
       fullPath: '/api/public/meta-event'
       preLoaderRoute: typeof ApiPublicMetaEventRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/vendidos': {
+      id: '/api/public/vendidos'
+      path: '/api/public/vendidos'
+      fullPath: '/api/public/vendidos'
+      preLoaderRoute: typeof ApiPublicVendidosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/youshop-webhook': {
@@ -609,6 +670,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContaRoute: ContaRoute,
   EsquentaBlackFridayRoute: EsquentaBlackFridayRoute,
   FalarComAVonixRoute: FalarComAVonixRoute,
+  FaqRoute: FaqRoute,
   FavoritosRoute: FavoritosRoute,
   JornadaRoute: JornadaRoute,
   LojaRoute: LojaRoute,
@@ -620,9 +682,11 @@ const rootRouteChildren: RootRouteChildren = {
   ProdutoSlugRoute: ProdutoSlugRoute,
   ApiInternalAffiliateMailWorkerRoute: ApiInternalAffiliateMailWorkerRoute,
   ApiPublicAppmaxWebhookRoute: ApiPublicAppmaxWebhookRoute,
+  ApiPublicCheckoutContatoRoute: ApiPublicCheckoutContatoRoute,
   ApiPublicJornadaRoute: ApiPublicJornadaRoute,
   ApiPublicMetaCatalogRoute: ApiPublicMetaCatalogRoute,
   ApiPublicMetaEventRoute: ApiPublicMetaEventRoute,
+  ApiPublicVendidosRoute: ApiPublicVendidosRoute,
   ApiPublicYoushopWebhookRoute: ApiPublicYoushopWebhookRoute,
   ApiPublicBlingCallbackRoute: ApiPublicBlingCallbackRoute,
 }

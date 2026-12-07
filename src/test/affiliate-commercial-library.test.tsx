@@ -34,7 +34,7 @@ describe("Commercial library", () => {
       return links;
     };
     const links = revealRemaining();
-    expect(links[0]).toHaveTextContent("6 vídeos associados");
+    expect(links[0]).toHaveTextContent("8 vídeos associados");
     expect(section.innerHTML).not.toMatch(/<video|\/depoimentos\//);
     fireEvent.click(within(section).getByRole("button", { name: "Nome A–Z" }));
     const alphabetical = revealRemaining();
