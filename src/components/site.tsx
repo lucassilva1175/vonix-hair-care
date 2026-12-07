@@ -563,7 +563,7 @@ export function PriceBlock({ price, compare, big }: { price: number; compare?: n
 const SHOW_STARS = true;
 const NO_STARS = new Set<string>();
 
-export function Stars({ slug, big = false, hideEmpty = false }: { slug: string; big?: boolean; hideEmpty?: boolean }) {
+export function Stars({ slug, big = false, hideEmpty = false, compact = false }: { slug: string; big?: boolean; hideEmpty?: boolean; compact?: boolean }) {
   const list = reviewsFor(slug);
   useVendidosDoSite();
   const sold = vendidosVisiveis(slug);
@@ -584,6 +584,21 @@ export function Stars({ slug, big = false, hideEmpty = false }: { slug: string; 
   // Produtos em que a loja prefere não exibir a nota em estrelas (só o número de vendidos).
   const noRating = NO_STARS.has(slug);
   const showStars = SHOW_STARS && !noRating && count > 0;
+  // Card: uma estrela só, com a nota e o total ("⭐ 4,5 (4)"). Média 5,0 não aparece: fica "⭐ (4)". "Vendidos" em linha separada, sem datas.
+  if (compact) {
+    const nota = avg > 0 && label !== "5,0" ? `${label} ` : "";
+    return (
+      <div className="min-h-[1.25rem] text-small leading-tight" data-testid="card-avaliacao">
+        {showStars && (
+          <div className="flex items-center gap-1" aria-label={`${count} ${count === 1 ? "avaliação" : "avaliações"}`}>
+            <Star className="h-3.5 w-3.5 shrink-0 fill-[#e9b01f] text-[#e9b01f]" strokeWidth={1.6} aria-hidden="true" />
+            <span className="font-semibold">{nota}<span className="font-normal text-muted-foreground">({count})</span></span>
+          </div>
+        )}
+        {sold > 0 && <div className="text-muted-foreground" data-testid="card-vendidos">{sold} {sold === 1 ? "vendido" : "vendidos"}</div>}
+      </div>
+    );
+  }
   return (
     <div className="flex min-h-[1.25rem] items-center gap-2 text-small" role="img" aria-label={count ? `${count} ${count === 1 ? "avaliação" : "avaliações"} de 5 estrelas` : "Ainda sem avaliações"}>
       {showStars && (
@@ -649,8 +664,13 @@ export function ProductCard({ p }: { p: Product }) {
         <Link to="/produto/$slug" params={{ slug: p.slug }} className="line-clamp-2 min-h-[2.4rem] text-[14px] font-bold leading-tight after:absolute after:inset-0 after:z-[1] after:content-[''] hover:underline">
           {p.name}
         </Link>
-        {sizes && <div className="mt-0.5 text-[12px] text-[#505052]" data-testid="card-peso">{sizes}</div>}
-        <div className="mt-1"><Stars slug={p.slug} hideEmpty /></div>
+        {(p.short || sizes) && (
+          <div className="mt-0.5 flex min-w-0 gap-1 text-[12px] leading-snug text-[#505052]" data-testid="card-peso">
+            {p.short && <span className="min-w-0 truncate">{p.short.replace(/\.$/, "")}</span>}
+            {sizes && <span className="shrink-0">{p.short ? "· " : ""}{sizes}</span>}
+          </div>
+        )}
+        <div className="mt-1"><Stars slug={p.slug} hideEmpty compact /></div>
         <div className="mt-1.5 flex min-h-[22px] flex-wrap items-center gap-1">
           {comboOff > 0 && <span className="rounded bg-[#e7fbfa] px-1 py-px text-[12px] font-semibold text-[#007979]">{comboOff}% OFF no combo + 5% no Pix</span>}
           {comboOff === 0 && pricing.pix < pricing.price && (
