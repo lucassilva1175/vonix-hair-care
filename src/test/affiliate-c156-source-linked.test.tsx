@@ -132,9 +132,9 @@ describe("C156 public source-linked media release", () => {
     expect(within(videos).getAllByRole("link")).toHaveLength(6);
     expect(videos.querySelectorAll("img")).toHaveLength(6);
     expect(within(videos).getByTestId("affiliate-c157-video-count")).toHaveTextContent(
-      "6 linhas · 15 vínculos",
+      "6 linhas · 17 vínculos",
     );
-    expect(videos).toHaveTextContent("6 vídeos associados");
+    expect(videos).toHaveTextContent("8 vídeos associados");
     expect(videos).toHaveTextContent("1 vídeo associado");
     const videoLinks = within(videos).getAllByRole("link");
     for (const link of videoLinks) {
@@ -187,7 +187,7 @@ describe("C156 public source-linked media release", () => {
     expect(within(videos).getAllByRole("link")).toHaveLength(14);
     expect(videos.querySelectorAll("img")).toHaveLength(14);
     expect(within(videos).getByTestId("affiliate-c157-video-count")).toHaveTextContent(
-      "14 linhas · 28 vínculos",
+      "14 linhas · 30 vínculos",
     );
     expect(videos.querySelector('a[href="/produto/plex-vonix"]')).toBeNull();
     expect(
