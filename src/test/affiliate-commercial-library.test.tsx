@@ -20,7 +20,7 @@ describe("Commercial library", () => {
     fireEvent.click(within(section).getByRole("button", { name: "Mais vídeos" }));
     const links = within(section).getAllByRole("link");
     expect(new Set(links.map((l) => l.getAttribute("href")!.split("/").pop()))).toEqual(eligible);
-    expect(links[0]).toHaveTextContent("6 vídeos associados");
+    expect(links[0]).toHaveTextContent("8 vídeos associados");
     expect(section.innerHTML).not.toMatch(/<video|\/depoimentos\//);
     fireEvent.click(within(section).getByRole("button", { name: "Nome A–Z" }));
     expect(within(section).getAllByRole("link")).toHaveLength(eligible.size);

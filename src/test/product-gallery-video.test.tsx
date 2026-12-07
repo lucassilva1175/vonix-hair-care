@@ -62,8 +62,8 @@ describe("Fio de Luz: fotos e vídeos na mesma galeria", () => {
     expect(container.querySelector("video")).toHaveAttribute("src", ownVideos[1]!.src);
   });
 
-  it("inclui os seis vídeos específicos de Fio de Luz sem as duas cópias repetidas", () => {
-    expect(videos).toHaveLength(6);
+  it("inclui os oito vídeos específicos de Fio de Luz sem as duas cópias repetidas", () => {
+    expect(videos).toHaveLength(8);
     expect(videos.map((video) => video.id)).not.toContain("fio-4");
     expect(videos.map((video) => video.id)).not.toContain("ig-03");
     expect(videos.map((video) => video.src)).toContain("/provas/ig-26.mp4");
