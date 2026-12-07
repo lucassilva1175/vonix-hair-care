@@ -716,7 +716,14 @@ export function AffiliateApplicationPage({ sourceLinked = true }: { sourceLinked
           plannerAvailable={sourceLinked}
           onRecommend={(profile, slug) => setEditorialSuggestion({ profile, slug })}
         />
-        {sourceLinked && <AffiliateStarterWeek selection={starterSelection} recruitmentOpen={recruitment === "open"} onSafePreview={openSafePreview} onPlanProduct={(slug) => setEditorialSuggestion({ profile: "informacao", slug })} />}
+        {sourceLinked && (
+          <AffiliateStarterWeek
+            selection={starterSelection}
+            recruitmentOpen={recruitment === "open"}
+            onSafePreview={openSafePreview}
+            onPlanProduct={(slug) => setEditorialSuggestion({ profile: "informacao", slug })}
+          />
+        )}
         <AffiliateLandingFAQ recruitmentStatus={recruitment} onSafePreview={openSafePreview} />
         <AffiliateLandingOffer
           recruitmentStatus={recruitment}
