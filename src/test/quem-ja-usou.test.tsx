@@ -15,8 +15,11 @@ describe("Quem já usou", () => {
     fireEvent.click(screen.getByRole("button", { name: /ver mais/i }));
     expect(screen.getAllByRole("listitem")).toHaveLength(15);
   });
-  it("Fio de Luz mostra a nota real da Shopee", () => {
+  it("Fio de Luz não cita a Shopee no cabeçalho e marca a origem de cada texto", () => {
     render(<QuemJaUsou grupo="fio" />);
-    expect(screen.getByTestId("quem-ja-usou-shopee")).toHaveTextContent("2 avaliações de 5 estrelas da Progressiva na Shopee");
+    expect(screen.getByTestId("quem-ja-usou-shopee")).toHaveTextContent("Comentários de clientes da Progressiva Fio de Luz");
+    expect(screen.getByTestId("quem-ja-usou-shopee")).not.toHaveTextContent(/shopee/i);
+    expect(screen.getAllByText("Comentário no Facebook")).toHaveLength(2);
+    expect(screen.getAllByText(/Avaliação na Shopee/)).toHaveLength(1);
   });
 });

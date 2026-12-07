@@ -69,7 +69,6 @@ export const Route = createFileRoute("/produto/$slug")({
     const images = p.images.map((src) => (src.startsWith("http") ? src : `${SITE_URL}${src}`));
     const url = `${SITE_URL}/produto/${p.slug}`;
     const description = `${p.short || p.name} Frete grátis acima de R$ 180. Vonix Hair.`;
-    const rated = reviewsFor(p.slug);
     return {
       meta: [
         { title: `${p.name} — Vonix Hair` },
@@ -94,22 +93,11 @@ export const Route = createFileRoute("/produto/$slug")({
             image: images,
             sku: p.slug,
             brand: { "@type": "Brand", name: "Vonix Hair" },
-            ...(rated.length
-              ? {
-                  aggregateRating: {
-                    "@type": "AggregateRating",
-                    ratingValue: (rated.reduce((s, r) => s + r.rating, 0) / rated.length).toFixed(
-                      1,
-                    ),
-                    reviewCount: rated.length,
-                  },
-                }
-              : {}),
             offers: {
               "@type": "Offer",
               url,
               priceCurrency: "BRL",
-              price: p.variants[0].price.toFixed(2),
+              price: lineTotals(p.variants[0].price, 1, undefined, p.slug).net.toFixed(2),
               availability: "https://schema.org/InStock",
               itemCondition: "https://schema.org/NewCondition",
               hasMerchantReturnPolicy: {
