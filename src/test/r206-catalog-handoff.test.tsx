@@ -15,6 +15,10 @@ describe("R206 catalogue handoff", () => {
     const gallery = screen.getByTestId("affiliate-c161-combos");
     fireEvent.click(within(gallery).getByRole("button",{name:"Explorar novos combos"}));
     expect(within(gallery).getAllByText("Referência histórica · consulte disponibilidade").length).toBeGreaterThan(0);
+    const firstCombos = Array.from(gallery.querySelectorAll('a[href^="/produto/combo-"]')).slice(0,2);
+    expect(firstCombos).toHaveLength(2);
+    expect(firstCombos.every(link=>link.textContent?.includes("Na vitrine atual"))).toBe(true);
+    expect(new Set(firstCombos.map(link=>link.getAttribute("href")))).toEqual(new Set(vitrine.filter(p=>p.slug.startsWith("combo-")).map(p=>"/produto/"+p.slug)));
     fireEvent.click(within(gallery).getByRole("button",{name:"Somente vitrine atual"}));
     expect(within(gallery).queryByText("Referência histórica · consulte disponibilidade")).toBeNull();
     fireEvent.click(within(gallery).getByRole("button",{name:"Limpar todos os filtros"}));

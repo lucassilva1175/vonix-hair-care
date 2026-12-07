@@ -65,6 +65,8 @@ export function AffiliateCurrentCombos({
     (p) => p.slug.startsWith("combo-") && p.slug !== "combo-perfume-e-serum",
   );
   const ordered = [...combos].sort((a, b) => {
+    const availability = Number(currentSlugs.has(b.slug)) - Number(currentSlugs.has(a.slug));
+    if (availability) return availability;
     const rank = (slug: string) =>
       featured.includes(slug) ? featured.indexOf(slug) : featured.length;
     return rank(a.slug) - rank(b.slug);

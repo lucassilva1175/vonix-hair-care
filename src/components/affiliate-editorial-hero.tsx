@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { AffiliateProgramShare } from "@/components/affiliate-program-share";
 import { AffiliateApplyLink } from "@/components/affiliate-apply-link";
 import reviews from "@/data/reviews.json";
-import { vitrineCatalogo as vitrine } from "@/lib/store";
+import { vitrine } from "@/lib/store";
 
 export type RecruitmentStatus = "loading" | "open" | "limited" | "closed" | "unavailable";
 
@@ -61,17 +61,17 @@ type CatalogItem = {
 };
 const currentChoices = [
   {
-    slug: "combo-botox-vonix-nutri-repair",
+    slug: "combo-botox-vonix-anti-residuo",
     caption: "Combinação de cuidados",
     background: "bg-[var(--vx-paper)]",
   },
   {
-    slug: "combo-fio-de-luz-completo",
+    slug: "combo-fio-de-luz-shampoo-anti-residuo",
     caption: "Catálogo profissional",
     background: "bg-[var(--vx-paper)]",
   },
   {
-    slug: "combo-finalizacao-serum",
+    slug: "serum-argan",
     caption: "Finalização e apresentação",
     background: "bg-[var(--vx-paper)]",
   },
