@@ -45,7 +45,7 @@ export function AffiliateStarterProjectActions({ slug, completed, allowed, onRes
       {reading && <p role="status" className="mt-2 text-xs">Lendo arquivo local...</p>}
       {pending && <div className="mt-3 border-l-2 border-[var(--vx-accent)] pl-3">
         <p className="text-xs leading-relaxed text-[var(--vx-ink)]">Arquivo válido com {Object.values(pending.completed).reduce((sum, items) => sum + items.length, 0)} marcações. Restaurar substituirá as marcações atuais.</p>
-        <div className="mt-2 flex gap-2">
+        <div className="mt-2 flex flex-wrap gap-2">
           <button type="button" className={control} onClick={() => { onRestore(pending); setPending(null); setMessage("Progresso restaurado."); }}>Confirmar restauração</button>
           <button type="button" className={control} onClick={() => { setPending(null); setMessage("Restauração cancelada."); }}>Cancelar</button>
         </div>

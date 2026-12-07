@@ -6,6 +6,7 @@ import {
   CircleHelp,
   Film,
   PenLine,
+  PackageOpen,
   Search,
 } from "lucide-react";
 import { AffiliateApplyLink } from "@/components/affiliate-apply-link";
@@ -23,7 +24,7 @@ export function AffiliateJourneyNav({
   const open = status === "open";
   const links = [
     ...(sourceLinked
-      ? [{ href: "#avaliacoes-rapidas", label: "Avaliações de produtos", icon: BookOpen }]
+      ? [{ href: "#avaliacoes-rapidas", label: "Avaliações de produtos", icon: BookOpen }, { href: "#vitrine-afiliadas", label: "Produtos e combos", icon: PackageOpen }]
       : []),
     { href: "#catalogo-em-video", label: "Vídeos do catálogo", icon: Film },
     { href: "#ganhos", label: "Condições e ganhos", icon: Calculator },
