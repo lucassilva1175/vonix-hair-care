@@ -4,7 +4,7 @@ import type { FaqItem } from "@/lib/faq";
 /** Perguntas frequentes em sanfona (details/summary: funciona sem JavaScript e no celular). */
 export function FaqSection({ items, title = "Dúvidas frequentes", testId = "faq", nested = false }: { items: FaqItem[]; title?: string; testId?: string; nested?: boolean }) {
   return (
-    <section className={nested ? "mt-16" : "container-site mt-16"} data-testid={testId} aria-label={title}>
+    <section id={testId} className={nested ? "mt-16" : "container-site mt-16"} data-testid={testId} aria-label={title}>
       <h2 className="mb-6">{title}</h2>
       <div className="divide-y divide-border rounded-2xl border border-border bg-card">
         {items.map((it) => (

@@ -160,10 +160,6 @@ export function ProductReviews({ slug }: { slug: string }) {
     <section id="avaliacoes" className="mt-16 scroll-mt-32" aria-label="Avaliações">
       <h2 className="text-center font-display text-h2">Avaliações</h2>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          {list.length > 0 && <b className="text-[2rem] font-semibold leading-none">{avg.toFixed(1).replace(".", ",")}</b>}
-          <span className="text-star text-[1.4rem] tracking-tight" aria-hidden="true">★★★★★</span>
-        </div>
         <button
           type="button"
           onClick={() => document.getElementById("avaliar")?.scrollIntoView({ behavior: "smooth", block: "center" })}

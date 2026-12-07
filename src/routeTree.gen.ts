@@ -21,6 +21,7 @@ import { Route as ConsultarCandidaturaRouteImport } from './routes/consultar-can
 import { Route as ContaRouteImport } from './routes/conta'
 import { Route as EsquentaBlackFridayRouteImport } from './routes/esquenta-black-friday'
 import { Route as FalarComAVonixRouteImport } from './routes/falar-com-a-vonix'
+import { Route as FaqRouteImport } from './routes/faq'
 import { Route as FavoritosRouteImport } from './routes/favoritos'
 import { Route as JornadaRouteImport } from './routes/jornada'
 import { Route as LojaRouteImport } from './routes/loja'
@@ -98,6 +99,11 @@ const EsquentaBlackFridayRoute = EsquentaBlackFridayRouteImport.update({
 const FalarComAVonixRoute = FalarComAVonixRouteImport.update({
   id: '/falar-com-a-vonix',
   path: '/falar-com-a-vonix',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FaqRoute = FaqRouteImport.update({
+  id: '/faq',
+  path: '/faq',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FavoritosRoute = FavoritosRouteImport.update({
@@ -206,6 +212,7 @@ export interface FileRoutesByFullPath {
   '/conta': typeof ContaRoute
   '/esquenta-black-friday': typeof EsquentaBlackFridayRoute
   '/falar-com-a-vonix': typeof FalarComAVonixRoute
+  '/faq': typeof FaqRoute
   '/favoritos': typeof FavoritosRoute
   '/jornada': typeof JornadaRoute
   '/loja': typeof LojaRoute
@@ -238,6 +245,7 @@ export interface FileRoutesByTo {
   '/conta': typeof ContaRoute
   '/esquenta-black-friday': typeof EsquentaBlackFridayRoute
   '/falar-com-a-vonix': typeof FalarComAVonixRoute
+  '/faq': typeof FaqRoute
   '/favoritos': typeof FavoritosRoute
   '/jornada': typeof JornadaRoute
   '/loja': typeof LojaRoute
@@ -271,6 +279,7 @@ export interface FileRoutesById {
   '/conta': typeof ContaRoute
   '/esquenta-black-friday': typeof EsquentaBlackFridayRoute
   '/falar-com-a-vonix': typeof FalarComAVonixRoute
+  '/faq': typeof FaqRoute
   '/favoritos': typeof FavoritosRoute
   '/jornada': typeof JornadaRoute
   '/loja': typeof LojaRoute
@@ -305,6 +314,7 @@ export interface FileRouteTypes {
     | '/conta'
     | '/esquenta-black-friday'
     | '/falar-com-a-vonix'
+    | '/faq'
     | '/favoritos'
     | '/jornada'
     | '/loja'
@@ -337,6 +347,7 @@ export interface FileRouteTypes {
     | '/conta'
     | '/esquenta-black-friday'
     | '/falar-com-a-vonix'
+    | '/faq'
     | '/favoritos'
     | '/jornada'
     | '/loja'
@@ -369,6 +380,7 @@ export interface FileRouteTypes {
     | '/conta'
     | '/esquenta-black-friday'
     | '/falar-com-a-vonix'
+    | '/faq'
     | '/favoritos'
     | '/jornada'
     | '/loja'
@@ -402,6 +414,7 @@ export interface RootRouteChildren {
   ContaRoute: typeof ContaRoute
   EsquentaBlackFridayRoute: typeof EsquentaBlackFridayRoute
   FalarComAVonixRoute: typeof FalarComAVonixRoute
+  FaqRoute: typeof FaqRoute
   FavoritosRoute: typeof FavoritosRoute
   JornadaRoute: typeof JornadaRoute
   LojaRoute: typeof LojaRoute
@@ -506,6 +519,13 @@ declare module '@tanstack/react-router' {
       path: '/falar-com-a-vonix'
       fullPath: '/falar-com-a-vonix'
       preLoaderRoute: typeof FalarComAVonixRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/faq': {
+      id: '/faq'
+      path: '/faq'
+      fullPath: '/faq'
+      preLoaderRoute: typeof FaqRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/favoritos': {
@@ -650,6 +670,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContaRoute: ContaRoute,
   EsquentaBlackFridayRoute: EsquentaBlackFridayRoute,
   FalarComAVonixRoute: FalarComAVonixRoute,
+  FaqRoute: FaqRoute,
   FavoritosRoute: FavoritosRoute,
   JornadaRoute: JornadaRoute,
   LojaRoute: LojaRoute,
