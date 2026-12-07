@@ -69,10 +69,10 @@ export const isJt = (company = "") => /^\s*(jet\b|j\s*&\s*t)/i.test(company);
 
 /**
  * Opções do checkout (decisão do dono, 01/12/2026): a opção da loja (a mais barata, de entrega mais lenta) com o
- * frete da loja (grátis ou o valor fixo) e, se a cliente quiser, até 2 opções mais caras e mais rápidas pelo preço real da cotação.
+ * frete da loja (grátis ou o valor fixo) e, se a cliente quiser, uma opção mais cara e mais rápida (só abaixo do frete grátis) pelo preço real da cotação.
  * Só entram as pagas que custam mais que a da loja; preços e prazos são sempre os reais da cotação.
- * No frete grátis são no máximo duas pagas (pedido do dono, 04/12/2026): a mediana (a mais barata que chega antes da grátis)
- * e a alta (a mais rápida). De qualquer transportadora; opção mais cara sem ser mais rápida não entra.
+ * Com frete grátis só a da loja (grátis). Abaixo disso: a da loja (R$ 15) e a mais rápida paga, de qualquer transportadora;
+ * opção mais cara sem ser mais rápida não entra (pedido do dono, 06/12/2026).
  */
 export function pickStoreAndPaidShipping<T extends Pick<ShippingQuote, "id" | "price" | "days"> & { company?: string; name?: string }>(
   quotes: T[],
@@ -83,14 +83,9 @@ export function pickStoreAndPaidShipping<T extends Pick<ShippingQuote, "id" | "p
   if (!store) return [];
   const free = storePrice <= 0;
   const faster = (q: T) => q.id !== store.id && q.price + markup > storePrice && q.days < store.days;
-  // Da mais barata para a mais cara, só fica a que chega antes de todas as mais baratas que ela.
-  const byPrice = quotes.filter(faster).sort((a, b) => a.price - b.price || a.days - b.days);
-  const steps = byPrice.filter((q, i) => byPrice.slice(0, i).every((o) => q.days < o.days));
-  const chosen = free
-    ? steps.length > 2
-      ? [steps[0] as T, steps[steps.length - 1] as T]
-      : steps
-    : pickThreeShipping(quotes).filter(faster).slice(0, 2);
+  // Pedido do dono (06/12/2026): com frete grátis só aparece o grátis; abaixo disso, a da loja (R$ 15) e a mais rápida paga.
+  const fastest = quotes.filter(faster).sort((x, y) => x.days - y.days || x.price - y.price)[0];
+  const chosen = free || !fastest ? [] : [fastest];
   const paid = chosen.map((q) => ({ ...q, price: Math.round((q.price + markup) * 100) / 100, free: false }));
   return [{ ...store, free, price: storePrice }, ...paid].sort((a, b) => a.days - b.days || a.price - b.price);
 }
