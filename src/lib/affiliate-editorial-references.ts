@@ -1,4 +1,9 @@
-import { isProOnly, vitrineCatalogo as vitrine } from "@/lib/store";
+import { isProOnly, vitrine as currentStorefront, vitrineCatalogo as vitrine } from "@/lib/store";
+
+const currentSlugs = new Set(currentStorefront.map((item) => item.slug));
+export function editorialReferenceAvailability(slug: string): string {
+  return currentSlugs.has(slug) ? "Vitrine integrada · confirme estoque" : "Referência histórica · confirme disponibilidade";
+}
 
 export const EDITORIAL_REFERENCE_LIMIT = 6;
 export function resolveEditorialReferences(slugs: readonly string[]) {
@@ -13,6 +18,7 @@ export function resolveEditorialReferences(slugs: readonly string[]) {
               name: item.name,
               category: item.categoryLabel,
               professional: isProOnly(item.slug),
+              current: currentSlugs.has(item.slug),
               href: "/produto/" + item.slug,
             },
           ]
@@ -37,10 +43,11 @@ export function appendEditorialReferences(plan: string, slugs: readonly string[]
       (item) =>
         item.name +
         (item.professional ? " (uso exclusivamente profissional)" : "") +
+        "\n" + editorialReferenceAvailability(item.slug) +
         "\nhttps://vonixhair.com" +
         item.href,
     ),
-    "Referências para pesquisa editorial, não são produtos recebidos, pedidos ou kit de inscrição. Confira o rótulo e as orientações oficiais; não simule uso.",
+    "Referências para pesquisa editorial, não são produtos recebidos, pedidos ou kit de inscrição. Confira o rótulo, a disponibilidade na loja e as orientações oficiais; não simule uso. Consulte https://vonixhair.com/termos-de-uso antes de reutilizar mídias.",
   ].join("\n\n");
 }
 

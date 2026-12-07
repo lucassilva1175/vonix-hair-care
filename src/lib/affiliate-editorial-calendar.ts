@@ -4,7 +4,7 @@ import {
   type EditorialCadence,
   type EditorialFormat,
 } from "./affiliate-editorial-plan";
-import { resolveEditorialReferences } from "./affiliate-editorial-references";
+import { editorialReferenceAvailability, resolveEditorialReferences } from "./affiliate-editorial-references";
 
 const offsets: Record<string, number> = { Segunda: 0, Terça: 1, Quarta: 2, Quinta: 3, Sexta: 4 };
 const DAY = 86400000;
@@ -89,6 +89,7 @@ export function buildEditorialCalendar(
     (x) =>
       x.name +
       (x.professional ? " (uso exclusivamente profissional)" : "") +
+      " — " + editorialReferenceAvailability(x.slug) +
       ": https://vonixhair.com" +
       x.href,
   );

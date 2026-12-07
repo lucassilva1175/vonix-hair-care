@@ -17,6 +17,7 @@ import { editorialWeekStart, editorialCalendarDates } from "@/lib/affiliate-edit
 import {
   appendEditorialReferences,
   EDITORIAL_REFERENCE_LIMIT,
+  editorialReferenceAvailability,
   resolveEditorialReferences,
 } from "@/lib/affiliate-editorial-references";
 
@@ -239,6 +240,9 @@ export function AffiliateEditorialPlanner({
                   </button>
                 )}
               </div>
+              {suggestedReference && !suggestedReference.current && (
+                <p className="mt-2 text-xs text-[var(--vx-muted)]">Referência histórica: use apenas para pesquisa e confirme disponibilidade na loja.</p>
+              )}
               {!suggestedReference && (
                 <p className="mt-2 text-xs text-[var(--vx-muted)]">
                   A referência visual não faz parte da vitrine atual. O estilo continua disponível.
@@ -412,7 +416,7 @@ export function AffiliateEditorialPlanner({
               <p className="mt-2 text-xs leading-relaxed text-[var(--vx-muted)]">
                 {references.length}{" "}
                 {references.length === 1 ? "referência selecionada" : "referências selecionadas"} na
-                vitrine. Seus links oficiais também entram na cópia do plano; não são recomendações
+                lista editorial. Seus links oficiais também entram na cópia do plano; não são recomendações
                 de uso nem produtos recebidos.
               </p>
               <ul className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -432,6 +436,7 @@ export function AffiliateEditorialPlanner({
                     <p className="text-xs text-[var(--vx-muted)]">
                       {item.category}
                       {item.professional ? " · Uso exclusivamente profissional" : ""}
+                      <span className="mt-1 block">{editorialReferenceAvailability(item.slug)}</span>
                     </p>
                     {onRemoveReference && (
                       <button

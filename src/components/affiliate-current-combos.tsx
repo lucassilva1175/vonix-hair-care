@@ -2,6 +2,7 @@ import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
   EDITORIAL_REFERENCE_LIMIT,
+  editorialReferenceAvailability,
   resolveEditorialReferences,
   toggleEditorialReference,
 } from "@/lib/affiliate-editorial-references";
@@ -84,6 +85,7 @@ export function AffiliateCurrentCombos({
       (p) =>
         p.name +
         (isProOnly(p.slug) ? " (uso exclusivamente profissional)" : "") +
+        "\n" + editorialReferenceAvailability(p.slug) +
         "\nhttps://vonixhair.com/produto/" +
         p.slug,
     ),
@@ -340,6 +342,7 @@ export function AffiliateCurrentCombos({
                             <p className="text-xs leading-relaxed text-[var(--vx-muted)]">
                               {p.categoryLabel}
                               {isProOnly(p.slug) ? " · uso exclusivamente profissional" : ""}
+                              <span className="block">{editorialReferenceAvailability(p.slug)}</span>
                             </p>
                           </div>
                           <button
