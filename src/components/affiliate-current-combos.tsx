@@ -37,7 +37,7 @@ export function AffiliateCurrentCombos({
   onPrepareProduct,
 }: {
   referenceSelection?: readonly [string[], Dispatch<SetStateAction<string[]>>];
-  onPrepareProduct?: (slug: string) => void;
+  onPrepareProduct?: ((slug: string) => void) | undefined;
 } = {}) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);

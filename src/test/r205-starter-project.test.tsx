@@ -22,7 +22,7 @@ describe("portable starter project", () => {
     render(<AffiliateStarterWeek recruitmentOpen={false} onSafePreview={vi.fn()} />);
     const options = screen.getAllByRole("option");
     expect(options.length).toBe(vitrine.filter((p) => p.images[0] && !isProOnly(p.slug)).length);
-    fireEvent.click(screen.getAllByRole("checkbox")[0]);
+    fireEvent.click(screen.getAllByRole("checkbox")[0]!);
     const data = {version:1,slug:"serum-argan",completed:{"serum-argan":[0,2,6]}};
     const file = new File([JSON.stringify(data)],"progresso.json",{type:"application/json"});
     Object.defineProperty(file,"text",{value:async()=>JSON.stringify(data)});

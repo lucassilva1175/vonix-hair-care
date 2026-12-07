@@ -9,7 +9,7 @@ describe("starter week", () => {
     render(<AffiliateStarterWeek recruitmentOpen={false} onSafePreview={preview} onPlanProduct={plan} />);
     const checks = screen.getAllByRole("checkbox");
     expect(checks).toHaveLength(7);
-    fireEvent.click(checks[0]);
+    fireEvent.click(checks[0]!);
     expect(screen.getByText("1 de 7")).toBeTruthy();
     const selection = screen.getByRole("combobox") as HTMLSelectElement;
     const original = selection.value;

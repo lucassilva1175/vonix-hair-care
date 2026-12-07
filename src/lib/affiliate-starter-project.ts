@@ -7,14 +7,14 @@ export function parseStarterProject(raw: string, allowed: readonly string[]): St
     const value: unknown = JSON.parse(raw);
     if (!value || typeof value !== "object" || Array.isArray(value)) return null;
     const data = value as Record<string, unknown>;
-    if (Object.keys(data).length !== 3 || data.version !== 1 || typeof data.slug !== "string" || !allowed.includes(data.slug)) return null;
-    if (!data.completed || typeof data.completed !== "object" || Array.isArray(data.completed)) return null;
+    if (Object.keys(data).length !== 3 || data["version"] !== 1 || typeof data["slug"] !== "string" || !allowed.includes(data["slug"])) return null;
+    if (!data["completed"] || typeof data["completed"] !== "object" || Array.isArray(data["completed"])) return null;
     const completed: Record<string, number[]> = {};
-    for (const [slug, indices] of Object.entries(data.completed)) {
+    for (const [slug, indices] of Object.entries(data["completed"])) {
       if (!allowed.includes(slug) || !Array.isArray(indices) || indices.length > 7 || new Set(indices).size !== indices.length || !indices.every((n) => Number.isInteger(n) && n >= 0 && n < 7)) return null;
       completed[slug] = [...indices].sort((a, b) => a - b);
     }
-    return { version: 1, slug: data.slug, completed };
+    return { version: 1, slug: data["slug"], completed };
   } catch { return null; }
 }
 export function serializeStarterProject(slug: string, completed: Record<string, number[]>, allowed: readonly string[]): string {

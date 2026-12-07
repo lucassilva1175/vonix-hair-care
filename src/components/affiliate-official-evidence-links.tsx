@@ -96,7 +96,7 @@ export function AffiliateOfficialEvidenceLinks({
   variant: "teaser" | "preview" | "reviews" | "videos";
   referenceSelection?: readonly [string[], Dispatch<SetStateAction<string[]>>];
   onPlanProduct?: (slug: string) => void;
-  onPrepareProduct?: (slug: string) => void;
+  onPrepareProduct?: ((slug: string) => void) | undefined;
 }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
