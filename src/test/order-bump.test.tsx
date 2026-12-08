@@ -39,14 +39,14 @@ describe("order bump do checkout", () => {
     render(<OrderBump />);
     const caixa = screen.getByTestId("order-bump");
     expect(caixa).toHaveTextContent("Troque pelo combo");
-    expect(caixa).toHaveTextContent(/208,90\s+no Pix/);
-    expect(caixa).toHaveTextContent(/219,90\s+no cartão/);
-    expect(caixa).not.toHaveTextContent("231,47");
+    expect(caixa).toHaveTextContent(/224,10\s+no Pix/);
+    expect(caixa).toHaveTextContent(/235,90\s+no cartão/);
+    expect(caixa).not.toHaveTextContent("248,32");
     expect(screen.getByTestId("order-bump-troca")).toHaveTextContent(/43,70 a mais no Pix \(R\$\s46,00 no cartão\)/);
     const botao = screen.getByRole("button", { name: "Trocar pelo combo" });
     fireEvent.click(botao);
     expect(cart.result.current.lines.map((l) => [l.slug, l.qty])).toEqual([["combo-botox-vonix-anti-residuo", 1]]);
-    expect(cart.result.current.netSubtotal).toBe(219.9);
+    expect(cart.result.current.netSubtotal).toBe(235.9);
     expect(botao).toHaveTextContent("Trocado (toque para desfazer)");
     fireEvent.click(botao);
     expect(cart.result.current.lines.map((l) => [l.slug, l.qty])).toEqual([["botox-vonix", 1]]);
