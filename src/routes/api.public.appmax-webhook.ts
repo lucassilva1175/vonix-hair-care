@@ -3,6 +3,7 @@ import * as appmax from "@/lib/appmax.server";
 import * as bling from "@/lib/bling.server";
 import { notifyAffiliateSale } from "@/lib/affiliate-notify.server";
 import { isOrderPaidEvent, parseAppmaxWebhook } from "@/lib/appmax-event";
+import { registrarEtiqueta } from "@/lib/entrega-conferida.server";
 import { createLabelForPaidOrder } from "@/lib/shipping-label.server";
 import { purchaseFromPaidOrder } from "@/lib/capi-purchase";
 import { sendMetaEvent } from "@/lib/meta-capi.server";
@@ -72,10 +73,16 @@ export const Route = createFileRoute("/api/public/appmax-webhook")({
               // Etiqueta: só no aviso "Pedido pago", e só depois de a API do Appmax confirmar que o pedido está pago.
               if (isOrderPaidEvent(hook.event)) {
                 try {
-                  console.log("[etiqueta]", orderId, JSON.stringify(await createLabelForPaidOrder(hook.data)));
+                  const etiqueta = await createLabelForPaidOrder(hook.data);
+                  console.log("[etiqueta]", orderId, JSON.stringify(etiqueta));
+                  await registrarEtiqueta(orderId, etiqueta.status, "motivo" in etiqueta ? etiqueta.motivo : "", hook.event);
                 } catch (e) {
                   console.error("[etiqueta]", orderId, e);
+                  await registrarEtiqueta(orderId, "falhou", (e as Error).message, hook.event);
                 }
+              } else {
+                // Pedido pago mas o aviso não é "Pedido pago": fica anotado, para não sumir sem rastro.
+                console.log("[etiqueta] aviso sem etiqueta:", orderId, hook.event);
               }
             }
           }

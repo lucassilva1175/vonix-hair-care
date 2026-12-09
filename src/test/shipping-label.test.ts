@@ -97,7 +97,9 @@ describe("aviso do Appmax", () => {
     expect(parseAppmaxWebhook("x")).toBeNull();
   });
 
-  it("só 'Pedido pago' libera etiqueta (aprovado e Pix pago chegam juntos)", () => {
+  it("só 'Pedido pago' e 'Pedido pago por Pix' liberam etiqueta", () => {
+    expect(isOrderPaidEvent(normalizeEvent("OrderPaid"))).toBe(true);
+    expect(isOrderPaidEvent(normalizeEvent("OrderPaidByPix"))).toBe(true);
     expect(isOrderPaidEvent(normalizeEvent("OrderApproved"))).toBe(false);
     expect(isOrderPaidEvent(normalizeEvent("PixPaid"))).toBe(false);
   });
