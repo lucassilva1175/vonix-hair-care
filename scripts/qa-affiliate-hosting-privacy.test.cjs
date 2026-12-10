@@ -39,7 +39,7 @@ test("hosting override and provider script are separate blocking findings", asyn
     origin,
   );
   assert.equal(r.status, "BLOCKED");
-  assert.deepEqual(r.findings, { provider_telemetry_signature: 5, referrer_policy: 8 });
+  assert.deepEqual(r.findings, { referrer_policy: 10, provider_telemetry_signature: 5 });
 });
 for (const p of routes)
   test("detect telemetry on " + p, async () => {
@@ -171,4 +171,24 @@ test("invalid candidate entry rejected before request", async () => {
     /invalid_expected_entry/,
   );
   assert.equal(calls, 0);
+});
+
+test("landing alone must have no-referrer but keeps public cache and indexing", async () => {
+  const publicLanding = (v, p) => {
+    if (p === routes[0]) {
+      v.headers["cache-control"] = "public, max-age=60";
+      v.headers["x-robots-tag"] = "index, follow";
+    }
+  };
+  const pass = await audit(fixture(publicLanding), origin);
+  assert.equal(pass.status, "KNOWN_SIGNATURES_AND_HTTP_GATE_PASSED");
+  const fail = await audit(
+    fixture((v, p) => {
+      publicLanding(v, p);
+      if (p === routes[0]) delete v.headers["referrer-policy"];
+    }),
+    origin,
+  );
+  assert.equal(fail.status, "BLOCKED");
+  assert.deepEqual(fail.findings, { referrer_policy: 2 });
 });

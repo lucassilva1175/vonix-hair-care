@@ -19,13 +19,19 @@ export function AffiliateMobileApplyBar({
   const [visibility, setVisibility] = useState<{
     hero: boolean | null;
     form: boolean | null;
-  }>({ hero: null, form: null });
+    preparation: boolean | null;
+    planner: boolean | null;
+  }>({ hero: null, form: null, preparation: null, planner: null });
 
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;
     const hero = document.querySelector('[data-testid="vonix-affiliate-hero"]');
     const form = document.getElementById("inscricao");
     if (!hero || !form) return;
+    const preparation = document.getElementById("primeira-semana");
+    if (!preparation) setVisibility((previous) => ({ ...previous, preparation: false }));
+    const planner = document.getElementById("planejamento-criativo");
+    if (!planner) setVisibility((previous) => ({ ...previous, planner: false }));
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -38,6 +44,11 @@ export function AffiliateMobileApplyBar({
             if (entry.target === form && next.form !== entry.isIntersecting) {
               next = { ...next, form: entry.isIntersecting };
             }
+            if (entry.target === preparation && next.preparation !== entry.isIntersecting) {
+              next = { ...next, preparation: entry.isIntersecting };
+            }
+            if (entry.target === planner && next.planner !== entry.isIntersecting)
+              next = { ...next, planner: entry.isIntersecting };
           }
           return next;
         });
@@ -46,6 +57,8 @@ export function AffiliateMobileApplyBar({
     );
     observer.observe(hero);
     observer.observe(form);
+    if (preparation) observer.observe(preparation);
+    if (planner) observer.observe(planner);
     return () => observer.disconnect();
   }, []);
 
@@ -69,7 +82,13 @@ export function AffiliateMobileApplyBar({
     };
   }, []);
 
-  const show = !editing && visibility.hero === false && visibility.form === false;
+  // The fixed CTA must not reappear on blur over a preparation action before click completes.
+  const show =
+    !editing &&
+    visibility.hero === false &&
+    visibility.form === false &&
+    visibility.preparation === false &&
+    visibility.planner === false;
 
   if (!show) return null;
 

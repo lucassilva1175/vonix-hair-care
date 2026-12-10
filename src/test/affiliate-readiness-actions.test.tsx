@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { parseAcceptancePreparation, serializeAcceptancePreparation } from "@/lib/affiliate-acceptance-preparation";
 import { describe, it, expect, vi } from "vitest";
 import { AffiliateReadinessActions } from "@/components/affiliate-readiness-actions";
 import { buildAffiliateAcceptanceWorksheet } from "@/lib/affiliate-readiness-worksheet";
@@ -167,4 +168,38 @@ it("binds the worksheet to a valid server revision and does not count closed int
   });
   expect(unsafe).toContain("Identificador da revisão não confirmado.");
   expect(unsafe).not.toContain("private@example.invalid");
+});
+
+describe("R220 portable preparation boundary", () => {
+  const readiness = { checks: [], databaseResponding: true, governanceResponding: true, recruitmentOpen: false, checkedAt: 1796659200000, releaseMarker: "r77-" + "a".repeat(64) };
+  const raw = serializeAcceptancePreparation(readiness, ["ready", "blocked"])!;
+  it("accepts only bounded planning values for the same revision, without arbitrary evidence or identity", () => {
+    expect(parseAcceptancePreparation(raw, readiness)?.preparation).toEqual(["ready","blocked","pending","pending","pending","pending"]);
+    expect(parseAcceptancePreparation(raw, {...readiness,releaseMarker:"r77-"+"b".repeat(64)})).toBeNull();
+    expect(parseAcceptancePreparation(raw, {...readiness,checkedAt:readiness.checkedAt-1})).toBeNull();
+    expect(parseAcceptancePreparation(raw, {...readiness,releaseMarker:"invalid"})).toBeNull();
+    expect(parseAcceptancePreparation(raw+" ".repeat(1024),readiness)).toBeNull();
+    expect(parseAcceptancePreparation(JSON.stringify({...JSON.parse(raw),approved:true}),readiness)).toBeNull();
+    expect(parseAcceptancePreparation(JSON.stringify({...JSON.parse(raw),preparation:["approved","pending","pending","pending","pending","pending"]}),readiness)).toBeNull();
+  });
+  it("restores only after confirmation and preserves pending acceptance, rejects a changed revision", async () => {
+    const {rerender}=render(<AffiliateReadinessActions readiness={readiness}/>);
+    fireEvent.click(screen.getByText("Roteiro de aceite real"));
+    const file=new File([raw],"preparacao.json",{type:"application/json"});
+    Object.defineProperty(file,"text",{value:async()=>raw});
+    fireEvent.change(screen.getByLabelText("Abrir preparação de homologação (.json)"),{target:{files:[file]}});
+    await screen.findByRole("button",{name:"Restaurar preparação"});
+    expect(screen.getByLabelText("Preparação: Inscrição controlada")).toHaveValue("pending");
+    fireEvent.click(screen.getByRole("button",{name:"Cancelar transferência"}));
+    expect(screen.getByLabelText("Preparação: Inscrição controlada")).toHaveValue("pending");
+    fireEvent.change(screen.getByLabelText("Abrir preparação de homologação (.json)"),{target:{files:[file]}});
+    fireEvent.click(await screen.findByRole("button",{name:"Restaurar preparação"}));
+    expect(screen.getByLabelText("Preparação: Inscrição controlada")).toHaveValue("ready");
+    expect(screen.getByLabelText("Preparação: Consulta privada")).toHaveValue("blocked");
+    expect(screen.getByText("Preparação restaurada. Nenhum aceite foi certificado.")).toBeInTheDocument();
+    rerender(<AffiliateReadinessActions readiness={{...readiness,releaseMarker:"r77-"+"b".repeat(64)}}/>);
+    fireEvent.change(screen.getByLabelText("Abrir preparação de homologação (.json)"),{target:{files:[file]}});
+    await waitFor(()=>expect(screen.getByText(/Arquivo incompatível com esta revisão/)).toBeInTheDocument());
+    expect(screen.getByLabelText("Preparação: Inscrição controlada")).toHaveValue("pending");
+  });
 });

@@ -1,19 +1,21 @@
 import { ArrowUpRight, Film } from "lucide-react";
+import { AffiliateProductImage } from "@/components/affiliate-product-image";
+import { SOLD } from "@/lib/sales";
 import { trackAffiliateFunnel } from "@/lib/affiliate-funnel";
 
-// First-party public storefront snapshot, checked 2026-12-03.
+// Store-confirmed sales snapshot, corrected 2026-12-06, through 2026-12-03.
 // These are product sales reported by the store, not affiliate earnings.
 const products = [
   {
     name: "Progressiva Fio de Luz",
     slug: "progressiva-fio-de-luz",
-    units: 9,
+    units: SOLD["progressiva-fio-de-luz"] ?? 0,
     idea: "Conheça a apresentação da linha profissional e as demonstrações da loja.",
   },
   {
     name: "Botox Vonix",
     slug: "botox-vonix",
-    units: 7,
+    units: SOLD["botox-vonix"] ?? 0,
     idea: "Explore a embalagem, as informações oficiais e as opiniões sobre o produto.",
   },
 ] as const;
@@ -37,8 +39,8 @@ export function AffiliateStorefrontProof() {
             Conheça os produtos que você poderá apresentar
           </h3>
           <p className="mt-2 text-xs leading-relaxed text-[var(--vx-muted)]">
-            Vendas registradas pela loja de 23/09 a 03/12/2026 (sistemas e confirmação do dono). Não são vendas de afiliadas,
-            garantia de ganhos ou contadores em tempo real.
+            Vendas registradas pela loja de 23/09 a 03/12/2026 (sistemas e confirmação do dono).
+            Não são vendas de afiliadas, garantia de ganhos ou contadores em tempo real.
           </p>
         </div>
         <a
@@ -48,7 +50,7 @@ export function AffiliateStorefrontProof() {
           onClick={() => trackAffiliateFunnel("affiliate_catalog_source_open")}
           className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 py-2 text-xs font-bold text-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-offset-2"
         >
-          <Film aria-hidden="true" className="size-4 shrink-0" /> Ver galeria na loja oficial
+          <Film aria-hidden="true" className="size-4 shrink-0" /> Explorar a loja oficial
           <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
         </a>
       </div>
@@ -58,13 +60,8 @@ export function AffiliateStorefrontProof() {
             key={slug}
             className="vx-proof-product grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] items-center gap-3 border-b border-[var(--vx-rule)] pb-4 sm:gap-5"
           >
-            <img
-              src={"/images/products/" + slug + "-480.webp"}
-              alt=""
-              width={480}
-              height={480}
-              loading="lazy"
-              decoding="async"
+            <AffiliateProductImage
+              slug={slug}
               className="aspect-square w-full min-w-0 bg-[var(--vx-surface)] object-contain"
             />
             <div className="min-w-0 flex-1">

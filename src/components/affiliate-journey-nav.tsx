@@ -6,6 +6,7 @@ import {
   CircleHelp,
   Film,
   PenLine,
+  PackageOpen,
   Search,
 } from "lucide-react";
 import { AffiliateApplyLink } from "@/components/affiliate-apply-link";
@@ -23,14 +24,14 @@ export function AffiliateJourneyNav({
   const open = status === "open";
   const links = [
     ...(sourceLinked
-      ? [{ href: "#avaliacoes-rapidas", label: "Avaliações de produtos", icon: BookOpen }]
+      ? [{ href: "#avaliacoes-rapidas", label: "Avaliações de produtos", icon: BookOpen }, { href: "#vitrine-afiliadas", label: "Produtos e combos", icon: PackageOpen }]
       : []),
     { href: "#catalogo-em-video", label: "Vídeos do catálogo", icon: Film },
     { href: "#ganhos", label: "Condições e ganhos", icon: Calculator },
     { href: "#simular-comissoes", label: "Simular comissões", icon: Calculator },
     { href: "#estilos-criativos", label: "Ideias para criadoras", icon: PenLine },
     ...(sourceLinked
-      ? [{ href: "#planejamento-criativo", label: "Planejar conteúdo", icon: PenLine }]
+      ? [{ href: "#planejamento-criativo", label: "Planejar conteúdo", icon: PenLine }, { href: "#primeira-semana", label: "Minha primeira semana", icon: ClipboardCheck }]
       : []),
     { href: "#duvidas", label: "Dúvidas frequentes", icon: CircleHelp },
     { href: "/consultar-candidatura", label: "Consultar candidatura", icon: Search },

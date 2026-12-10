@@ -36,7 +36,7 @@ vi.mock("@/components/affiliate-simple-form", () => ({
   ),
 }));
 
-import { AffiliateApplicationPage as Page } from "@/routes/seja-afiliada";
+import { AffiliateApplicationPage as Page, Route } from "@/routes/seja-afiliada";
 beforeEach(() => {
   vi.resetAllMocks();
   window.history.replaceState(null, "", "/seja-afiliada");
@@ -57,12 +57,23 @@ function application() {
 }
 
 describe("Página pública de inscrições da Vonix", () => {
+  it("declares no-referrer before page resources without changing public indexing", async () => {
+    const head = Route as unknown as { head: () => { meta: Record<string, string>[] } };
+    const metadata = head.head().meta;
+    expect(metadata[0]).toEqual({ name: "referrer", content: "no-referrer" });
+    expect(metadata.filter((m) => m["name"] === "referrer")).toHaveLength(1);
+    expect(metadata).toContainEqual({ name: "robots", content: "index,follow" });
+  });
   it("offers real closed-state discovery links without activating the application", async () => {
     server.status.mockResolvedValue({ open: false });
     render(<Page />);
     const nav = await screen.findByTestId("affiliate-r92-closed-discovery");
     const links = within(nav).getAllByRole("link");
-    expect(links).toHaveLength(7);
+    expect(links).toHaveLength(8);
+    expect(within(nav).getByRole("link", { name: /Monte seu planejamento/ })).toHaveAttribute(
+      "href",
+      "#planejamento-criativo",
+    );
     for (const link of links) {
       const href = link.getAttribute("href") ?? "";
       if (href.startsWith("#")) expect(document.getElementById(href.slice(1))).not.toBeNull();
