@@ -43,6 +43,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   document.getElementById("inscricao")?.remove();
+  document.getElementById("primeira-semana")?.remove();
   document.querySelector('[data-testid="vonix-affiliate-hero"]')?.remove();
 });
 
@@ -149,5 +150,31 @@ it("hides the floating shortcut while a visitor edits a catalog or simulator inp
   act(() => input.focus());
   expect(screen.queryByTestId("affiliate-c76-mobile-apply")).not.toBeInTheDocument();
   act(() => screen.getByRole("button", { name: "Fechar edição" }).focus());
+  expect(screen.getByTestId("affiliate-c76-mobile-apply")).toBeInTheDocument();
+});
+
+it("keeps the fixed shortcut hidden throughout preparation, including the blur-to-button transition", () => {
+  const { hero, form } = targets();
+  render(
+    <>
+      <section id="primeira-semana">
+        <textarea aria-label="Progresso" />
+        <button type="button">Conferir progresso</button>
+      </section>
+      <button type="button">Fora do plano</button>
+      <AffiliateMobileApplyBar recruitmentStatus="closed" />
+    </>,
+  );
+  const preparation = document.getElementById("primeira-semana")!;
+  trigger(hero, false);
+  trigger(form, false);
+  expect(screen.queryByTestId("affiliate-c76-mobile-apply")).not.toBeInTheDocument();
+  trigger(preparation, true);
+  act(() => screen.getByLabelText("Progresso").focus());
+  act(() => screen.getByRole("button", { name: "Conferir progresso" }).focus());
+  expect(screen.queryByTestId("affiliate-c76-mobile-apply")).not.toBeInTheDocument();
+  act(() => screen.getByRole("button", { name: "Fora do plano" }).focus());
+  expect(screen.queryByTestId("affiliate-c76-mobile-apply")).not.toBeInTheDocument();
+  trigger(preparation, false);
   expect(screen.getByTestId("affiliate-c76-mobile-apply")).toBeInTheDocument();
 });
