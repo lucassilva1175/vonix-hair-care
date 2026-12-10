@@ -106,6 +106,25 @@ export function montarPedidoBling(data: Record<string, unknown>) {
 }
 
 /**
+ * Gera e envia a NF-e do pedido recém-criado (desligue com BLING_NFE_AUTO=0). Só roda quando o pedido é criado agora,
+ * então um aviso repetido da Appmax nunca emite a nota duas vezes. Se falhar, o pedido fica no Bling e o dono é avisado.
+ */
+async function emitirNotaDoPedido(pedidoBling: number | undefined, pedido: number): Promise<string> {
+  if (env("BLING_NFE_AUTO") === "0") return "nota automática desligada";
+  if (!pedidoBling) return "nota não emitida: o Bling não devolveu o número do pedido";
+  try {
+    const nfe = await bling<{ data?: { id?: number } }>("POST", `/pedidos/vendas/${pedidoBling}/gerar-nfe`, {});
+    if (!nfe.data?.id) throw new Error("o Bling não devolveu o número da nota");
+    await bling("POST", `/nfe/${nfe.data.id}/enviar`, {});
+    return "nota enviada para autorização";
+  } catch (e) {
+    const msg = (e as Error).message;
+    await notifyLabelProblem({ orderId: pedido, title: `Nota fiscal do pedido ${pedido} não foi emitida`, lines: [`Erro: ${msg}`, "", "O pedido já está no Bling. Emita a nota à mão (Vendas > Pedidos de venda > Gerar NF-e)."] });
+    return `nota falhou: ${msg.slice(0, 160)}`;
+  }
+}
+
+/**
  * Envia a venda paga ao Bling, uma vez só por pedido (confere se o número já existe antes de criar).
  * Usa o aviso da Appmax (data) porque ele traz cliente, endereço e itens completos.
  * Se falhar, avisa por e-mail e devolve o motivo: o pedido pago nunca some em silêncio.
@@ -121,8 +140,9 @@ export async function sendPaidOrderFromWebhook(data: Record<string, unknown>): P
   try {
     const ja = await bling<{ data?: { id: number }[] }>("GET", `/pedidos/vendas?numerosLojas[]=${encodeURIComponent(corpo.numeroLoja)}`);
     if (ja.data?.length) return "já existe no Bling";
-    await bling("POST", "/pedidos/vendas", corpo);
-    return "enviado";
+    const criado = await bling<{ data?: { id?: number } }>("POST", "/pedidos/vendas", corpo);
+    const nota = await emitirNotaDoPedido(criado.data?.id, id);
+    return `enviado; ${nota}`;
   } catch (e) {
     const msg = (e as Error).message;
     await notifyLabelProblem({ orderId: id, title: `Pedido ${id} pago não foi para o Bling`, lines: [`Erro: ${msg}`, "", "Crie o pedido à mão no Bling (Vendas > Pedidos de venda) com os dados da Appmax."] });

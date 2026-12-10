@@ -68,7 +68,7 @@ export const Route = createFileRoute("/api/public/appmax-webhook")({
               try {
                 const resultadoBling = await bling.sendPaidOrderFromWebhook(hook.data);
                 console.log("[bling]", orderId, resultadoBling);
-                await registrarEtiqueta(orderId, resultadoBling.startsWith("falhou") ? "bling-falhou" : "bling", resultadoBling, hook.event, "bling");
+                await registrarEtiqueta(orderId, /falhou/.test(resultadoBling) ? "bling-falhou" : "bling", resultadoBling, hook.event, "bling");
               } catch (e) {
                 console.error("[bling]", e);
               }
