@@ -53,6 +53,39 @@ export const resumoDaEntrega = (pedido: number, e: Entrega) =>
     .digest("hex")
     .slice(0, 32);
 
+/** Um pedaço de cada campo, embaralhado: só serve para dizer QUAL campo não bateu (nunca guarda o valor). */
+const NOMES = ["cpf", "cep", "rua", "numero"] as const;
+const pedacos = (pedido: number, e: Entrega): Record<(typeof NOMES)[number], string> => {
+  const h = (nome: string, v: string) => createHmac("sha256", env("SUPABASE_SERVICE_ROLE_KEY")).update(`${nome}|${pedido}|${v}`).digest("hex").slice(0, 8);
+  return {
+    cpf: h("cpf", e.cpf.replace(/\D/g, "")),
+    cep: h("cep", e.cep.replace(/\D/g, "")),
+    rua: h("rua", limpo(e.rua).slice(0, 30)),
+    numero: h("numero", limpo(e.numero)),
+  };
+};
+
+/**
+ * Anota o que aconteceu com a etiqueta de cada pedido pago (tabela loja_ligacoes, linha `etiqueta-<pedido>`),
+ * para o dono e o suporte verem o motivo sem depender de e-mail ou de log. Nunca guarda dado do cliente. Nunca derruba nada.
+ */
+export async function registrarEtiqueta(pedido: number, estado: string, motivo: string, evento: string, prefixo = "etiqueta") {
+  if (!bancoLigado()) return;
+  try {
+    await banco("loja_ligacoes?on_conflict=nome", {
+      method: "POST",
+      headers: { prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify({
+        nome: `${prefixo}-${pedido}`,
+        dados: { estado, motivo: motivo.slice(0, 300), evento },
+        atualizado_em: new Date().toISOString(),
+      }),
+    });
+  } catch (err) {
+    console.error("[etiqueta] não anotou", (err as Error).message.slice(0, 60));
+  }
+}
+
 /** Chamar ao criar o pedido. Nunca derruba a venda. */
 export async function guardarEntrega(pedido: number, e: Entrega) {
   if (!bancoLigado()) return;
@@ -62,12 +95,13 @@ export async function guardarEntrega(pedido: number, e: Entrega) {
       headers: { prefer: "resolution=merge-duplicates,return=minimal" },
       body: JSON.stringify({
         nome: `entrega-${pedido}`,
-        dados: { resumo: resumoDaEntrega(pedido, e) },
+        dados: { resumo: resumoDaEntrega(pedido, e), campos: pedacos(pedido, e) },
         atualizado_em: new Date().toISOString(),
       }),
     });
     const antes = encodeURIComponent(new Date(Date.now() - GUARDA).toISOString());
     await banco(`loja_ligacoes?nome=like.entrega-*&atualizado_em=lt.${antes}`, { method: "DELETE" });
+    await banco(`loja_ligacoes?nome=like.etiqueta-*&atualizado_em=lt.${antes}`, { method: "DELETE" });
   } catch (err) {
     console.error("[entrega]", (err as Error).message.slice(0, 60));
   }
@@ -78,11 +112,13 @@ export async function motivoParaNaoComprar(pedido: number, e: Entrega): Promise<
   if (!bancoLigado()) return "Endereço não conferido: banco desligado";
   try {
     const [linha] = ((await banco(`loja_ligacoes?nome=eq.entrega-${pedido}&select=dados&limit=1`)) ??
-      []) as { dados?: { resumo?: string } }[];
+      []) as { dados?: { resumo?: string; campos?: Record<string, string> } }[];
     if (!linha?.dados?.resumo) return "Endereço não conferido: pedido sem registro no checkout do site";
-    return linha.dados.resumo === resumoDaEntrega(pedido, e)
-      ? ""
-      : "Endereço do aviso é diferente do digitado no checkout (pode ser aviso falso)";
+    if (linha.dados.resumo === resumoDaEntrega(pedido, e)) return "";
+    const agora = pedacos(pedido, e);
+    const guardado = linha.dados.campos;
+    const diferentes = guardado ? NOMES.filter((n) => guardado[n] !== agora[n]) : [];
+    return `Endereço do aviso é diferente do digitado no checkout (pode ser aviso falso)${diferentes.length ? `. Campo(s) diferente(s): ${diferentes.join(", ")}` : ""}`;
   } catch (err) {
     console.error("[entrega]", (err as Error).message.slice(0, 60));
     return "Endereço não conferido: banco fora do ar";

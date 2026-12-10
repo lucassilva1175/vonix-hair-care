@@ -29,5 +29,9 @@ export function parseAppmaxWebhook(body: unknown): AppmaxWebhook | null {
   return { event, orderId, data };
 }
 
-/** Só o aviso "Pedido pago" libera a etiqueta; "Pedido aprovado" e "Pix pago" chegam juntos e não podem repetir a compra. */
-export const isOrderPaidEvent = (event: string) => event === "order_paid";
+/**
+ * Só "Pedido pago" (e "Pedido pago por Pix") libera a etiqueta; "Pedido aprovado" não.
+ * Os dois podem chegar juntos: a etiqueta nunca duplica, porque cada envio leva a tag `appmax-<pedido>`
+ * e o de menor número é o único que segue para a compra.
+ */
+export const isOrderPaidEvent = (event: string) => event === "order_paid" || event === "order_paid_by_pix";
