@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Images } from "lucide-react";
+import { affiliateCatalogPhotoSources } from "@/lib/affiliate-catalog-photos";
 
 export function AffiliateProductImage({ slug, className }: { slug: string; className: string }) {
   return <ProductImage key={slug} slug={slug} className={className} />;
@@ -7,11 +8,11 @@ export function AffiliateProductImage({ slug, className }: { slug: string; class
 
 function ProductImage({ slug, className }: { slug: string; className: string }) {
   const [attempt, setAttempt] = useState(0);
-  const sources = ["-480.webp", ".webp", ".jpg"];
-  const suffix = sources[attempt];
-  return suffix ? (
+  const sources = affiliateCatalogPhotoSources(slug);
+  const source = sources[attempt];
+  return source ? (
     <img
-      src={"/images/products/" + slug + suffix}
+      src={source}
       alt=""
       width={480}
       height={480}

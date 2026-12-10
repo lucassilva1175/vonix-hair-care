@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { getProduct, isProOnly, OUT_OF_STOCK, vitrine } from "@/lib/store";
 import { AffiliateProductImage } from "@/components/affiliate-product-image";
+import { affiliateCatalogPhotoSources } from "@/lib/affiliate-catalog-photos";
 import { canPrepareStarterProduct } from "@/components/affiliate-starter-week";
 import { SOLD } from "@/lib/sales";
 import publishedMedia from "@/data/provas-em-video.json";
@@ -463,12 +464,7 @@ export function AffiliateOfficialEvidenceLinks({
                     referenceSelection && resolveEditorialReferences([slug]).length,
                   );
                   const selected = selectedReferences.includes(slug);
-                  const photoBase = "/images/products/" + slug;
-                  const photoSources = [
-                    photoBase + "-480.webp",
-                    photoBase + ".webp",
-                    photoBase + ".jpg",
-                  ];
+                  const photoSources = affiliateCatalogPhotoSources(slug);
                   const photoAttempt = photoAttempts[slug] ?? 0;
                   const productPhoto = photoSources[photoAttempt];
                   const showPackaging =
@@ -571,7 +567,26 @@ export function AffiliateOfficialEvidenceLinks({
                           {selected ? "No seu planejamento" : "Salvar como referência"}
                         </button>
                       )}
-                      {onPrepareProduct && canPrepareStarterProduct(slug) && <a href="#primeira-semana" onClick={(event) => { if (!event.defaultPrevented && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) onPrepareProduct(slug); }} className="mx-3 mb-3 inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--vx-rule)] px-3 py-2 text-xs font-bold text-[var(--vx-ink)] focus-visible:outline-2 sm:mx-4" aria-label={"Preparar semana com " + name}>Preparar minha semana</a>}
+                      {onPrepareProduct && canPrepareStarterProduct(slug) && (
+                        <a
+                          href="#primeira-semana"
+                          onClick={(event) => {
+                            if (
+                              !event.defaultPrevented &&
+                              event.button === 0 &&
+                              !event.ctrlKey &&
+                              !event.metaKey &&
+                              !event.shiftKey &&
+                              !event.altKey
+                            )
+                              onPrepareProduct(slug);
+                          }}
+                          className="mx-3 mb-3 inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--vx-rule)] px-3 py-2 text-xs font-bold text-[var(--vx-ink)] focus-visible:outline-2 sm:mx-4"
+                          aria-label={"Preparar semana com " + name}
+                        >
+                          Preparar minha semana
+                        </a>
+                      )}
                       {referenceSelection && !selectable && (
                         <p className="mx-3 mb-3 rounded-lg bg-[var(--vx-surface)] p-2 text-xs leading-relaxed text-[var(--vx-muted)] sm:mx-4">
                           Acervo de linhas anteriores. Consulte como inspiração; a lista de
@@ -1010,7 +1025,9 @@ export function AffiliateOfficialEvidenceLinks({
                       <strong className="font-display text-3xl text-[var(--vx-ink)]">
                         {units.toLocaleString("pt-BR")}
                       </strong>
-                      <span className="text-xs font-medium">unidades vendidas · 23/09 a 03/12/2026</span>
+                      <span className="text-xs font-medium">
+                        unidades vendidas · 23/09 a 03/12/2026
+                      </span>
                       <span className="mt-2 text-sm font-bold leading-tight">{name}</span>
                       <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold underline underline-offset-4">
                         Consultar fonte (nova aba)
