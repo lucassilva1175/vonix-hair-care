@@ -1,6 +1,8 @@
 import { gravarTokenBling, lerTokenBling } from "./bling-token.server";
 import { env, requireEnv } from "./env.server";
 import type { AppmaxOrder } from "./appmax.server";
+import { notifyLabelProblem } from "./label-alert.server";
+import { parsePaidOrder } from "./shipping-label";
 
 /**
  * Bling API v3 (ERP): cria o pedido de venda quando o pagamento é confirmado na Appmax.
@@ -59,7 +61,76 @@ type Loose = {
   discount_value?: number;
 };
 
-/** Envia a venda paga ao Bling. Usa o número do pedido Appmax como numeroLoja para não duplicar. */
+/** Código do produto no Bling para os itens do site cujo nome casa sem dúvida. O resto vai só com a descrição. */
+const CODIGO_BLING: [string, string][] = [
+  ["botox vonix matizador", "VX-444744"],
+  ["botox vonix", "VX-444744"],
+  ["botox line matizador", "VX-443804"],
+  ["botox line", "VX-444803"],
+  ["kit cafe verde", "1737496455589103135"],
+  ["progressiva diamond", "1737485495723591199"],
+  ["progressiva lift", "1737485628081669663"],
+  ["progressiva vonix special", "1737476721742153247"],
+  ["shampoo hidratante dep toc", "1737475948470634015"],
+  ["shampoo diamond anti residuo", "1737476331303699999"],
+  ["kit whey protein", "1737485644821136927"],
+  ["plex vonix", "1737510531388966431"],
+];
+const semAcento = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+export const codigoBling = (nome: string) => {
+  const n = semAcento(nome);
+  return CODIGO_BLING.find(([k]) => n.startsWith(k))?.[1];
+};
+
+/** Corpo do pedido de venda do Bling a partir do aviso "Pedido pago" da Appmax (os mesmos campos que a etiqueta usa). */
+export function montarPedidoBling(data: Record<string, unknown>) {
+  const o = parsePaidOrder(data);
+  if (!o) return null;
+  const c = o.customer;
+  const total = Number(data["total"]);
+  const desconto = Number.isFinite(total) && total > 0 ? Math.max(0, +(o.productsTotal + o.freightValue - total).toFixed(2)) : 0;
+  return {
+    numeroLoja: String(o.id),
+    ...(env("BLING_LOJA_ID") ? { loja: { id: Number(env("BLING_LOJA_ID")) } } : {}),
+    observacoes: `Origem: site Vonix Hair (vonixhair.com) | Pedido Appmax ${o.id}`,
+    data: new Date().toISOString().slice(0, 10),
+    contato: { nome: c.name, tipoPessoa: c.document.length === 14 ? "J" : "F", numeroDocumento: c.document, email: c.email, celular: c.phone },
+    itens: o.items.map((i) => ({ ...(codigoBling(i.name) ? { codigo: codigoBling(i.name) } : {}), descricao: i.name, unidade: "UN", quantidade: i.quantity, valor: i.unitValue })),
+    desconto: { valor: desconto, unidade: "REAL" },
+    transporte: {
+      fretePorConta: 0,
+      frete: o.freightValue,
+      etiqueta: { nome: c.name, endereco: c.street, numero: c.number, complemento: c.complement, bairro: c.district, municipio: c.city, uf: c.state, cep: c.postcode },
+    },
+  };
+}
+
+/**
+ * Envia a venda paga ao Bling, uma vez só por pedido (confere se o número já existe antes de criar).
+ * Usa o aviso da Appmax (data) porque ele traz cliente, endereço e itens completos.
+ * Se falhar, avisa por e-mail e devolve o motivo: o pedido pago nunca some em silêncio.
+ */
+export async function sendPaidOrderFromWebhook(data: Record<string, unknown>): Promise<string> {
+  if (!(await blingEnabled())) return "bling desligado";
+  const corpo = montarPedidoBling(data);
+  const id = Number(data["id"]);
+  if (!corpo) {
+    await notifyLabelProblem({ orderId: Number.isInteger(id) ? id : null, title: `Pedido ${Number.isInteger(id) ? id : ""} pago não foi para o Bling`, lines: ["O aviso da Appmax veio sem CPF, endereço ou itens válidos. Crie o pedido à mão no Bling."] });
+    return "aviso sem dados suficientes";
+  }
+  try {
+    const ja = await bling<{ data?: { id: number }[] }>("GET", `/pedidos/vendas?numerosLojas[]=${encodeURIComponent(corpo.numeroLoja)}`);
+    if (ja.data?.length) return "já existe no Bling";
+    await bling("POST", "/pedidos/vendas", corpo);
+    return "enviado";
+  } catch (e) {
+    const msg = (e as Error).message;
+    await notifyLabelProblem({ orderId: id, title: `Pedido ${id} pago não foi para o Bling`, lines: [`Erro: ${msg}`, "", "Crie o pedido à mão no Bling (Vendas > Pedidos de venda) com os dados da Appmax."] });
+    return `falhou: ${msg.slice(0, 200)}`;
+  }
+}
+
+/** Versão antiga (lê o pedido relido na API da Appmax). Fica só por compatibilidade. */
 export async function sendPaidOrder(order: AppmaxOrder) {
   if (!(await blingEnabled())) return "bling desligado";
   const o = order.data.order as AppmaxOrder["data"]["order"] & Loose;
