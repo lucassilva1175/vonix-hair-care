@@ -20,7 +20,8 @@ export function AffiliateMobileApplyBar({
     hero: boolean | null;
     form: boolean | null;
     preparation: boolean | null;
-  }>({ hero: null, form: null, preparation: null });
+    planner: boolean | null;
+  }>({ hero: null, form: null, preparation: null, planner: null });
 
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;
@@ -29,6 +30,8 @@ export function AffiliateMobileApplyBar({
     if (!hero || !form) return;
     const preparation = document.getElementById("primeira-semana");
     if (!preparation) setVisibility((previous) => ({ ...previous, preparation: false }));
+    const planner = document.getElementById("planejamento-criativo");
+    if (!planner) setVisibility((previous) => ({ ...previous, planner: false }));
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -44,6 +47,8 @@ export function AffiliateMobileApplyBar({
             if (entry.target === preparation && next.preparation !== entry.isIntersecting) {
               next = { ...next, preparation: entry.isIntersecting };
             }
+            if (entry.target === planner && next.planner !== entry.isIntersecting)
+              next = { ...next, planner: entry.isIntersecting };
           }
           return next;
         });
@@ -53,6 +58,7 @@ export function AffiliateMobileApplyBar({
     observer.observe(hero);
     observer.observe(form);
     if (preparation) observer.observe(preparation);
+    if (planner) observer.observe(planner);
     return () => observer.disconnect();
   }, []);
 
@@ -81,7 +87,8 @@ export function AffiliateMobileApplyBar({
     !editing &&
     visibility.hero === false &&
     visibility.form === false &&
-    visibility.preparation === false;
+    visibility.preparation === false &&
+    visibility.planner === false;
 
   if (!show) return null;
 

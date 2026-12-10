@@ -11,6 +11,7 @@ import {
 } from "@/lib/affiliate-editorial-plan";
 import { AffiliateApplyLink } from "@/components/affiliate-apply-link";
 import { AffiliateEditorialProjectActions } from "@/components/affiliate-editorial-project-actions";
+import { AffiliateEditorialLibrary } from "@/components/affiliate-editorial-library";
 import { AffiliateEditorialCalendar } from "@/components/affiliate-editorial-calendar";
 import type { EditorialProject } from "@/lib/affiliate-editorial-project";
 import { editorialWeekStart, editorialCalendarDates } from "@/lib/affiliate-editorial-calendar";
@@ -81,6 +82,16 @@ export function AffiliateEditorialPlanner({
     (dated.length ? "Semana de " + monday.split("-").reverse().join("/") + "\n" : "") +
     checklist.join("\n");
   // Changing catalog selections invalidates any previous clipboard feedback.
+  const editorialProject: EditorialProject = {
+    ...(editorialWeekStart(monday) !== null
+      ? { version: 2 as const, weekStart: monday }
+      : { version: 1 as const }),
+    profile,
+    cadence,
+    format,
+    done,
+    references: references.map((item) => item.slug),
+  };
   const referenceKey = references.map((item) => item.slug).join("|");
   const checklistKey = done.join("|");
   useEffect(() => {
@@ -241,7 +252,9 @@ export function AffiliateEditorialPlanner({
                 )}
               </div>
               {suggestedReference && !suggestedReference.current && (
-                <p className="mt-2 text-xs text-[var(--vx-muted)]">Referência histórica: use apenas para pesquisa e confirme disponibilidade na loja.</p>
+                <p className="mt-2 text-xs text-[var(--vx-muted)]">
+                  Referência histórica: use apenas para pesquisa e confirme disponibilidade na loja.
+                </p>
               )}
               {!suggestedReference && (
                 <p className="mt-2 text-xs text-[var(--vx-muted)]">
@@ -303,8 +316,8 @@ export function AffiliateEditorialPlanner({
             </p>
           )}
           <p className="mt-5 text-xs text-[var(--vx-muted)]">
-            As escolhas e marcações ficam nesta página. Não são enviadas nem salvas automaticamente.
-            Alterar o plano reinicia a lista de preparação.
+            As escolhas e marcações ficam nesta página. Você pode guardar uma cópia na biblioteca
+            local, sem envio ao servidor. Alterar o plano reinicia a lista de preparação.
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-display text-xl text-[var(--vx-ink)]">Minha sequência de ideias</h3>
@@ -416,8 +429,8 @@ export function AffiliateEditorialPlanner({
               <p className="mt-2 text-xs leading-relaxed text-[var(--vx-muted)]">
                 {references.length}{" "}
                 {references.length === 1 ? "referência selecionada" : "referências selecionadas"} na
-                lista editorial. Seus links oficiais também entram na cópia do plano; não são recomendações
-                de uso nem produtos recebidos.
+                lista editorial. Seus links oficiais também entram na cópia do plano; não são
+                recomendações de uso nem produtos recebidos.
               </p>
               <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                 {references.map((item) => (
@@ -436,7 +449,9 @@ export function AffiliateEditorialPlanner({
                     <p className="text-xs text-[var(--vx-muted)]">
                       {item.category}
                       {item.professional ? " · Uso exclusivamente profissional" : ""}
-                      <span className="mt-1 block">{editorialReferenceAvailability(item.slug)}</span>
+                      <span className="mt-1 block">
+                        {editorialReferenceAvailability(item.slug)}
+                      </span>
                     </p>
                     {onRemoveReference && (
                       <button
@@ -511,20 +526,18 @@ export function AffiliateEditorialPlanner({
             }}
           />
           {onRestoreReferences && (
-            <AffiliateEditorialProjectActions
-              ready={ready}
-              project={{
-                ...(editorialWeekStart(monday) !== null
-                  ? { version: 2 as const, weekStart: monday }
-                  : { version: 1 as const }),
-                profile,
-                cadence,
-                format,
-                done,
-                references: references.map((item) => item.slug),
-              }}
-              onRestore={restoreProject}
-            />
+            <>
+              <AffiliateEditorialLibrary
+                ready={ready}
+                project={editorialProject}
+                onRestore={restoreProject}
+              />
+              <AffiliateEditorialProjectActions
+                ready={ready}
+                project={editorialProject}
+                onRestore={restoreProject}
+              />
+            </>
           )}
           {downloadError && (
             <p role="status" className="mt-3 text-xs font-semibold text-[var(--vx-ink)]">

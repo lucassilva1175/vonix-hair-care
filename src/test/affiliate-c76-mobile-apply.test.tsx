@@ -44,6 +44,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   document.getElementById("inscricao")?.remove();
   document.getElementById("primeira-semana")?.remove();
+  document.getElementById("planejamento-criativo")?.remove();
   document.querySelector('[data-testid="vonix-affiliate-hero"]')?.remove();
 });
 
@@ -176,5 +177,27 @@ it("keeps the fixed shortcut hidden throughout preparation, including the blur-t
   act(() => screen.getByRole("button", { name: "Fora do plano" }).focus());
   expect(screen.queryByTestId("affiliate-c76-mobile-apply")).not.toBeInTheDocument();
   trigger(preparation, false);
+  expect(screen.getByTestId("affiliate-c76-mobile-apply")).toBeInTheDocument();
+});
+
+it("keeps the fixed CTA out of the editorial planner during focus changes", () => {
+  const { hero, form } = targets();
+  render(
+    <>
+      <section id="planejamento-criativo">
+        <textarea aria-label="Plano" />
+        <button type="button">Conferir</button>
+      </section>
+      <AffiliateMobileApplyBar recruitmentStatus="closed" />
+    </>,
+  );
+  const planner = document.getElementById("planejamento-criativo")!;
+  trigger(hero, false);
+  trigger(form, false);
+  trigger(planner, true);
+  act(() => screen.getByLabelText("Plano").focus());
+  act(() => screen.getByRole("button", { name: "Conferir" }).focus());
+  expect(screen.queryByTestId("affiliate-c76-mobile-apply")).not.toBeInTheDocument();
+  trigger(planner, false);
   expect(screen.getByTestId("affiliate-c76-mobile-apply")).toBeInTheDocument();
 });
