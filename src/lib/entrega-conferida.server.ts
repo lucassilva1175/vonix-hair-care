@@ -69,14 +69,14 @@ const pedacos = (pedido: number, e: Entrega): Record<(typeof NOMES)[number], str
  * Anota o que aconteceu com a etiqueta de cada pedido pago (tabela loja_ligacoes, linha `etiqueta-<pedido>`),
  * para o dono e o suporte verem o motivo sem depender de e-mail ou de log. Nunca guarda dado do cliente. Nunca derruba nada.
  */
-export async function registrarEtiqueta(pedido: number, estado: string, motivo: string, evento: string) {
+export async function registrarEtiqueta(pedido: number, estado: string, motivo: string, evento: string, prefixo = "etiqueta") {
   if (!bancoLigado()) return;
   try {
     await banco("loja_ligacoes?on_conflict=nome", {
       method: "POST",
       headers: { prefer: "resolution=merge-duplicates,return=minimal" },
       body: JSON.stringify({
-        nome: `etiqueta-${pedido}`,
+        nome: `${prefixo}-${pedido}`,
         dados: { estado, motivo: motivo.slice(0, 300), evento },
         atualizado_em: new Date().toISOString(),
       }),
