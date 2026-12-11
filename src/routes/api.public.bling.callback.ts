@@ -1,17 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { gravarTokenBling, seloBlingVale } from "@/lib/bling-token.server";
 import { env } from "@/lib/env.server";
+import { paginaDeRetorno as page } from "@/lib/loja-ligacoes.server";
 import { limparLigacoes } from "@/lib/painel-integracoes.server";
 
 /**
  * Retorno da autorização do app no Bling (OAuth). O Bling devolve ?code=...&state=<selo do painel>;
  * aqui o código vira o refresh token, guardado direto no banco. Nenhuma chave aparece na tela nem no log.
  */
-const page = (title: string, body: string, status = 200) =>
-  new Response(
-    `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title><style>body{font:16px/1.5 "Inter",system-ui,sans-serif;max-width:640px;margin:2rem auto;padding:0 1rem;color:#1c1712}</style></head><body>${body}</body></html>`,
-    { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },
-  );
 
 export const Route = createFileRoute("/api/public/bling/callback")({
   server: {

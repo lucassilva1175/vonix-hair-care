@@ -8,6 +8,7 @@ import { lerGastoMeta, lerGastoTotalMeta } from "./meta-gasto.server";
 import { criarCracha, crachaVale } from "./painel-entrada.server";
 import { lerLigacoes } from "./painel-integracoes.server";
 import { lerRecuperacao } from "./recuperar.server";
+import { lerGastoTiktok, linkTiktok } from "./tiktok-ads.server";
 
 /** Tela /jornada. Mesma senha do painel (PANEL_PASSWORD). */
 export const getJornada = createServerFn({ method: "POST" })
@@ -41,13 +42,14 @@ export const getJornada = createServerFn({ method: "POST" })
         reason: "Banco não ligado: faltam SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY.",
       };
     try {
-      const [painel, meta, gastoTotalMeta, ligacoes, recuperar, ga4] = await Promise.all([
+      const [painel, meta, gastoTotalMeta, ligacoes, recuperar, ga4, tiktok] = await Promise.all([
         lerPainel(data.days, { origem: data.origem, produto: data.produto }),
         lerGastoMeta(data.days),
         lerGastoTotalMeta(),
         lerLigacoes(),
         lerRecuperacao(),
         lerGa4(data.days),
+        lerGastoTiktok(data.days),
       ]);
       // Cada leitura renova o prazo: só pede a senha depois de 30 dias sem abrir.
       return {
@@ -61,8 +63,11 @@ export const getJornada = createServerFn({ method: "POST" })
           ga4,
           ligacoes,
           recuperar,
+          gastoTiktok: tiktok.gasto,
+          tiktokAviso: tiktok.aviso,
           // Fora do cache: o selo do endereço vence em 15 minutos.
           blingAutorizar: ligacoes.bling.autorizar ? linkBling() : "",
+          tiktokAutorizar: tiktok.autorizar ? linkTiktok() : "",
         },
       };
     } catch (e) {

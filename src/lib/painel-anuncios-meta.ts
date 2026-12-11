@@ -24,7 +24,13 @@ const SITUACOES: Record<string, string> = {
   IN_PROCESS: "Em análise",
   DISAPPROVED: "Reprovado",
   WITH_ISSUES: "Com problema",
+  // Do TikTok (tiktok-ads.server.ts traduz para estes códigos).
+  NO_BALANCE: "Sem saldo",
+  COMPLETED: "Encerrado",
 };
+
+/** Nome da situação para a tela; vazio quando a plataforma não informou. */
+export const situacaoNaTela = (codigo: string) => SITUACOES[codigo] ?? "";
 
 const chave = (t: string) => t.trim().toLowerCase();
 const somar = (v: (number | null)[]) => (v.every((x) => x === null) ? null : v.reduce<number>((s, x) => s + (x ?? 0), 0));

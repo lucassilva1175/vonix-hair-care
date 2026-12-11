@@ -2,6 +2,7 @@ import type { LeituraGa4 } from "@/lib/analytics-ga4.server";
 import type { GastoMeta } from "@/lib/meta-gasto.server";
 import type { Ligacoes } from "@/lib/painel-integracoes.server";
 import type { Painel } from "@/lib/painel-metricas";
+import type { GastoTiktok } from "@/lib/tiktok-ads.server";
 import { Bloco, botao, campo, fraco, hora, Numero } from "./pecas";
 
 type Estado = "ok" | "erro" | "parte" | "nao" | "exemplo";
@@ -22,6 +23,9 @@ export function Integracoes({
   ligacoes,
   blingAutorizar,
   ga4,
+  tiktok = null,
+  tiktokAviso = "",
+  tiktokAutorizar = "",
 }: {
   ga4?: LeituraGa4 | undefined;
   ligacoes?: Ligacoes | undefined;
@@ -29,6 +33,9 @@ export function Integracoes({
   painel: Painel;
   meta: GastoMeta | null;
   aviso: string;
+  tiktok?: GastoTiktok | null;
+  tiktokAviso?: string;
+  tiktokAutorizar?: string | undefined;
   lido: string;
   demo: boolean;
 }) {
@@ -82,7 +89,16 @@ export function Integracoes({
     ["Total Express", "nao", "Aguardando o usuário e a senha da API."],
     ["YouShop", "nao", "Desligada na loja."],
     ["Google Ads", "nao", "Precisa de conta e autorização oficial."],
-    ["TikTok Ads", "nao", "Precisa de conta e autorização oficial."],
+    [
+      "TikTok Ads",
+      tiktok ? "ok" : tiktokAviso ? "erro" : "nao",
+      tiktok
+        ? `Leitura de gasto${tiktok.conta ? ` da conta ${tiktok.conta}` : ""}${tiktok.loja ? ", com as campanhas da TikTok Shop" : ""}. Última leitura do painel: ${lido}.`
+        : tiktokAviso ||
+          (tiktokAutorizar
+            ? "Falta só autorizar a conta de anúncios."
+            : "Falta TIKTOK_APP_SECRET nos Secrets da loja."),
+    ],
     ["Google Analytics 4", ga4?.estado ?? "nao", ga4?.texto ?? "Precisa de autorização de leitura."],
     ["TikTok Shop", "nao", "Precisa de autorização oficial."],
     ["Shopee", "nao", "Precisa de autorização oficial."],
@@ -114,6 +130,11 @@ export function Integracoes({
                   Conectar Bling
                 </a>
               )}
+              {!demo && nome === "TikTok Ads" && tiktokAutorizar && (
+                <a className={`justify-self-start ${botao}`} href={tiktokAutorizar}>
+                  Conectar TikTok
+                </a>
+              )}
             </li>
           );
         })}
@@ -141,8 +162,8 @@ export function Uso({ painel, cortado }: { painel: Painel; cortado: boolean }) {
         <Numero titulo="Guarda dos dados" valor="90 dias" />
       </div>
       <p className={`mt-3 text-small ${fraco}`}>
-        A tela se atualiza a cada 30 segundos enquanto está aberta. O gasto da Meta é relido a cada
-        5 minutos. A entrada vale 30 dias neste aparelho.
+        A tela se atualiza a cada 30 segundos enquanto está aberta. O gasto da Meta e do TikTok é
+        relido a cada 5 minutos. A entrada vale 30 dias neste aparelho.
       </p>
     </Bloco>
   );

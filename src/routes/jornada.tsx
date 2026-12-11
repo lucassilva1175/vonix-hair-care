@@ -59,6 +59,7 @@ import { EQUIPE_KEY } from "@/lib/jornada";
 import { getJornada } from "@/lib/jornada.functions";
 import type { GastoMeta } from "@/lib/meta-gasto.server";
 import type { Ligacoes } from "@/lib/painel-integracoes.server";
+import type { GastoTiktok } from "@/lib/tiktok-ads.server";
 import { custosDemonstracao, gastoDemonstracao, totalMetaDemonstracao, painelDemonstracao, caminhoDemonstracao, recuperarDemonstracao } from "@/lib/painel-demo";
 import { calcular, CUSTOS_VAZIOS, METAS_INICIAIS } from "@/lib/painel-financas";
 import { diaBR, diasSemRegistro, type Filtro, type Painel } from "@/lib/painel-metricas";
@@ -109,6 +110,9 @@ type Lido = Painel & {
   ligacoes?: Ligacoes;
   recuperar?: Recuperacao;
   blingAutorizar?: string;
+  gastoTiktok?: GastoTiktok | null;
+  tiktokAviso?: string;
+  tiktokAutorizar?: string;
   recorte?: string;
 };
 
@@ -551,6 +555,8 @@ function Jornada() {
                   meta={meta}
                   aviso={painel.gastoAviso ?? ""}
                   ga4={demo ? undefined : painel.ga4}
+                  tiktok={demo ? null : (painel.gastoTiktok ?? null)}
+                  tiktokAviso={demo ? "" : (painel.tiktokAviso ?? "")}
                 />
               )}
               {aba === "vendas" && <Vendas painel={painel} abrir={abrir} />}
@@ -631,6 +637,9 @@ function Jornada() {
                   blingAutorizar={painel.blingAutorizar}
                   meta={meta}
                   aviso={painel.gastoAviso ?? ""}
+                  tiktok={painel.gastoTiktok ?? null}
+                  tiktokAviso={painel.tiktokAviso ?? ""}
+                  tiktokAutorizar={painel.tiktokAutorizar}
                   lido={lido}
                   demo={demo}
                 />
