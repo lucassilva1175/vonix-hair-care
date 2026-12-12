@@ -53,11 +53,13 @@ async function lerBling(): Promise<Ligacao> {
     const canais = new Map<string, number>();
     for (const p of pedidos) canais.set(p.canal, (canais.get(p.canal) ?? 0) + 1);
     const resumo = [...canais].map(([nome, n]) => `${nome} ${n}`).join(", ");
+    const aviso = bling.avisoCanaisBling();
     return {
       estado: "ok",
-      texto: pedidos.length
-        ? `${pedidos.length} pedido(s) em 7 dias: ${resumo}.`
-        : "Ligado. Nenhum pedido nos últimos 7 dias.",
+      texto:
+        (pedidos.length
+          ? `${pedidos.length} pedido(s) em 7 dias: ${resumo}.`
+          : "Ligado. Nenhum pedido nos últimos 7 dias.") + (aviso ? ` ${aviso}` : ""),
     };
   } catch (e) {
     console.error("[integracoes] bling", (e as Error).message.slice(0, 200));
