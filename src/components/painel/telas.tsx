@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { LeituraGa4 } from "@/lib/analytics-ga4.server";
-import type { GastoMeta } from "@/lib/meta-gasto.server";
-import { juntarAnuncios } from "@/lib/painel-anuncios-meta";
+import type { AnuncioMeta, GastoMeta } from "@/lib/meta-gasto.server";
+import { juntarAnuncios, situacaoNaTela } from "@/lib/painel-anuncios-meta";
 import {
   duracao,
   SEM_ANUNCIO,
@@ -10,6 +10,7 @@ import {
   type Painel,
 } from "@/lib/painel-metricas";
 import { brl } from "@/lib/store";
+import type { GastoTiktok } from "@/lib/tiktok-ads.server";
 import type { Dados } from "./dashboard";
 import { Barras, Calor, Funil, VendasNoTempo } from "./graficos";
 import {
@@ -106,22 +107,40 @@ function Anuncios({
   );
 }
 
-function AnunciosDaMeta({ meta, linhas }: { meta: GastoMeta; linhas: LinhaAnuncio[] }) {
-  const lista = juntarAnuncios(meta.anuncios ?? [], linhas);
+const inteiro = (n: number) => n.toLocaleString("pt-BR");
+
+/** Anúncios de uma plataforma (Meta ou TikTok), com as visitas do site que batem pelo nome ou número. */
+function ListaDeAnuncios({
+  anuncios,
+  linhas,
+  total,
+  vazio,
+  teste,
+}: {
+  anuncios: AnuncioMeta[];
+  linhas: LinhaAnuncio[];
+  /** Total oficial da conta: quando passa da soma da lista, a diferença aparece como anúncio fora da lista. */
+  total?: number;
+  vazio: string;
+  teste: string;
+}) {
+  const lista = juntarAnuncios(anuncios, linhas);
   const soma = Math.round(lista.reduce((s, a) => s + a.gasto, 0) * 100) / 100;
-  const fora = Math.round((meta.total - soma) * 100) / 100;
+  const fora = total === undefined ? 0 : Math.round((total - soma) * 100) / 100;
   return (
     <>
-      <p className="mb-3 text-small">
-        Total da conta no período: <strong>{brl(meta.total)}</strong>
-        {fora >= 0.01 && ` (anúncios abaixo: ${brl(soma)}; fora da lista, como anúncio apagado: ${brl(fora)})`}
-      </p>
+      {total !== undefined && (
+        <p className="mb-3 text-small">
+          Total da conta no período: <strong>{brl(total)}</strong>
+          {fora >= 0.01 && ` (anúncios abaixo: ${brl(soma)}; fora da lista, como anúncio apagado: ${brl(fora)})`}
+        </p>
+      )}
       {!lista.length ? (
-        <Vazio>A Meta não devolveu nenhum anúncio com entrega neste período.</Vazio>
+        <Vazio>{vazio}</Vazio>
       ) : (
         <ol className="grid gap-3">
           {lista.map((a) => (
-            <li key={a.nome} className="rounded-2xl border border-white/10 bg-black/30 p-4" data-testid="anuncio-meta">
+            <li key={a.nome} className="rounded-2xl border border-white/10 bg-black/30 p-4" data-testid={teste}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <strong className="break-words">{a.nome}</strong>
@@ -133,8 +152,8 @@ function AnunciosDaMeta({ meta, linhas }: { meta: GastoMeta; linhas: LinhaAnunci
               <dl className="mt-3 grid grid-cols-3 gap-2 text-small md:grid-cols-6">
                 {[
                   ["Gastou", brl(a.gasto)],
-                  ["Impressões", ouTraco(a.impressoes, (n) => n.toLocaleString("pt-BR"))],
-                  ["Cliques no link", ouTraco(a.cliques, (n) => n.toLocaleString("pt-BR"))],
+                  ["Impressões", ouTraco(a.impressoes, inteiro)],
+                  ["Cliques no link", ouTraco(a.cliques, inteiro)],
                   ...(a.site
                     ? [
                         ["Visitantes", a.site.visitantes],
@@ -158,6 +177,67 @@ function AnunciosDaMeta({ meta, linhas }: { meta: GastoMeta; linhas: LinhaAnunci
   );
 }
 
+const voltou = (gasto: number, faturamento: number | null) =>
+  gasto > 0 && faturamento !== null ? faturamento / gasto : null;
+
+/** Anúncios do TikTok: as campanhas GMV Max vendem dentro da TikTok Shop; os anúncios comuns podem trazer visita ao site. */
+function NoTiktok({ tiktok, linhas }: { tiktok: GastoTiktok; linhas: LinhaAnuncio[] }) {
+  const { loja } = tiktok;
+  const campanhas = [...(loja?.campanhas ?? [])].sort((a, b) => b.gasto - a.gasto);
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Numero titulo="Investimento" valor={brl(tiktok.total)} nota={tiktok.conta || undefined} />
+        <Numero titulo="Pedidos na TikTok Shop" valor={ouTraco(loja?.pedidos ?? null, inteiro)} nota="que o TikTok liga ao anúncio" />
+        <Numero titulo="Faturamento na TikTok Shop" valor={ouTraco(loja?.faturamento ?? null)} />
+        <Numero titulo="Cada R$ 1 voltou" valor={ouTraco(loja ? voltou(loja.gasto, loja.faturamento) : null, vezes)} nota="só na TikTok Shop" />
+      </div>
+      {campanhas.length > 0 && (
+        <ol className="mt-3 grid gap-3">
+          {campanhas.map((c) => (
+            <li key={c.id} className="rounded-2xl border border-white/10 bg-black/30 p-4" data-testid="campanha-tiktok-shop">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <strong className="break-words">{c.nome}</strong>
+                  <div className={`text-small ${fraco}`}>
+                    TikTok Shop · GMV Max {c.tipo === "LIVE" ? "de LIVE" : "de produto"}
+                  </div>
+                </div>
+                {situacaoNaTela(c.situacao) && (
+                  <span className="rounded-full bg-white/10 px-3 py-1 text-small">{situacaoNaTela(c.situacao)}</span>
+                )}
+              </div>
+              <dl className="mt-3 grid grid-cols-2 gap-2 text-small md:grid-cols-4">
+                {[
+                  ["Gastou", brl(c.gasto)],
+                  ["Pedidos", ouTraco(c.pedidos, inteiro)],
+                  ["Faturamento", ouTraco(c.faturamento)],
+                  ["Cada R$ 1 voltou", ouTraco(voltou(c.gasto, c.faturamento), vezes)],
+                ].map(([k, v]) => (
+                  <div key={k}>
+                    <dt className={fraco}>{k}</dt>
+                    <dd className="font-semibold tabular-nums">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </li>
+          ))}
+        </ol>
+      )}
+      {(tiktok.anuncios.length > 0 || !loja) && (
+        <div className="mt-3">
+          <ListaDeAnuncios
+            anuncios={tiktok.anuncios}
+            linhas={linhas}
+            vazio="O TikTok não devolveu nenhum anúncio com entrega neste período."
+            teste="anuncio-tiktok"
+          />
+        </div>
+      )}
+    </>
+  );
+}
+
 type Manual = { texto: string; mudar: (v: string) => void };
 
 export function Campanhas({
@@ -167,6 +247,8 @@ export function Campanhas({
   aviso,
   filtrado = false,
   ga4,
+  tiktok = null,
+  tiktokAviso = "",
 }: {
   ga4?: LeituraGa4 | undefined;
   dados: Dados;
@@ -174,6 +256,8 @@ export function Campanhas({
   meta: GastoMeta | null;
   aviso: string;
   filtrado?: boolean;
+  tiktok?: GastoTiktok | null;
+  tiktokAviso?: string;
 }) {
   const { painel, gasto, porAnuncio, fin } = dados;
   return (
@@ -216,7 +300,35 @@ export function Campanhas({
       </Bloco>
       {meta?.anuncios && (
         <Bloco titulo="Cada anúncio na Meta" ajuda="Gasto, impressões e cliques vêm da Meta. Visitas e vendas são só as registradas no site (vendas desde 03/12).">
-          {filtrado ? <Vazio>Tire o filtro de origem ou produto para ver cada anúncio.</Vazio> : <AnunciosDaMeta meta={meta} linhas={painel.anuncios} />}
+          {filtrado ? (
+            <Vazio>Tire o filtro de origem ou produto para ver cada anúncio.</Vazio>
+          ) : (
+            <ListaDeAnuncios
+              anuncios={meta.anuncios}
+              linhas={painel.anuncios}
+              total={meta.total}
+              vazio="A Meta não devolveu nenhum anúncio com entrega neste período."
+              teste="anuncio-meta"
+            />
+          )}
+        </Bloco>
+      )}
+      {(tiktok || tiktokAviso) && (
+        <Bloco
+          titulo="TikTok Ads"
+          ajuda="O gasto vem do TikTok (atualiza a cada 5 minutos). Pedidos e faturamento da TikTok Shop são os que o TikTok liga às campanhas GMV Max."
+        >
+          {tiktokAviso && (
+            <p role="status" className="mb-3 text-small text-[#ffd0a3]">
+              {tiktokAviso}
+            </p>
+          )}
+          {tiktok &&
+            (filtrado ? (
+              <Vazio>Tire o filtro de origem ou produto para ver o TikTok.</Vazio>
+            ) : (
+              <NoTiktok tiktok={tiktok} linhas={painel.anuncios} />
+            ))}
         </Bloco>
       )}
       {ga4?.dados && (

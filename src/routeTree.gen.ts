@@ -40,6 +40,7 @@ import { Route as ApiPublicMetaEventRouteImport } from './routes/api.public.meta
 import { Route as ApiPublicVendidosRouteImport } from './routes/api.public.vendidos'
 import { Route as ApiPublicYoushopWebhookRouteImport } from './routes/api.public.youshop-webhook'
 import { Route as ApiPublicBlingCallbackRouteImport } from './routes/api.public.bling.callback'
+import { Route as ApiPublicTiktokAdsCallbackRouteImport } from './routes/api.public.tiktok-ads.callback'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -198,6 +199,12 @@ const ApiPublicBlingCallbackRoute = ApiPublicBlingCallbackRouteImport.update({
   path: '/api/public/bling/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicTiktokAdsCallbackRoute =
+  ApiPublicTiktokAdsCallbackRouteImport.update({
+    id: '/api/public/tiktok-ads/callback',
+    path: '/api/public/tiktok-ads/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -231,6 +238,7 @@ export interface FileRoutesByFullPath {
   '/api/public/vendidos': typeof ApiPublicVendidosRoute
   '/api/public/youshop-webhook': typeof ApiPublicYoushopWebhookRoute
   '/api/public/bling/callback': typeof ApiPublicBlingCallbackRoute
+  '/api/public/tiktok-ads/callback': typeof ApiPublicTiktokAdsCallbackRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -264,6 +272,7 @@ export interface FileRoutesByTo {
   '/api/public/vendidos': typeof ApiPublicVendidosRoute
   '/api/public/youshop-webhook': typeof ApiPublicYoushopWebhookRoute
   '/api/public/bling/callback': typeof ApiPublicBlingCallbackRoute
+  '/api/public/tiktok-ads/callback': typeof ApiPublicTiktokAdsCallbackRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -298,6 +307,7 @@ export interface FileRoutesById {
   '/api/public/vendidos': typeof ApiPublicVendidosRoute
   '/api/public/youshop-webhook': typeof ApiPublicYoushopWebhookRoute
   '/api/public/bling/callback': typeof ApiPublicBlingCallbackRoute
+  '/api/public/tiktok-ads/callback': typeof ApiPublicTiktokAdsCallbackRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -333,6 +343,7 @@ export interface FileRouteTypes {
     | '/api/public/vendidos'
     | '/api/public/youshop-webhook'
     | '/api/public/bling/callback'
+    | '/api/public/tiktok-ads/callback'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -366,6 +377,7 @@ export interface FileRouteTypes {
     | '/api/public/vendidos'
     | '/api/public/youshop-webhook'
     | '/api/public/bling/callback'
+    | '/api/public/tiktok-ads/callback'
   id:
     | '__root__'
     | '/'
@@ -399,6 +411,7 @@ export interface FileRouteTypes {
     | '/api/public/vendidos'
     | '/api/public/youshop-webhook'
     | '/api/public/bling/callback'
+    | '/api/public/tiktok-ads/callback'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -433,6 +446,7 @@ export interface RootRouteChildren {
   ApiPublicVendidosRoute: typeof ApiPublicVendidosRoute
   ApiPublicYoushopWebhookRoute: typeof ApiPublicYoushopWebhookRoute
   ApiPublicBlingCallbackRoute: typeof ApiPublicBlingCallbackRoute
+  ApiPublicTiktokAdsCallbackRoute: typeof ApiPublicTiktokAdsCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -654,6 +668,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicBlingCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/tiktok-ads/callback': {
+      id: '/api/public/tiktok-ads/callback'
+      path: '/api/public/tiktok-ads/callback'
+      fullPath: '/api/public/tiktok-ads/callback'
+      preLoaderRoute: typeof ApiPublicTiktokAdsCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -689,6 +710,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicVendidosRoute: ApiPublicVendidosRoute,
   ApiPublicYoushopWebhookRoute: ApiPublicYoushopWebhookRoute,
   ApiPublicBlingCallbackRoute: ApiPublicBlingCallbackRoute,
+  ApiPublicTiktokAdsCallbackRoute: ApiPublicTiktokAdsCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
