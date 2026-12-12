@@ -25,7 +25,6 @@ import {
 } from "@/lib/painel-financas";
 import { variacao, type Painel } from "@/lib/painel-metricas";
 import { brl } from "@/lib/store";
-import { LOJAS_COM_VENDAS } from "@/lib/lojas-bling";
 import type { LeiturasLojas } from "@/lib/vendas-lojas.server";
 import { Cenario } from "./cenario";
 import {
@@ -38,7 +37,7 @@ import {
   VendasNoTempo,
 } from "./graficos";
 import { Bloco, fraco, neon, Numero, ouTraco, pct, Vazio, vezes } from "./pecas";
-import { LojaNoDashboard } from "./lojas";
+import { EscolhaDeCanal, LojaNoDashboard, useCanal } from "./lojas";
 import { AoVivo } from "./vendas";
 
 export type Regras = { gastoSemVenda: number };
@@ -185,9 +184,35 @@ export function Dashboard({
   totalMeta?: number | null;
   nome: string;
   vivo: React.ComponentProps<typeof AoVivo>;
-  /** Vendas da TikTok Shop e da Shopee pelo Bling: aparecem à parte, sem entrar nas contas do site. */
+  /** Vendas da TikTok Shop e da Shopee pelo Bling: cada loja tem o seu botão, sem entrar nas contas do site. */
   lojas?: LeiturasLojas | null;
   filtrado?: boolean;
+}) {
+  const { canais, canal, mudar } = useCanal(lojas);
+  const escolha = <EscolhaDeCanal canais={canais} canal={canal} mudar={mudar} rotulo="Ver o Dashboard de" />;
+  if (canal !== "Site")
+    return (
+      <div className="grid min-w-0 content-start gap-4">
+        {escolha}
+        <LojaNoDashboard loja={canal} leitura={lojas?.[canal]} filtrado={filtrado} />
+      </div>
+    );
+  return <DoSite dados={dados} nome={nome} vivo={vivo} totalMeta={totalMeta} escolha={escolha} />;
+}
+
+/** O Dashboard do site: Appmax, Meta, visitas e metas. */
+function DoSite({
+  dados,
+  nome,
+  vivo,
+  totalMeta,
+  escolha,
+}: {
+  dados: Dados;
+  nome: string;
+  vivo: React.ComponentProps<typeof AoVivo>;
+  totalMeta: number | null;
+  escolha: React.ReactNode;
 }) {
   const { painel, dias, gasto, fin, custos, metas } = dados;
   const semTaxas = !custos.taxaPix && !custos.taxaCartao && !custos.taxaFixa && !custos.imposto;
@@ -205,6 +230,7 @@ export function Dashboard({
   return (
     <div className="grid gap-4 2xl:grid-cols-[1fr_20rem]">
       <div className="grid min-w-0 content-start gap-4">
+        {escolha}
         <BoasVindas painel={painel} metas={metas} nome={nome} />
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Numero
@@ -302,9 +328,6 @@ export function Dashboard({
           Verde e vermelho seguem as metas cadastradas; sem meta, só lucro, ROI e margem mudam de
           cor pelo sinal.
         </p>
-        {LOJAS_COM_VENDAS.map((loja) => (
-          <LojaNoDashboard key={loja} loja={loja} leitura={lojas?.[loja]} filtrado={filtrado} />
-        ))}
         <Analises dados={dados} />
         <div className="grid gap-4 xl:grid-cols-2">
           <Bloco titulo="Faturamento e investimento">

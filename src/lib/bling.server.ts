@@ -307,6 +307,11 @@ export type PedidoDaLoja = {
   total: number;
   situacao: string;
   cancelado: boolean;
+  /**
+   * Pedido de R$ 0,00: amostra grátis. Na TikTok Shop, cada amostra pedida por um criador vira um pedido sem valor
+   * (no Bling, com a observação interna "Pedido de amostra"). Não é venda.
+   */
+  amostra: boolean;
 };
 
 /**
@@ -328,14 +333,16 @@ export async function pedidosDaLoja(loja: string, desde: string, ate: string): P
       for (const p of rows) {
         // Cancelado é a situação 12, que o Bling também marca com valor 2.
         const cancelado = p.situacao?.id === 12 || p.situacao?.valor === 2;
+        const total = p.total ?? 0;
         out.push({
           id: p.id,
           numero: p.numero,
           numeroLoja: p.numeroLoja ?? "",
           data: p.data,
-          total: p.total ?? 0,
+          total,
           situacao: cancelado ? "Cancelado" : (SITUACOES_PEDIDO[p.situacao?.id ?? 0] ?? "Outra situação"),
           cancelado,
+          amostra: total <= 0,
         });
       }
       if (rows.length < 100) break;

@@ -21,11 +21,16 @@ const PEDIDOS_SHOPEE = [
   { id: 3, numero: 503, numeroLoja: "2412CCC", data: "2026-12-11", total: 80, situacao: { id: 12, valor: 2 } },
   { id: 4, numero: 504, numeroLoja: "2412DDD", data: "2026-12-12", total: 30, situacao: { id: 462581, valor: 0 } },
 ];
-/** Pedidos da TikTok Shop: atendido, em andamento e cancelado. */
+/**
+ * Pedidos da TikTok Shop: atendido, em andamento, cancelado e duas amostras grátis (R$ 0,00), uma delas cancelada.
+ * No Bling, a amostra chega sem valor e com a observação interna "Pedido de amostra".
+ */
 const PEDIDOS_TIKTOK = [
   { id: 11, numero: 601, numeroLoja: "579000000000000001", data: "2026-12-12", total: 120, situacao: { id: 9, valor: 1 } },
   { id: 12, numero: 602, numeroLoja: "579000000000000002", data: "2026-12-11", total: 89.9, situacao: { id: 15, valor: 3 } },
   { id: 13, numero: 603, numeroLoja: "579000000000000003", data: "2026-12-11", total: 70, situacao: { id: 12, valor: 2 } },
+  { id: 14, numero: 604, numeroLoja: "579000000000000004", data: "2026-12-11", total: 0, situacao: { id: 9, valor: 1 } },
+  { id: 15, numero: 605, numeroLoja: "579000000000000005", data: "2026-12-10", total: 0, situacao: { id: 12, valor: 2 } },
 ];
 const porLoja = (url: string) =>
   Response.json({ data: url.includes(SHOPEE) ? PEDIDOS_SHOPEE : url.includes(TIKTOK_SHOP) ? PEDIDOS_TIKTOK : [] });
@@ -74,13 +79,13 @@ describe("TikTok Shop e Shopee no Dashboard e em Vendas, pelo Bling", () => {
     const { lerVendasLoja } = await import("@/lib/vendas-lojas.server");
     const l = await lerVendasLoja("Shopee", 7, AGORA);
     expect(l.aviso).toBe("");
-    expect(l.resumo).toMatchObject({ vendas: 3, faturamento: 180.5, canceladas: 1 });
+    expect(l.resumo).toMatchObject({ todos: 4, vendas: 3, faturamento: 180.5, canceladas: 1, amostras: 0 });
     expect(l.resumo?.ticket).toBeCloseTo(60.17, 2);
-    expect(l.resumo?.pedidos.map((p) => [p.numero, p.numeroLoja, p.situacao, p.cancelado])).toEqual([
-      [504, "2412DDD", "Outra situação", false],
-      [502, "2412BBB", "Em aberto", false],
-      [503, "2412CCC", "Cancelado", true],
-      [501, "2412AAA", "Atendido", false],
+    expect(l.resumo?.pedidos.map((p) => [p.numero, p.numeroLoja, p.situacao, p.cancelado, p.amostra])).toEqual([
+      [504, "2412DDD", "Outra situação", false, false],
+      [502, "2412BBB", "Em aberto", false, false],
+      [503, "2412CCC", "Cancelado", true, false],
+      [501, "2412AAA", "Atendido", false, false],
     ]);
     const [url] = leiturasDePedidos(chamadas);
     expect(url).toContain(SHOPEE);
@@ -94,13 +99,16 @@ describe("TikTok Shop e Shopee no Dashboard e em Vendas, pelo Bling", () => {
     const lojas = await lerVendasLojas(7, AGORA);
     expect(Object.keys(lojas)).toEqual(["TikTok Shop", "Shopee"]);
     expect(lojas["TikTok Shop"].aviso).toBe("");
-    expect(lojas["TikTok Shop"].resumo).toMatchObject({ vendas: 2, canceladas: 1 });
+    // A amostra grátis não é venda nem venda cancelada; a amostra cancelada não entra em conta nenhuma.
+    expect(lojas["TikTok Shop"].resumo).toMatchObject({ todos: 5, vendas: 2, canceladas: 1, amostras: 1 });
     expect(lojas["TikTok Shop"].resumo?.faturamento).toBeCloseTo(209.9, 2);
     expect(lojas["TikTok Shop"].resumo?.ticket).toBeCloseTo(104.95, 2);
-    expect(lojas["TikTok Shop"].resumo?.pedidos.map((p) => [p.numero, p.situacao])).toEqual([
-      [601, "Atendido"],
-      [603, "Cancelado"],
-      [602, "Em andamento"],
+    expect(lojas["TikTok Shop"].resumo?.pedidos.map((p) => [p.numero, p.situacao, p.amostra])).toEqual([
+      [601, "Atendido", false],
+      [604, "Atendido", true],
+      [603, "Cancelado", false],
+      [602, "Em andamento", false],
+      [605, "Cancelado", true],
     ]);
     expect(lojas.Shopee.resumo).toMatchObject({ vendas: 3, faturamento: 180.5 });
     expect(leiturasDePedidos(chamadas, TIKTOK_SHOP)).toHaveLength(1);
@@ -125,7 +133,7 @@ describe("TikTok Shop e Shopee no Dashboard e em Vendas, pelo Bling", () => {
     });
     const { lerVendasLoja } = await import("@/lib/vendas-lojas.server");
     const r = (await lerVendasLoja("TikTok Shop", 30, AGORA)).resumo;
-    expect(r).toMatchObject({ vendas: 120, faturamento: 1200, canceladas: 0 });
+    expect(r).toMatchObject({ todos: 120, vendas: 120, faturamento: 1200, canceladas: 0, amostras: 0 });
     expect(r?.pedidos).toHaveLength(50);
     expect(r?.pedidos[0]?.numero).toBe(1119);
     expect(leiturasDePedidos(chamadas, TIKTOK_SHOP)).toHaveLength(2);

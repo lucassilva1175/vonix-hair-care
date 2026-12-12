@@ -11,7 +11,6 @@ import {
 } from "@/lib/painel-metricas";
 import { brl } from "@/lib/store";
 import type { GastoTiktok } from "@/lib/tiktok-ads.server";
-import { LOJAS_COM_VENDAS } from "@/lib/lojas-bling";
 import type { LeiturasLojas } from "@/lib/vendas-lojas.server";
 import type { Dados } from "./dashboard";
 import { Barras, Calor, Funil, VendasNoTempo } from "./graficos";
@@ -32,7 +31,7 @@ import {
   Vazio,
   vezes,
 } from "./pecas";
-import { LojaEmVendas } from "./lojas";
+import { EscolhaDeCanal, LojaEmVendas, useCanal } from "./lojas";
 import { ListaVendas } from "./vendas";
 
 const SELOS: Record<LinhaAnuncio["selo"], [string, string]> = {
@@ -444,23 +443,28 @@ export function Vendas({
   lojas?: LeiturasLojas | null;
   filtrado?: boolean;
 }) {
+  const { canais, canal, mudar } = useCanal(lojas);
   return (
     <>
-      <Bloco titulo="Quando as vendas acontecem">
-        <VendasNoTempo painel={painel} />
-      </Bloco>
-      <Bloco
-        titulo={`Pix e pedidos sem pagar (${painel.pendentes.length})`}
-        ajuda="Nome e telefone estão na Appmax, pelo número do pedido."
-      >
-        <ListaVendas vendas={painel.pendentes} vazio="Nada pendente no período." abrir={abrir} />
-      </Bloco>
-      <Bloco titulo={`Vendas pagas (${painel.vendas})`}>
-        <ListaVendas vendas={painel.pagos} vazio="Nenhuma venda paga no período." abrir={abrir} />
-      </Bloco>
-      {LOJAS_COM_VENDAS.map((loja) => (
-        <LojaEmVendas key={loja} loja={loja} leitura={lojas?.[loja]} filtrado={filtrado} />
-      ))}
+      <EscolhaDeCanal canais={canais} canal={canal} mudar={mudar} rotulo="Ver as vendas de" />
+      {canal !== "Site" ? (
+        <LojaEmVendas loja={canal} leitura={lojas?.[canal]} filtrado={filtrado} />
+      ) : (
+        <>
+          <Bloco titulo="Quando as vendas acontecem">
+            <VendasNoTempo painel={painel} />
+          </Bloco>
+          <Bloco
+            titulo={`Pix e pedidos sem pagar (${painel.pendentes.length})`}
+            ajuda="Nome e telefone estão na Appmax, pelo número do pedido."
+          >
+            <ListaVendas vendas={painel.pendentes} vazio="Nada pendente no período." abrir={abrir} />
+          </Bloco>
+          <Bloco titulo={`Vendas pagas (${painel.vendas})`}>
+            <ListaVendas vendas={painel.pagos} vazio="Nenhuma venda paga no período." abrir={abrir} />
+          </Bloco>
+        </>
+      )}
     </>
   );
 }

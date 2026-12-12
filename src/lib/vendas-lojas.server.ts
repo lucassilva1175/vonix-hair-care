@@ -7,13 +7,18 @@ import { diaBR } from "./painel-metricas";
  * Ficam separadas do site: não entram no lucro, no ROAS nem no CPA da Meta.
  */
 export type ResumoLoja = {
-  /** Os pedidos mais recentes do período (até MOSTRAR), do mais novo ao mais antigo. */
+  /** Os pedidos mais recentes do período (até MOSTRAR), do mais novo ao mais antigo, com as amostras. */
   pedidos: bling.PedidoDaLoja[];
-  /** Pedidos que não foram cancelados. */
+  /** Todos os pedidos do período: vendas, canceladas e amostras. */
+  todos: number;
+  /** Pedidos com valor que não foram cancelados. */
   vendas: number;
-  /** Soma dos pedidos não cancelados, antes das taxas da loja. */
+  /** Soma das vendas, antes das taxas da loja. */
   faturamento: number;
+  /** Vendas canceladas (amostra cancelada não conta). */
   canceladas: number;
+  /** Amostras grátis enviadas (pedidos de R$ 0,00 não cancelados). Não são vendas. */
+  amostras: number;
   ticket: number | null;
 };
 export type LeituraLoja = { resumo: ResumoLoja | null; aviso: string };
@@ -33,14 +38,16 @@ const comPrazo = <T>(p: Promise<T>, ms: number) =>
   ]);
 
 export function resumirLoja(pedidos: bling.PedidoDaLoja[]): ResumoLoja {
-  const validos = pedidos.filter((p) => !p.cancelado);
-  const faturamento = validos.reduce((t, p) => t + p.total, 0);
+  const vendas = pedidos.filter((p) => !p.amostra && !p.cancelado);
+  const faturamento = vendas.reduce((t, p) => t + p.total, 0);
   return {
     pedidos: pedidos.slice(0, MOSTRAR),
-    vendas: validos.length,
+    todos: pedidos.length,
+    vendas: vendas.length,
     faturamento,
-    canceladas: pedidos.length - validos.length,
-    ticket: validos.length ? faturamento / validos.length : null,
+    canceladas: pedidos.filter((p) => !p.amostra && p.cancelado).length,
+    amostras: pedidos.filter((p) => p.amostra && !p.cancelado).length,
+    ticket: vendas.length ? faturamento / vendas.length : null,
   };
 }
 
