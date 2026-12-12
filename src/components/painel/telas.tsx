@@ -11,6 +11,7 @@ import {
 } from "@/lib/painel-metricas";
 import { brl } from "@/lib/store";
 import type { GastoTiktok } from "@/lib/tiktok-ads.server";
+import type { LeituraShopee } from "@/lib/vendas-shopee.server";
 import type { Dados } from "./dashboard";
 import { Barras, Calor, Funil, VendasNoTempo } from "./graficos";
 import {
@@ -30,6 +31,7 @@ import {
   Vazio,
   vezes,
 } from "./pecas";
+import { PedidosShopee } from "./shopee";
 import { ListaVendas } from "./vendas";
 
 const SELOS: Record<LinhaAnuncio["selo"], [string, string]> = {
@@ -430,7 +432,17 @@ function NoSite({
   );
 }
 
-export function Vendas({ painel, abrir }: { painel: Painel; abrir: (id: string) => void }) {
+export function Vendas({
+  painel,
+  abrir,
+  shopee = null,
+  filtrado = false,
+}: {
+  painel: Painel;
+  abrir: (id: string) => void;
+  shopee?: LeituraShopee | null;
+  filtrado?: boolean;
+}) {
   return (
     <>
       <Bloco titulo="Quando as vendas acontecem">
@@ -445,6 +457,7 @@ export function Vendas({ painel, abrir }: { painel: Painel; abrir: (id: string) 
       <Bloco titulo={`Vendas pagas (${painel.vendas})`}>
         <ListaVendas vendas={painel.pagos} vazio="Nenhuma venda paga no período." abrir={abrir} />
       </Bloco>
+      <PedidosShopee leitura={shopee} filtrado={filtrado} />
     </>
   );
 }
