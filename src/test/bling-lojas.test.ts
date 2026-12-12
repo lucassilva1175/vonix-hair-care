@@ -112,6 +112,31 @@ describe("Bling: o nome de cada loja no painel", () => {
     expect(bling.faltaPermissaoCanaisBling()).toBe(false);
   });
 
+  it("lista só as lojas habilitadas e esquece a lista quando o Bling deixa de responder", async () => {
+    let recusar = false;
+    blingFalso(() =>
+      recusar
+        ? new Response("{}", { status: 403 })
+        : Response.json({
+            data: [
+              { id: 206351171, descricao: "Vonix Hair", tipo: "TikTokShop", situacao: 1 },
+              { id: 206351180, descricao: "Vonix Hair", tipo: "Shopee", situacao: 1 },
+              { id: 300, descricao: "Vonix Hair", tipo: "MercadoLivre", situacao: 2 },
+            ],
+          }),
+    );
+    const bling = await import("@/lib/bling.server");
+    expect(bling.lojasLigadasBling()).toEqual([]);
+    await bling.listOrders(7);
+    expect(bling.lojasLigadasBling()).toEqual(["TikTok Shop", "Shopee"]);
+    // Duas horas depois a lista vence e o Bling recusa: as lojas voltam a aparecer só pelo número.
+    recusar = true;
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 2 * 3_600_000);
+    const lista = await bling.listOrders(7);
+    expect(bling.lojasLigadasBling()).toEqual([]);
+    expect(lista[0]?.canal).toBe("Loja 206351171");
+  });
+
   it("se o Bling falhar por outro motivo, o aviso é outro, não pede autorização e os pedidos aparecem", async () => {
     blingFalso(() => new Response("erro", { status: 500 }));
     const bling = await import("@/lib/bling.server");

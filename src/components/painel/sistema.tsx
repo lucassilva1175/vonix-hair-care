@@ -100,9 +100,12 @@ export function Integracoes({
             : "Falta TIKTOK_APP_SECRET nos Secrets da loja."),
     ],
     ["Google Analytics 4", ga4?.estado ?? "nao", ga4?.texto ?? "Precisa de autorização de leitura."],
-    ["TikTok Shop", "nao", "Precisa de autorização oficial."],
-    ["Shopee", "nao", "Precisa de autorização oficial."],
-    ["Mercado Livre", "nao", "Precisa de autorização oficial."],
+    // Os pedidos destes marketplaces chegam pelo Bling.
+    ...(["TikTok Shop", "Shopee", "Mercado Livre"] as const).map((nome): [string, Estado, string] => [
+      nome,
+      ligacoes?.lojas?.[nome]?.estado ?? "nao",
+      ligacoes?.lojas?.[nome]?.texto ?? "Os pedidos chegam pelo Bling.",
+    ]),
     ["Webhooks e APIs próprias", "nao", "Nenhum configurado pelo painel."],
   ];
   return (

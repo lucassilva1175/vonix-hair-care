@@ -176,8 +176,11 @@ export async function sendPaidOrder(order: AppmaxOrder) {
 
 export type PainelOrder = { id: number; numero: number; data: string; total: number; cliente: string; situacao: string; canal: string };
 
-/** Loja ligada ao Bling, que a API v3 chama de canal de venda: a descrição que o dono deu e o tipo (Shopee, TikTokShop...). */
-type CanalBling = { descricao?: string; tipo?: string };
+/**
+ * Loja ligada ao Bling, que a API v3 chama de canal de venda: a descrição que o dono deu,
+ * o tipo (Shopee, TikTokShop...) e a situação (1 habilitada, 2 desabilitada).
+ */
+type CanalBling = { descricao?: string; tipo?: string; situacao?: number };
 
 /** Nome do canal a partir da loja do Bling (Shopee, TikTok Shop, Magalu, site...). Marketplace vem antes do nome da marca. */
 function canalDe(loja: CanalBling | undefined, id: number | undefined) {
@@ -200,6 +203,9 @@ let canaisSemPermissao = false;
 export const avisoCanaisBling = () => canaisAviso;
 /** true quando o Bling recusou a lista de lojas por falta de permissão: a tela mostra o botão Conectar Bling. */
 export const faltaPermissaoCanaisBling = () => canaisSemPermissao;
+/** Nome das lojas habilitadas no Bling (Shopee, TikTok Shop...), da última lista lida. Vazio quando o Bling não deixou ler. */
+export const lojasLigadasBling = (): string[] =>
+  [...(canaisGuardados?.canais ?? [])].filter(([, c]) => c.situacao !== 2).map(([id, c]) => canalDe(c, id));
 
 /**
  * Depois de autorizar de novo, o token novo fica no banco, mas esta instância ainda guarda o antigo na memória.
@@ -241,6 +247,8 @@ async function canaisDeVenda(): Promise<Map<number, CanalBling>> {
   } catch (e) {
     const msg = (e as Error).message;
     console.error("[bling] canais de venda", msg.slice(0, 300));
+    // Lista vencida não vale mais: as lojas ficam só pelo número até o Bling deixar ler de novo.
+    canaisGuardados = null;
     canaisSemPermissao = / 403:/.test(msg);
     canaisAviso = canaisSemPermissao
       ? "O nome das lojas não aparece porque o app do Bling não tem a permissão Canais de venda. Marque essa permissão no app do Bling e clique em Conectar Bling."
