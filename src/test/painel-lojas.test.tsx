@@ -23,28 +23,35 @@ const reais = (v: number) => brl(v).replace(/\s/g, " ");
 const SHOPEE: LeituraLoja = {
   aviso: "",
   resumo: {
+    todos: 3,
     vendas: 2,
     faturamento: 150.5,
     canceladas: 1,
+    amostras: 0,
     ticket: 75.25,
     pedidos: [
-      { id: 2, numero: 502, numeroLoja: "2412BBB", data: "2026-12-12", total: 50.5, situacao: "Em aberto", cancelado: false },
-      { id: 3, numero: 503, numeroLoja: "2412CCC", data: "2026-12-11", total: 80, situacao: "Cancelado", cancelado: true },
-      { id: 1, numero: 501, numeroLoja: "2412AAA", data: "2026-12-10", total: 100, situacao: "Atendido", cancelado: false },
+      { id: 2, numero: 502, numeroLoja: "2412BBB", data: "2026-12-12", total: 50.5, situacao: "Em aberto", cancelado: false, amostra: false },
+      { id: 3, numero: 503, numeroLoja: "2412CCC", data: "2026-12-11", total: 80, situacao: "Cancelado", cancelado: true, amostra: false },
+      { id: 1, numero: 501, numeroLoja: "2412AAA", data: "2026-12-10", total: 100, situacao: "Atendido", cancelado: false, amostra: false },
     ],
   },
 };
+/** Três vendas e duas amostras grátis (pedidos de R$ 0,00), como a TikTok Shop manda para os criadores. */
 const TIKTOK: LeituraLoja = {
   aviso: "",
   resumo: {
+    todos: 5,
     vendas: 3,
     faturamento: 289.7,
     canceladas: 0,
+    amostras: 2,
     ticket: 96.57,
     pedidos: [
-      { id: 11, numero: 601, numeroLoja: "579000000000000001", data: "2026-12-12", total: 120, situacao: "Atendido", cancelado: false },
-      { id: 12, numero: 602, numeroLoja: "579000000000000002", data: "2026-12-11", total: 89.9, situacao: "Em andamento", cancelado: false },
-      { id: 13, numero: 603, numeroLoja: "579000000000000003", data: "2026-12-11", total: 79.8, situacao: "Atendido", cancelado: false },
+      { id: 11, numero: 601, numeroLoja: "579000000000000001", data: "2026-12-12", total: 120, situacao: "Atendido", cancelado: false, amostra: false },
+      { id: 14, numero: 604, numeroLoja: "579000000000000004", data: "2026-12-12", total: 0, situacao: "Atendido", cancelado: false, amostra: true },
+      { id: 12, numero: 602, numeroLoja: "579000000000000002", data: "2026-12-11", total: 89.9, situacao: "Em andamento", cancelado: false, amostra: false },
+      { id: 13, numero: 603, numeroLoja: "579000000000000003", data: "2026-12-11", total: 79.8, situacao: "Atendido", cancelado: false, amostra: false },
+      { id: 15, numero: 605, numeroLoja: "579000000000000005", data: "2026-12-10", total: 0, situacao: "Em aberto", cancelado: false, amostra: true },
     ],
   },
 };
@@ -76,8 +83,10 @@ describe("TikTok Shop e Shopee no painel", () => {
     expect(tiktok.getByText("antes das taxas da TikTok Shop")).toBeVisible();
     expect(tiktok.getByText(reais(96.57))).toBeVisible();
     expect(tiktok.getByText("Canceladas na TikTok Shop").parentElement?.parentElement).toHaveTextContent("0");
+    expect(tiktok.getByText("2 amostras grátis no período (pedidos de R$ 0,00). Elas não entram nas vendas.")).toBeVisible();
 
     const shopee = await bloco("Shopee");
+    expect(shopee.queryByText(/grátis no período/)).not.toBeInTheDocument();
     expect(shopee.getByText("Vendas na Shopee").parentElement?.parentElement).toHaveTextContent("2");
     expect(shopee.getByText(reais(150.5))).toBeVisible();
     expect(shopee.getByText(reais(75.25))).toBeVisible();
@@ -88,13 +97,16 @@ describe("TikTok Shop e Shopee no painel", () => {
     await entrar({ lojas: LOJAS });
     fireEvent.click(await screen.findByRole("button", { name: "Vendas" }));
 
-    const tiktok = (await bloco("Pedidos da TikTok Shop (3)")).getAllByTestId("pedido-loja");
-    expect(tiktok.map((p) => within(p).getByText(/^(Em andamento|Atendido)$/).textContent)).toEqual([
+    const tiktok = (await bloco("Pedidos da TikTok Shop (5)")).getAllByTestId("pedido-loja");
+    expect(tiktok.map((p) => within(p).getByText(/^(Em andamento|Atendido|Amostra grátis)$/).textContent)).toEqual([
       "Atendido",
+      "Amostra grátis",
       "Em andamento",
       "Atendido",
+      "Amostra grátis",
     ]);
     expect(tiktok[0]).toHaveTextContent("12/12 · Pedido TikTok Shop 579000000000000001 · Bling nº 601");
+    expect(tiktok[1]).toHaveTextContent(reais(0));
 
     const shopee = (await bloco("Pedidos da Shopee (3)")).getAllByTestId("pedido-loja");
     expect(shopee.map((p) => within(p).getByText(/^(Em aberto|Cancelado|Atendido)$/).textContent)).toEqual([
@@ -138,11 +150,15 @@ describe("TikTok Shop e Shopee no painel", () => {
       total: 10,
       situacao: "Atendido",
       cancelado: false,
+      amostra: false,
     }));
     render(
       <LojaEmVendas
         loja="TikTok Shop"
-        leitura={{ aviso: "", resumo: { vendas: 118, faturamento: 1180, canceladas: 2, ticket: 10, pedidos } }}
+        leitura={{
+          aviso: "",
+          resumo: { todos: 120, vendas: 110, faturamento: 1100, canceladas: 2, amostras: 8, ticket: 10, pedidos },
+        }}
       />,
     );
     expect(screen.getByRole("heading", { name: "Pedidos da TikTok Shop (120)" })).toBeVisible();
@@ -154,9 +170,36 @@ describe("TikTok Shop e Shopee no painel", () => {
     render(
       <LojaEmVendas
         loja="Shopee"
-        leitura={{ aviso: "", resumo: { vendas: 0, faturamento: 0, canceladas: 0, ticket: null, pedidos: [] } }}
+        leitura={{
+          aviso: "",
+          resumo: { todos: 0, vendas: 0, faturamento: 0, canceladas: 0, amostras: 0, ticket: null, pedidos: [] },
+        }}
       />,
     );
     expect(screen.getByText("Nenhum pedido da Shopee no período.")).toBeVisible();
+  });
+
+  it("só com amostras, a loja mostra zero vendas e conta a amostra à parte", () => {
+    const amostra = { id: 1, numero: 63, numeroLoja: "587738399627904599", data: "2026-12-11", total: 0 };
+    render(
+      <LojaNoDashboard
+        loja="TikTok Shop"
+        leitura={{
+          aviso: "",
+          resumo: {
+            todos: 1,
+            vendas: 0,
+            faturamento: 0,
+            canceladas: 0,
+            amostras: 1,
+            ticket: null,
+            pedidos: [{ ...amostra, situacao: "Atendido", cancelado: false, amostra: true }],
+          },
+        }}
+      />,
+    );
+    expect(screen.getByText("Vendas na TikTok Shop").parentElement?.parentElement).toHaveTextContent("0");
+    expect(screen.getByText("Ticket médio na TikTok Shop").parentElement?.parentElement).toHaveTextContent("–");
+    expect(screen.getByText("1 amostra grátis no período (pedido de R$ 0,00). Ela não entra nas vendas.")).toBeVisible();
   });
 });

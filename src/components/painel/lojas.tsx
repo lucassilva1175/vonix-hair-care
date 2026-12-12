@@ -26,44 +26,57 @@ export function LojaNoDashboard({ loja, leitura, filtrado = false }: Props) {
   return (
     <Bloco
       titulo={loja}
-      ajuda={`Pedidos que chegam pelo Bling. O faturamento é o valor dos pedidos, antes das taxas da ${loja}. Pedido cancelado não entra na conta.`}
+      ajuda={`Pedidos que chegam pelo Bling. O faturamento é o valor dos pedidos, antes das taxas da ${loja}. Pedido cancelado e amostra grátis não entram na conta.`}
     >
       <Aviso texto={leitura.aviso} />
       {leitura.resumo && filtrado && <Vazio>{semFiltro(loja)}</Vazio>}
       {r && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {/* Em Campanhas, a TikTok Shop mostra só os pedidos que o TikTok liga ao anúncio; aqui entram todos. */}
-          <Numero icone={ShoppingBag} titulo={`Vendas na ${loja}`} valor={r.vendas} nota="todas, com ou sem anúncio" />
-          <Numero
-            icone={Wallet}
-            titulo={`Faturamento na ${loja}`}
-            valor={brl(r.faturamento)}
-            nota={`antes das taxas da ${loja}`}
-          />
-          <Numero icone={Receipt} titulo={`Ticket médio na ${loja}`} valor={ouTraco(r.ticket)} />
-          <Numero icone={Ban} titulo={`Canceladas na ${loja}`} valor={r.canceladas} />
-        </div>
+        <>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {/* Em Campanhas, a TikTok Shop mostra só os pedidos que o TikTok liga ao anúncio; aqui entram todos. */}
+            <Numero icone={ShoppingBag} titulo={`Vendas na ${loja}`} valor={r.vendas} nota="todas, com ou sem anúncio" />
+            <Numero
+              icone={Wallet}
+              titulo={`Faturamento na ${loja}`}
+              valor={brl(r.faturamento)}
+              nota={`antes das taxas da ${loja}`}
+            />
+            <Numero icone={Receipt} titulo={`Ticket médio na ${loja}`} valor={ouTraco(r.ticket)} />
+            <Numero icone={Ban} titulo={`Canceladas na ${loja}`} valor={r.canceladas} />
+          </div>
+          {r.amostras > 0 && <p className={`mt-3 text-small ${fraco}`}>{sobreAmostras(r.amostras)}</p>}
+        </>
       )}
     </Bloco>
   );
 }
 
-const cor = (situacao: string) =>
-  situacao === "Atendido"
+const sobreAmostras = (n: number) =>
+  n === 1
+    ? "1 amostra grátis no período (pedido de R$ 0,00). Ela não entra nas vendas."
+    : `${n} amostras grátis no período (pedidos de R$ 0,00). Elas não entram nas vendas.`;
+
+/** O que o selo do pedido diz: a amostra aparece como amostra, e não como venda atendida. */
+const etiqueta = (p: { situacao: string; cancelado: boolean; amostra: boolean }) =>
+  p.amostra && !p.cancelado ? "Amostra grátis" : p.situacao;
+
+const cor = (selo: string) =>
+  selo === "Atendido"
     ? "bg-[#39ff9f]/20 text-[#39ff9f]"
-    : situacao === "Cancelado"
+    : selo === "Cancelado"
       ? "bg-[#ff6b81]/20 text-[#ff9aa8]"
-      : "bg-[#ff9a3c]/20 text-[#ffd0a3]";
+      : selo === "Amostra grátis"
+        ? "bg-[#8b5cf6]/20 text-[#c4b5fd]"
+        : "bg-[#ff9a3c]/20 text-[#ffd0a3]";
 
 /** Pedidos de uma loja na tela Vendas, do mais novo ao mais antigo. */
 export function LojaEmVendas({ loja, leitura, filtrado = false }: Props) {
   if (!leitura) return null;
   const r = filtrado ? null : leitura.resumo;
-  const noPeriodo = r ? r.vendas + r.canceladas : 0;
   return (
     <Bloco
-      titulo={r ? `Pedidos da ${loja} (${noPeriodo})` : `Pedidos da ${loja}`}
-      ajuda={`Chegam pelo Bling. Nome e endereço do cliente estão no Bling e na ${loja}, pelo número do pedido.`}
+      titulo={r ? `Pedidos da ${loja} (${r.todos})` : `Pedidos da ${loja}`}
+      ajuda={`Chegam pelo Bling. Pedido de R$ 0,00 é amostra grátis. Nome e endereço do cliente estão no Bling e na ${loja}, pelo número do pedido.`}
     >
       <Aviso texto={leitura.aviso} />
       {leitura.resumo && filtrado && <Vazio>{semFiltro(loja)}</Vazio>}
@@ -85,8 +98,8 @@ export function LojaEmVendas({ loja, leitura, filtrado = false }: Props) {
                     >
                       {brl(p.total)}
                     </strong>
-                    <span className={`rounded-full px-3 py-1 text-small ${cor(p.situacao)}`}>
-                      {p.situacao}
+                    <span className={`rounded-full px-3 py-1 text-small ${cor(etiqueta(p))}`}>
+                      {etiqueta(p)}
                     </span>
                   </span>
                   <span className={`text-small ${fraco}`}>
@@ -97,7 +110,7 @@ export function LojaEmVendas({ loja, leitura, filtrado = false }: Props) {
                 </li>
               ))}
             </ul>
-            {noPeriodo > r.pedidos.length && (
+            {r.todos > r.pedidos.length && (
               <p className={`mt-3 text-small ${fraco}`}>
                 Mostrando os {r.pedidos.length} mais recentes. As contas do Dashboard usam todos.
               </p>
