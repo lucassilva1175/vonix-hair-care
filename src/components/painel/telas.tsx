@@ -180,76 +180,105 @@ function ListaDeAnuncios({
 const voltou = (gasto: number, faturamento: number | null) =>
   gasto > 0 && faturamento !== null ? faturamento / gasto : null;
 
-/** Anúncios do TikTok: as campanhas GMV Max vendem dentro da TikTok Shop; os anúncios comuns podem trazer visita ao site. */
-function NoTiktok({ tiktok, linhas }: { tiktok: GastoTiktok; linhas: LinhaAnuncio[] }) {
-  const { loja } = tiktok;
+/**
+ * O lado TikTok Shop de Campanhas: o resumo, as campanhas GMV Max (vendem dentro da TikTok Shop)
+ * e os outros anúncios do TikTok, como os de LIVE.
+ */
+function NaTiktokShop({
+  tiktok,
+  aviso,
+  filtrado,
+  linhas,
+}: {
+  tiktok: GastoTiktok | null;
+  aviso: string;
+  filtrado: boolean;
+  linhas: LinhaAnuncio[];
+}) {
+  const ver = filtrado ? null : tiktok;
+  const loja = ver?.loja ?? null;
   const campanhas = [...(loja?.campanhas ?? [])].sort((a, b) => b.gasto - a.gasto);
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Numero titulo="Investimento" valor={brl(tiktok.total)} nota={tiktok.conta || undefined} />
-        <Numero titulo="Pedidos na TikTok Shop" valor={ouTraco(loja?.pedidos ?? null, inteiro)} nota="que o TikTok liga ao anúncio" />
-        <Numero titulo="Faturamento na TikTok Shop" valor={ouTraco(loja?.faturamento ?? null)} />
-        <Numero titulo="Cada R$ 1 voltou" valor={ouTraco(loja ? voltou(loja.gasto, loja.faturamento) : null, vezes)} nota="só na TikTok Shop" />
-      </div>
+      <Bloco
+        titulo="TikTok Shop"
+        ajuda="O gasto vem do TikTok (atualiza a cada 5 minutos). Pedidos e faturamento são os que o TikTok liga às campanhas GMV Max."
+      >
+        {aviso && (
+          <p role="status" className="mb-3 text-small text-[#ffd0a3]">
+            {aviso}
+          </p>
+        )}
+        {tiktok && filtrado && <Vazio>Tire o filtro de origem ou produto para ver o TikTok.</Vazio>}
+        {ver && (
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Numero titulo="Investimento" valor={brl(ver.total)} nota={ver.conta || "GMV Max e outros anúncios"} />
+            <Numero titulo="Pedidos na TikTok Shop" valor={ouTraco(loja?.pedidos ?? null, inteiro)} nota="que o TikTok liga ao anúncio" />
+            <Numero titulo="Faturamento na TikTok Shop" valor={ouTraco(loja?.faturamento ?? null)} />
+            <Numero titulo="Cada R$ 1 voltou" valor={ouTraco(loja ? voltou(loja.gasto, loja.faturamento) : null, vezes)} nota="só nas campanhas GMV Max" />
+          </div>
+        )}
+      </Bloco>
       {campanhas.length > 0 && (
-        <ol className="mt-3 grid gap-3">
-          {campanhas.map((c) => (
-            <li key={c.id} className="rounded-2xl border border-white/10 bg-black/30 p-4" data-testid="campanha-tiktok-shop">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <strong className="break-words">{c.nome}</strong>
-                  <div className={`text-small ${fraco}`}>
-                    TikTok Shop · GMV Max {c.tipo === "LIVE" ? "de LIVE" : "de produto"}
+        <Bloco titulo="Campanhas GMV Max" ajuda="Vendem dentro da TikTok Shop. Pedidos e faturamento de cada uma vêm do TikTok.">
+          <ol className="grid gap-3">
+            {campanhas.map((c) => (
+              <li key={c.id} className="rounded-2xl border border-white/10 bg-black/30 p-4" data-testid="campanha-tiktok-shop">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <strong className="break-words">{c.nome}</strong>
+                    <div className={`text-small ${fraco}`}>
+                      GMV Max {c.tipo === "LIVE" ? "de LIVE" : "de produto"}
+                    </div>
                   </div>
+                  {situacaoNaTela(c.situacao) && (
+                    <span className="rounded-full bg-white/10 px-3 py-1 text-small">{situacaoNaTela(c.situacao)}</span>
+                  )}
                 </div>
-                {situacaoNaTela(c.situacao) && (
-                  <span className="rounded-full bg-white/10 px-3 py-1 text-small">{situacaoNaTela(c.situacao)}</span>
-                )}
-              </div>
-              <dl className="mt-3 grid grid-cols-2 gap-2 text-small md:grid-cols-4">
-                {[
-                  ["Gastou", brl(c.gasto)],
-                  ["Pedidos", ouTraco(c.pedidos, inteiro)],
-                  ["Faturamento", ouTraco(c.faturamento)],
-                  ["Cada R$ 1 voltou", ouTraco(voltou(c.gasto, c.faturamento), vezes)],
-                ].map(([k, v]) => (
-                  <div key={k}>
-                    <dt className={fraco}>{k}</dt>
-                    <dd className="font-semibold tabular-nums">{v}</dd>
-                  </div>
-                ))}
-              </dl>
-            </li>
-          ))}
-        </ol>
+                <dl className="mt-3 grid grid-cols-2 gap-2 text-small md:grid-cols-4">
+                  {[
+                    ["Gastou", brl(c.gasto)],
+                    ["Pedidos", ouTraco(c.pedidos, inteiro)],
+                    ["Faturamento", ouTraco(c.faturamento)],
+                    ["Cada R$ 1 voltou", ouTraco(voltou(c.gasto, c.faturamento), vezes)],
+                  ].map(([k, v]) => (
+                    <div key={k}>
+                      <dt className={fraco}>{k}</dt>
+                      <dd className="font-semibold tabular-nums">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </li>
+            ))}
+          </ol>
+        </Bloco>
       )}
-      {(tiktok.anuncios.length > 0 || !loja) && (
-        <div className="mt-3">
+      {ver && (ver.anuncios.length > 0 || !loja) && (
+        <Bloco
+          titulo="Outros anúncios no TikTok"
+          ajuda="Anúncios que não são GMV Max, como os de LIVE. Gasto, impressões e cliques vêm do TikTok; visitas e vendas só aparecem quando o anúncio leva ao site."
+        >
           <ListaDeAnuncios
-            anuncios={tiktok.anuncios}
+            anuncios={ver.anuncios}
             linhas={linhas}
             vazio="O TikTok não devolveu nenhum anúncio com entrega neste período."
             teste="anuncio-tiktok"
           />
-        </div>
+        </Bloco>
       )}
     </>
   );
 }
 
+type Lado = "site" | "tiktok";
+const LADOS: [Lado, string][] = [
+  ["site", "Site"],
+  ["tiktok", "TikTok Shop"],
+];
+
 type Manual = { texto: string; mudar: (v: string) => void };
 
-export function Campanhas({
-  dados,
-  manual,
-  meta,
-  aviso,
-  filtrado = false,
-  ga4,
-  tiktok = null,
-  tiktokAviso = "",
-}: {
+type PropsCampanhas = {
   ga4?: LeituraGa4 | undefined;
   dados: Dados;
   manual: Manual;
@@ -258,7 +287,53 @@ export function Campanhas({
   filtrado?: boolean;
   tiktok?: GastoTiktok | null;
   tiktokAviso?: string;
-}) {
+};
+
+/** Campanhas em duas partes: o que vende no site (Meta, Google e as visitas) e o que vende na TikTok Shop. */
+export function Campanhas({ tiktok = null, tiktokAviso = "", ...site }: PropsCampanhas) {
+  const [escolha, setEscolha] = useState<Lado>("site");
+  // Sem TikTok ligado não há o que escolher: a tela é só a do site.
+  const temTiktok = Boolean(tiktok || tiktokAviso);
+  const lado = temTiktok ? escolha : "site";
+  return (
+    <>
+      {temTiktok && (
+        <div role="group" aria-label="Ver as campanhas de" className="flex flex-wrap gap-2">
+          {LADOS.map(([valor, nome]) => (
+            <button
+              key={valor}
+              type="button"
+              aria-pressed={lado === valor}
+              onClick={() => setEscolha(valor)}
+              className={`${botao} ${lado === valor ? ativo : ""}`}
+            >
+              {nome}
+            </button>
+          ))}
+        </div>
+      )}
+      {lado === "site" ? (
+        <NoSite {...site} />
+      ) : (
+        <NaTiktokShop
+          tiktok={tiktok}
+          aviso={tiktokAviso}
+          filtrado={site.filtrado ?? false}
+          linhas={site.dados.painel.anuncios}
+        />
+      )}
+    </>
+  );
+}
+
+function NoSite({
+  dados,
+  manual,
+  meta,
+  aviso,
+  filtrado = false,
+  ga4,
+}: Omit<PropsCampanhas, "tiktok" | "tiktokAviso">) {
   const { painel, gasto, porAnuncio, fin } = dados;
   return (
     <>
@@ -311,24 +386,6 @@ export function Campanhas({
               teste="anuncio-meta"
             />
           )}
-        </Bloco>
-      )}
-      {(tiktok || tiktokAviso) && (
-        <Bloco
-          titulo="TikTok Ads"
-          ajuda="O gasto vem do TikTok (atualiza a cada 5 minutos). Pedidos e faturamento da TikTok Shop são os que o TikTok liga às campanhas GMV Max."
-        >
-          {tiktokAviso && (
-            <p role="status" className="mb-3 text-small text-[#ffd0a3]">
-              {tiktokAviso}
-            </p>
-          )}
-          {tiktok &&
-            (filtrado ? (
-              <Vazio>Tire o filtro de origem ou produto para ver o TikTok.</Vazio>
-            ) : (
-              <NoTiktok tiktok={tiktok} linhas={painel.anuncios} />
-            ))}
         </Bloco>
       )}
       {ga4?.dados && (
