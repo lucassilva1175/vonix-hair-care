@@ -70,20 +70,53 @@ describe("Bling: o nome de cada loja no painel", () => {
     expect(lista.map((p) => p.canal)).toEqual(["Loja 206351171", "Loja 206351180", "Site Vonix", "Site Vonix", "Sem loja"]);
   });
 
-  it("sem a permissão dos canais de venda, segue com a loja pelo número e diz o motivo", async () => {
-    blingFalso(() => new Response('{"error":{"type":"FORBIDDEN"}}', { status: 403 }));
+  it("sem a permissão dos canais de venda, segue com a loja pelo número, diz o motivo e pede para autorizar", async () => {
+    const chamadas = blingFalso(() => new Response('{"error":{"type":"FORBIDDEN"}}', { status: 403 }));
     const bling = await import("@/lib/bling.server");
     const lista = await bling.listOrders(7);
     expect(lista.map((p) => p.canal)).toEqual(["Loja 206351171", "Loja 206351180", "Loja 300", "Loja 999", "Sem loja"]);
     expect(bling.avisoCanaisBling()).toBe(
-      "O nome das lojas não aparece porque o app do Bling não tem a permissão Canais de venda.",
+      "O nome das lojas não aparece porque o app do Bling não tem a permissão Canais de venda. Marque essa permissão no app do Bling e clique em Conectar Bling.",
     );
+    expect(bling.faltaPermissaoCanaisBling()).toBe(true);
+    // O token do banco é o mesmo da memória: não tenta de novo e não renova a chave.
+    expect(chamadas.filter((u) => u.includes("/canais-venda"))).toHaveLength(1);
+    expect(chamadas.some((u) => u.includes("oauth/token"))).toBe(false);
   });
 
-  it("se o Bling falhar por outro motivo, o aviso é outro e os pedidos aparecem", async () => {
+  it("depois de autorizar de novo, usa o token novo do banco e as lojas ganham nome", async () => {
+    let leituras = 0;
+    const tokens: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.includes("loja_ligacoes")) {
+          const access = leituras++ === 0 ? "antigo" : "novo";
+          return Response.json([{ dados: { refresh: "r", access, expiraEm: Date.now() + 3_600_000 } }]);
+        }
+        const token = String((init?.headers as Record<string, string> | undefined)?.["Authorization"] ?? "");
+        if (url.includes("/canais-venda")) {
+          tokens.push(token);
+          return token === "Bearer novo"
+            ? Response.json({ data: [{ id: 206351171, descricao: "Vonix", tipo: "Shopee" }] })
+            : new Response("{}", { status: 403 });
+        }
+        return Response.json({ data: pedidos.slice(0, 1) });
+      }),
+    );
+    const bling = await import("@/lib/bling.server");
+    const lista = await bling.listOrders(7);
+    expect(tokens).toEqual(["Bearer antigo", "Bearer novo"]);
+    expect(lista.map((p) => p.canal)).toEqual(["Shopee"]);
+    expect(bling.avisoCanaisBling()).toBe("");
+    expect(bling.faltaPermissaoCanaisBling()).toBe(false);
+  });
+
+  it("se o Bling falhar por outro motivo, o aviso é outro, não pede autorização e os pedidos aparecem", async () => {
     blingFalso(() => new Response("erro", { status: 500 }));
     const bling = await import("@/lib/bling.server");
     expect(await bling.listOrders(7)).toHaveLength(5);
     expect(bling.avisoCanaisBling()).toBe("Não consegui ler o nome das lojas no Bling agora.");
+    expect(bling.faltaPermissaoCanaisBling()).toBe(false);
   });
 });
