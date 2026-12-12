@@ -1,0 +1,161 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const getJornada = vi.fn();
+vi.mock("@/lib/jornada.functions", () => ({ getJornada: (a: unknown) => getJornada(a) }));
+
+import { LojaEmVendas, LojaNoDashboard } from "@/components/painel/lojas";
+import { painelDemonstracao } from "@/lib/painel-demo";
+import { brl } from "@/lib/store";
+import type { LeituraLoja, LeiturasLojas } from "@/lib/vendas-lojas.server";
+import { Route } from "@/routes/jornada";
+
+const Tela = Route.options.component as () => React.JSX.Element;
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  getJornada.mockReset();
+});
+
+/** O valor em reais como a tela mostra (a busca por texto troca o espaço especial do "R$" por um espaço comum). */
+const reais = (v: number) => brl(v).replace(/\s/g, " ");
+
+const SHOPEE: LeituraLoja = {
+  aviso: "",
+  resumo: {
+    vendas: 2,
+    faturamento: 150.5,
+    canceladas: 1,
+    ticket: 75.25,
+    pedidos: [
+      { id: 2, numero: 502, numeroLoja: "2412BBB", data: "2026-12-12", total: 50.5, situacao: "Em aberto", cancelado: false },
+      { id: 3, numero: 503, numeroLoja: "2412CCC", data: "2026-12-11", total: 80, situacao: "Cancelado", cancelado: true },
+      { id: 1, numero: 501, numeroLoja: "2412AAA", data: "2026-12-10", total: 100, situacao: "Atendido", cancelado: false },
+    ],
+  },
+};
+const TIKTOK: LeituraLoja = {
+  aviso: "",
+  resumo: {
+    vendas: 3,
+    faturamento: 289.7,
+    canceladas: 0,
+    ticket: 96.57,
+    pedidos: [
+      { id: 11, numero: 601, numeroLoja: "579000000000000001", data: "2026-12-12", total: 120, situacao: "Atendido", cancelado: false },
+      { id: 12, numero: 602, numeroLoja: "579000000000000002", data: "2026-12-11", total: 89.9, situacao: "Em andamento", cancelado: false },
+      { id: 13, numero: 603, numeroLoja: "579000000000000003", data: "2026-12-11", total: 79.8, situacao: "Atendido", cancelado: false },
+    ],
+  },
+};
+const LOJAS: LeiturasLojas = { "TikTok Shop": TIKTOK, Shopee: SHOPEE };
+
+async function entrar(extra: Record<string, unknown>) {
+  getJornada.mockResolvedValue({
+    ok: true,
+    cracha: "cracha-1",
+    painel: { ...painelDemonstracao(7), ...extra },
+  });
+  render(<Tela />);
+  fireEvent.change(screen.getByLabelText("Senha do painel"), { target: { value: "senha" } });
+  fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
+}
+const titulo = (nome: string | RegExp) => screen.findByRole("heading", { name: nome });
+const bloco = async (nome: string | RegExp) => within((await titulo(nome)).closest("section")!);
+const vemAntes = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+describe("TikTok Shop e Shopee no painel", () => {
+  it("o Dashboard mostra cada loja à parte, a TikTok Shop primeiro", async () => {
+    await entrar({ lojas: LOJAS });
+    expect(vemAntes(await titulo("TikTok Shop"), await titulo("Shopee"))).toBe(true);
+
+    const tiktok = await bloco("TikTok Shop");
+    expect(tiktok.getByText("Vendas na TikTok Shop").parentElement?.parentElement).toHaveTextContent("3");
+    expect(tiktok.getByText(reais(289.7))).toBeVisible();
+    expect(tiktok.getByText("antes das taxas da TikTok Shop")).toBeVisible();
+    expect(tiktok.getByText(reais(96.57))).toBeVisible();
+    expect(tiktok.getByText("Canceladas na TikTok Shop").parentElement?.parentElement).toHaveTextContent("0");
+
+    const shopee = await bloco("Shopee");
+    expect(shopee.getByText("Vendas na Shopee").parentElement?.parentElement).toHaveTextContent("2");
+    expect(shopee.getByText(reais(150.5))).toBeVisible();
+    expect(shopee.getByText(reais(75.25))).toBeVisible();
+    expect(shopee.getByText("Canceladas na Shopee").parentElement?.parentElement).toHaveTextContent("1");
+  });
+
+  it("a tela Vendas lista os pedidos de cada loja com a situação e o número de cada um", async () => {
+    await entrar({ lojas: LOJAS });
+    fireEvent.click(await screen.findByRole("button", { name: "Vendas" }));
+
+    const tiktok = (await bloco("Pedidos da TikTok Shop (3)")).getAllByTestId("pedido-loja");
+    expect(tiktok.map((p) => within(p).getByText(/^(Em andamento|Atendido)$/).textContent)).toEqual([
+      "Atendido",
+      "Em andamento",
+      "Atendido",
+    ]);
+    expect(tiktok[0]).toHaveTextContent("12/12 · Pedido TikTok Shop 579000000000000001 · Bling nº 601");
+
+    const shopee = (await bloco("Pedidos da Shopee (3)")).getAllByTestId("pedido-loja");
+    expect(shopee.map((p) => within(p).getByText(/^(Em aberto|Cancelado|Atendido)$/).textContent)).toEqual([
+      "Em aberto",
+      "Cancelado",
+      "Atendido",
+    ]);
+    expect(shopee[0]).toHaveTextContent("12/12 · Pedido Shopee 2412BBB · Bling nº 502");
+    expect(within(shopee[1]!).getByText(reais(80))).toHaveClass("line-through");
+  });
+
+  it("quando o Bling não responde para uma loja, mostra o motivo nela e os números da outra", async () => {
+    await entrar({
+      lojas: { ...LOJAS, "TikTok Shop": { resumo: null, aviso: "Não consegui ler os pedidos da TikTok Shop no Bling agora." } },
+    });
+    const tiktok = await bloco("TikTok Shop");
+    expect(tiktok.getByRole("status")).toHaveTextContent("Não consegui ler os pedidos da TikTok Shop no Bling agora.");
+    expect(tiktok.queryByText("Vendas na TikTok Shop")).not.toBeInTheDocument();
+    expect((await bloco("Shopee")).getByText(reais(150.5))).toBeVisible();
+  });
+
+  it("sem leitura das lojas, o Dashboard não mostra os blocos", async () => {
+    await entrar({});
+    expect(await screen.findByText("Faturamento bruto")).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "TikTok Shop" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Shopee" })).not.toBeInTheDocument();
+  });
+
+  it("com filtro de origem ou produto, pede para tirar o filtro", () => {
+    render(<LojaNoDashboard loja="TikTok Shop" leitura={TIKTOK} filtrado />);
+    expect(screen.getByText("Tire o filtro de origem ou produto para ver a TikTok Shop.")).toBeVisible();
+    expect(screen.queryByText("Vendas na TikTok Shop")).not.toBeInTheDocument();
+  });
+
+  it("com muitos pedidos, a tela Vendas conta todos e mostra só os mais recentes", () => {
+    const pedidos = Array.from({ length: 50 }, (_, i) => ({
+      id: i,
+      numero: 1000 - i,
+      numeroLoja: `T${i}`,
+      data: "2026-12-10",
+      total: 10,
+      situacao: "Atendido",
+      cancelado: false,
+    }));
+    render(
+      <LojaEmVendas
+        loja="TikTok Shop"
+        leitura={{ aviso: "", resumo: { vendas: 118, faturamento: 1180, canceladas: 2, ticket: 10, pedidos } }}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Pedidos da TikTok Shop (120)" })).toBeVisible();
+    expect(screen.getAllByTestId("pedido-loja")).toHaveLength(50);
+    expect(screen.getByText("Mostrando os 50 mais recentes. As contas do Dashboard usam todos.")).toBeVisible();
+  });
+
+  it("sem pedido no período, diz isso", () => {
+    render(
+      <LojaEmVendas
+        loja="Shopee"
+        leitura={{ aviso: "", resumo: { vendas: 0, faturamento: 0, canceladas: 0, ticket: null, pedidos: [] } }}
+      />,
+    );
+    expect(screen.getByText("Nenhum pedido da Shopee no período.")).toBeVisible();
+  });
+});

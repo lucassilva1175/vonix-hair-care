@@ -25,7 +25,8 @@ import {
 } from "@/lib/painel-financas";
 import { variacao, type Painel } from "@/lib/painel-metricas";
 import { brl } from "@/lib/store";
-import type { LeituraShopee } from "@/lib/vendas-shopee.server";
+import { LOJAS_COM_VENDAS } from "@/lib/lojas-bling";
+import type { LeiturasLojas } from "@/lib/vendas-lojas.server";
 import { Cenario } from "./cenario";
 import {
   Barras,
@@ -37,7 +38,7 @@ import {
   VendasNoTempo,
 } from "./graficos";
 import { Bloco, fraco, neon, Numero, ouTraco, pct, Vazio, vezes } from "./pecas";
-import { ResumoShopee } from "./shopee";
+import { LojaNoDashboard } from "./lojas";
 import { AoVivo } from "./vendas";
 
 export type Regras = { gastoSemVenda: number };
@@ -176,7 +177,7 @@ export function Dashboard({
   nome,
   vivo,
   totalMeta = null,
-  shopee = null,
+  lojas = null,
   filtrado = false,
 }: {
   dados: Dados;
@@ -184,8 +185,8 @@ export function Dashboard({
   totalMeta?: number | null;
   nome: string;
   vivo: React.ComponentProps<typeof AoVivo>;
-  /** Vendas da Shopee pelo Bling: aparecem à parte, sem entrar nas contas do site. */
-  shopee?: LeituraShopee | null;
+  /** Vendas da TikTok Shop e da Shopee pelo Bling: aparecem à parte, sem entrar nas contas do site. */
+  lojas?: LeiturasLojas | null;
   filtrado?: boolean;
 }) {
   const { painel, dias, gasto, fin, custos, metas } = dados;
@@ -301,7 +302,9 @@ export function Dashboard({
           Verde e vermelho seguem as metas cadastradas; sem meta, só lucro, ROI e margem mudam de
           cor pelo sinal.
         </p>
-        <ResumoShopee leitura={shopee} filtrado={filtrado} />
+        {LOJAS_COM_VENDAS.map((loja) => (
+          <LojaNoDashboard key={loja} loja={loja} leitura={lojas?.[loja]} filtrado={filtrado} />
+        ))}
         <Analises dados={dados} />
         <div className="grid gap-4 xl:grid-cols-2">
           <Bloco titulo="Faturamento e investimento">
