@@ -25,6 +25,7 @@ import {
 } from "@/lib/painel-financas";
 import { variacao, type Painel } from "@/lib/painel-metricas";
 import { brl } from "@/lib/store";
+import type { LeituraShopee } from "@/lib/vendas-shopee.server";
 import { Cenario } from "./cenario";
 import {
   Barras,
@@ -36,6 +37,7 @@ import {
   VendasNoTempo,
 } from "./graficos";
 import { Bloco, fraco, neon, Numero, ouTraco, pct, Vazio, vezes } from "./pecas";
+import { ResumoShopee } from "./shopee";
 import { AoVivo } from "./vendas";
 
 export type Regras = { gastoSemVenda: number };
@@ -174,12 +176,17 @@ export function Dashboard({
   nome,
   vivo,
   totalMeta = null,
+  shopee = null,
+  filtrado = false,
 }: {
   dados: Dados;
   /** Tudo o que a conta da Meta já gastou; não muda com o filtro. */
   totalMeta?: number | null;
   nome: string;
   vivo: React.ComponentProps<typeof AoVivo>;
+  /** Vendas da Shopee pelo Bling: aparecem à parte, sem entrar nas contas do site. */
+  shopee?: LeituraShopee | null;
+  filtrado?: boolean;
 }) {
   const { painel, dias, gasto, fin, custos, metas } = dados;
   const semTaxas = !custos.taxaPix && !custos.taxaCartao && !custos.taxaFixa && !custos.imposto;
@@ -294,6 +301,7 @@ export function Dashboard({
           Verde e vermelho seguem as metas cadastradas; sem meta, só lucro, ROI e margem mudam de
           cor pelo sinal.
         </p>
+        <ResumoShopee leitura={shopee} filtrado={filtrado} />
         <Analises dados={dados} />
         <div className="grid gap-4 xl:grid-cols-2">
           <Bloco titulo="Faturamento e investimento">

@@ -41,13 +41,18 @@ async function getToken(force = false) {
   return cached.token;
 }
 
-async function bling<T>(method: "GET" | "POST", path: string, body?: unknown, retried = false): Promise<T> {
+async function bling<T>(method: "GET" | "POST", path: string, body?: unknown, retried = false, esperou = false): Promise<T> {
   const res = await fetch(`${API}${path}`, {
     method,
     headers: { Authorization: `Bearer ${await getToken(retried)}`, Accept: "application/json", "Content-Type": "application/json" },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
-  if (res.status === 401 && !retried) return bling<T>(method, path, body, true);
+  if (res.status === 401 && !retried) return bling<T>(method, path, body, true, esperou);
+  // O Bling aceita 3 consultas por segundo. Passou disso, espera um pouco e tenta de novo uma vez.
+  if (res.status === 429 && !esperou) {
+    await new Promise((r) => setTimeout(r, 1200));
+    return bling<T>(method, path, body, retried, true);
+  }
   const text = await res.text();
   if (!res.ok) throw new Error(`Bling ${method} ${path} ${res.status}: ${text.slice(0, 400)}`);
   return JSON.parse(text) as T;
@@ -229,9 +234,17 @@ async function lerCanais(): Promise<Map<number, CanalBling>> {
   return canais;
 }
 
+let lendoCanais: Promise<Map<number, CanalBling>> | null = null;
+
 /** Lojas ligadas ao Bling (GET /canais-venda). Se o Bling não deixar ler, os pedidos seguem com a loja pelo número. */
 async function canaisDeVenda(): Promise<Map<number, CanalBling>> {
   if (canaisGuardados && Date.now() - canaisGuardados.at < CANAIS_MS) return canaisGuardados.canais;
+  // Integrações e Shopee pedem a lista ao mesmo tempo: as duas esperam a mesma consulta.
+  lendoCanais ??= buscarCanais().finally(() => (lendoCanais = null));
+  return lendoCanais;
+}
+
+async function buscarCanais(): Promise<Map<number, CanalBling>> {
   try {
     let canais: Map<number, CanalBling>;
     try {
@@ -276,6 +289,59 @@ export async function listOrders(days: number): Promise<PainelOrder[]> {
     if (rows.length < 100) break;
   }
   return out;
+}
+
+/**
+ * Situações padrão dos pedidos de venda: os mesmos números em toda conta do Bling.
+ * As situações que o dono cria têm outros números e aparecem como "Outra situação".
+ */
+const SITUACOES_PEDIDO: Record<number, string> = { 6: "Em aberto", 9: "Atendido", 12: "Cancelado", 15: "Em andamento" };
+
+/** Pedido de uma loja ligada ao Bling (Shopee...), para o Dashboard e a tela Vendas. Sem dado do cliente. */
+export type PedidoDaLoja = {
+  id: number;
+  numero: number;
+  /** Número do pedido na própria loja (na Shopee, o que aparece no app dela). */
+  numeroLoja: string;
+  data: string;
+  total: number;
+  situacao: string;
+  cancelado: boolean;
+};
+
+/**
+ * Pedidos de uma loja ("Shopee", "TikTok Shop"...) entre dois dias AAAA-MM-DD, inclusive, do mais novo ao mais antigo.
+ * null quando a loja não está na lista de lojas do Bling, ou quando o Bling não deixou ler essa lista.
+ */
+export async function pedidosDaLoja(loja: string, desde: string, ate: string): Promise<PedidoDaLoja[] | null> {
+  const canais = await canaisDeVenda();
+  const ids = [...canais].filter(([id, c]) => canalDe(c, id) === loja).map(([id]) => id);
+  if (!ids.length) return null;
+  const out: PedidoDaLoja[] = [];
+  for (const idLoja of ids) {
+    for (let pagina = 1; pagina <= 10; pagina++) {
+      const r = await bling<{ data?: { id: number; numero: number; numeroLoja?: string; data: string; total?: number; situacao?: { id?: number; valor?: number } }[] }>(
+        "GET",
+        `/pedidos/vendas?pagina=${pagina}&limite=100&idLoja=${idLoja}&dataInicial=${desde}&dataFinal=${ate}`,
+      );
+      const rows = r.data ?? [];
+      for (const p of rows) {
+        // Cancelado é a situação 12, que o Bling também marca com valor 2.
+        const cancelado = p.situacao?.id === 12 || p.situacao?.valor === 2;
+        out.push({
+          id: p.id,
+          numero: p.numero,
+          numeroLoja: p.numeroLoja ?? "",
+          data: p.data,
+          total: p.total ?? 0,
+          situacao: cancelado ? "Cancelado" : (SITUACOES_PEDIDO[p.situacao?.id ?? 0] ?? "Outra situação"),
+          cancelado,
+        });
+      }
+      if (rows.length < 100) break;
+    }
+  }
+  return out.sort((a, b) => b.data.localeCompare(a.data) || b.numero - a.numero);
 }
 
 export type PedidoDetalhe = {
