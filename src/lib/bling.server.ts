@@ -176,26 +176,54 @@ export async function sendPaidOrder(order: AppmaxOrder) {
 
 export type PainelOrder = { id: number; numero: number; data: string; total: number; cliente: string; situacao: string; canal: string };
 
-/** Nome do canal a partir do nome da loja cadastrada no Bling (Shopee, TikTok Shop, Magalu, site...). */
-function canalDe(nome: string, id: number | undefined) {
-  if (/shopee/i.test(nome)) return "Shopee";
-  if (/tiktok/i.test(nome)) return "TikTok Shop";
-  if (/magalu|magazine/i.test(nome)) return "Magalu";
-  if (/mercado\s*livre/i.test(nome)) return "Mercado Livre";
+/** Loja ligada ao Bling, que a API v3 chama de canal de venda: a descrição que o dono deu e o tipo (Shopee, TikTokShop...). */
+type CanalBling = { descricao?: string; tipo?: string };
+
+/** Nome do canal a partir da loja do Bling (Shopee, TikTok Shop, Magalu, site...). Marketplace vem antes do nome da marca. */
+function canalDe(loja: CanalBling | undefined, id: number | undefined) {
+  const texto = `${loja?.descricao ?? ""} ${loja?.tipo ?? ""}`;
+  if (/shopee/i.test(texto)) return "Shopee";
+  if (/tik\s*tok/i.test(texto)) return "TikTok Shop";
+  if (/magalu|magazine/i.test(texto)) return "Magalu";
+  if (/mercado\s*livre/i.test(texto)) return "Mercado Livre";
   if (id && String(id) === env("BLING_LOJA_ID")) return "Site Vonix";
-  if (/site|vonix|e-?commerce|loja virtual/i.test(nome)) return "Site Vonix";
-  return nome || (id ? `Loja ${id}` : "Sem loja");
+  if (/site|vonix|e-?commerce|loja virtual|appmax/i.test(texto)) return "Site Vonix";
+  return loja?.descricao?.trim() || (id ? `Loja ${id}` : "Sem loja");
+}
+
+/** As lojas mudam pouco: a lista fica guardada por 1 hora. */
+const CANAIS_MS = 60 * 60_000;
+let canaisGuardados: { at: number; canais: Map<number, CanalBling> } | null = null;
+let canaisAviso = "";
+/** Motivo de as lojas aparecerem só pelo número, para a tela Integrações ("" quando o nome foi lido). */
+export const avisoCanaisBling = () => canaisAviso;
+
+/** Lojas ligadas ao Bling (GET /canais-venda). Se o Bling não deixar ler, os pedidos seguem com a loja pelo número. */
+async function canaisDeVenda(): Promise<Map<number, CanalBling>> {
+  if (canaisGuardados && Date.now() - canaisGuardados.at < CANAIS_MS) return canaisGuardados.canais;
+  const canais = new Map<number, CanalBling>();
+  try {
+    for (let pagina = 1; pagina <= 3; pagina++) {
+      const r = await bling<{ data?: ({ id: number } & CanalBling)[] }>("GET", `/canais-venda?pagina=${pagina}&limite=100`);
+      const rows = r.data ?? [];
+      for (const c of rows) canais.set(c.id, c);
+      if (rows.length < 100) break;
+    }
+    canaisGuardados = { at: Date.now(), canais };
+    canaisAviso = "";
+  } catch (e) {
+    const msg = (e as Error).message;
+    console.error("[bling] canais de venda", msg.slice(0, 300));
+    canaisAviso = / 403:/.test(msg)
+      ? "O nome das lojas não aparece porque o app do Bling não tem a permissão Canais de venda."
+      : "Não consegui ler o nome das lojas no Bling agora.";
+  }
+  return canais;
 }
 
 /** Pedidos de venda dos últimos `days` dias, de todas as lojas ligadas ao Bling, com o canal de cada um. */
 export async function listOrders(days: number): Promise<PainelOrder[]> {
-  const nomes = new Map<number, string>();
-  try {
-    const l = await bling<{ data?: { id: number; descricao?: string; nome?: string }[] }>("GET", "/lojas");
-    for (const x of l.data ?? []) nomes.set(x.id, x.descricao ?? x.nome ?? "");
-  } catch (e) {
-    console.error("[bling] lojas", e);
-  }
+  const canais = await canaisDeVenda();
   const fim = new Date();
   const ini = new Date(fim.getTime() - days * 86_400_000);
   const dia = (d: Date) => d.toISOString().slice(0, 10);
@@ -207,7 +235,7 @@ export async function listOrders(days: number): Promise<PainelOrder[]> {
     );
     const rows = r.data ?? [];
     for (const p of rows) {
-      out.push({ id: p.id, numero: p.numero, data: p.data, total: p.total, cliente: p.contato?.nome ?? "", situacao: String(p.situacao?.valor ?? ""), canal: canalDe(nomes.get(p.loja?.id ?? 0) ?? "", p.loja?.id) });
+      out.push({ id: p.id, numero: p.numero, data: p.data, total: p.total, cliente: p.contato?.nome ?? "", situacao: String(p.situacao?.valor ?? ""), canal: canalDe(canais.get(p.loja?.id ?? 0), p.loja?.id) });
     }
     if (rows.length < 100) break;
   }

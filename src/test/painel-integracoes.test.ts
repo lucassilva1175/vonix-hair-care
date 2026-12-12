@@ -39,6 +39,28 @@ describe("painel: situação das integrações", () => {
     expect(f).toHaveBeenCalledTimes(1);
   });
 
+  it("Bling: mostra os pedidos por loja e diz por que a loja aparece só pelo número", async () => {
+    vi.stubEnv("BLING_CLIENT_ID", "id");
+    vi.stubEnv("BLING_CLIENT_SECRET", "segredo");
+    vi.stubEnv("SUPABASE_URL", "https://banco.test");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "chave-de-teste");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url.includes("loja_ligacoes"))
+          return Response.json([{ dados: { refresh: "r", access: "a", expiraEm: Date.now() + 3_600_000 } }]);
+        if (url.includes("/canais-venda")) return new Response("{}", { status: 403 });
+        return Response.json({ data: [{ id: 1, numero: 1, data: "2026-12-10", total: 10, loja: { id: 206351180 } }] });
+      }),
+    );
+    const l = await lerLigacoes();
+    expect(l.bling).toEqual({
+      estado: "ok",
+      texto:
+        "1 pedido(s) em 7 dias: Loja 206351180 1. O nome das lojas não aparece porque o app do Bling não tem a permissão Canais de venda.",
+    });
+  });
+
   it("saldo baixo vira alerta e falha de leitura não quebra", async () => {
     vi.stubEnv("MELHORENVIO_TOKEN", "x");
     vi.stubGlobal(
