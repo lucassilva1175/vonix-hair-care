@@ -60,7 +60,7 @@ import { getJornada } from "@/lib/jornada.functions";
 import type { GastoMeta } from "@/lib/meta-gasto.server";
 import type { Ligacoes } from "@/lib/painel-integracoes.server";
 import type { GastoTiktok } from "@/lib/tiktok-ads.server";
-import type { LeituraShopee } from "@/lib/vendas-shopee.server";
+import type { LeiturasLojas } from "@/lib/vendas-lojas.server";
 import { custosDemonstracao, gastoDemonstracao, totalMetaDemonstracao, painelDemonstracao, caminhoDemonstracao, recuperarDemonstracao } from "@/lib/painel-demo";
 import { calcular, CUSTOS_VAZIOS, METAS_INICIAIS } from "@/lib/painel-financas";
 import { diaBR, diasSemRegistro, type Filtro, type Painel } from "@/lib/painel-metricas";
@@ -114,7 +114,7 @@ type Lido = Painel & {
   gastoTiktok?: GastoTiktok | null;
   tiktokAviso?: string;
   tiktokAutorizar?: string;
-  shopee?: LeituraShopee;
+  lojas?: LeiturasLojas;
   recorte?: string;
 };
 
@@ -548,7 +548,7 @@ function Jornada() {
                   totalMeta={demo ? totalMetaDemonstracao : (painel.gastoTotalMeta ?? null)}
                   nome={ajustes.nome}
                   vivo={{ vendas: vendasVivas, novas, som, mudarSom, abrir }}
-                  shopee={demo ? null : (painel.shopee ?? null)}
+                  lojas={demo ? null : (painel.lojas ?? null)}
                   filtrado={!!(filtro.produto || filtro.origem)}
                 />
               )}
@@ -567,7 +567,7 @@ function Jornada() {
                 <Vendas
                   painel={painel}
                   abrir={abrir}
-                  shopee={demo ? null : (painel.shopee ?? null)}
+                  lojas={demo ? null : (painel.lojas ?? null)}
                   filtrado={!!(filtro.produto || filtro.origem)}
                 />
               )}

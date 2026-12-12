@@ -1,0 +1,88 @@
+import * as bling from "./bling.server";
+import { LOJAS_COM_VENDAS, type LojaComVendas } from "./lojas-bling";
+import { diaBR } from "./painel-metricas";
+
+/**
+ * Vendas da TikTok Shop e da Shopee para o Dashboard e a tela Vendas do /jornada. Os pedidos chegam pelo Bling.
+ * Ficam separadas do site: não entram no lucro, no ROAS nem no CPA da Meta.
+ */
+export type ResumoLoja = {
+  /** Os pedidos mais recentes do período (até MOSTRAR), do mais novo ao mais antigo. */
+  pedidos: bling.PedidoDaLoja[];
+  /** Pedidos que não foram cancelados. */
+  vendas: number;
+  /** Soma dos pedidos não cancelados, antes das taxas da loja. */
+  faturamento: number;
+  canceladas: number;
+  ticket: number | null;
+};
+export type LeituraLoja = { resumo: ResumoLoja | null; aviso: string };
+export type LeiturasLojas = Record<LojaComVendas, LeituraLoja>;
+
+/** A tela Vendas mostra só os pedidos mais recentes; as contas usam todos os do período. */
+export const MOSTRAR = 50;
+
+/** A tela relê a cada 30 s; o Bling é consultado no máximo a cada 2 minutos por loja e período. */
+const GUARDA = 2 * 60_000;
+const lembrado = new Map<string, { quando: number; leitura: Promise<LeituraLoja> }>();
+
+const comPrazo = <T>(p: Promise<T>, ms: number) =>
+  Promise.race([
+    p,
+    new Promise<never>((_, no) => setTimeout(() => no(new Error("demorou demais")), ms).unref?.()),
+  ]);
+
+export function resumirLoja(pedidos: bling.PedidoDaLoja[]): ResumoLoja {
+  const validos = pedidos.filter((p) => !p.cancelado);
+  const faturamento = validos.reduce((t, p) => t + p.total, 0);
+  return {
+    pedidos: pedidos.slice(0, MOSTRAR),
+    vendas: validos.length,
+    faturamento,
+    canceladas: pedidos.length - validos.length,
+    ticket: validos.length ? faturamento / validos.length : null,
+  };
+}
+
+async function ler(loja: LojaComVendas, desde: string, ate: string): Promise<LeituraLoja> {
+  try {
+    if (!(await bling.blingEnabled()))
+      return { resumo: null, aviso: `Conecte o Bling na tela Integrações para ver as vendas da ${loja}.` };
+    const pedidos = await comPrazo(bling.pedidosDaLoja(loja, desde, ate), 8000);
+    if (pedidos) return { resumo: resumirLoja(pedidos), aviso: "" };
+    return {
+      resumo: null,
+      aviso: bling.faltaPermissaoCanaisBling()
+        ? "O Bling não deixou ler as lojas. Clique em Conectar Bling na tela Integrações."
+        : bling.avisoCanaisBling()
+          ? "Não consegui ler as lojas no Bling agora."
+          : `A ${loja} não está ligada no Bling. Ligue a loja no Bling e as vendas aparecem aqui.`,
+    };
+  } catch (e) {
+    console.error("[lojas] pedidos", loja, (e as Error).message.slice(0, 300));
+    return { resumo: null, aviso: `Não consegui ler os pedidos da ${loja} no Bling agora.` };
+  }
+}
+
+/** Vendas de uma loja nos últimos `dias` dias (contando hoje), no horário de Brasília. Nunca lança erro. */
+export function lerVendasLoja(loja: LojaComVendas, dias: number, agora = Date.now()): Promise<LeituraLoja> {
+  const ate = diaBR(agora);
+  const desde = diaBR(agora - (Math.max(1, dias) - 1) * 86_400_000);
+  const chave = `${loja}|${desde}:${ate}`;
+  const antes = lembrado.get(chave);
+  if (antes && agora - antes.quando < GUARDA) return antes.leitura;
+  for (const [k, v] of lembrado) if (agora - v.quando >= GUARDA) lembrado.delete(k);
+  const leitura = ler(loja, desde, ate);
+  lembrado.set(chave, { quando: agora, leitura });
+  // Só a leitura que deu certo fica guardada: sem ela, a próxima volta tenta de novo.
+  void leitura.then((l) => {
+    if (!l.resumo && lembrado.get(chave)?.leitura === leitura) lembrado.delete(chave);
+  });
+  return leitura;
+}
+
+/** As duas lojas ao mesmo tempo, para o painel. */
+export async function lerVendasLojas(dias: number, agora = Date.now()): Promise<LeiturasLojas> {
+  const lidas = await Promise.all(LOJAS_COM_VENDAS.map((loja) => lerVendasLoja(loja, dias, agora)));
+  return Object.fromEntries(LOJAS_COM_VENDAS.map((loja, i) => [loja, lidas[i]])) as LeiturasLojas;
+}

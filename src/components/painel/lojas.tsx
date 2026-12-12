@@ -1,0 +1,109 @@
+import { Ban, Receipt, ShoppingBag, Wallet } from "lucide-react";
+import type { LojaComVendas } from "@/lib/lojas-bling";
+import { brl } from "@/lib/store";
+import type { LeituraLoja } from "@/lib/vendas-lojas.server";
+import { Bloco, fraco, Numero, ouTraco, Vazio } from "./pecas";
+
+type Props = { loja: LojaComVendas; leitura: LeituraLoja | null | undefined; filtrado?: boolean };
+
+const semFiltro = (loja: LojaComVendas) => `Tire o filtro de origem ou produto para ver a ${loja}.`;
+/** "2026-12-05" vira "05/12". */
+const diaMes = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+
+function Aviso({ texto }: { texto: string }) {
+  if (!texto) return null;
+  return (
+    <p role="status" className="mb-3 text-small text-[#ffd0a3]">
+      {texto}
+    </p>
+  );
+}
+
+/** Números de uma loja (TikTok Shop, Shopee) no Dashboard. Ficam separados do site: não entram no lucro nem no ROAS da Meta. */
+export function LojaNoDashboard({ loja, leitura, filtrado = false }: Props) {
+  if (!leitura) return null;
+  const r = filtrado ? null : leitura.resumo;
+  return (
+    <Bloco
+      titulo={loja}
+      ajuda={`Pedidos que chegam pelo Bling. O faturamento é o valor dos pedidos, antes das taxas da ${loja}. Pedido cancelado não entra na conta.`}
+    >
+      <Aviso texto={leitura.aviso} />
+      {leitura.resumo && filtrado && <Vazio>{semFiltro(loja)}</Vazio>}
+      {r && (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {/* Em Campanhas, a TikTok Shop mostra só os pedidos que o TikTok liga ao anúncio; aqui entram todos. */}
+          <Numero icone={ShoppingBag} titulo={`Vendas na ${loja}`} valor={r.vendas} nota="todas, com ou sem anúncio" />
+          <Numero
+            icone={Wallet}
+            titulo={`Faturamento na ${loja}`}
+            valor={brl(r.faturamento)}
+            nota={`antes das taxas da ${loja}`}
+          />
+          <Numero icone={Receipt} titulo={`Ticket médio na ${loja}`} valor={ouTraco(r.ticket)} />
+          <Numero icone={Ban} titulo={`Canceladas na ${loja}`} valor={r.canceladas} />
+        </div>
+      )}
+    </Bloco>
+  );
+}
+
+const cor = (situacao: string) =>
+  situacao === "Atendido"
+    ? "bg-[#39ff9f]/20 text-[#39ff9f]"
+    : situacao === "Cancelado"
+      ? "bg-[#ff6b81]/20 text-[#ff9aa8]"
+      : "bg-[#ff9a3c]/20 text-[#ffd0a3]";
+
+/** Pedidos de uma loja na tela Vendas, do mais novo ao mais antigo. */
+export function LojaEmVendas({ loja, leitura, filtrado = false }: Props) {
+  if (!leitura) return null;
+  const r = filtrado ? null : leitura.resumo;
+  const noPeriodo = r ? r.vendas + r.canceladas : 0;
+  return (
+    <Bloco
+      titulo={r ? `Pedidos da ${loja} (${noPeriodo})` : `Pedidos da ${loja}`}
+      ajuda={`Chegam pelo Bling. Nome e endereço do cliente estão no Bling e na ${loja}, pelo número do pedido.`}
+    >
+      <Aviso texto={leitura.aviso} />
+      {leitura.resumo && filtrado && <Vazio>{semFiltro(loja)}</Vazio>}
+      {r &&
+        (r.pedidos.length === 0 ? (
+          <Vazio>{`Nenhum pedido da ${loja} no período.`}</Vazio>
+        ) : (
+          <>
+            <ul className="grid gap-2">
+              {r.pedidos.map((p) => (
+                <li
+                  key={p.id}
+                  data-testid="pedido-loja"
+                  className="grid gap-1 rounded-xl border border-white/10 bg-black/30 p-3"
+                >
+                  <span className="flex items-center justify-between gap-3">
+                    <strong
+                      className={`font-display text-price tabular-nums ${p.cancelado ? "line-through opacity-60" : ""}`}
+                    >
+                      {brl(p.total)}
+                    </strong>
+                    <span className={`rounded-full px-3 py-1 text-small ${cor(p.situacao)}`}>
+                      {p.situacao}
+                    </span>
+                  </span>
+                  <span className={`text-small ${fraco}`}>
+                    {[diaMes(p.data), p.numeroLoja && `Pedido ${loja} ${p.numeroLoja}`, `Bling nº ${p.numero}`]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {noPeriodo > r.pedidos.length && (
+              <p className={`mt-3 text-small ${fraco}`}>
+                Mostrando os {r.pedidos.length} mais recentes. As contas do Dashboard usam todos.
+              </p>
+            )}
+          </>
+        ))}
+    </Bloco>
+  );
+}
