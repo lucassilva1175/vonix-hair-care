@@ -71,6 +71,7 @@ describe("TikTok Shop e Shopee no painel", () => {
 
     const tiktok = await bloco("TikTok Shop");
     expect(tiktok.getByText("Vendas na TikTok Shop").parentElement?.parentElement).toHaveTextContent("3");
+    expect(tiktok.getByText("todas, com ou sem anúncio")).toBeVisible();
     expect(tiktok.getByText(reais(289.7))).toBeVisible();
     expect(tiktok.getByText("antes das taxas da TikTok Shop")).toBeVisible();
     expect(tiktok.getByText(reais(96.57))).toBeVisible();

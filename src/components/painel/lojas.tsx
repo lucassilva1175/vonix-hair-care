@@ -32,7 +32,8 @@ export function LojaNoDashboard({ loja, leitura, filtrado = false }: Props) {
       {leitura.resumo && filtrado && <Vazio>{semFiltro(loja)}</Vazio>}
       {r && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Numero icone={ShoppingBag} titulo={`Vendas na ${loja}`} valor={r.vendas} />
+          {/* Em Campanhas, a TikTok Shop mostra só os pedidos que o TikTok liga ao anúncio; aqui entram todos. */}
+          <Numero icone={ShoppingBag} titulo={`Vendas na ${loja}`} valor={r.vendas} nota="todas, com ou sem anúncio" />
           <Numero
             icone={Wallet}
             titulo={`Faturamento na ${loja}`}
