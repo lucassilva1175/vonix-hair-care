@@ -1,10 +1,54 @@
 import { Ban, Receipt, ShoppingBag, Wallet } from "lucide-react";
-import type { LojaComVendas } from "@/lib/lojas-bling";
+import { useState } from "react";
+import { LOJAS_COM_VENDAS, type LojaComVendas } from "@/lib/lojas-bling";
 import { brl } from "@/lib/store";
-import type { LeituraLoja } from "@/lib/vendas-lojas.server";
-import { Bloco, fraco, Numero, ouTraco, Vazio } from "./pecas";
+import type { LeituraLoja, LeiturasLojas } from "@/lib/vendas-lojas.server";
+import { ativo, Bloco, botao, fraco, Numero, ouTraco, Vazio } from "./pecas";
 
 type Props = { loja: LojaComVendas; leitura: LeituraLoja | null | undefined; filtrado?: boolean };
+
+/** De onde vêm os números da tela: o site ou uma loja do Bling. */
+export type Canal = "Site" | LojaComVendas;
+
+/**
+ * Escolha entre o site e cada loja (TikTok Shop, Shopee), no Dashboard e em Vendas, como em Campanhas.
+ * A loja só aparece quando o painel tem leitura dela (números ou um aviso). Começa sempre no site.
+ */
+export function useCanal(lojas: LeiturasLojas | null | undefined) {
+  const [escolhido, mudar] = useState<Canal>("Site");
+  const canais: Canal[] = ["Site", ...LOJAS_COM_VENDAS.filter((loja) => lojas?.[loja])];
+  return { canais, canal: canais.includes(escolhido) ? escolhido : ("Site" as Canal), mudar };
+}
+
+export function EscolhaDeCanal({
+  canais,
+  canal,
+  mudar,
+  rotulo,
+}: {
+  canais: Canal[];
+  canal: Canal;
+  mudar: (c: Canal) => void;
+  rotulo: string;
+}) {
+  // Sem loja lida não há o que escolher: a tela é só a do site.
+  if (canais.length < 2) return null;
+  return (
+    <div role="group" aria-label={rotulo} className="flex flex-wrap gap-2">
+      {canais.map((c) => (
+        <button
+          key={c}
+          type="button"
+          aria-pressed={canal === c}
+          onClick={() => mudar(c)}
+          className={`${botao} ${canal === c ? ativo : ""}`}
+        >
+          {c}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 const semFiltro = (loja: LojaComVendas) => `Tire o filtro de origem ou produto para ver a ${loja}.`;
 /** "2026-12-05" vira "05/12". */

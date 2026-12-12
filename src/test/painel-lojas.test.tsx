@@ -69,14 +69,31 @@ async function entrar(extra: Record<string, unknown>) {
 }
 const titulo = (nome: string | RegExp) => screen.findByRole("heading", { name: nome });
 const bloco = async (nome: string | RegExp) => within((await titulo(nome)).closest("section")!);
-const vemAntes = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+/** Os botões Site, TikTok Shop e Shopee do topo da tela. */
+const escolha = async (rotulo: string) => within(await screen.findByRole("group", { name: rotulo }));
+const ver = async (rotulo: string, canal: string) =>
+  fireEvent.click((await escolha(rotulo)).getByRole("button", { name: canal }));
 
 describe("TikTok Shop e Shopee no painel", () => {
-  it("o Dashboard mostra cada loja à parte, a TikTok Shop primeiro", async () => {
+  it("o Dashboard tem os botões Site, TikTok Shop e Shopee, e abre no site", async () => {
     await entrar({ lojas: LOJAS });
-    expect(vemAntes(await titulo("TikTok Shop"), await titulo("Shopee"))).toBe(true);
+    const botoes = (await escolha("Ver o Dashboard de")).getAllByRole("button");
+    expect(botoes.map((b) => [b.textContent, b.getAttribute("aria-pressed")])).toEqual([
+      ["Site", "true"],
+      ["TikTok Shop", "false"],
+      ["Shopee", "false"],
+    ]);
+    expect(screen.getByText("Faturamento bruto")).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "TikTok Shop" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Shopee" })).not.toBeInTheDocument();
+  });
 
+  it("no Dashboard, cada botão mostra só a sua loja, sem os números do site", async () => {
+    await entrar({ lojas: LOJAS });
+    await ver("Ver o Dashboard de", "TikTok Shop");
     const tiktok = await bloco("TikTok Shop");
+    expect(screen.queryByText("Faturamento bruto")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Shopee" })).not.toBeInTheDocument();
     expect(tiktok.getByText("Vendas na TikTok Shop").parentElement?.parentElement).toHaveTextContent("3");
     expect(tiktok.getByText("todas, com ou sem anúncio")).toBeVisible();
     expect(tiktok.getByText(reais(289.7))).toBeVisible();
@@ -85,18 +102,28 @@ describe("TikTok Shop e Shopee no painel", () => {
     expect(tiktok.getByText("Canceladas na TikTok Shop").parentElement?.parentElement).toHaveTextContent("0");
     expect(tiktok.getByText("2 amostras grátis no período (pedidos de R$ 0,00). Elas não entram nas vendas.")).toBeVisible();
 
+    await ver("Ver o Dashboard de", "Shopee");
     const shopee = await bloco("Shopee");
+    expect(screen.queryByRole("heading", { name: "TikTok Shop" })).not.toBeInTheDocument();
     expect(shopee.queryByText(/grátis no período/)).not.toBeInTheDocument();
     expect(shopee.getByText("Vendas na Shopee").parentElement?.parentElement).toHaveTextContent("2");
     expect(shopee.getByText(reais(150.5))).toBeVisible();
     expect(shopee.getByText(reais(75.25))).toBeVisible();
     expect(shopee.getByText("Canceladas na Shopee").parentElement?.parentElement).toHaveTextContent("1");
+
+    await ver("Ver o Dashboard de", "Site");
+    expect(await screen.findByText("Faturamento bruto")).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Shopee" })).not.toBeInTheDocument();
   });
 
-  it("a tela Vendas lista os pedidos de cada loja com a situação e o número de cada um", async () => {
+  it("a tela Vendas separa o site e cada loja, com a situação e o número de cada pedido", async () => {
     await entrar({ lojas: LOJAS });
     fireEvent.click(await screen.findByRole("button", { name: "Vendas" }));
+    expect(await titulo(/^Vendas pagas/)).toBeVisible();
+    expect(screen.queryByRole("heading", { name: /^Pedidos da/ })).not.toBeInTheDocument();
 
+    await ver("Ver as vendas de", "TikTok Shop");
+    expect(screen.queryByRole("heading", { name: /^Vendas pagas/ })).not.toBeInTheDocument();
     const tiktok = (await bloco("Pedidos da TikTok Shop (5)")).getAllByTestId("pedido-loja");
     expect(tiktok.map((p) => within(p).getByText(/^(Em andamento|Atendido|Amostra grátis)$/).textContent)).toEqual([
       "Atendido",
@@ -108,6 +135,8 @@ describe("TikTok Shop e Shopee no painel", () => {
     expect(tiktok[0]).toHaveTextContent("12/12 · Pedido TikTok Shop 579000000000000001 · Bling nº 601");
     expect(tiktok[1]).toHaveTextContent(reais(0));
 
+    await ver("Ver as vendas de", "Shopee");
+    expect(screen.queryByRole("heading", { name: /^Pedidos da TikTok Shop/ })).not.toBeInTheDocument();
     const shopee = (await bloco("Pedidos da Shopee (3)")).getAllByTestId("pedido-loja");
     expect(shopee.map((p) => within(p).getByText(/^(Em aberto|Cancelado|Atendido)$/).textContent)).toEqual([
       "Em aberto",
@@ -122,17 +151,28 @@ describe("TikTok Shop e Shopee no painel", () => {
     await entrar({
       lojas: { ...LOJAS, "TikTok Shop": { resumo: null, aviso: "Não consegui ler os pedidos da TikTok Shop no Bling agora." } },
     });
+    await ver("Ver o Dashboard de", "TikTok Shop");
     const tiktok = await bloco("TikTok Shop");
     expect(tiktok.getByRole("status")).toHaveTextContent("Não consegui ler os pedidos da TikTok Shop no Bling agora.");
     expect(tiktok.queryByText("Vendas na TikTok Shop")).not.toBeInTheDocument();
+    await ver("Ver o Dashboard de", "Shopee");
     expect((await bloco("Shopee")).getByText(reais(150.5))).toBeVisible();
   });
 
-  it("sem leitura das lojas, o Dashboard não mostra os blocos", async () => {
+  it("só aparece o botão da loja que o painel conseguiu ler", async () => {
+    await entrar({ lojas: { "TikTok Shop": TIKTOK } });
+    const botoes = (await escolha("Ver o Dashboard de")).getAllByRole("button");
+    expect(botoes.map((b) => b.textContent)).toEqual(["Site", "TikTok Shop"]);
+  });
+
+  it("sem leitura das lojas, o Dashboard e Vendas ficam só com o site, sem botões", async () => {
     await entrar({});
     expect(await screen.findByText("Faturamento bruto")).toBeVisible();
+    expect(screen.queryByRole("group", { name: "Ver o Dashboard de" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "TikTok Shop" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Shopee" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Vendas" }));
+    expect(await titulo(/^Vendas pagas/)).toBeVisible();
+    expect(screen.queryByRole("group", { name: "Ver as vendas de" })).not.toBeInTheDocument();
   });
 
   it("com filtro de origem ou produto, pede para tirar o filtro", () => {
