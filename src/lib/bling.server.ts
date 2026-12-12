@@ -195,30 +195,58 @@ function canalDe(loja: CanalBling | undefined, id: number | undefined) {
 const CANAIS_MS = 60 * 60_000;
 let canaisGuardados: { at: number; canais: Map<number, CanalBling> } | null = null;
 let canaisAviso = "";
+let canaisSemPermissao = false;
 /** Motivo de as lojas aparecerem só pelo número, para a tela Integrações ("" quando o nome foi lido). */
 export const avisoCanaisBling = () => canaisAviso;
+/** true quando o Bling recusou a lista de lojas por falta de permissão: a tela mostra o botão Conectar Bling. */
+export const faltaPermissaoCanaisBling = () => canaisSemPermissao;
+
+/**
+ * Depois de autorizar de novo, o token novo fica no banco, mas esta instância ainda guarda o antigo na memória.
+ * Troca pelo do banco quando ele mudou. Não renova o token aqui, para não girar a chave a cada recusa.
+ */
+async function pegarTokenNovoDoBanco(): Promise<boolean> {
+  const salvo = await lerTokenBling();
+  if (!salvo?.access || salvo.access === cached?.token || salvo.expiraEm <= Date.now() + 60_000) return false;
+  cached = { token: salvo.access, expiresAt: salvo.expiraEm };
+  return true;
+}
+
+async function lerCanais(): Promise<Map<number, CanalBling>> {
+  const canais = new Map<number, CanalBling>();
+  for (let pagina = 1; pagina <= 3; pagina++) {
+    const r = await bling<{ data?: ({ id: number } & CanalBling)[] }>("GET", `/canais-venda?pagina=${pagina}&limite=100`);
+    const rows = r.data ?? [];
+    for (const c of rows) canais.set(c.id, c);
+    if (rows.length < 100) break;
+  }
+  return canais;
+}
 
 /** Lojas ligadas ao Bling (GET /canais-venda). Se o Bling não deixar ler, os pedidos seguem com a loja pelo número. */
 async function canaisDeVenda(): Promise<Map<number, CanalBling>> {
   if (canaisGuardados && Date.now() - canaisGuardados.at < CANAIS_MS) return canaisGuardados.canais;
-  const canais = new Map<number, CanalBling>();
   try {
-    for (let pagina = 1; pagina <= 3; pagina++) {
-      const r = await bling<{ data?: ({ id: number } & CanalBling)[] }>("GET", `/canais-venda?pagina=${pagina}&limite=100`);
-      const rows = r.data ?? [];
-      for (const c of rows) canais.set(c.id, c);
-      if (rows.length < 100) break;
+    let canais: Map<number, CanalBling>;
+    try {
+      canais = await lerCanais();
+    } catch (e) {
+      if (!/ 403:/.test((e as Error).message) || !(await pegarTokenNovoDoBanco())) throw e;
+      canais = await lerCanais();
     }
     canaisGuardados = { at: Date.now(), canais };
     canaisAviso = "";
+    canaisSemPermissao = false;
+    return canais;
   } catch (e) {
     const msg = (e as Error).message;
     console.error("[bling] canais de venda", msg.slice(0, 300));
-    canaisAviso = / 403:/.test(msg)
-      ? "O nome das lojas não aparece porque o app do Bling não tem a permissão Canais de venda."
+    canaisSemPermissao = / 403:/.test(msg);
+    canaisAviso = canaisSemPermissao
+      ? "O nome das lojas não aparece porque o app do Bling não tem a permissão Canais de venda. Marque essa permissão no app do Bling e clique em Conectar Bling."
       : "Não consegui ler o nome das lojas no Bling agora.";
+    return new Map();
   }
-  return canais;
 }
 
 /** Pedidos de venda dos últimos `days` dias, de todas as lojas ligadas ao Bling, com o canal de cada um. */

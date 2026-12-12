@@ -60,6 +60,8 @@ async function lerBling(): Promise<Ligacao> {
         (pedidos.length
           ? `${pedidos.length} pedido(s) em 7 dias: ${resumo}.`
           : "Ligado. Nenhum pedido nos últimos 7 dias.") + (aviso ? ` ${aviso}` : ""),
+      // Permissão nova no app do Bling só vale depois de autorizar de novo.
+      ...(bling.faltaPermissaoCanaisBling() ? { autorizar: true } : {}),
     };
   } catch (e) {
     console.error("[integracoes] bling", (e as Error).message.slice(0, 200));

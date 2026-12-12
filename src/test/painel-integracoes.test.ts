@@ -39,7 +39,7 @@ describe("painel: situação das integrações", () => {
     expect(f).toHaveBeenCalledTimes(1);
   });
 
-  it("Bling: mostra os pedidos por loja e diz por que a loja aparece só pelo número", async () => {
+  it("Bling: mostra os pedidos por loja, diz por que a loja aparece só pelo número e mostra Conectar Bling", async () => {
     vi.stubEnv("BLING_CLIENT_ID", "id");
     vi.stubEnv("BLING_CLIENT_SECRET", "segredo");
     vi.stubEnv("SUPABASE_URL", "https://banco.test");
@@ -57,7 +57,8 @@ describe("painel: situação das integrações", () => {
     expect(l.bling).toEqual({
       estado: "ok",
       texto:
-        "1 pedido(s) em 7 dias: Loja 206351180 1. O nome das lojas não aparece porque o app do Bling não tem a permissão Canais de venda.",
+        "1 pedido(s) em 7 dias: Loja 206351180 1. O nome das lojas não aparece porque o app do Bling não tem a permissão Canais de venda. Marque essa permissão no app do Bling e clique em Conectar Bling.",
+      autorizar: true,
     });
   });
 
