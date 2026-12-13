@@ -27,7 +27,7 @@ export async function evaluateAffiliateLaunch({
   const release = result[0].status === "fulfilled" ? result[0].value : null;
   const privacy = result[1].status === "fulfilled" ? result[1].value : null;
   const releasePassed =
-    release?.checked === 36 &&
+    release?.checked === 60 &&
     release.strictPublicChecksPassed === true &&
     release.candidateEntryMatched === true &&
     release.releaseGate.status === "READY_FOR_AUTHORIZED_ACCEPTANCE";

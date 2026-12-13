@@ -87,6 +87,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   delete window.gtag;
   delete window.fbq;
   delete window.clarity;
@@ -159,12 +160,15 @@ describe("boleto no checkout", () => {
     expect(screen.getByText(/Aguardando pagamento/)).toBeVisible();
     expect(mocks.cart.clear).not.toHaveBeenCalled();
     expect(vi.mocked(window.gtag!).mock.calls.some(c => c[1] === "purchase")).toBe(false);
-    const check = interval.mock.calls.find(c => c[1] === 30000)?.[0] as (() => Promise<void>) | undefined;
-    expect(check).toBeTypeOf("function");
-    await act(async () => { await check!(); });
+    // The heading can render before the passive polling effect is registered.
+    await waitFor(() => expect(interval.mock.calls.find(c => c[1] === 30000)?.[0]).toBeTypeOf("function"));
+    const check = interval.mock.calls.find(c => c[1] === 30000)?.[0] as () => Promise<void>;
+    await act(async () => { await check(); });
+    expect(mocks.status).toHaveBeenCalledWith({ data: { orderId: 42 } });
     expect(mocks.cart.clear).not.toHaveBeenCalled();
+    expect(vi.mocked(window.gtag!).mock.calls.some(c => c[1] === "purchase")).toBe(false);
     mocks.status.mockResolvedValue({ ok: true, paid: true, status: "pago" });
-    await act(async () => { await check!(); });
+    await act(async () => { await check(); });
     expect(screen.getByRole("heading", { name: "Pagamento confirmado!" })).toBeVisible();
     expect(mocks.cart.clear).toHaveBeenCalledTimes(1);
     expect(vi.mocked(window.gtag!).mock.calls.filter(c => c[1] === "purchase")).toHaveLength(1);

@@ -15,6 +15,25 @@ afterEach(() => {
 });
 
 describe("Integrated Vonix editorial journey", () => {
+  it("preserves historical classification in catalog, planner and portable references", () => {
+    const active = "serum-argan";
+    const historical = "combo-botox-vonix-nutri-repair";
+    const refs = resolveEditorialReferences([active, historical]);
+    expect(refs.map(r => r.current)).toEqual([true, false]);
+    const text = appendEditorialReferences("PLANO", [active, historical]);
+    expect(text).toContain("Vitrine integrada · confirme estoque");
+    expect(text).toContain("Referência histórica · confirme disponibilidade");
+    expect(text).toContain("https://vonixhair.com/termos-de-uso");
+    const download = editorialReferenceDownload([historical]);
+    expect(decodeURIComponent(download!.href)).toContain("Referência histórica · confirme disponibilidade");
+    render(<AffiliateLandingDiscovery sourceLinked recruitmentStatus="closed" />);
+    const catalog = screen.getByTestId("affiliate-c161-combos");
+    fireEvent.click(within(catalog).getByRole("button", { name: "Explorar novos combos" }));
+    fireEvent.change(within(catalog).getByRole("searchbox"), {target:{value:"combo-botox-vonix-nutri-repair"}});
+    fireEvent.click(within(catalog).getByRole("button", {name:/Adicionar .* à lista de referências/}));
+    expect(within(within(catalog).getByRole("list",{name:"Produtos selecionados"})).getByText("Referência histórica · confirme disponibilidade")).toBeInTheDocument();
+    expect(within(screen.getByRole("complementary",{name:"Referências do seu planejamento"})).getByText("Referência histórica · confirme disponibilidade")).toBeInTheDocument();
+  });
   it("validates, deduplicates and caps only real catalogue references", () => {
     const pro = vitrine.find((p) => isProOnly(p.slug) && p.slug !== "combo-perfume-e-serum")!;
     const slugs = [

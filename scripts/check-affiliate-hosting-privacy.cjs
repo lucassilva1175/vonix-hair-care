@@ -46,8 +46,10 @@ async function inspect(fetcher, origin, route, method) {
       result.issues.push("unexpected_status_or_redirect");
       return result;
     }
+    const h = response.headers;
+    if (h.get("referrer-policy")?.trim().toLowerCase() !== "no-referrer")
+      result.issues.push("referrer_policy");
     if (route !== routes[0]) {
-      const h = response.headers;
       const cache = (h.get("cache-control") ?? "")
         .toLowerCase()
         .split(",")
@@ -56,8 +58,6 @@ async function inspect(fetcher, origin, route, method) {
         .toLowerCase()
         .split(",")
         .map((x) => x.trim());
-      if (h.get("referrer-policy")?.trim().toLowerCase() !== "no-referrer")
-        result.issues.push("referrer_policy");
       if (
         !cache.includes("private") ||
         !cache.includes("no-store") ||

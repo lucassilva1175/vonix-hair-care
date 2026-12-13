@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDownToLine, BarChart3, ChevronDown, Copy } from "lucide-react";
+import { flushSync } from "react-dom";
+import {
+  captureOperationsSnapshot,
+  compareOperationsSnapshots,
+  formatOperationsDelta,
+  operationsComparisonReport,
+  type OperationsSnapshot,
+} from "@/lib/affiliate-operational-comparison";
 import type { AffiliateStatus } from "@/lib/affiliate-application";
 import type {
   AffiliateContactBreakdown,
@@ -40,6 +48,22 @@ export function AffiliateOperationalOverview({
   onUncertain: () => void;
   onFailed: () => void;
 }) {
+  const [baseline, setBaseline] = useState<OperationsSnapshot | null>(null);
+  useEffect(() => {
+    const clear = () => flushSync(() => setBaseline(null));
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") clear();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", clear);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", clear);
+    };
+  }, []);
+  useEffect(() => {
+    if (!fresh && !loading) setBaseline(null);
+  }, [fresh, loading]);
   const [exportNotice, setExportNotice] = useState<{
     at: number;
     text: string;
@@ -47,13 +71,18 @@ export function AffiliateOperationalOverview({
   } | null>(null);
   useEffect(() => {
     setExportNotice(null);
-  }, [fresh, checkedAt, loading, contactBreakdown]);
+  }, [fresh, checkedAt, loading, contactBreakdown, baseline]);
   const summary =
     fresh && checkedAt !== null
       ? summarizeAffiliateOperations(stats, mail, contactBreakdown)
       : null;
-  const report =
+  const current = !loading ? captureOperationsSnapshot(summary, checkedAt) : null;
+  const comparison = baseline && current ? compareOperationsSnapshots(baseline, current) : null;
+  const baseReport =
     summary && checkedAt !== null ? affiliateOperationsReport(summary, checkedAt) : null;
+  const comparisonReport =
+    baseline && current ? operationsComparisonReport(baseline, current) : null;
+  const report = baseReport && comparisonReport ? baseReport + "\n" + comparisonReport : baseReport;
   const activeReport = useRef({ report, checkedAt, loading });
   activeReport.current = { report, checkedAt, loading };
   const copying = useRef(false);
@@ -269,6 +298,79 @@ export function AffiliateOperationalOverview({
               e-mail; use a conciliação por contato em Notificações para separar os casos. Cobertura
               de registros não comprova entrega de e-mail.
             </p>
+            <section
+              aria-label="Comparar consultas operacionais"
+              className="mt-5 rounded-xl border border-[var(--vx-rule)] p-4"
+            >
+              <h3 className="text-sm font-bold text-[var(--vx-ink)]">
+                Acompanhar evolução da fila
+              </h3>
+              <p className="mt-2 text-xs leading-relaxed text-[var(--vx-muted)]">
+                Marque a consulta atual como referência e atualize a lista para comparar os totais
+                gerais. A referência fica apenas nesta tela e é descartada ao sair da aba.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={!current}
+                  onClick={() => {
+                    if (current && document.visibilityState !== "hidden") setBaseline(current);
+                  }}
+                  className="min-h-11 rounded-xl border border-[var(--vx-rule)] px-3 py-2 text-xs font-bold focus-visible:outline-2 disabled:opacity-50"
+                >
+                  {baseline
+                    ? "Usar consulta atual como referência"
+                    : "Marcar consulta como referência"}
+                </button>
+                {baseline && (
+                  <button
+                    type="button"
+                    onClick={() => setBaseline(null)}
+                    className="min-h-11 rounded-xl border border-[var(--vx-rule)] px-3 py-2 text-xs font-bold focus-visible:outline-2"
+                  >
+                    Descartar referência
+                  </button>
+                )}
+              </div>
+              {baseline && (
+                <p className="mt-3 text-xs text-[var(--vx-muted)]">
+                  Referência: {new Date(baseline.checkedAt).toLocaleString("pt-BR")}.
+                </p>
+              )}
+              {baseline && !comparison && (
+                <p role="status" className="mt-2 text-xs text-[var(--vx-muted)]">
+                  Aguardando uma consulta posterior válida para comparar.
+                </p>
+              )}
+              {comparison && (
+                <>
+                  <p className="mt-3 text-xs text-[var(--vx-muted)]">
+                    Consulta posterior: {new Date(current!.checkedAt).toLocaleString("pt-BR")}.
+                    Variação líquida entre dois retratos; não mede produtividade, novos cadastros ou
+                    entrega de mensagens.
+                  </p>
+                  <dl className="mt-3 divide-y divide-[var(--vx-rule)]">
+                    {comparison.map((row) => (
+                      <div
+                        key={row.key}
+                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2"
+                      >
+                        <dt className="text-xs font-semibold text-[var(--vx-ink)]">{row.label}</dt>
+                        <dd className="text-right text-xs tabular-nums text-[var(--vx-ink)]">
+                          {row.before} → {row.after}{" "}
+                          <span className="ml-1 font-bold">
+                            ({formatOperationsDelta(row.delta)})
+                          </span>
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p className="mt-2 text-xs text-[var(--vx-muted)]">
+                    O resumo interno inclui esta comparação enquanto estiver visível.
+                  </p>
+                </>
+              )}
+            </section>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--vx-rule)] pt-4">
               <p className="max-w-lg text-xs leading-relaxed text-[var(--vx-muted)]">
                 O relatório contém apenas contagens agregadas e o horário da consulta. Não inclui

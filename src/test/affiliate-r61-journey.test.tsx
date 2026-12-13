@@ -29,15 +29,19 @@ describe("R61 navigation", () => {
         .map((link) => link.getAttribute("href")),
     ).toEqual([
       "#avaliacoes-rapidas",
+      "#vitrine-afiliadas",
       "#catalogo-em-video",
       "#ganhos",
       "#simular-comissoes",
       "#estilos-criativos",
       "#planejamento-criativo",
+      "#primeira-semana",
       "#duvidas",
       "/consultar-candidatura",
       "#inscricao",
     ]);
+    expect(within(nav).getByRole("link", { name: "Produtos e combos" })).toHaveAttribute("href", "#vitrine-afiliadas");
+    expect(within(nav).getByRole("link", { name: "Minha primeira semana" })).toHaveAttribute("href", "#primeira-semana");
     fireEvent.click(within(nav).getByRole("link", { name: "Ir para a candidatura" }));
     expect(onSafePreview).not.toHaveBeenCalled();
   });
@@ -49,6 +53,8 @@ describe("R61 navigation", () => {
       .map((link) => link.getAttribute("href"));
     expect(hrefs).not.toContain("#avaliacoes-rapidas");
     expect(hrefs).not.toContain("#planejamento-criativo");
+    expect(hrefs).not.toContain("#vitrine-afiliadas");
+    expect(hrefs).not.toContain("#primeira-semana");
     expect(hrefs).toContain("#catalogo-em-video");
     expect(hrefs).toContain("#estilos-criativos");
     expect(hrefs).toContain("#inscricao");

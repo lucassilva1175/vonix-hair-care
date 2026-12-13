@@ -396,14 +396,14 @@ const editorialBenefits = [
   {
     title: "Conheça o que pode divulgar",
     detail: "Explore os produtos Vonix e suas orientações oficiais antes de criar.",
-    image: "/images/products/combo-sos-reconstrutor-480.webp",
-    href: "/produto/combo-sos-reconstrutor",
+    image: "/images/products/combo-botox-vonix-anti-residuo-480.webp",
+    href: "/produto/combo-botox-vonix-anti-residuo",
     action: "Conhecer o combo",
   },
   {
     title: "Uma parceria sem estoque",
     detail: "Após aprovação, você divulga pelo seu link; a Vonix cuida da venda e entrega.",
-    image: "/images/products/combo-fio-de-luz-completo-480.webp",
+    image: "/images/products/serum-argan-480.webp",
     href: "#ganhos",
     action: "Entender as condições",
   },

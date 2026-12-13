@@ -128,15 +128,34 @@ describe("C156 public source-linked media release", () => {
     gate.open = false;
     fireEvent.click(screen.getByTestId("affiliate-c152-video-link"));
     expect(gate.open).toBe(true);
+    expect(server.submit).not.toHaveBeenCalled();
+  }, 15000);
+  it("connects official video sources to the first-week preparation without enrolling", async () => {
+    render(<AffiliateApplicationPage />);
+    await screen.findByText("Inscrições em preparação");
+    fireEvent.click(screen.getByTestId("affiliate-c152-video-link"));
     const videos = screen.getByTestId("affiliate-c156-source-videos");
-    expect(within(videos).getAllByRole("link")).toHaveLength(6);
+    expect(within(videos).getAllByRole("link", { name: /Ver demonstrações na loja/ })).toHaveLength(6);
     expect(videos.querySelectorAll("img")).toHaveLength(6);
     expect(within(videos).getByTestId("affiliate-c157-video-count")).toHaveTextContent(
-      "6 linhas · 17 vínculos",
+      "Mostrando 6 de 6 linhas. 19 vínculos de vídeos no resultado; 6 na vitrine atual.",
     );
     expect(videos).toHaveTextContent("8 vídeos associados");
-    expect(videos).toHaveTextContent("1 vídeo associado");
-    const videoLinks = within(videos).getAllByRole("link");
+    expect(
+      within(videos)
+        .getAllByRole("article")
+        .every((card) => card.textContent?.includes("Vitrine atual")),
+    ).toBe(true);
+    const preparation = within(videos).getAllByRole("link", {name:/Preparar semana com/});
+    expect(preparation.length).toBeGreaterThan(0);
+    expect(preparation.every(link=>link.getAttribute("href")==="#primeira-semana")).toBe(true);
+    const kit = preparation[0]!;
+    const selectedSlug = kit.closest("article")?.querySelector<HTMLAnchorElement>('a[href^="/produto/"]')?.getAttribute("href")?.split("/").at(-1);
+    expect(selectedSlug).toBeTruthy();
+    fireEvent.click(kit);
+    expect(within(screen.getByRole("region",{name:"Sua primeira semana começa aqui."})).getByRole("combobox")).toHaveValue(selectedSlug);
+    expect(server.submit).not.toHaveBeenCalled();
+    const videoLinks = within(videos).getAllByRole("link", { name: /Ver demonstrações na loja/ });
     for (const link of videoLinks) {
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
@@ -146,8 +165,15 @@ describe("C156 public source-linked media release", () => {
     expect(analytics.track.mock.calls.every((call) => call.length === 1)).toBe(true);
     for (const image of videos.querySelectorAll("img"))
       expect(image.getAttribute("src")).toMatch(/^\/images\/products\/[a-z0-9-]+-480\.webp$/);
-    for (const link of within(videos).getAllByRole("link"))
+    for (const link of within(videos).getAllByRole("link", { name: /Ver demonstrações na loja/ }))
       expect(link.getAttribute("href")).toMatch(/^\/produto\/[a-z0-9-]+$/);
+    expect(server.submit).not.toHaveBeenCalled();
+  }, 15000);
+  it("filters and expands the official catalog, recovers images and returns to protected preview", async () => {
+    const { container } = render(<AffiliateApplicationPage />);
+    await screen.findByText("Inscrições em preparação");
+    fireEvent.click(screen.getByTestId("affiliate-c152-video-link"));
+    const videos = screen.getByTestId("affiliate-c156-source-videos");
     const currentFilter = within(videos).getByRole("button", { name: /Somente vitrine atual/ });
     expect(currentFilter).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(currentFilter);
@@ -167,7 +193,7 @@ describe("C156 public source-linked media release", () => {
     expect(within(videos).getByRole("searchbox")).toHaveValue("cachos");
     expect(
       within(videos)
-        .getAllByRole("link")
+        .getAllByRole("link", { name: /Ver demonstrações na loja/ })
         .map((link) => link.getAttribute("href")),
     ).toContain("/produto/kit-cachos");
     const professionalFilter = within(videos).getByRole("button", {
@@ -179,21 +205,24 @@ describe("C156 public source-linked media release", () => {
     expect(within(videos).getByRole("searchbox")).toHaveValue("progressiva");
     fireEvent.click(professionalFilter);
     expect(within(videos).getByRole("searchbox")).toHaveValue("");
-    expect(within(videos).getAllByRole("link")).toHaveLength(6);
+    expect(within(videos).getAllByRole("link", { name: /Ver demonstrações na loja/ })).toHaveLength(6);
     const more = within(videos).getByRole("button", { name: "Explorar mais 8 produtos do acervo" });
     expect(more).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(more);
     expect(more).toHaveAttribute("aria-expanded", "true");
-    expect(within(videos).getAllByRole("link")).toHaveLength(14);
+    expect(within(videos).getAllByRole("link", { name: /Ver demonstrações na loja/ })).toHaveLength(12);
+    fireEvent.click(within(videos).getByRole("button", { name: /Mostrar mais 2 linhas/ }));
+    expect(within(videos).getAllByRole("link", { name: /Ver demonstrações na loja/ })).toHaveLength(14);
     expect(videos.querySelectorAll("img")).toHaveLength(14);
+    expect(videos).toHaveTextContent("1 vídeo associado");
     expect(within(videos).getByTestId("affiliate-c157-video-count")).toHaveTextContent(
-      "14 linhas · 30 vínculos",
+      "Mostrando 14 de 14 linhas. 30 vínculos",
     );
     expect(videos.querySelector('a[href="/produto/plex-vonix"]')).toBeNull();
     expect(
       new Set(
         within(videos)
-          .getAllByRole("link")
+          .getAllByRole("link", { name: /Ver demonstrações na loja/ })
           .map((a) => a.getAttribute("href")),
       ).size,
     ).toBe(14);
@@ -211,10 +240,13 @@ describe("C156 public source-linked media release", () => {
       "src",
       "/images/products/kit-monovonix-480.webp",
     );
-    const first = packaged[0]!;
+    const first = videos.querySelector('a[href="/produto/kit-banana-e-mel"] img')!;
     fireEvent.error(first);
     expect(first).toHaveAttribute("src", "/images/products/kit-banana-e-mel-480.webp");
-    expect(packaged[1]).toHaveAttribute("src", "/images/sacolinhas/botox-vonix.webp");
+    expect(videos.querySelector('a[href="/produto/botox-vonix"] img')).toHaveAttribute(
+      "src",
+      "/images/sacolinhas/botox-vonix.webp",
+    );
     fireEvent.click(packaging);
     for (const image of packaged)
       expect(image.getAttribute("src")).toMatch(/^\/images\/products\/[a-z0-9-]+-480\.webp$/);
@@ -224,11 +256,44 @@ describe("C156 public source-linked media release", () => {
     expect(await screen.findByTestId("c156-form")).toHaveTextContent("Simulação protegida");
     expect(server.submit).not.toHaveBeenCalled();
     fireEvent.click(more);
-    expect(within(videos).getAllByRole("link")).toHaveLength(6);
+    expect(within(videos).getAllByRole("link", { name: /Ver demonstrações na loja/ })).toHaveLength(6);
     expect(more).toHaveAttribute("aria-expanded", "false");
     expect(container.innerHTML).not.toMatch(forbidden);
     expect(container.querySelectorAll("video,iframe,blockquote")).toHaveLength(0);
     expect(server.submit).not.toHaveBeenCalled();
+  }, 15000);
+  it("connects early official product ideas to the planner without enrolling or overwriting a project", async () => {
+    render(<AffiliateApplicationPage />);
+    await screen.findByText("Inscrições em preparação");
+    const teaser = screen.getByTestId("affiliate-c156-source-teaser");
+    const planner = screen.getByTestId("affiliate-editorial-planner");
+    const link = within(teaser).getByRole("link", {
+      name: /Planejar conteúdo com Botox Vonix/,
+    });
+    expect(link).toHaveAttribute("href", "#planejamento-criativo");
+    fireEvent.click(link, { ctrlKey: true });
+    expect(
+      within(planner).queryByRole("complementary", { name: "Sugestão para meu planejamento" }),
+    ).toBeNull();
+    fireEvent.click(link);
+    expect((screen.getByTestId("affiliate-c96-discovery-gate") as HTMLDetailsElement).open).toBe(
+      true,
+    );
+    const suggestion = within(planner).getByRole("complementary", {
+      name: "Sugestão para meu planejamento",
+    });
+    expect(suggestion).toHaveTextContent("Conteúdo informativo");
+    expect(within(planner).getByLabelText("Meu estilo")).toHaveValue("rotina");
+    fireEvent.click(
+      within(suggestion).getByRole("button", {
+        name: /Salvar Botox Vonix como referência/,
+      }),
+    );
+    expect(
+      within(suggestion).getByRole("button", { name: "Produto já nas referências" }),
+    ).toBeDisabled();
+    expect(server.submit).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("c156-form")).toBeNull();
   });
   it("connects creator inspiration with the planner without changing an existing project automatically", async () => {
     render(<AffiliateApplicationPage />);
@@ -261,6 +326,8 @@ describe("C156 public source-linked media release", () => {
     await screen.findByText("Inscrições em preparação");
     fireEvent.click(screen.getByTestId("affiliate-c152-video-link"));
     const videos = screen.getByTestId("affiliate-c156-source-videos");
+    fireEvent.click(within(videos).getByRole("button", { name: /Explorar mais/ }));
+    fireEvent.click(within(videos).getByRole("button", { name: /Mostrar mais 2 linhas/ }));
     const link = videos.querySelector('a[href="/produto/kit-banana-e-mel"]')!;
     const other = videos.querySelector('a[href="/produto/botox-vonix"] img')!;
     const image = link.querySelector("img")!;

@@ -60,6 +60,7 @@ describe("Calendário editorial portátil", () => {
     expect(unfolded).toContain("DTSTAMP:20261130T000000Z");
     expect(unfolded).toContain("DTSTART;VALUE=DATE:20270101\r\nDTEND;VALUE=DATE:20270102");
     expect(unfolded).toContain("https://vonixhair.com/produto/combo-botox-vonix-nutri-repair");
+    expect(unfolded).toContain("Referência histórica · confirme disponibilidade");
     expect(unfolded).not.toContain("https://example.invalid");
     expect(unfolded).not.toContain("combo-perfume-e-serum");
     expect(unfolded.match(/TRANSP:TRANSPARENT/g)).toHaveLength(3);

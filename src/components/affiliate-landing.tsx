@@ -524,8 +524,10 @@ export function AffiliateLandingDiscovery({
   sourceLinked = false,
   editorialSuggestion,
   onDismissSuggestion,
+  onPrepareProduct,
 }: {
   editorialSuggestion?: EditorialSuggestion | null;
+  onPrepareProduct?: (slug: string) => void;
   onDismissSuggestion?: () => void;
   recruitmentStatus: RecruitmentStatus;
   sourceLinked?: boolean;
@@ -548,9 +550,10 @@ export function AffiliateLandingDiscovery({
 
       {sourceLinked ? (
         <>
-          <AffiliateCurrentCombos referenceSelection={referenceSelection} />
+          <AffiliateCurrentCombos referenceSelection={referenceSelection} onPrepareProduct={onPrepareProduct} />
           <AffiliateOfficialEvidenceLinks
             variant="videos"
+            onPrepareProduct={onPrepareProduct}
             referenceSelection={referenceSelection}
           />
           <div className="bg-[var(--vx-surface)] px-5 pb-8 sm:pb-12">

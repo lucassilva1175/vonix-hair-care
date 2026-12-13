@@ -8,6 +8,7 @@ import {
   type EditorialProjectImport,
 } from "@/lib/affiliate-editorial-project";
 import { editorialProfiles } from "@/lib/affiliate-editorial-plan";
+import { mergeEditorialProjects } from "@/lib/affiliate-editorial-library";
 
 export function AffiliateEditorialProjectActions({
   ready,
@@ -22,6 +23,8 @@ export function AffiliateEditorialProjectActions({
   const [feedback, setFeedback] = useState("");
   const [reading, setReading] = useState(false);
   const [manual, setManual] = useState(false);
+  const [pasted, setPasted] = useState("");
+  const compatible = pending ? mergeEditorialProjects(project, pending.project) : null;
   const version = useRef(0);
   useEffect(
     () => () => {
@@ -145,6 +148,50 @@ export function AffiliateEditorialProjectActions({
           />
         </label>
       </div>
+      <button
+        type="button"
+        disabled={!ready}
+        onClick={() => setManual((v) => !v)}
+        aria-expanded={manual}
+        className="mt-3 min-h-11 text-xs font-bold text-[var(--vx-ink)] underline focus-visible:outline-2"
+      >
+        Transferir por texto
+      </button>
+      {manual && (
+        <div className="mt-2">
+          <label className="block text-xs font-bold text-[var(--vx-ink)]">
+            Colar projeto editorial
+            <textarea
+              rows={4}
+              maxLength={EDITORIAL_PROJECT_MAX_BYTES}
+              value={pasted}
+              onChange={(e) => setPasted(e.currentTarget.value)}
+              className="mt-1 block w-full rounded-lg border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-2 text-xs focus-visible:outline-2"
+            />
+          </label>
+          <button
+            type="button"
+            disabled={!ready || !pasted.trim()}
+            className="mt-2 min-h-11 rounded-lg border border-[var(--vx-rule)] px-3 text-xs font-bold focus-visible:outline-2 disabled:opacity-50"
+            onClick={() => {
+              version.current++;
+              setReading(false);
+              setPending(null);
+              setFeedback("");
+              const parsed = parseEditorialProject(pasted);
+              if (parsed) {
+                setPending(parsed);
+                setPasted("");
+              } else
+                setFeedback(
+                  "Texto inválido ou incompatível. Seu planejamento atual foi preservado.",
+                );
+            }}
+          >
+            Conferir projeto colado
+          </button>
+        </div>
+      )}
       {reading && (
         <div className="mt-3 flex items-center gap-3">
           <p role="status" className="text-xs">
@@ -161,7 +208,9 @@ export function AffiliateEditorialProjectActions({
           role="group"
           aria-label="Confirmar restauração do planejamento"
         >
-          <h4 className="text-sm font-bold text-[var(--vx-ink)]">Substituir o planejamento atual?</h4>
+          <h4 className="text-sm font-bold text-[var(--vx-ink)]">
+            Substituir o planejamento atual?
+          </h4>
           <p className="mt-2 text-xs leading-relaxed text-[var(--vx-muted)]">
             {editorialProfiles.find((item) => item.id === pending.project.profile)?.label};{" "}
             {pending.project.cadence} ideias; {pending.project.done.length} preparadas;{" "}
@@ -176,7 +225,32 @@ export function AffiliateEditorialProjectActions({
               serão recuperadas.
             </p>
           )}
+          <p className="mt-2 text-xs text-[var(--vx-muted)]">
+            {compatible
+              ? "Os planos são compatíveis. Você pode combinar marcações e referências sem apagar as atuais."
+              : "A combinação exige o mesmo estilo, ritmo, formato e semana, com até seis referências."}
+          </p>
           <div className="mt-3 flex flex-wrap gap-2">
+            {compatible && (
+              <button
+                type="button"
+                disabled={!ready}
+                className="min-h-11 rounded-xl border border-[var(--vx-rule)] px-4 text-sm font-bold text-[var(--vx-ink)] focus-visible:outline-2"
+                onClick={() => {
+                  if (!ready || !pending) return;
+                  const merged = mergeEditorialProjects(project, pending.project);
+                  if (!merged) return;
+                  onRestore(merged);
+                  version.current++;
+                  setPending(null);
+                  setFeedback(
+                    "Planejamentos combinados. As marcações e referências compatíveis foram preservadas.",
+                  );
+                }}
+              >
+                Combinar planejamentos
+              </button>
+            )}
             <button
               type="button"
               onClick={confirm}
@@ -195,7 +269,10 @@ export function AffiliateEditorialProjectActions({
         </div>
       )}
       {feedback && (
-        <p role="status" className="mt-3 text-xs font-semibold leading-relaxed text-[var(--vx-ink)]">
+        <p
+          role="status"
+          className="mt-3 text-xs font-semibold leading-relaxed text-[var(--vx-ink)]"
+        >
           {feedback}
         </p>
       )}

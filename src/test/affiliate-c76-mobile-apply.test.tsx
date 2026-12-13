@@ -43,6 +43,8 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   document.getElementById("inscricao")?.remove();
+  document.getElementById("primeira-semana")?.remove();
+  document.getElementById("planejamento-criativo")?.remove();
   document.querySelector('[data-testid="vonix-affiliate-hero"]')?.remove();
 });
 
@@ -149,5 +151,53 @@ it("hides the floating shortcut while a visitor edits a catalog or simulator inp
   act(() => input.focus());
   expect(screen.queryByTestId("affiliate-c76-mobile-apply")).not.toBeInTheDocument();
   act(() => screen.getByRole("button", { name: "Fechar edição" }).focus());
+  expect(screen.getByTestId("affiliate-c76-mobile-apply")).toBeInTheDocument();
+});
+
+it("keeps the fixed shortcut hidden throughout preparation, including the blur-to-button transition", () => {
+  const { hero, form } = targets();
+  render(
+    <>
+      <section id="primeira-semana">
+        <textarea aria-label="Progresso" />
+        <button type="button">Conferir progresso</button>
+      </section>
+      <button type="button">Fora do plano</button>
+      <AffiliateMobileApplyBar recruitmentStatus="closed" />
+    </>,
+  );
+  const preparation = document.getElementById("primeira-semana")!;
+  trigger(hero, false);
+  trigger(form, false);
+  expect(screen.queryByTestId("affiliate-c76-mobile-apply")).not.toBeInTheDocument();
+  trigger(preparation, true);
+  act(() => screen.getByLabelText("Progresso").focus());
+  act(() => screen.getByRole("button", { name: "Conferir progresso" }).focus());
+  expect(screen.queryByTestId("affiliate-c76-mobile-apply")).not.toBeInTheDocument();
+  act(() => screen.getByRole("button", { name: "Fora do plano" }).focus());
+  expect(screen.queryByTestId("affiliate-c76-mobile-apply")).not.toBeInTheDocument();
+  trigger(preparation, false);
+  expect(screen.getByTestId("affiliate-c76-mobile-apply")).toBeInTheDocument();
+});
+
+it("keeps the fixed CTA out of the editorial planner during focus changes", () => {
+  const { hero, form } = targets();
+  render(
+    <>
+      <section id="planejamento-criativo">
+        <textarea aria-label="Plano" />
+        <button type="button">Conferir</button>
+      </section>
+      <AffiliateMobileApplyBar recruitmentStatus="closed" />
+    </>,
+  );
+  const planner = document.getElementById("planejamento-criativo")!;
+  trigger(hero, false);
+  trigger(form, false);
+  trigger(planner, true);
+  act(() => screen.getByLabelText("Plano").focus());
+  act(() => screen.getByRole("button", { name: "Conferir" }).focus());
+  expect(screen.queryByTestId("affiliate-c76-mobile-apply")).not.toBeInTheDocument();
+  trigger(planner, false);
   expect(screen.getByTestId("affiliate-c76-mobile-apply")).toBeInTheDocument();
 });

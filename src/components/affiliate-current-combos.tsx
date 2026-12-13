@@ -2,6 +2,7 @@ import { affiliateStorefrontHref } from "@/lib/affiliate-storefront-links";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
   EDITORIAL_REFERENCE_LIMIT,
+  editorialReferenceAvailability,
   resolveEditorialReferences,
   toggleEditorialReference,
 } from "@/lib/affiliate-editorial-references";
@@ -17,8 +18,12 @@ import {
   Download,
   Images,
 } from "lucide-react";
-import { isProOnly, vitrineCatalogo as vitrine } from "@/lib/store";
-import { thumb, webp } from "@/lib/images";
+import { isProOnly, vitrine as currentStorefront, vitrineCatalogo as vitrine } from "@/lib/store";
+import { canPrepareStarterProduct } from "@/components/affiliate-starter-week";
+import {
+  affiliateCatalogPhotoSources,
+  affiliateCatalogShowsComboItem,
+} from "@/lib/affiliate-catalog-photos";
 import packagingImages from "@/data/sacolinhas.json";
 import { trackAffiliateFunnel } from "@/lib/affiliate-funnel";
 
@@ -33,8 +38,10 @@ const featured = [
 
 export function AffiliateCurrentCombos({
   referenceSelection,
+  onPrepareProduct,
 }: {
   referenceSelection?: readonly [string[], Dispatch<SetStateAction<string[]>>];
+  onPrepareProduct?: ((slug: string) => void) | undefined;
 } = {}) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -42,6 +49,8 @@ export function AffiliateCurrentCombos({
   const [all, setAll] = useState(false);
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState<"combos" | "products">("combos");
+  const [currentOnly, setCurrentOnly] = useState(false);
+  const currentSlugs = new Set(currentStorefront.map((p) => p.slug));
   const [category, setCategory] = useState("");
   const [savedOnly, setSavedOnly] = useState(false);
   const [usage, setUsage] = useState<"" | "professional" | "other">("");
@@ -60,6 +69,8 @@ export function AffiliateCurrentCombos({
     (p) => p.slug.startsWith("combo-") && p.slug !== "combo-perfume-e-serum",
   );
   const ordered = [...combos].sort((a, b) => {
+    const availability = Number(currentSlugs.has(b.slug)) - Number(currentSlugs.has(a.slug));
+    if (availability) return availability;
     const rank = (slug: string) =>
       featured.includes(slug) ? featured.indexOf(slug) : featured.length;
     return rank(a.slug) - rank(b.slug);
@@ -77,6 +88,8 @@ export function AffiliateCurrentCombos({
       (p) =>
         p.name +
         (isProOnly(p.slug) ? " (uso exclusivamente profissional)" : "") +
+        "\n" +
+        editorialReferenceAvailability(p.slug) +
         "\nhttps://vonixhair.com/produto/" +
         p.slug,
     ),
@@ -143,10 +156,12 @@ export function AffiliateCurrentCombos({
     a.localeCompare(b, "pt-BR"),
   );
   const noun = mode === "combos" ? "combos" : "produtos";
-  const search = affiliateSearchTerms(query).length > 0 || !!category || !!usage || savedOnly;
+  const search =
+    affiliateSearchTerms(query).length > 0 || !!category || !!usage || savedOnly || currentOnly;
   const matches = items.filter(
     (p) =>
       (!savedOnly || shortlist.includes(p.slug)) &&
+      (!currentOnly || currentSlugs.has(p.slug)) &&
       (!category || p.categoryLabel === category) &&
       (!usage || isProOnly(p.slug) === (usage === "professional")) &&
       matchesAffiliateSearch(p.name + " " + p.slug + " " + p.categoryLabel, query),
@@ -158,6 +173,7 @@ export function AffiliateCurrentCombos({
       ? (otherMode === "products" ? individual : ordered).filter(
           (p) =>
             (!savedOnly || shortlist.includes(p.slug)) &&
+            (!currentOnly || currentSlugs.has(p.slug)) &&
             matchesAffiliateSearch(p.name + " " + p.slug + " " + p.categoryLabel, query),
         ).length
       : 0;
@@ -166,6 +182,7 @@ export function AffiliateCurrentCombos({
     setCategory("");
     setUsage("");
     setSavedOnly(false);
+    setCurrentOnly(false);
     setAll(false);
     searchRef.current?.focus();
   }
@@ -224,9 +241,10 @@ export function AffiliateCurrentCombos({
               Produtos reais para inspirar seu conteúdo
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-[var(--vx-muted)]">
-              {combos.length} combos e {individual.length} produtos individuais da vitrine atual.
-              Explore as linhas, embalagens e orientações da loja oficial. São produtos comerciais,
-              não brindes ou kits de inscrição.
+              {combos.length} combos e {individual.length} produtos individuais no acervo de
+              referência. A classificação usa a revisão do catálogo integrada ao portal, não estoque
+              em tempo real. Confirme disponibilidade na loja oficial. São produtos comerciais, não
+              brindes ou kits de inscrição.
             </p>
           </div>
           <button
@@ -330,6 +348,9 @@ export function AffiliateCurrentCombos({
                             <p className="text-xs leading-relaxed text-[var(--vx-muted)]">
                               {p.categoryLabel}
                               {isProOnly(p.slug) ? " · uso exclusivamente profissional" : ""}
+                              <span className="block">
+                                {editorialReferenceAvailability(p.slug)}
+                              </span>
                             </p>
                           </div>
                           <button
@@ -412,6 +433,14 @@ export function AffiliateCurrentCombos({
                   className="min-h-11 rounded-full border border-[var(--vx-rule)] px-4 text-xs font-bold text-[var(--vx-ink)] aria-pressed:bg-[var(--vx-accent)] aria-pressed:text-[var(--vx-on-accent)] focus-visible:outline-2"
                 >
                   Somente minhas referências ({selectedProducts.length})
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={currentOnly}
+                  onClick={() => setCurrentOnly((value) => !value)}
+                  className="min-h-11 rounded-full border border-[var(--vx-rule)] px-4 text-xs font-bold text-[var(--vx-ink)] aria-pressed:bg-[var(--vx-accent)] aria-pressed:text-[var(--vx-on-accent)] focus-visible:outline-2"
+                >
+                  Somente vitrine atual
                 </button>
                 {savedOnly && (
                   <p className="text-xs text-[var(--vx-muted)]">
@@ -496,7 +525,7 @@ export function AffiliateCurrentCombos({
                   </span>
                 </div>
               )}
-              {(category || usage || savedOnly) && matches.length > 0 && (
+              {(category || usage || savedOnly || currentOnly) && matches.length > 0 && (
                 <button
                   type="button"
                   onClick={clearFilters}
@@ -510,9 +539,7 @@ export function AffiliateCurrentCombos({
               </p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {visible.map((p) => {
-                  const photoSources = [
-                    ...new Set([thumb(p.images[0]!), webp(p.images[0]!), p.images[0]!]),
-                  ];
+                  const photoSources = affiliateCatalogPhotoSources(p.slug);
                   const photoAttempt = photoAttempts[p.slug] ?? 0;
                   const showPackaging =
                     packaging &&
@@ -566,6 +593,16 @@ export function AffiliateCurrentCombos({
                             {p.categoryLabel}
                           </span>
                           <span className="mt-1 block leading-snug sm:text-base">{p.name}</span>
+                          <span className="mt-1 block text-xs text-[var(--vx-muted)]">
+                            {currentSlugs.has(p.slug)
+                              ? "Na vitrine atual"
+                              : "Referência histórica · consulte disponibilidade"}
+                          </span>
+                          {photo && !showPackaging && affiliateCatalogShowsComboItem(p.slug) && (
+                            <span className="mt-1 block text-xs font-normal text-[var(--vx-muted)]">
+                              Foto de um dos itens do combo · confira a composição.
+                            </span>
+                          )}
                           {isProOnly(p.slug) && (
                             <span className="mt-1 block text-xs text-[var(--vx-muted)]">
                               Uso profissional · consulte o rótulo
@@ -608,6 +645,26 @@ export function AffiliateCurrentCombos({
                         )}
                         {shortlist.includes(p.slug) ? "Na minha lista" : "Guardar referência"}
                       </button>
+                      {onPrepareProduct && canPrepareStarterProduct(p.slug) && (
+                        <a
+                          href="#primeira-semana"
+                          onClick={(event) => {
+                            if (
+                              !event.defaultPrevented &&
+                              event.button === 0 &&
+                              !event.ctrlKey &&
+                              !event.metaKey &&
+                              !event.shiftKey &&
+                              !event.altKey
+                            )
+                              onPrepareProduct(p.slug);
+                          }}
+                          className="flex min-h-11 items-center justify-center rounded-lg border border-[var(--vx-rule)] px-3 text-xs font-semibold text-[var(--vx-ink)] focus-visible:outline-2"
+                          aria-label={"Preparar primeira semana com " + p.name}
+                        >
+                          Preparar minha semana
+                        </a>
+                      )}
                     </div>
                   );
                 })}

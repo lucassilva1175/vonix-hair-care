@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ClipboardList, Download } from "lucide-react";
+import { AffiliateAcceptanceHandoff } from "@/components/affiliate-acceptance-handoff";
 
 import {
   acceptanceGates,
@@ -195,6 +196,7 @@ export function AffiliateReadinessActions({ readiness }: { readiness: AffiliateR
             </li>
           ))}
         </ol>
+        <AffiliateAcceptanceHandoff readiness={readiness} preparation={preparation} onRestore={(values)=>{setPreparation(values);setDownloadFailed(false);}} />
         {review.ready + review.blocked > 0 && (
           <button
             type="button"
