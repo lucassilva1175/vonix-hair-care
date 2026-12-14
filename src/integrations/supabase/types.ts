@@ -128,6 +128,74 @@ export type Database = {
         }
         Relationships: []
       }
+      loja_ligacoes: {
+        Row: {
+          atualizado_em: string
+          dados: NonNullable<Json>
+          nome: string
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          dados: NonNullable<Json>
+          nome: string
+        }
+        Update: {
+          atualizado_em?: string
+          dados?: NonNullable<Json>
+          nome?: string
+        }
+        Relationships: []
+      }
+      recuperar_vendas: {
+        Row: {
+          atualizado_em: string
+          chave: string
+          criado_em: string
+          forma: string
+          frete: number | null
+          motivo: string
+          nome: string
+          pedido: string | null
+          produto: string
+          situacao: string
+          valor: number | null
+          visitante: string | null
+          whatsapp: string
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          chave: string
+          criado_em?: string
+          forma?: string
+          frete?: number | null
+          motivo?: string
+          nome: string
+          pedido?: string | null
+          produto?: string
+          situacao: string
+          valor?: number | null
+          visitante?: string | null
+          whatsapp: string
+        }
+        Update: {
+          atualizado_em?: string
+          chave?: string
+          criado_em?: string
+          forma?: string
+          frete?: number | null
+          motivo?: string
+          nome?: string
+          pedido?: string | null
+          produto?: string
+          situacao?: string
+          valor?: number | null
+          visitante?: string | null
+          whatsapp?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

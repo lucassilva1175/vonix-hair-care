@@ -60,8 +60,8 @@ export function incluidosNosCombos(cartSlugs: string[]): Set<string> {
 }
 
 /** Vitrine: combos novos + produtos solos (os kits antigos e as unidades avulsas deles ficam fora; o endereço de cada um continua valendo). */
-/** Kit antigo que voltou à vitrine: Ultra Blond (26/11/2026). As unidades avulsas dele continuam fora. */
-const KITS_NA_VITRINE = new Set(["kit-matizador-shampoo-e-mascara"]);
+/** Kits antigos que voltaram à vitrine: Ultra Blond (26/11/2026), Desmaia e Coco Nutri (13/12/2026, pedido do dono). As unidades avulsas deles continuam fora. */
+const KITS_NA_VITRINE = new Set(["kit-matizador-shampoo-e-mascara", "kit-desmaia", "kit-coco-nutri"]);
 const SOLTOS_OCULTOS = (p: Product) =>
   p.category === "avulsos" || (p.category === "kits" && !p.slug.startsWith("combo-") && !KITS_NA_VITRINE.has(p.slug));
 /** Linha Whey Protein fora da vitrine (24/11/2026): o dono não vende mais. */
