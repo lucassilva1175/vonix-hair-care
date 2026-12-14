@@ -66,14 +66,14 @@ const SOLTOS_OCULTOS = (p: Product) =>
   p.category === "avulsos" || (p.category === "kits" && !p.slug.startsWith("combo-") && !KITS_NA_VITRINE.has(p.slug));
 /** Linha Whey Protein fora da vitrine (24/11/2026): o dono não vende mais. */
 const SEM_WHEY = (p: Product) => !/whey/i.test(p.slug);
-/** Combos e kits que o dono mandou tirar (02 e 03/12/2026): saem das listas e sugestões; a página de cada um continua abrindo. Para voltar, é só tirar daqui. */
+/** Combos, kits e produtos que o dono mandou tirar (02 e 03/12/2026; Botox Line com formol em 14/12/2026): saem das listas e sugestões; a página de cada um continua abrindo. Para voltar, é só tirar daqui. */
 export const COMBOS_FORA_DA_VITRINE: ReadonlySet<string> = new Set([
   "kit-matizador-shampoo-e-mascara", "combo-fio-de-luz-completo", "combo-fio-de-luz-serum", "combo-diamond-shampoo-anti-residuo",
   "combo-diamond-defrizante", "combo-lift-em-gel-shampoo", "combo-lift-em-gel-serum", "combo-special-matizadora-shampoo",
   "combo-special-matizadora-reparador", "combo-botox-vonix-shampoo", "combo-botox-vonix-nutri-repair", "combo-botox-line-shampoo",
   "combo-sos-shampoo", "combo-sos-queratina-cistina", "combo-sos-reconstrutor", "combo-teia-coco-nutri-shampoo",
   "combo-teia-anabolizante-shampoo", "combo-queratina-em-massa-shampoo", "combo-selagem-diamond-shampoo", "combo-finalizacao-serum",
-  "combo-perfume-e-serum", "combo-trio-shampoos-hidratantes",
+  "combo-perfume-e-serum", "combo-trio-shampoos-hidratantes", "botox-line",
 ]);
 export const foraDaVitrine = (slug: string) => COMBOS_FORA_DA_VITRINE.has(slug);
 /** Lista do catálogo da Meta: mantém os combos escondidos, para não quebrar anúncio antigo. */
