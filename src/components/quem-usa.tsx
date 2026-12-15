@@ -37,6 +37,8 @@ export function QuemUsa({ className = "" }: { className?: string }) {
       if (!p.slug.startsWith("combo-")) continue;
       // Combo fora da vitrine: a foto continua aqui e o toque abre o primeiro produto dele.
       const destino = foraDaVitrine(p.slug) ? ([...incluidosNosCombos([p.slug])][0] ?? p.slug) : p.slug;
+      // Se o produto de destino também saiu da vitrine (ex.: Botox Line com formol, 14/12/2026), a foto sai junto.
+      if (foraDaVitrine(destino)) continue;
       p.images.slice(1).forEach((img, i) => {
         fotos.push({ tipo: "foto", id: `${p.slug}-${i}`, thumb: img.replace(/\.jpg$/, "-480.webp"), slug: destino, nome: p.name, grupo: p.slug });
       });
