@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { products } from "@/lib/store";
+import catalogo from "@/data/products.json";
 import { SOLD, soldFor } from "@/lib/sales";
 
 describe("vendas reais", () => {
   it("só conta produtos que existem no catálogo, com unidades inteiras positivas", () => {
-    const slugs = new Set(products.map((p) => p.slug));
+    // Produto que saiu de venda (OUT_OF_STOCK) continua no catálogo e guarda as vendas antigas.
+    const slugs = new Set((catalogo as { slug: string }[]).map((p) => p.slug));
     for (const [slug, n] of Object.entries(SOLD)) {
       expect(slugs.has(slug)).toBe(true);
       expect(Number.isInteger(n) && n > 0).toBe(true);
