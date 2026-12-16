@@ -21,8 +21,8 @@ export type Product = {
   kit?: string;
 };
 
-/** Produtos sem estoque por enquanto: saem da loja, do sitemap e do catálogo da Meta. Para voltar, é só remover o slug daqui. */
-export const OUT_OF_STOCK = new Set<string>(["plex-vonix", "perfume-capilar-vonix"]);
+/** Produtos sem estoque por enquanto, ou que a Vonix não vende mais (Shampoo Hidratante Dep Tóc, 16/12/2026, pedido do dono): saem da loja, do sitemap e do catálogo da Meta. Para voltar, é só remover o slug daqui. */
+export const OUT_OF_STOCK = new Set<string>(["plex-vonix", "perfume-capilar-vonix", "shampoo-hidratante-dep-toc"]);
 
 /**
  * Teste de preços (13/11 a 20/11/2026): até "fim" valem os preços de teste-precos.json;
