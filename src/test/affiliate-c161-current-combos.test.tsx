@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { existsSync } from "node:fs";
 import { AffiliateCurrentCombos } from "@/components/affiliate-current-combos";
 import { isProOnly, vitrineCatalogo as vitrine } from "@/lib/store";
+import { thumb } from "@/lib/images";
 import packagingImages from "@/data/sacolinhas.json";
 import { matchesAffiliateSearch } from "@/lib/affiliate-catalog-search";
 const analytics = vi.hoisted(() => ({ track: vi.fn() }));
@@ -143,13 +144,14 @@ describe("C161 current official combo catalog", () => {
       const slug = link.getAttribute("href")!.split("/").pop()!;
       const img = link.querySelector("img")!;
       const image = (packagingImages as Record<string, string>)[slug];
-      expect(img.getAttribute("src")).toBe(
-        image && slug !== "kit-monovonix" ? image : "/images/products/" + slug + "-480.webp",
-      );
+      // Sem sacolinha, vale a miniatura da 1ª foto do produto (a da Special Matizadora tem outro nome desde 16/12/2026).
+      const produto = vitrine.find((p) => p.slug === slug);
+      const original = produto ? thumb(produto.images[0]!) : "/images/products/" + slug + "-480.webp";
+      expect(img.getAttribute("src")).toBe(image && slug !== "kit-monovonix" ? image : original);
       expect(existsSync("public" + img.getAttribute("src"))).toBe(true);
       if (!tested && image && slug !== "kit-monovonix") {
         fireEvent.error(img);
-        expect(img.getAttribute("src")).toBe("/images/products/" + slug + "-480.webp");
+        expect(img.getAttribute("src")).toBe(original);
         tested = true;
       }
     }
