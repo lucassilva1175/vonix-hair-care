@@ -78,8 +78,8 @@ describe("ambiente e preços dos cards", () => {
 });
 
 describe("regras comerciais", () => {
-  it("catálogo tem 96 produtos (solos, kits antigos escondidos da vitrine e os 23 combos para donas de salão; o Shampoo Dep Tóc saiu de venda em 16/12/2026)", () =>
-    expect(products.length).toBe(96));
+  it("catálogo tem 92 produtos (solos, kits antigos escondidos da vitrine e os 19 combos para donas de salão; o Shampoo Dep Tóc e os 4 combos que levam ele saíram de venda em 16 e 17/12/2026)", () =>
+    expect(products.length).toBe(92));
   it("com o teste encerrado (14/11) valem os preços de products.json", () => {
     expect(getProduct("progressiva-fio-de-luz")!.variants[0]?.price).toBe(189.9);
     expect(getProduct("kit-cachos")!.variants.map((v) => v.price)).toEqual([70.9, 155.9]);
