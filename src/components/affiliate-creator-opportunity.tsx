@@ -396,8 +396,8 @@ const editorialBenefits = [
   {
     title: "Conheça o que pode divulgar",
     detail: "Explore os produtos Vonix e suas orientações oficiais antes de criar.",
-    image: "/images/products/combo-sos-reconstrutor-480.webp",
-    href: "/produto/combo-sos-reconstrutor",
+    image: "/images/products/combo-fio-de-luz-shampoo-anti-residuo-480.webp",
+    href: "/produto/combo-fio-de-luz-shampoo-anti-residuo",
     action: "Conhecer o combo",
   },
   {
