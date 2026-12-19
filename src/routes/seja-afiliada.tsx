@@ -31,6 +31,7 @@ import type { EditorialSuggestion } from "@/lib/affiliate-editorial-plan";
 export const Route = createFileRoute("/seja-afiliada")({
   head: () => ({
     meta: [
+      { name: "referrer", content: "no-referrer" },
       { title: "Afiliadas Vonix Hair | Criação, candidatura e seleção individual" },
       {
         name: "description",
@@ -331,7 +332,10 @@ export function AffiliateApplicationPage({ sourceLinked = true }: { sourceLinked
         {/* C117: authentic PRODUCT review remains before the single application.
             Optional step-by-step/creator inspiration is available immediately after it. */}
         {sourceLinked ? (
-          <AffiliateOfficialEvidenceLinks variant="teaser" />
+          <AffiliateOfficialEvidenceLinks
+            variant="teaser"
+            onPlanProduct={(slug) => setEditorialSuggestion({ profile: "informacao", slug })}
+          />
         ) : (
           <AffiliateCustomerVoiceTeaser
             recruitmentOpen={recruitment === "open"}
@@ -419,10 +423,10 @@ export function AffiliateApplicationPage({ sourceLinked = true }: { sourceLinked
                 Sua inscrição, de um jeito simples.
               </h2>
               <p className="mt-2 max-w-2xl text-sm leading-[1.6] text-[var(--vx-ink)] sm:mt-3 sm:text-base sm:leading-[1.7]">
-                Informe nome, telefone, e-mail válido, endereço e Instagram com número de
-                seguidores. TikTok é opcional; a inscrição é gratuita, depende de disponibilidade e
-                não garante aprovação. Após um envio confirmado, guarde o código privado exibido na
-                tela.
+                Prepare seu perfil com nome, telefone, e-mail válido, endereço e Instagram com
+                número de seguidores. TikTok é opcional. A candidatura é gratuita e passa por
+                seleção individual; a disponibilidade não garante aprovação. Após um envio
+                confirmado, guarde o código privado exibido na tela.
               </p>
               <div
                 data-testid="affiliate-c112-form-essentials"
@@ -551,6 +555,16 @@ export function AffiliateApplicationPage({ sourceLinked = true }: { sourceLinked
                         title: "Explore vídeos do catálogo",
                         detail: "Inspire-se nos materiais oficiais dos produtos.",
                       },
+                      ...(sourceLinked
+                        ? [
+                            {
+                              href: "#planejamento-criativo",
+                              title: "Monte seu planejamento",
+                              detail:
+                                "Organize ideias e referências de produtos antes de se candidatar.",
+                            },
+                          ]
+                        : []),
                       {
                         href: "#duvidas",
                         title: "Tire suas dúvidas",

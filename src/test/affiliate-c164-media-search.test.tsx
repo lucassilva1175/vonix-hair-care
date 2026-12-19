@@ -61,6 +61,8 @@ describe("C164 official media discovery", () => {
     expect(within(section).queryAllByRole("link")).toHaveLength(0);
     fireEvent.click(within(section).getByRole("button", { name: "Limpar filtros do acervo" }));
     expect(category).toHaveValue("");
+    expect(within(section).getAllByRole("link")).toHaveLength(12);
+    fireEvent.click(within(section).getByRole("button", { name: /Mostrar mais 2 linhas/ }));
     expect(within(section).getAllByRole("link")).toHaveLength(14);
   });
   it("keeps review variants free of the catalog filter", () => {
