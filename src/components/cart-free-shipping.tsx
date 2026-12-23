@@ -1,4 +1,3 @@
-import { Progress } from "@/components/ui/progress";
 import { thumb } from "@/lib/images";
 import { FREE_SHIPPING_MIN } from "@/lib/free-shipping-region";
 import {
