@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import * as appmax from "@/lib/appmax.server";
 import * as bling from "@/lib/bling.server";
 import { notifyAffiliateSale } from "@/lib/affiliate-notify.server";
-import { isOrderPaidEvent, parseAppmaxWebhook } from "@/lib/appmax-event";
+import { isOrderPaidEvent, itensDoAviso, parseAppmaxWebhook } from "@/lib/appmax-event";
 import { registrarEtiqueta } from "@/lib/entrega-conferida.server";
 import { createLabelForPaidOrder } from "@/lib/shipping-label.server";
 import { purchaseFromPaidOrder } from "@/lib/capi-purchase";
@@ -10,6 +10,7 @@ import { sendMetaEvent } from "@/lib/meta-capi.server";
 import { SITE_URL } from "@/lib/store";
 import { salvarPedidoSemTravar } from "@/lib/jornada.server";
 import { mudarSituacao } from "@/lib/recuperar.server";
+import { guardarVendaDoLink } from "@/lib/vendas-fora.server";
 
 /**
  * Appmax webhooks carry no signature, so the payload is never trusted:
@@ -29,17 +30,24 @@ export const Route = createFileRoute("/api/public/appmax-webhook")({
             const order = await appmax.getOrder(orderId);
             console.log("[appmax-webhook]", hook.event, orderId, order.data.order.status, appmax.isPaid(order) ? "PAGO" : "pendente");
             const statusText = String(order.data.order.status).toLowerCase();
+            const cancelado = /cancel|estorn|reembols|refund/.test(statusText);
+            // Venda pelo link de pagamento: só entra no número de vendidos e no painel. Meta, nota e etiqueta são do checkout do site.
+            if (hook.data["payment_link_id"]) {
+              if (appmax.isPaid(order) || cancelado) await guardarVendaDoLink(orderId, hook.data, !appmax.isPaid(order));
+              return new Response("ok", { status: 200 });
+            }
             if (appmax.isPaid(order)) await notifyAffiliateSale({ orderId, status: "pago" });
-            else if (/cancel|estorn|reembols|refund/.test(statusText)) await notifyAffiliateSale({ orderId, status: "cancelado" });
+            else if (cancelado) await notifyAffiliateSale({ orderId, status: "cancelado" });
             if (appmax.isPaid(order)) await mudarSituacao(String(orderId), "pago");
             else if (/recus|refus|negad|denied|n[aã]o.?autoriz/.test(statusText)) await mudarSituacao(String(orderId), "cartao_recusado", `Situação na Appmax: ${statusText}`);
             // Painel /jornada: marca o pedido como pago ou cancelado.
-            if (appmax.isPaid(order) || /cancel|estorn|reembols|refund/.test(statusText)) {
+            if (appmax.isPaid(order) || cancelado) {
               const total = Number(hook.data["total"]);
               await salvarPedidoSemTravar({
                 pedido: String(orderId),
                 situacao: appmax.isPaid(order) ? "pago" : "cancelado",
                 ...(Number.isFinite(total) && total > 0 ? { valor: total } : {}),
+                itensDoAviso: itensDoAviso(hook.data).map(({ nome, quantidade }) => ({ nome, quantidade })),
               });
             }
             if (appmax.isPaid(order)) {

@@ -9,8 +9,8 @@ import { balanceWarning, brl, parseBalance } from "./shipping-label";
  */
 export type Ligacao = { estado: "ok" | "erro" | "parte" | "nao"; texto: string; autorizar?: boolean };
 /** Marketplaces com cartão próprio na tela. Os pedidos deles chegam pelo Bling. */
-export type LojaPeloBling = "TikTok Shop" | "Shopee" | "Mercado Livre";
-const LOJAS_PELO_BLING: LojaPeloBling[] = ["TikTok Shop", "Shopee", "Mercado Livre"];
+export type LojaPeloBling = "TikTok Shop" | "Shopee" | "YouShop" | "Mercado Livre";
+const LOJAS_PELO_BLING: LojaPeloBling[] = ["TikTok Shop", "Shopee", "YouShop", "Mercado Livre"];
 export type Ligacoes = {
   melhorEnvio: Ligacao;
   bling: Ligacao;

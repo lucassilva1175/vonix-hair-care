@@ -20,6 +20,7 @@ describe("Integrações: marketplaces que chegam pelo Bling", () => {
       lojas: {
         "TikTok Shop": { estado: "ok", texto: "Pedidos pelo Bling: 19 em 7 dias." },
         Shopee: { estado: "ok", texto: "Pedidos pelo Bling: 1 em 7 dias." },
+        YouShop: { estado: "nao", texto: "Não está ligada no Bling. Ligue a loja no Bling e os pedidos aparecem aqui." },
         "Mercado Livre": {
           estado: "nao",
           texto: "Não está ligada no Bling. Ligue a loja no Bling e os pedidos aparecem aqui.",
