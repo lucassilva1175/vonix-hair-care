@@ -34,6 +34,20 @@ export async function lerLigacao<T>(nome: string): Promise<T | null> {
   }
 }
 
+/** Todas as linhas cujo nome começa com o prefixo, pelo nome. null quando não deu para ler (diferente de não ter nenhuma). */
+export async function lerLigacoesComPrefixo(prefixo: string): Promise<Record<string, unknown> | null> {
+  if (!bancoLigado()) return null;
+  try {
+    const r = await banco(`loja_ligacoes?nome=like.${encodeURIComponent(prefixo)}*&select=nome,dados&limit=1000`);
+    if (!r.ok) throw new Error(`supabase ${r.status}`);
+    const linhas = (await r.json()) as { nome: string; dados: unknown }[];
+    return Object.fromEntries(linhas.map((l) => [l.nome, l.dados]));
+  } catch (e) {
+    console.error(`[${prefixo}] ler ligações`, (e as Error).message.slice(0, 100));
+    return null;
+  }
+}
+
 export async function gravarLigacao(nome: string, dados: unknown): Promise<boolean> {
   if (!bancoLigado()) return false;
   try {

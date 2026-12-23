@@ -35,3 +35,14 @@ export function parseAppmaxWebhook(body: unknown): AppmaxWebhook | null {
  * e o de menor número é o único que segue para a compra.
  */
 export const isOrderPaidEvent = (event: string) => event === "order_paid" || event === "order_paid_by_pix";
+
+const lista = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
+
+/** Itens do aviso, como o checkout manda ("2x Progressiva Fio de Luz (1L)"): o nome sem o "2x" e a quantidade de verdade. */
+export function itensDoAviso(data: Record<string, unknown>): { codigo: string; nome: string; quantidade: number }[] {
+  const dosPacotes = lista(data["bundles"]).flatMap((b) => lista(b["products"]));
+  return (dosPacotes.length ? dosPacotes : lista(data["products"])).map((p) => {
+    const [, vezes, nome] = /^(?:(\d+)\s*x\s+)?(.*)$/is.exec(String(p["name"] ?? "").trim())!;
+    return { codigo: String(p["sku"] ?? ""), nome: nome!, quantidade: (Number(vezes) || 1) * Math.max(1, Math.round(Number(p["quantity"])) || 1) };
+  });
+}
