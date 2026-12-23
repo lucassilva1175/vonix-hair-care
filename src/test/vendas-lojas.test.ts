@@ -97,7 +97,7 @@ describe("TikTok Shop e Shopee no Dashboard e em Vendas, pelo Bling", () => {
     const chamadas = blingFalso();
     const { lerVendasLojas } = await import("@/lib/vendas-lojas.server");
     const lojas = await lerVendasLojas(7, AGORA);
-    expect(Object.keys(lojas)).toEqual(["TikTok Shop", "Shopee"]);
+    expect(Object.keys(lojas)).toEqual(["TikTok Shop", "Shopee", "YouShop", "Link de pagamento"]);
     expect(lojas["TikTok Shop"].aviso).toBe("");
     // A amostra grátis não é venda nem venda cancelada; a amostra cancelada não entra em conta nenhuma.
     expect(lojas["TikTok Shop"].resumo).toMatchObject({ todos: 5, vendas: 2, canceladas: 1, amostras: 1 });
@@ -114,6 +114,26 @@ describe("TikTok Shop e Shopee no Dashboard e em Vendas, pelo Bling", () => {
     expect(leiturasDePedidos(chamadas, TIKTOK_SHOP)).toHaveLength(1);
     expect(leiturasDePedidos(chamadas, SHOPEE)).toHaveLength(1);
     expect(chamadas.filter((u) => u.includes("/canais-venda"))).toHaveLength(1);
+  });
+
+  it("a YouShop vem pela loja dela no Bling e o link de pagamento, pelas vendas avisadas pela Appmax", async () => {
+    const chamadas = blingFalso({
+      lojas: () => Response.json({ data: [{ id: 206381257, descricao: "Integração YouShop", tipo: "Api", situacao: 1 }] }),
+      pedidos: () =>
+        Response.json({ data: [{ id: 42, numero: 42, numeroLoja: "VJZX", data: "2026-12-03", total: 225.9, situacao: { id: 6, valor: 0 } }] }),
+    });
+    const { lerVendasLoja } = await import("@/lib/vendas-lojas.server");
+    const agora = Date.parse("2026-12-19T21:00:00Z");
+    expect((await lerVendasLoja("YouShop", 30, agora)).resumo).toMatchObject({ vendas: 1, faturamento: 225.9 });
+    expect(leiturasDePedidos(chamadas, "idLoja=206381257")).toHaveLength(1);
+
+    const link = await lerVendasLoja("Link de pagamento", 7, agora);
+    expect(link.aviso).toBe("");
+    expect(link.resumo).toMatchObject({ vendas: 1, faturamento: 109.8, canceladas: 0, amostras: 0 });
+    expect(link.resumo?.pedidos).toEqual([
+      { id: 136993596, numero: 0, numeroLoja: "136993596", data: "2026-12-18", total: 109.8, situacao: "Pago", cancelado: false, amostra: false },
+    ]);
+    expect((await lerVendasLoja("Link de pagamento", 1, agora)).resumo?.vendas).toBe(0);
   });
 
   it("com muitos pedidos, lê todas as páginas para as contas e manda só os 50 mais recentes para a tela", async () => {
