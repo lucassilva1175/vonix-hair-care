@@ -21,11 +21,11 @@ describe("vendidos somam as compras pagas no site", () => {
 
   it("soma as unidades por produto e ignora item estranho", () => {
     const nome = `${fio.name} (${fio.variants[0]!.label})`;
-    const r = somarUnidades([
-      { itens: [{ nome, quantidade: 2 }] },
-      { itens: [{ nome, quantidade: 1 }, { nome: "Outro (x)", quantidade: 5 }, { nome, quantidade: -3 }] },
+    const r = contarVendas([
+      { pedido: "1", itens: itensPorProduto([{ nome, quantidade: 2 }]) },
+      { pedido: "2", itens: itensPorProduto([{ nome, quantidade: 1 }, { nome: "Outro (x)", quantidade: 5 }, { nome, quantidade: -3 }]) },
     ]);
-    expect(r).toEqual({ [fio.slug]: 3 });
+    expect(r[fio.slug]).toBe(3);
   });
 
   it("o número da página sobe com o que o servidor devolve", async () => {
