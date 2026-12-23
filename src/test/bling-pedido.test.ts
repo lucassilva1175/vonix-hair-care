@@ -2,21 +2,21 @@ import { describe, expect, it } from "vitest";
 import { codigoBling, montarPedidoBling } from "@/lib/bling.server";
 
 const aviso = {
-  id: 135979940,
+  id: 900000001,
   total: 180.4,
   freight_value: 0,
   freight_type: "Standard",
   customer: {
-    fullname: "Simone Aparecida",
+    fullname: "Maria Teste",
     email: "cliente@example.com",
     telephone: "31999999999",
-    document_number: "10480982651",
-    postcode: "35865000",
-    address_street: "Rua Bela Vista",
-    address_street_number: "54A",
-    address_street_complement: "Casa C",
+    document_number: "11144477735",
+    postcode: "30130000",
+    address_street: "Rua Exemplo",
+    address_street_number: "100A",
+    address_street_complement: "Casa 2",
     address_street_district: "Centro",
-    address_city: "Dom Joaquim",
+    address_city: "Belo Horizonte",
     address_state: "MG",
   },
   bundles: [{ products: [{ name: "Botox Vonix (1Kg)", quantity: 1, price: 189.9 }] }],
@@ -25,9 +25,9 @@ const aviso = {
 describe("pedido do site para o Bling", () => {
   it("monta cliente, endereço, item e desconto a partir do aviso da Appmax", () => {
     const p = montarPedidoBling(aviso)!;
-    expect(p.numeroLoja).toBe("135979940");
-    expect(p.contato).toMatchObject({ nome: "Simone Aparecida", tipoPessoa: "F", numeroDocumento: "10480982651" });
-    expect(p.transporte.etiqueta).toMatchObject({ bairro: "Centro", municipio: "Dom Joaquim", uf: "MG", cep: "35865000", numero: "54A" });
+    expect(p.numeroLoja).toBe("900000001");
+    expect(p.contato).toMatchObject({ nome: "Maria Teste", tipoPessoa: "F", numeroDocumento: "11144477735" });
+    expect(p.transporte.etiqueta).toMatchObject({ bairro: "Centro", municipio: "Belo Horizonte", uf: "MG", cep: "30130000", numero: "100A" });
     expect(p.itens).toEqual([{ codigo: "VX-444744", descricao: "Botox Vonix (1Kg)", unidade: "UN", quantidade: 1, valor: 189.9 }]);
     expect(p.desconto.valor).toBe(9.5);
   });

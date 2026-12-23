@@ -96,6 +96,10 @@ describe("painel: situação das integrações", () => {
     expect(l.lojas).toEqual({
       "TikTok Shop": { estado: "ok", texto: "Pedidos pelo Bling: 2 em 7 dias." },
       Shopee: { estado: "ok", texto: "Ligada no Bling. Nenhum pedido nos últimos 7 dias." },
+      YouShop: {
+        estado: "nao",
+        texto: "Não está ligada no Bling. Ligue a loja no Bling e os pedidos aparecem aqui.",
+      },
       "Mercado Livre": {
         estado: "nao",
         texto: "Não está ligada no Bling. Ligue a loja no Bling e os pedidos aparecem aqui.",
