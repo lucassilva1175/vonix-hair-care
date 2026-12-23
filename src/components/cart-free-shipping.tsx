@@ -57,16 +57,22 @@ export function CartFreeShipping({ youshop = false }: { youshop?: boolean }) {
   const ganhou = total >= FREE_SHIPPING_MIN;
   const falta = Math.max(0, Math.round((FREE_SHIPPING_MIN - total) * 100) / 100);
   const sugestao = sugestaoFreteGratis(c.lines);
+  const percentual = Math.min(100, Math.max(0, (total / FREE_SHIPPING_MIN) * 100));
   return (
     <section aria-label="Frete grátis" data-testid="free-shipping-progress" className="rounded-xl border border-border bg-card p-4">
       <p aria-live="polite" className="text-body font-semibold">
         {ganhou ? "Você ganhou frete grátis" : <>Faltam {brl(falta)} para o frete grátis</>}
       </p>
-      <Progress
+      <div
+        role="progressbar"
         aria-label="Progresso para o frete grátis"
-        value={Math.min(100, Math.max(0, (total / FREE_SHIPPING_MIN) * 100))}
-        className="mt-2"
-      />
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(percentual)}
+        className="mt-2 h-2 w-full overflow-hidden rounded-full bg-primary/20"
+      >
+        <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${percentual}%` }} />
+      </div>
       {!ganhou && sugestao && (
         <div data-testid="free-shipping-suggestion" className="mt-4 grid grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-3 border-t border-border pt-4">
           <img
