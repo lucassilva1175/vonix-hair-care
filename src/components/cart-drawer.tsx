@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Minus, Plus, Trash2, X } from "lucide-react";
 import { thumb } from "@/lib/images";
+import { CartFreeShipping } from "@/components/cart-free-shipping";
 import { brl, useCart } from "@/lib/store";
 import { useCartYouShopCheckout } from "@/lib/youshop";
 
@@ -75,6 +76,7 @@ export function CartDrawer() {
         </header>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+          <CartFreeShipping youshop={youshop} />
           {c.lines.length === 0 ? (
             <p className="py-10 text-center text-body text-muted-foreground">Sua sacola está vazia.</p>
           ) : (

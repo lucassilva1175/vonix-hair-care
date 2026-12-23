@@ -1,0 +1,102 @@
+import { thumb } from "@/lib/images";
+import { FREE_SHIPPING_MIN } from "@/lib/free-shipping-region";
+import {
+  brl,
+  checkoutTotals,
+  getProduct,
+  incluidosNosCombos,
+  lineTotals,
+  useCart,
+  vitrine,
+  type Product,
+  type Variant,
+} from "@/lib/store";
+
+type CartLine = Parameters<typeof checkoutTotals>[0][number];
+type Suggestion = { product: Product; variant: Variant; net: number };
+
+const COM_FORMOL = new Set(["progressiva-diamond", "botox-line", "botox-line-matizador"]);
+const DECLARA_FORMOL = /(?:\bcom\s+formol\b|\bcont[ée]m\s+formol\b|\bformulad[oa]\s+com\s+formol\b)/i;
+
+/** Bloqueio da sugestão: produtos com formol e combos que tragam qualquer um deles. */
+export function produtoComFormol(p: Product): boolean {
+  if (COM_FORMOL.has(p.slug) || DECLARA_FORMOL.test(`${p.name}\n${p.description}`)) return true;
+  for (const slug of incluidosNosCombos([p.slug])) {
+    const incluido = getProduct(slug);
+    if (incluido && produtoComFormol(incluido)) return true;
+  }
+  return false;
+}
+
+/** Prefere a menor variante que alcança o mínimo; se nenhuma alcançar, mostra a mais barata. */
+export function sugestaoFreteGratis(lines: CartLine[], catalogo: Product[] = vitrine): Suggestion | null {
+  const total = checkoutTotals(lines, "card").net;
+  if (total >= FREE_SHIPPING_MIN) return null;
+  const candidatos = catalogo
+    .filter((p) => !produtoComFormol(p))
+    .flatMap((product) =>
+      product.variants.map((variant) => ({
+        product,
+        variant,
+        net: lineTotals(variant.price, 1, undefined, product.slug).net,
+      })),
+    )
+    .sort((a, b) => a.net - b.net);
+  return (
+    candidatos.find((c) => Math.round((total + c.net) * 100) >= Math.round(FREE_SHIPPING_MIN * 100)) ??
+    candidatos[0] ??
+    null
+  );
+}
+
+/** A mesma conta do checkout: total dos produtos após os descontos das linhas, sem frete. */
+export function CartFreeShipping({ youshop = false }: { youshop?: boolean }) {
+  const c = useCart();
+  if (youshop) return null;
+  const total = checkoutTotals(c.lines, "card").net;
+  const ganhou = total >= FREE_SHIPPING_MIN;
+  const falta = Math.max(0, Math.round((FREE_SHIPPING_MIN - total) * 100) / 100);
+  const sugestao = sugestaoFreteGratis(c.lines);
+  const percentual = Math.min(100, Math.max(0, (total / FREE_SHIPPING_MIN) * 100));
+  return (
+    <section aria-label="Frete grátis" data-testid="free-shipping-progress" className="rounded-xl border border-border bg-card p-4">
+      <p aria-live="polite" className="text-body font-semibold">
+        {ganhou ? "Você ganhou frete grátis" : <>Faltam {brl(falta)} para o frete grátis</>}
+      </p>
+      <div
+        role="progressbar"
+        aria-label="Progresso para o frete grátis"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(percentual)}
+        className="mt-2 h-2 w-full overflow-hidden rounded-full bg-primary/20"
+      >
+        <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${percentual}%` }} />
+      </div>
+      {!ganhou && sugestao && (
+        <div data-testid="free-shipping-suggestion" className="mt-4 grid grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-3 border-t border-border pt-4">
+          <img
+            src={thumb(sugestao.product.images[0]!)}
+            alt=""
+            width={56}
+            height={56}
+            className="h-14 w-14 rounded-lg bg-card-image object-contain"
+          />
+          <div className="min-w-0">
+            <p className="line-clamp-2 text-small font-medium">{sugestao.product.name}</p>
+            <p className="mt-0.5 text-small text-muted-foreground">
+              {sugestao.variant.label} · {brl(sugestao.net)}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => c.add(sugestao.product.slug, sugestao.variant.label, 1)}
+            className="btn-compra min-h-11 rounded-full px-4 text-small font-semibold"
+          >
+            Adicionar
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
