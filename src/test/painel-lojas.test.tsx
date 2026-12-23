@@ -55,7 +55,7 @@ const TIKTOK: LeituraLoja = {
     ],
   },
 };
-const LOJAS: LeiturasLojas = { "TikTok Shop": TIKTOK, Shopee: SHOPEE };
+const LOJAS: Pick<LeiturasLojas, "TikTok Shop" | "Shopee"> = { "TikTok Shop": TIKTOK, Shopee: SHOPEE };
 
 async function entrar(extra: Record<string, unknown>) {
   getJornada.mockResolvedValue({
