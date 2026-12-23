@@ -1,5 +1,6 @@
 import { env, requireEnv } from "./env.server";
 import { readBoletoPayment } from "./boleto";
+import { statusPago } from "./appmax-event";
 
 const hosts = () =>
   env("APPMAX_ENV") === "production"
@@ -113,6 +114,5 @@ export type AppmaxOrder = {
 };
 export const getOrder = (orderId: number) => appmax<AppmaxOrder>("GET", `/v1/orders/${orderId}`);
 
-/** The docs do not list every status string; paid = approved/authorized/integrated, never refunded. */
-const PAID = new Set(["aprovado", "autorizado", "integrado", "pago", "approved", "authorized", "paid"]);
-export const isPaid = (o: AppmaxOrder) => PAID.has(String(o.data.order.status).toLowerCase());
+/** Pago = aprovado, autorizado ou integrado, nunca estornado (a lista fica em appmax-event.ts, junto da leitura do aviso). */
+export const isPaid = (o: AppmaxOrder) => statusPago(o.data.order.status);
