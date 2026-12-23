@@ -147,6 +147,7 @@ function Cart() {
     <Shell>
       <div className="container-site py-5 pb-28 sm:py-10 lg:pb-10">
         <h1 className="mb-4 font-display text-h1 sm:mb-8">Carrinho</h1>
+        {hydrated && <div className="mb-6"><CartFreeShipping youshop={youshop} /></div>}
         {!hydrated ? (
           <div className="min-h-[40vh]" aria-busy="true" />
         ) : c.lines.length === 0 ? (
