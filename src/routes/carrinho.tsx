@@ -17,6 +17,7 @@ import {
 } from "@/lib/store";
 import { quoteShipping } from "@/lib/checkout.functions";
 import { Summary } from "@/components/cart-summary";
+import { CartFreeShipping } from "@/components/cart-free-shipping";
 import { useCartYouShopCheckout } from "@/lib/youshop";
 
 export const Route = createFileRoute("/carrinho")({
