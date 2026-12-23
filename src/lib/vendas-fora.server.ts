@@ -24,9 +24,10 @@ const SHOPEE_CONFERIDAS: Venda[] = [
   { pedido: "261219B851XH1V", itens: { "progressiva-fio-de-luz": 1 } },
 ];
 /**
- * A Appmax não avisa o site das vendas pelo link (a loja do link não tem aviso cadastrado): estas foram conferidas no painel dela
+ * Vendas pelo link de antes do aviso assinado da loja do link (ver api.public.appmax-webhook.ts), conferidas no painel da Appmax
  * em 19/12 e 22/12/2026. Os links dizem só o nome e quantidade 1; o número de frascos sai do valor: perfume a R$ 49,90 e
  * Progressiva a R$ 189,90 (5% a menos no Pix), mais R$ 15 de frete. O cheiro dos perfumes não foi informado.
+ * Se o aviso de uma delas chegar, valem os produtos daqui e do aviso só o cancelamento (juntarLink): não conta duas vezes.
  */
 const LINK_CONFERIDAS: VendaDoLink[] = [
   { pedido: "136993596", data: "2026-12-18", total: 109.8, itens: { "perfume-capilar-vonix": 2 } },
@@ -154,13 +155,33 @@ export async function atualizarVendasDeFora(agora = Date.now()): Promise<void> {
 
 const LINK = "venda_link_";
 
+/** Preço de um frasco no site. O perfume sem cheiro vale o de qualquer perfume: todos custam o mesmo. */
+const precoNoSite = (slug: string) =>
+  (products.find((p) => p.slug === slug) ?? (slug === PERFUME ? products.find((p) => p.slug.startsWith(`${PERFUME}-`)) : undefined))?.variants[0]?.price;
+
+/**
+ * O link de pagamento diz quantidade 1 mesmo quando vende 2 frascos: o preço do link é o dos 2 (ver LINK_CONFERIDAS).
+ * Se o valor da linha é um número exato de frascos ao preço do site, cheio ou com os 5% do Pix, vale esse número.
+ * Se a conta não fecha no centavo, fica o que o aviso diz.
+ */
+export function frascosDoLink(slug: string | null, quantidade: number, valor: number): number {
+  const preco = slug ? precoNoSite(slug) : undefined;
+  if (quantidade !== 1 || !preco || !(valor > preco)) return quantidade;
+  for (const unidade of [preco, preco * 0.95]) {
+    const vezes = Math.round(valor / unidade);
+    if (vezes >= 2 && Math.abs(valor - vezes * unidade) < 0.01) return vezes;
+  }
+  return quantidade;
+}
+
 /** Aviso da Appmax de uma venda pelo link: uma linha por pedido. Fica fora de jornada_pedidos, onde entraria no lucro e no ROAS do site. */
 export function guardarVendaDoLink(pedido: number, aviso: Record<string, unknown>, cancelada: boolean): Promise<boolean> {
   const quando = String(aviso["paid_at"] ?? aviso["created_at"] ?? "");
+  const itens = itensDoAviso(aviso).map((i) => ({ ...i, quantidade: frascosDoLink(produtoDoItem(i.codigo, i.nome), i.quantidade, i.valor) }));
   return gravarLigacao(`${LINK}${pedido}`, {
     data: /^\d{4}-\d{2}-\d{2}/.test(quando) ? quando.slice(0, 10) : diaBR(Date.now()),
     total: Number(aviso["total"]) || 0,
-    itens: porProduto("link de pagamento", itensDoAviso(aviso)).itens,
+    itens: porProduto("link de pagamento", itens).itens,
     ...(cancelada ? { cancelada } : {}),
   });
 }

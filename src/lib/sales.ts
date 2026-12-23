@@ -8,13 +8,18 @@ let extra: Record<string, number> = {};
 export const definirExtraDoSite = (e: Record<string, number>) => {
   extra = e;
 };
-/** Só estes têm venda provada de 23/09 a 03/12/2026. Nos outros o número antigo fica no arquivo e aparece só o que vendeu de 04/12 em diante. */
+/**
+ * Só estes têm venda provada de 23/09 a 03/12/2026 (Appmax e etiquetas do Melhor Envio, ver docs/VENDAS-FONTE.md).
+ * Nos outros o número antigo fica no arquivo e aparece só o que vendeu de 04/12 em diante.
+ */
 const PROVADOS = new Set([
   "progressiva-fio-de-luz",
   "shampoo-fio-de-luz-anti-residuo",
   "botox-vonix",
   "combo-fio-de-luz-shampoo-anti-residuo",
   "perfume-capilar-vonix-rubi",
+  "reparador-de-pontas",
+  "kit-banana-e-mel",
 ]);
 const PERFUME = "perfume-capilar-vonix";
 export const soldFor = (slug: string) => (SOLD[slug] ?? 0) + (extra[slug] ?? 0);
