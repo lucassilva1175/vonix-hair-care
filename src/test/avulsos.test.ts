@@ -47,9 +47,10 @@ describe("vitrine na ordem do curso (mais vendidos primeiro)", () => {
     expect(casa.length).toBe(8);
     expect(casa.every((p) => p.category !== "avulsos")).toBe(true);
     expect(casa.every((p) => p.category !== "kits")).toBe(true);
+    // O Kit Banana e Mel tinha 43 sem prova; desde 23/12/2026 vale o provado (2), então o Cronograma passa na frente.
     const kits = bySales(products.filter((p) => p.category === "kits")).map((p) => p.slug);
-    expect(kits[0]).toBe("kit-banana-e-mel");
-    expect(kits[1]).toBe("kit-cronograma-capilar");
+    expect(kits[0]).toBe("kit-cronograma-capilar");
+    expect(kits[1]).toBe("kit-whey-protein");
   });
 
   it("'mais desejados' da home: Botox Vonix sem formol e Progressiva Fio de Luz vêm sempre na frente (fora de 'Para mim')", async () => {

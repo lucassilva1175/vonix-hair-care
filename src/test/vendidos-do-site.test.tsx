@@ -77,20 +77,23 @@ describe("o contador com as vendas de 04/12 a 22/12/2026", () => {
   ];
   const ler = async () => (await import("@/lib/vendidos.server")).vendidosDesdeOAcerto();
 
-  it("antes: Fio de Luz 9, shampoo 6, Botox 7, e nada no combo novo nem nos outros", () => {
+  it("antes: Fio de Luz 11, shampoo 8, Botox 9, Reparador 2, Banana e Mel 2, e nada nos outros", () => {
     definirExtraDoSite({});
-    expect([fio.slug, ANTI, "botox-vonix"].map(vendidosVisiveis)).toEqual([9, 6, 7]);
+    expect([fio.slug, ANTI, "botox-vonix", "reparador-de-pontas", "kit-banana-e-mel"].map(vendidosVisiveis)).toEqual([11, 8, 9, 2, 2]);
     expect(textoVendidos("kit-desmaia")).toBe("");
     expect(periodoVendas()).toBe("23/09 a 03/12/2026");
   });
 
-  it("depois: Fio de Luz 12, shampoo 7, Botox 8, combo 2, Ultra Blond 1 e 6 perfumes", async () => {
+  it("depois: Fio de Luz 14, shampoo 9, Botox 10, combo 2, Ultra Blond 1, 6 perfumes, Reparador 2 e Banana e Mel 2", async () => {
     pedidos.mockResolvedValue(DO_BANCO);
     definirExtraDoSite(await ler());
-    expect(textoVendidos(fio.slug)).toBe("12 vendidos");
-    expect(textoVendidos(ANTI)).toBe("7 vendidos");
-    expect(textoVendidos("botox-vonix")).toBe("8 vendidos");
+    expect(textoVendidos(fio.slug)).toBe("14 vendidos");
+    expect(textoVendidos(ANTI)).toBe("9 vendidos");
+    expect(textoVendidos("botox-vonix")).toBe("10 vendidos");
     expect(textoVendidos(COMBO)).toBe("2 vendidos");
+    expect(textoVendidos("reparador-de-pontas")).toBe("2 vendidos");
+    expect(textoVendidos("kit-banana-e-mel")).toBe("2 vendidos");
+    expect(periodoVendas("kit-banana-e-mel")).toBe("desde 23/09/2026");
     expect(textoVendidos("kit-matizador-shampoo-e-mascara")).toBe("1 vendido");
     for (const p of PERFUMES) expect(textoVendidos(p)).toBe("6 perfumes vendidos");
     expect(periodoVendas(fio.slug)).toBe("desde 23/09/2026");
@@ -109,7 +112,7 @@ describe("o contador com as vendas de 04/12 a 22/12/2026", () => {
     pedidos.mockResolvedValue(DO_BANCO);
     definirExtraDoSite(await ler());
     const comNumero = products.filter((p) => textoVendidos(p.slug)).map((p) => p.slug);
-    expect(comNumero.sort()).toEqual([fio.slug, ANTI, "botox-vonix", COMBO, "kit-matizador-shampoo-e-mascara", ...PERFUMES].sort());
+    expect(comNumero.sort()).toEqual([fio.slug, ANTI, "botox-vonix", COMBO, "kit-matizador-shampoo-e-mascara", "reparador-de-pontas", "kit-banana-e-mel", ...PERFUMES].sort());
   });
 
   it("card e página mostram o texto; o selo do perfume não usa o total da linha", async () => {
@@ -119,7 +122,7 @@ describe("o contador com as vendas de 04/12 a 22/12/2026", () => {
     expect(screen.getByTestId("card-vendidos")).toHaveTextContent(/^14 perfumes vendidos$/);
     cleanup();
     render(<Stars slug={fio.slug} />);
-    expect(screen.getByText(/vendidos/)).toHaveTextContent("11 vendidos · desde 23/09/2026");
+    expect(screen.getByText(/vendidos/)).toHaveTextContent("13 vendidos · desde 23/09/2026");
     cleanup();
     render(<Stars slug="kit-desmaia" compact />);
     expect(screen.queryByTestId("card-vendidos")).not.toBeInTheDocument();
