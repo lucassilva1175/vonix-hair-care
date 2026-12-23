@@ -11,7 +11,7 @@ import { DIRECT_BUY_FROM_PRODUCT, rememberYouShopCampaign, useYouShopCheckout } 
 import { BfPopup } from "@/components/bf-popup";
 import { CartDrawer } from "@/components/cart-drawer";
 import { reviewsFor } from "@/components/reviews";
-import { periodoVendas, vendidosVisiveis } from "@/lib/sales";
+import { periodoVendas, textoVendidos } from "@/lib/sales";
 import { useVendidosDoSite } from "@/lib/use-vendidos";
 import { useVisitorSummary } from "@/lib/review-summary";
 import { PaymentLogos } from "@/components/payment-logos";
@@ -566,7 +566,7 @@ const NO_STARS = new Set<string>();
 export function Stars({ slug, big = false, hideEmpty = false, compact = false }: { slug: string; big?: boolean; hideEmpty?: boolean; compact?: boolean }) {
   const list = reviewsFor(slug);
   useVendidosDoSite();
-  const sold = vendidosVisiveis(slug);
+  const vendidos = textoVendidos(slug);
   // Clientes (reviews.json) + avaliações de visitantes já aprovadas (banco): as duas contam para a nota.
   const vis = useVisitorSummary()[slug];
   const count = list.length + (vis?.[0] ?? 0);
@@ -595,7 +595,7 @@ export function Stars({ slug, big = false, hideEmpty = false, compact = false }:
             <span className="font-semibold">{nota}<span className="font-normal text-muted-foreground">({count})</span></span>
           </div>
         )}
-        {sold > 0 && <div className="text-muted-foreground" data-testid="card-vendidos">{sold} {sold === 1 ? "vendido" : "vendidos"}</div>}
+        {vendidos && <div className="text-muted-foreground" data-testid="card-vendidos">{vendidos}</div>}
       </div>
     );
   }
@@ -612,7 +612,7 @@ export function Stars({ slug, big = false, hideEmpty = false, compact = false }:
         </span>
       )}
       {SHOW_STARS && count > 0 && !noRating && <span className="text-muted-foreground">{count} {count === 1 ? "avaliação" : "avaliações"} {list.length > 0 && list.every((r) => r.author.includes("Shopee")) ? "na Shopee" : "no site"}</span>}
-      {sold > 0 && <span className="text-muted-foreground">{showStars ? "· " : ""}{sold} {sold === 1 ? "vendido" : "vendidos"} · {periodoVendas()}</span>}
+      {vendidos && <span className="text-muted-foreground">{showStars ? "· " : ""}{vendidos} · {periodoVendas(slug)}</span>}
     </div>
   );
 }

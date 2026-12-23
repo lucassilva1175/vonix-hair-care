@@ -1,9 +1,10 @@
 import * as bling from "./bling.server";
-import { LOJAS_COM_VENDAS, type LojaComVendas } from "./lojas-bling";
+import { LINK_DE_PAGAMENTO, LOJAS_COM_VENDAS, type LojaComVendas } from "./lojas-bling";
 import { diaBR } from "./painel-metricas";
+import { lerVendasDoLink } from "./vendas-fora.server";
 
 /**
- * Vendas da TikTok Shop e da Shopee para o Dashboard e a tela Vendas do /jornada. Os pedidos chegam pelo Bling.
+ * Vendas de fora do site (TikTok Shop, Shopee, YouShop e link de pagamento) para o Dashboard e a tela Vendas do /jornada.
  * Ficam separadas do site: não entram no lucro, no ROAS nem no CPA da Meta.
  */
 export type ResumoLoja = {
@@ -51,7 +52,24 @@ export function resumirLoja(pedidos: bling.PedidoDaLoja[]): ResumoLoja {
   };
 }
 
+/** As vendas do link no mesmo formato dos pedidos do Bling, para a tela ser uma só. Não há número do Bling. */
+async function lerLink(desde: string, ate: string): Promise<LeituraLoja> {
+  const vendas = (await lerVendasDoLink()).filter((v) => v.data >= desde && v.data <= ate);
+  const pedidos = vendas.map(({ pedido, data, total, cancelada = false }) => ({
+    id: Number(pedido),
+    numero: 0,
+    numeroLoja: pedido,
+    data,
+    total,
+    situacao: cancelada ? "Cancelado" : "Pago",
+    cancelado: cancelada,
+    amostra: false,
+  }));
+  return { resumo: resumirLoja(pedidos), aviso: "" };
+}
+
 async function ler(loja: LojaComVendas, desde: string, ate: string): Promise<LeituraLoja> {
+  if (loja === LINK_DE_PAGAMENTO) return lerLink(desde, ate);
   try {
     if (!(await bling.blingEnabled()))
       return { resumo: null, aviso: `Conecte o Bling na tela Integrações para ver as vendas da ${loja}.` };
@@ -88,7 +106,7 @@ export function lerVendasLoja(loja: LojaComVendas, dias: number, agora = Date.no
   return leitura;
 }
 
-/** As duas lojas ao mesmo tempo, para o painel. */
+/** Todas ao mesmo tempo, para o painel. */
 export async function lerVendasLojas(dias: number, agora = Date.now()): Promise<LeiturasLojas> {
   const lidas = await Promise.all(LOJAS_COM_VENDAS.map((loja) => lerVendasLoja(loja, dias, agora)));
   return Object.fromEntries(LOJAS_COM_VENDAS.map((loja, i) => [loja, lidas[i]])) as LeiturasLojas;

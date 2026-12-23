@@ -87,7 +87,6 @@ export function Integracoes({
       ligacoes?.email.texto ?? "Sem leitura.",
     ],
     ["Total Express", "nao", "Aguardando o usuário e a senha da API."],
-    ["YouShop", "nao", "Desligada na loja."],
     ["Google Ads", "nao", "Precisa de conta e autorização oficial."],
     [
       "TikTok Ads",
@@ -101,7 +100,7 @@ export function Integracoes({
     ],
     ["Google Analytics 4", ga4?.estado ?? "nao", ga4?.texto ?? "Precisa de autorização de leitura."],
     // Os pedidos destes marketplaces chegam pelo Bling.
-    ...(["TikTok Shop", "Shopee", "Mercado Livre"] as const).map((nome): [string, Estado, string] => [
+    ...(["TikTok Shop", "Shopee", "YouShop", "Mercado Livre"] as const).map((nome): [string, Estado, string] => [
       nome,
       ligacoes?.lojas?.[nome]?.estado ?? "nao",
       ligacoes?.lojas?.[nome]?.texto ?? "Os pedidos chegam pelo Bling.",

@@ -105,6 +105,6 @@ export function provaDe(p: Product): ProvaView {
   const quantidade = p.variants.map((v) => v.label).join(" ou ");
   const pontos = base?.pontos ?? [p.short, `Quantidade: ${quantidade}`, "Frete grátis acima de R$ 180", "Pix com 5% OFF nos combos e nos produtos sem outra oferta"];
   const prova: Prova = base ?? { dor: cat.dor, solucao: cat.solucao, pontos };
-  const selo = base?.selo ?? (vendidos >= 10 ? `${vendidos} unidades vendidas · ${periodoVendas()}` : undefined);
+  const selo = base?.selo ?? (vendidos >= 10 ? `${vendidos} unidades vendidas · ${periodoVendas(p.slug)}` : undefined);
   return { ...prova, ...(selo ? { selo } : {}), nome: p.name, quantidade, vendidos };
 }
