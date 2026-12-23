@@ -194,6 +194,7 @@ function canalDe(loja: CanalBling | undefined, id: number | undefined) {
   if (/tik\s*tok/i.test(texto)) return "TikTok Shop";
   if (/magalu|magazine/i.test(texto)) return "Magalu";
   if (/mercado\s*livre/i.test(texto)) return "Mercado Livre";
+  if (/you\s*shop/i.test(texto)) return "YouShop";
   if (id && String(id) === env("BLING_LOJA_ID")) return "Site Vonix";
   if (/site|vonix|e-?commerce|loja virtual|appmax/i.test(texto)) return "Site Vonix";
   return loja?.descricao?.trim() || (id ? `Loja ${id}` : "Sem loja");
@@ -349,6 +350,12 @@ export async function pedidosDaLoja(loja: string, desde: string, ate: string): P
     }
   }
   return out.sort((a, b) => b.data.localeCompare(a.data) || b.numero - a.numero);
+}
+
+/** Itens de um pedido (código, nome e quantidade), para o número de vendidos. Nenhum dado do cliente sai daqui. */
+export async function itensDoPedido(id: number): Promise<{ codigo: string; nome: string; quantidade: number }[]> {
+  const r = await bling<{ data?: { itens?: { codigo?: string; descricao?: string; quantidade?: number }[] } }>("GET", `/pedidos/vendas/${id}`);
+  return (r.data?.itens ?? []).map((i) => ({ codigo: i.codigo ?? "", nome: i.descricao ?? "", quantidade: i.quantidade ?? 0 }));
 }
 
 export type PedidoDetalhe = {

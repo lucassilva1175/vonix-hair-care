@@ -76,12 +76,12 @@ export async function apagarVencidos() {
   await rest(`jornada_pedidos?atualizado_em=lt.${limite}&situacao=eq.pago&or=(visitante.not.is.null,comprador.not.is.null)`, { method: "PATCH", body: JSON.stringify({ visitante: null, comprador: null }) });
 }
 
-/** Itens dos pedidos pagos desde a data (para somar ao número de vendidos). Só itens: nada de pessoa. */
-export async function lerPedidosPagosDesde(desdeISO: string): Promise<{ itens: Pedido["itens"] }[]> {
-  const todos: { itens: Pedido["itens"] }[] = [];
+/** Número e itens dos pedidos pagos desde a data (para somar ao número de vendidos). Nada de pessoa. */
+export async function lerPedidosPagosDesde(desdeISO: string): Promise<Pick<Pedido, "pedido" | "itens">[]> {
+  const todos: Pick<Pedido, "pedido" | "itens">[] = [];
   for (let pagina = 0; pagina < 20; pagina++) {
-    const lote = await rest<{ itens: Pedido["itens"] }[]>(
-      `jornada_pedidos?select=itens&situacao=eq.pago&valor=gte.10&criado_em=gte.${encodeURIComponent(new Date(desdeISO).toISOString())}&order=criado_em.asc&limit=1000&offset=${pagina * 1000}`,
+    const lote = await rest<Pick<Pedido, "pedido" | "itens">[]>(
+      `jornada_pedidos?select=pedido,itens&situacao=eq.pago&valor=gte.10&criado_em=gte.${encodeURIComponent(new Date(desdeISO).toISOString())}&order=criado_em.asc&limit=1000&offset=${pagina * 1000}`,
     );
     todos.push(...lote);
     if (lote.length < 1000) break;
@@ -187,6 +187,8 @@ export type PedidoDoSite = {
   valor?: number | null | undefined;
   forma?: string | null | undefined;
   itens?: Pedido["itens"] | undefined;
+  /** Itens que vieram no aviso da Appmax: só valem quando o checkout não conseguiu salvar os dele. */
+  itensDoAviso?: Pedido["itens"] | undefined;
   /** E-mail do pedido: nunca é guardado, só o resumo embaralhado, para saber se é a 1ª compra. */
   email?: string | undefined;
   /** Estado da entrega (2 letras), para o painel. */
@@ -205,7 +207,11 @@ export async function salvarPedido(p: PedidoDoSite) {
     situacao,
     valor: p.valor ?? antes?.valor ?? null,
     forma: p.forma ?? antes?.forma ?? null,
-    itens: p.itens?.length ? p.itens.map((i, n) => (n === 0 && p.uf ? { ...i, uf: p.uf } : i)) : (antes?.itens ?? []),
+    itens: p.itens?.length
+      ? p.itens.map((i, n) => (n === 0 && p.uf ? { ...i, uf: p.uf } : i))
+      : antes?.itens?.length
+        ? antes.itens
+        : (p.itensDoAviso ?? []),
     utm: antes?.utm ?? {},
     comprador: p.email ? hashComprador(p.email.trim().toLowerCase(), env("SUPABASE_SERVICE_ROLE_KEY")) : (antes?.comprador ?? null),
     criado_em: antes?.criado_em ?? agora,
