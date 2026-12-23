@@ -291,9 +291,9 @@ describe("C156 public source-linked media release", () => {
     const items = within(section).getAllByRole("link", { hidden: true });
     expect(items).toHaveLength(3);
     for (const [slug, units] of [
-      ["progressiva-fio-de-luz", "9"],
-      ["shampoo-fio-de-luz-anti-residuo", "6"],
-      ["botox-vonix", "7"],
+      ["progressiva-fio-de-luz", "11"],
+      ["shampoo-fio-de-luz-anti-residuo", "8"],
+      ["botox-vonix", "9"],
     ] as const) {
       const source = items.find((item) => item.getAttribute("href") === "/produto/" + slug);
       expect(source).toHaveTextContent(units);

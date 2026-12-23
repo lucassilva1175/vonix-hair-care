@@ -13,12 +13,23 @@ describe("vendas reais", () => {
   });
   it("produto sem venda registrada mostra 0, nunca um número estimado", () => {
     expect(soldFor("produto-que-nao-existe")).toBe(0);
-    expect(soldFor("progressiva-fio-de-luz")).toBe(9);
-    expect(Object.values(SOLD).reduce((s, n) => s + n, 0)).toBe(575);
+    expect(soldFor("progressiva-fio-de-luz")).toBe(11);
+    expect(Object.values(SOLD).reduce((s, n) => s + n, 0)).toBe(541);
+  });
+  it("de 23/09 a 03/12/2026 valem as vendas provadas na Appmax e nas etiquetas, conferidas em 23/12", () => {
+    const provado: Record<string, number> = {
+      "progressiva-fio-de-luz": 11,
+      "shampoo-fio-de-luz-anti-residuo": 8,
+      "botox-vonix": 9,
+      "combo-fio-de-luz-shampoo-anti-residuo": 1,
+      "perfume-capilar-vonix-rubi": 1,
+      "reparador-de-pontas": 2,
+      "kit-banana-e-mel": 2,
+    };
+    for (const [slug, n] of Object.entries(provado)) expect(soldFor(slug), slug).toBe(n);
   });
   it("o total que o dono informa por produto vale como está, sem somar com o Bling", () => {
     const informado: Record<string, number> = {
-      "kit-banana-e-mel": 43,
       "mascara-efeito-teia-coco-nutri": 25,
       "kit-cronograma-capilar": 32,
       "kit-whey-protein": 25,

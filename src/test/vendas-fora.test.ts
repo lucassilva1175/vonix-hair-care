@@ -289,4 +289,26 @@ describe("link de pagamento da Appmax", () => {
     await m.guardarVendaDoLink(136993596, { id: 136993596 }, true);
     expect((await m.vendasDeFora()).some((v) => v.pedido === "136993596")).toBe(false);
   });
+
+  it("link de 2 frascos que diz quantidade 1 conta 2, só se o valor fecha no centavo com o preço do site", async () => {
+    const m = await import("@/lib/vendas-fora.server");
+    const { products } = await import("@/lib/store");
+    const preco = (slug: string) => products.find((p) => p.slug === slug)!.variants[0]!.price;
+    const perfume = preco("perfume-capilar-vonix-rubi");
+    const fio = preco("progressiva-fio-de-luz");
+    const pix = (v: number) => Math.round(v * 95) / 100;
+    expect(m.frascosDoLink("perfume-capilar-vonix", 1, 2 * perfume)).toBe(2);
+    expect(m.frascosDoLink("perfume-capilar-vonix", 1, pix(2 * perfume))).toBe(2);
+    expect(m.frascosDoLink("perfume-capilar-vonix-azul", 1, 3 * perfume)).toBe(3);
+    expect(m.frascosDoLink("progressiva-fio-de-luz", 1, fio)).toBe(1);
+    expect(m.frascosDoLink("progressiva-fio-de-luz", 1, pix(fio))).toBe(1);
+    expect(m.frascosDoLink("perfume-capilar-vonix", 1, 2 * perfume - 10)).toBe(1);
+    expect(m.frascosDoLink("perfume-capilar-vonix", 2, 2 * perfume)).toBe(2);
+    expect(m.frascosDoLink(null, 1, 2 * perfume)).toBe(1);
+    expect(m.frascosDoLink("perfume-capilar-vonix", 1, Number.NaN)).toBe(1);
+    const e = montar([]);
+    const aviso = { id: 140000003, payment_link_id: 5, total: 2 * perfume + 15, paid_at: "2026-12-23 10:00:00", products: [{ name: "Perfume Capilar", quantity: 1, price: 2 * perfume }] };
+    await m.guardarVendaDoLink(140000003, aviso, false);
+    expect(e.banco["venda_link_140000003"]).toMatchObject({ itens: { "perfume-capilar-vonix": 2 } });
+  });
 });
