@@ -20,7 +20,7 @@ describe("Integrações: marketplaces que chegam pelo Bling", () => {
       lojas: {
         "TikTok Shop": { estado: "ok", texto: "Pedidos pelo Bling: 19 em 7 dias." },
         Shopee: { estado: "ok", texto: "Pedidos pelo Bling: 1 em 7 dias." },
-        YouShop: { estado: "nao", texto: "Não está ligada no Bling. Ligue a loja no Bling e os pedidos aparecem aqui." },
+        YouShop: { estado: "ok", texto: "Ligada no Bling. Nenhum pedido nos últimos 7 dias." },
         "Mercado Livre": {
           estado: "nao",
           texto: "Não está ligada no Bling. Ligue a loja no Bling e os pedidos aparecem aqui.",
@@ -34,13 +34,14 @@ describe("Integrações: marketplaces que chegam pelo Bling", () => {
     expect(cartao("Shopee").getByText("Pedidos pelo Bling: 1 em 7 dias.")).toBeTruthy();
     expect(cartao("TikTok Shop").getByText("Conectado")).toBeTruthy();
     expect(cartao("TikTok Shop").getByText("Pedidos pelo Bling: 19 em 7 dias.")).toBeTruthy();
+    expect(cartao("YouShop").getByText("Conectado")).toBeTruthy();
     expect(cartao("Mercado Livre").getByText("Não conectado")).toBeTruthy();
     expect(screen.queryByText("Precisa de autorização oficial.")).toBeNull();
   });
 
-  it("sem a leitura das ligações, os três cartões dizem que os pedidos chegam pelo Bling", () => {
+  it("sem a leitura das ligações, os cartões dizem que os pedidos chegam pelo Bling", () => {
     render(<Integracoes {...base} />);
-    for (const nome of ["TikTok Shop", "Shopee", "Mercado Livre"]) {
+    for (const nome of ["TikTok Shop", "Shopee", "YouShop", "Mercado Livre"]) {
       expect(cartao(nome).getByText("Não conectado")).toBeTruthy();
       expect(cartao(nome).getByText("Os pedidos chegam pelo Bling.")).toBeTruthy();
     }

@@ -55,7 +55,20 @@ const TIKTOK: LeituraLoja = {
     ],
   },
 };
-const LOJAS: Pick<LeiturasLojas, "TikTok Shop" | "Shopee"> = { "TikTok Shop": TIKTOK, Shopee: SHOPEE };
+const LOJAS: Partial<LeiturasLojas> = { "TikTok Shop": TIKTOK, Shopee: SHOPEE };
+/** A venda pelo link de pagamento não passa pelo Bling: não tem número de lá. */
+const LINK: LeituraLoja = {
+  aviso: "",
+  resumo: {
+    todos: 1,
+    vendas: 1,
+    faturamento: 109.8,
+    canceladas: 0,
+    amostras: 0,
+    ticket: 109.8,
+    pedidos: [{ id: 136993596, numero: 0, numeroLoja: "136993596", data: "2026-12-18", total: 109.8, situacao: "Pago", cancelado: false, amostra: false }],
+  },
+};
 
 async function entrar(extra: Record<string, unknown>) {
   getJornada.mockResolvedValue({
@@ -163,6 +176,25 @@ describe("TikTok Shop e Shopee no painel", () => {
     await entrar({ lojas: { "TikTok Shop": TIKTOK } });
     const botoes = (await escolha("Ver o Dashboard de")).getAllByRole("button");
     expect(botoes.map((b) => b.textContent)).toEqual(["Site", "TikTok Shop"]);
+  });
+
+  it("a YouShop e o link de pagamento têm o próprio botão, com os textos certos", async () => {
+    await entrar({ lojas: { ...LOJAS, YouShop: SHOPEE, "Link de pagamento": LINK } });
+    const botoes = (await escolha("Ver o Dashboard de")).getAllByRole("button");
+    expect(botoes.map((b) => b.textContent)).toEqual(["Site", "TikTok Shop", "Shopee", "YouShop", "Link de pagamento"]);
+    await ver("Ver o Dashboard de", "YouShop");
+    expect((await bloco("YouShop")).getByText("Vendas na YouShop")).toBeVisible();
+    await ver("Ver o Dashboard de", "Link de pagamento");
+    const link = await bloco("Link de pagamento");
+    expect(link.getByText("Vendas no link de pagamento").parentElement?.parentElement).toHaveTextContent("1");
+    expect(link.getByText("antes das taxas do link de pagamento")).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "Vendas" }));
+    await ver("Ver as vendas de", "Link de pagamento");
+    const pedido = (await bloco("Pedidos do link de pagamento (1)")).getByTestId("pedido-loja");
+    expect(pedido).toHaveTextContent("18/12 · Pedido Appmax 136993596");
+    expect(pedido).not.toHaveTextContent("Bling");
+    expect(within(pedido).getByText("Pago")).toBeVisible();
   });
 
   it("sem leitura das lojas, o Dashboard e Vendas ficam só com o site, sem botões", async () => {

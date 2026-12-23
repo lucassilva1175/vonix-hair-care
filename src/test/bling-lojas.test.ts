@@ -64,10 +64,17 @@ describe("Bling: o nome de cada loja no painel", () => {
 
   it("a loja do site (BLING_LOJA_ID) e as lojas com nome do site viram Site Vonix", async () => {
     vi.stubEnv("BLING_LOJA_ID", "999");
-    blingFalso(() => Response.json({ data: [{ id: 300, descricao: "Checkout Appmax", tipo: "Api" }] }));
+    blingFalso(() =>
+      Response.json({
+        data: [
+          { id: 206351180, descricao: "Integração YouShop Vonix", tipo: "Api" },
+          { id: 300, descricao: "Checkout Appmax", tipo: "Api" },
+        ],
+      }),
+    );
     const bling = await import("@/lib/bling.server");
     const lista = await bling.listOrders(7);
-    expect(lista.map((p) => p.canal)).toEqual(["Loja 206351171", "Loja 206351180", "Site Vonix", "Site Vonix", "Sem loja"]);
+    expect(lista.map((p) => p.canal)).toEqual(["Loja 206351171", "YouShop", "Site Vonix", "Site Vonix", "Sem loja"]);
   });
 
   it("sem a permissão dos canais de venda, segue com a loja pelo número, diz o motivo e pede para autorizar", async () => {
