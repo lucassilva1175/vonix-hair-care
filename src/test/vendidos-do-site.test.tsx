@@ -6,7 +6,7 @@ const fn = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/vendidos-cliente", () => ({ buscarVendidosDoSite: fn }));
 vi.mock("@/lib/jornada.server", () => ({ jornadaEnabled: () => true, lerPedidosPagosDesde: vi.fn() }));
 
-import { slugDoItem, somarUnidades } from "@/lib/vendidos.server";
+import { contarVendas, itensPorProduto, slugDoItem } from "@/lib/vendidos.server";
 import { soldFor } from "@/lib/sales";
 import { useVendidosDoSite } from "@/lib/use-vendidos";
 
