@@ -2,7 +2,9 @@ import { gravarTokenBling, lerTokenBling } from "./bling-token.server";
 import { env, requireEnv } from "./env.server";
 import type { AppmaxOrder } from "./appmax.server";
 import { notifyLabelProblem } from "./label-alert.server";
-import { parsePaidOrder } from "./shipping-label";
+import { parsePaidOrder, type PaidOrder } from "./shipping-label";
+import { concluirEnvioBling, reservarEnvioBling } from "./bling-envio.server";
+import { getProduct } from "./store";
 
 /**
  * Bling API v3 (ERP): cria o pedido de venda quando o pagamento é confirmado na Appmax.
@@ -41,6 +43,37 @@ async function getToken(force = false) {
   return cached.token;
 }
 
+/** CPF, CNPJ e celular saem do texto do erro: o motivo fica guardado no painel e vai por e-mail. */
+const semDocumento = (t: string) =>
+  t.replace(
+    /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b|\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g,
+    "[documento]",
+  );
+
+/**
+ * O erro do Bling em poucas palavras: o que cada campo recusou vem primeiro, porque o motivo guardado é curto.
+ * Exemplo: `contato: O contato deve ser informado | Não foi possível salvar a venda`.
+ */
+export function explicarErroBling(texto: string) {
+  type Campo = { msg?: string; element?: string; collection?: Campo[] };
+  let resumo = "";
+  try {
+    const erro = (
+      JSON.parse(texto) as { error?: { message?: string; description?: string; fields?: Campo[] } }
+    ).error;
+    const campos = (erro?.fields ?? []).flatMap((f) => [f, ...(f.collection ?? [])]);
+    resumo = [
+      ...campos.map((f) => [f.element, f.msg].filter(Boolean).join(": ")),
+      erro?.description || erro?.message,
+    ]
+      .filter(Boolean)
+      .join(" | ");
+  } catch {
+    // Não veio em JSON: vai o texto como veio.
+  }
+  return (resumo || texto).slice(0, 400);
+}
+
 async function bling<T>(method: "GET" | "POST", path: string, body?: unknown, retried = false, esperou = false): Promise<T> {
   const res = await fetch(`${API}${path}`, {
     method,
@@ -54,7 +87,10 @@ async function bling<T>(method: "GET" | "POST", path: string, body?: unknown, re
     return bling<T>(method, path, body, retried, true);
   }
   const text = await res.text();
-  if (!res.ok) throw new Error(`Bling ${method} ${path} ${res.status}: ${text.slice(0, 400)}`);
+  if (!res.ok)
+    throw new Error(
+      semDocumento(`Bling ${method} ${path} ${res.status}: ${explicarErroBling(text)}`),
+    );
   return JSON.parse(text) as T;
 }
 
@@ -111,11 +147,181 @@ export function montarPedidoBling(data: Record<string, unknown>) {
 }
 
 /**
- * Gera e envia a NF-e do pedido recém-criado (desligue com BLING_NFE_AUTO=0). Só roda quando o pedido é criado agora,
- * então um aviso repetido da Appmax nunca emite a nota duas vezes. Se falhar, o pedido fica no Bling e o dono é avisado.
+ * Produto do Bling para cada produto do site (o código que o checkout manda é o endereço da página).
+ * Primeiro vale o produto do Bling com o mesmo código do site (como os da Shopee); depois os códigos que aparecem
+ * nos pedidos da TikTok e nos feitos à mão no Bling. Produto com mais de um tamanho só usa a chave
+ * "endereço (tamanho)". Item sem produto achado vai só com o nome, como antes.
+ */
+const CODIGOS_NO_BLING: Record<string, string[]> = {
+  "progressiva-fio-de-luz": ["1737470395398981151"],
+  "botox-vonix": ["1737563166991484447"],
+  "botox-vonix-matizador": ["VX-444744"],
+  "shampoo-fio-de-luz-anti-residuo": ["1737476002497725983"],
+  "shampoo-diamond-anti-residuo": ["1737476331303699999"],
+  "shampoo-hidratante-desmaia-cabelo": ["1737476128533022239"],
+  "shampoo-hidratante-anabolizante-capilar": ["1737707147514709535"],
+  "mascara-efeito-teia-anabolizante": ["1737473289613903391"],
+  "mascara-efeito-teia-coco-nutri": ["1737473149741860383"],
+  "mascara-efeito-teia-desmaia-cabelo": ["1737473113089934879"],
+  "mascara-efeito-teia-tomba-cabelo": ["1737473036284954143"],
+  "mascara-reparacao-nutri-repair": ["1737473236497958431"],
+  "progressiva-vonix-special-matizadora": ["1737476721742153247"],
+  "progressiva-diamond": ["1737485495723591199"],
+  "progressiva-lift-em-gel": ["1737485628081669663"],
+  "queratina-em-massa": ["1737706410306864671"],
+  "sos-reconstrutor-capilar": ["1737510701834995231"],
+  "reparador-de-pontas": ["1737472851591267871"],
+  "serum-argan": ["1737509990104532511"],
+  "mousse-flash": ["1737511539410568735"],
+  "plex-vonix": ["1737510531388966431"],
+  "kit-cafe-verde": ["1737496455589103135"],
+  "kit-whey-protein": ["1737485644821136927"],
+  "defrizante (300ml)": ["1737687771859027487"],
+};
+
+type ProdutoBling = { id: number; codigo: string; nome: string };
+
+/** O código (sku) de cada item do aviso da Appmax, na mesma ordem em que a etiqueta lê os itens. */
+const skusDoAviso = (data: Record<string, unknown>) =>
+  (Array.isArray(data["bundles"]) ? (data["bundles"] as Record<string, unknown>[]) : []).flatMap(
+    (b) =>
+      (Array.isArray(b["products"]) ? (b["products"] as Record<string, unknown>[]) : []).map((p) =>
+        String(p["sku"] ?? "").trim(),
+      ),
+  );
+
+/** Códigos a procurar no Bling para um item do site, na ordem de preferência. */
+export function codigosParaProcurar(sku: string, nome: string): string[] {
+  const slug = sku.replace(/-(kit2|kit3|comp5)$/, "");
+  if (!slug) return [];
+  const tamanho = semAcento(/\(([^)]*)\)\s*$/.exec(nome)?.[1] ?? "").replace(/\s+/g, "");
+  const umTamanho = (getProduct(slug)?.variants.length ?? 1) <= 1;
+  return [
+    ...new Set([
+      ...(umTamanho ? [slug] : []),
+      ...(CODIGOS_NO_BLING[`${slug} (${tamanho})`] ?? []),
+      ...(umTamanho ? (CODIGOS_NO_BLING[slug] ?? []) : []),
+    ]),
+  ];
+}
+
+const centavosAcima = (v: number) => Math.ceil(+(v * 100).toFixed(6)) / 100;
+
+/** Item do Bling com a unidade de verdade ("2x Progressiva" são 2 unidades) e o produto ligado, quando existe. */
+export function itemParaBling(item: PaidOrder["items"][number], produto: ProdutoBling | undefined) {
+  const unidades = Number(/^(\d+)\s*x\s/i.exec(item.name)?.[1]) || 1;
+  const quantidade = unidades * item.quantity;
+  const valor = centavosAcima(item.unitValue / unidades);
+  const nome = item.name.replace(/^\d+\s*x\s+/i, "").trim() || item.name;
+  return produto
+    ? {
+        produto: { id: produto.id },
+        codigo: produto.codigo,
+        descricao: produto.nome || nome,
+        quantidade,
+        valor,
+      }
+    : { descricao: nome, unidade: "UN", quantidade, valor };
+}
+
+/** Produtos ativos do Bling com esses códigos, numa consulta só. Produto-pai de variações fica de fora. */
+async function produtosNoBling(codigos: string[]): Promise<Map<string, ProdutoBling>> {
+  const achados = new Map<string, ProdutoBling>();
+  if (!codigos.length) return achados;
+  const consulta = codigos.map((c) => `codigos[]=${encodeURIComponent(c)}`).join("&");
+  const r = await bling<{
+    data?: { id?: number; codigo?: string; nome?: string; formato?: string }[];
+  }>("GET", `/produtos?criterio=2&limite=100&${consulta}`);
+  for (const p of r.data ?? [])
+    if (p.id && p.codigo && p.formato !== "V" && !achados.has(p.codigo))
+      achados.set(p.codigo, { id: p.id, codigo: p.codigo, nome: p.nome ?? "" });
+  return achados;
+}
+
+/** O cliente no Bling: acha pelo CPF/CNPJ ou cadastra. O Bling só aceita o pedido com o número do cliente. */
+async function clienteNoBling(c: PaidOrder["customer"]): Promise<number> {
+  try {
+    const achado = await bling<{ data?: { id?: number }[] }>(
+      "GET",
+      `/contatos?criterio=1&limite=1&numeroDocumento=${c.document}`,
+    );
+    const id = achado.data?.find((x) => x.id)?.id;
+    if (id) return id;
+    const tipo = c.document.length === 14 ? "J" : "F";
+    const criado = await bling<{ data?: { id?: number } }>("POST", "/contatos", {
+      nome: c.name,
+      situacao: "A",
+      tipo,
+      numeroDocumento: c.document,
+      ...(c.email ? { email: c.email } : {}),
+      ...(c.phone ? { celular: c.phone } : {}),
+      ...(tipo === "F" ? { indicadorIe: 9 } : {}),
+      endereco: {
+        geral: {
+          endereco: c.street,
+          numero: c.number,
+          complemento: c.complement,
+          bairro: c.district,
+          cep: c.postcode.replace(/^(\d{5})(\d{3})$/, "$1-$2"),
+          municipio: c.city,
+          uf: c.state,
+        },
+      },
+    });
+    if (!criado.data?.id) throw new Error("o Bling não devolveu o número do cliente");
+    return criado.data.id;
+  } catch (e) {
+    const msg = (e as Error).message;
+    if (/ 403: /.test(msg))
+      throw new Error(
+        `O app do site no Bling não tem a permissão de Contatos: marque essa permissão no app do Bling e clique em Conectar Bling no painel. (${msg.slice(0, 120)})`,
+      );
+    throw e;
+  }
+}
+
+/**
+ * O pedido pronto para o Bling: o cliente pelo número dele no Bling, cada item ligado ao produto e com a
+ * quantidade de unidades de verdade, e o desconto que fecha com o total pago na Appmax.
+ */
+export async function prepararPedidoBling(data: Record<string, unknown>) {
+  const corpo = montarPedidoBling(data);
+  const o = parsePaidOrder(data);
+  if (!corpo || !o) return null;
+  const skus = skusDoAviso(data);
+  const candidatos = o.items.map((i, n) => codigosParaProcurar(skus[n] ?? "", i.name));
+  let produtos = new Map<string, ProdutoBling>();
+  let aviso = "";
+  try {
+    produtos = await produtosNoBling([...new Set(candidatos.flat())]);
+  } catch (e) {
+    aviso = `produtos não consultados: ${(e as Error).message.slice(0, 80)}`;
+    console.error("[bling]", o.id, aviso);
+  }
+  const itens = o.items.map((i, n) =>
+    itemParaBling(i, (candidatos[n] ?? []).map((c) => produtos.get(c)).find(Boolean)),
+  );
+  const semProduto = itens.filter((i) => !("produto" in i)).length;
+  const totalItens = itens.reduce((s, i) => s + i.valor * i.quantidade, 0);
+  const total = Number(data["total"]);
+  const pago = Number.isFinite(total) && total > 0 ? total : o.productsTotal + o.freightValue;
+  const desconto = Math.max(0, +(totalItens + o.freightValue - pago).toFixed(2));
+  const contato = { id: await clienteNoBling(o.customer) };
+  return {
+    corpo: { ...corpo, contato, itens, desconto: { valor: desconto, unidade: "REAL" } },
+    semProduto,
+    aviso,
+  };
+}
+
+/**
+ * Gera e envia a NF-e do pedido recém-criado, só com BLING_NFE_AUTO igual a "1". Desde 23/12/2026 o dono decidiu
+ * que, no começo, a nota do site sai à mão: sem a variável, vazia ou com qualquer outro valor, o pedido entra no
+ * Bling e nenhuma nota é pedida. Ligada, só roda quando o pedido é criado agora, então um aviso repetido da Appmax
+ * nunca emite a nota duas vezes. Se falhar, o pedido fica no Bling e o dono é avisado.
  */
 async function emitirNotaDoPedido(pedidoBling: number | undefined, pedido: number): Promise<string> {
-  if (env("BLING_NFE_AUTO") === "0") return "nota automática desligada";
+  if (env("BLING_NFE_AUTO") !== "1") return "nota à mão (automática desligada)";
   if (!pedidoBling) return "nota não emitida: o Bling não devolveu o número do pedido";
   try {
     const nfe = await bling<{ data?: { id?: number } }>("POST", `/pedidos/vendas/${pedidoBling}/gerar-nfe`, {});
@@ -130,27 +336,65 @@ async function emitirNotaDoPedido(pedidoBling: number | undefined, pedido: numbe
 }
 
 /**
- * Envia a venda paga ao Bling, uma vez só por pedido (confere se o número já existe antes de criar).
- * Usa o aviso da Appmax (data) porque ele traz cliente, endereço e itens completos.
- * Se falhar, avisa por e-mail e devolve o motivo: o pedido pago nunca some em silêncio.
+ * Envia a venda paga ao Bling, uma vez só por pedido: a vez fica no banco (vários avisos do mesmo pedido chegam
+ * juntos) e o número do pedido é conferido no Bling antes de criar. Usa o aviso da Appmax (data) porque ele traz
+ * cliente, endereço e itens completos. Se falhar, avisa por e-mail e devolve o motivo: o pedido pago nunca some
+ * em silêncio, e o aviso seguinte do mesmo pedido tenta de novo.
  */
 export async function sendPaidOrderFromWebhook(data: Record<string, unknown>): Promise<string> {
   if (!(await blingEnabled())) return "bling desligado";
-  const corpo = montarPedidoBling(data);
   const id = Number(data["id"]);
-  if (!corpo) {
-    await notifyLabelProblem({ orderId: Number.isInteger(id) ? id : null, title: `Pedido ${Number.isInteger(id) ? id : ""} pago não foi para o Bling`, lines: ["O aviso da Appmax veio sem CPF, endereço ou itens válidos. Crie o pedido à mão no Bling."] });
+  if (!montarPedidoBling(data)) {
+    await notifyLabelProblem({
+      orderId: Number.isInteger(id) ? id : null,
+      title: `Pedido ${Number.isInteger(id) ? id : ""} pago não foi para o Bling`,
+      lines: [
+        "O aviso da Appmax veio sem CPF, endereço ou itens válidos. Crie o pedido à mão no Bling.",
+      ],
+    });
     return "aviso sem dados suficientes";
   }
+  const vez = await reservarEnvioBling(id);
+  if (!vez.livre)
+    return vez.resultado
+      ? `já está no Bling (${vez.resultado.slice(0, 200)})`
+      : "outro aviso está mandando este pedido ao Bling agora";
   try {
-    const ja = await bling<{ data?: { id: number }[] }>("GET", `/pedidos/vendas?numerosLojas[]=${encodeURIComponent(corpo.numeroLoja)}`);
-    if (ja.data?.length) return "já existe no Bling";
-    const criado = await bling<{ data?: { id?: number } }>("POST", "/pedidos/vendas", corpo);
+    const ja = await bling<{ data?: { id: number }[] }>(
+      "GET",
+      `/pedidos/vendas?numerosLojas[]=${encodeURIComponent(String(id))}`,
+    );
+    if (ja.data?.length) {
+      await concluirEnvioBling(id, "enviado", "já existe no Bling");
+      return "já existe no Bling";
+    }
+    const pronto = await prepararPedidoBling(data);
+    if (!pronto) throw new Error("aviso sem dados suficientes");
+    const criado = await bling<{ data?: { id?: number } }>("POST", "/pedidos/vendas", pronto.corpo);
+    await concluirEnvioBling(id, "enviado", "enviado; nota em andamento");
     const nota = await emitirNotaDoPedido(criado.data?.id, id);
-    return `enviado; ${nota}`;
+    const resultado = [
+      `enviado; ${nota}`,
+      pronto.semProduto ? `${pronto.semProduto} item sem produto ligado no Bling` : "",
+      pronto.aviso,
+    ]
+      .filter(Boolean)
+      .join("; ");
+    await concluirEnvioBling(id, "enviado", resultado);
+    return resultado;
   } catch (e) {
     const msg = (e as Error).message;
-    await notifyLabelProblem({ orderId: id, title: `Pedido ${id} pago não foi para o Bling`, lines: [`Erro: ${msg}`, "", "Crie o pedido à mão no Bling (Vendas > Pedidos de venda) com os dados da Appmax."] });
+    await concluirEnvioBling(id, "falhou", msg);
+    await notifyLabelProblem({
+      orderId: id,
+      title: `Pedido ${id} pago não foi para o Bling`,
+      lines: [
+        `Erro: ${msg}`,
+        "",
+        `Antes de criar à mão, procure o pedido ${id} no Bling: o aviso seguinte da Appmax tenta de novo sozinho.`,
+        `Se não entrou, crie à mão (Vendas > Pedidos de venda) com os dados da Appmax e o número ${id} no campo do número do pedido na loja, para o site não criar outro.`,
+      ],
+    });
     return `falhou: ${msg.slice(0, 200)}`;
   }
 }
