@@ -1,5 +1,5 @@
 import { renderHook, waitFor } from "@testing-library/react";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { codigoVisitante, responderAviso } from "@/lib/jornada";
 import { comOrigemGuardada, rememberYouShopCampaign, useCartYouShopCheckout, useYouShopCheckout, youShopNoSite } from "@/lib/youshop";
 
@@ -16,17 +16,20 @@ const anuncio = "?utm_source=meta&utm_medium=pago&utm_campaign=c1&utm_content=a1
 
 describe("YouShop fora do site", () => {
   it("com a chave desligada, nem a compra de 1 unidade ganha link para fora", () => {
-    expect(youShopNoSite.ligada).toBe(false);
-    expect(link().result.current).toBeUndefined();
-    const carrinho = renderHook(() => useCartYouShopCheckout([{ slug: "defrizante", variant: "300ml", net: 60.9, qty: 1 }], true));
-    expect(carrinho.result.current).toBeUndefined();
+    youShopNoSite.ligada = false;
+    try {
+      expect(link().result.current).toBeUndefined();
+      const carrinho = renderHook(() => useCartYouShopCheckout([{ slug: "defrizante", variant: "300ml", net: 60.9, qty: 1 }], true));
+      expect(carrinho.result.current).toBeUndefined();
+    } finally {
+      youShopNoSite.ligada = true;
+    }
   });
 });
 
-// O caminho antigo continua testado, caso o dono mande religar.
+// Religada pelo dono em 23/12/2026.
 describe("origem do anúncio até o link de pagamento", () => {
   beforeAll(() => { youShopNoSite.ligada = true; });
-  afterAll(() => { youShopNoSite.ligada = false; });
   it("leva as utm da chegada, mesmo sem aceite", async () => {
     rememberYouShopCampaign(anuncio);
     const { result } = link();

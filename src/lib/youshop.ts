@@ -2,6 +2,7 @@ import { useLocation } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { getRef, normalizeRef } from "@/lib/affiliate-ref";
 import { JORNADA_EVENT, marcarLink } from "@/lib/jornada";
+import { YOUSHOP_CARRINHOS } from "@/lib/youshop-carrinhos";
 
 const CAMPAIGN_KEY = "vonix-youshop-campaign";
 
@@ -13,10 +14,11 @@ const CAMPAIGN_KEY = "vonix-youshop-campaign";
 export const DIRECT_BUY_FROM_PRODUCT = false;
 
 /**
- * Decisão do dono (04/12/2026): a YouShop sai inteira do site; toda compra, até de 1 unidade, paga no checkout da loja (Appmax).
- * Com a chave desligada, nenhum botão, sacola, carrinho ou checkout leva para pay.youshop. Para voltar, troque para true.
+ * Decisão do dono (04/12/2026): a YouShop saiu do site. Religada a pedido do dono (23/12/2026): o carrinho que tem link
+ * pronto na YouShop (1 unidade, ou uma das combinações de youshop-carrinhos.ts) paga lá; o resto continua na Appmax.
+ * Com a chave desligada, nenhum botão, sacola, carrinho ou checkout leva para pay.youshop.
  */
-export const youShopNoSite = { ligada: false };
+export const youShopNoSite = { ligada: true };
 
 function campaignFrom(search: string): URLSearchParams {
   const campaign = new URLSearchParams();
@@ -53,7 +55,7 @@ export function comOrigemGuardada(href: string): string {
   return url.href;
 }
 
-type YouShopOffer = { code: string; priceCents: number };
+export type YouShopOffer = { code: string; priceCents: number };
 
 // Official offer links verified against the YouShop catalog.
 const YOUSHOP_OFFERS: Readonly<
@@ -221,18 +223,34 @@ const YOUSHOP_OFFERS: Readonly<
   },
 };
 
-/** Carrinho com 1 única unidade: o /checkout sai para a YouShop. Mesma regra no carrinho, na sacola e no checkout. */
-export function useCartYouShopCheckout(
-  lines: readonly { slug: string; variant: string; net: number; qty: number; offer?: string | undefined }[],
-  ready: boolean,
-): string | undefined {
-  const single = lines.length === 1 ? lines[0] : undefined;
-  return useYouShopCheckout(
-    single?.slug ?? "",
-    single?.variant ?? "",
-    single?.net ?? 0,
-    ready && single?.qty === 1 && !single.offer && !getRef(),
-  );
+type LinhaCarrinho = { slug: string; variant: string; net: number; qty: number; gross?: number; offer?: string | undefined };
+
+/** Chave do carrinho para youshop-carrinhos.ts: "slug|variante*qtd", em ordem, unidos por "+". */
+export function chaveCarrinho(lines: readonly Pick<LinhaCarrinho, "slug" | "variant" | "qty">[]): string {
+  return lines
+    .map((l) => `${l.slug}|${l.variant}*${l.qty}`)
+    .sort()
+    .join("+");
+}
+
+/**
+ * Link da YouShop para o carrinho inteiro, ou nada (o carrinho segue para a Appmax).
+ * Linha com oferta ou desconto (combo 5%, complemento, promoção) não tem link igual na YouShop.
+ */
+export function ofertaDoCarrinho(lines: readonly LinhaCarrinho[]): YouShopOffer | undefined {
+  if (!lines.length || lines.some((l) => l.offer || (l.gross !== undefined && l.net < l.gross))) return undefined;
+  const chaves = new Set(lines.map((l) => `${l.slug}|${l.variant}`));
+  if (chaves.size !== lines.length) return undefined;
+  const combinacao = YOUSHOP_CARRINHOS[chaveCarrinho(lines)];
+  if (combinacao) return combinacao;
+  const [unica] = lines;
+  return lines.length === 1 && unica && unica.qty === 1 ? YOUSHOP_OFFERS[unica.slug]?.[unica.variant] : undefined;
+}
+
+/** Carrinho com link pronto na YouShop (1 unidade ou uma combinação criada): o /checkout sai para lá. Mesma regra no carrinho, na sacola e no checkout. */
+export function useCartYouShopCheckout(lines: readonly LinhaCarrinho[], ready: boolean): string | undefined {
+  const total = Math.round(lines.reduce((s, l) => s + l.net, 0) * 100);
+  return useYouShopLink(ofertaDoCarrinho(lines), total, ready && !getRef());
 }
 
 export function useYouShopCheckout(
@@ -241,6 +259,10 @@ export function useYouShopCheckout(
   price: number,
   canBuyDirectly: boolean,
 ): string | undefined {
+  return useYouShopLink(YOUSHOP_OFFERS[slug]?.[label], Math.round(price * 100), canBuyDirectly);
+}
+
+function useYouShopLink(offer: YouShopOffer | undefined, priceCents: number, canBuyDirectly: boolean): string | undefined {
   const search = useLocation({ select: (location) => location.searchStr });
   const [savedCampaign, setSavedCampaign] = useState("");
   const [hasAffiliate, setHasAffiliate] = useState(false);
@@ -261,8 +283,7 @@ export function useYouShopCheckout(
     }
   }, [search]);
 
-  const offer = YOUSHOP_OFFERS[slug]?.[label];
-  if (!youShopNoSite.ligada || !canBuyDirectly || !offer || offer.priceCents !== Math.round(price * 100)) return;
+  if (!youShopNoSite.ligada || !canBuyDirectly || !offer || offer.priceCents !== priceCents) return;
   if (hasAffiliate || normalizeRef(new URLSearchParams(search).get("ref"))) return;
 
   const checkout = new URL(offer.code, "https://pay.youshop.com.br/");
