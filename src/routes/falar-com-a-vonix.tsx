@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CreditCard, Gift, QrCode, Truck } from "lucide-react";
+import { CreditCard, QrCode, Truck } from "lucide-react";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Shell, WhatsAppIcon } from "@/components/site";
@@ -120,7 +120,6 @@ function FalarComAVonix() {
             <li className="flex items-center gap-2"><Truck className="h-4 w-4 shrink-0" aria-hidden="true" /> Entregamos para todo o Brasil</li>
             <li className="flex items-center gap-2"><QrCode className="h-4 w-4 shrink-0" aria-hidden="true" /> Combos com 5% OFF e mais 5% no Pix</li>
             <li className="flex items-center gap-2"><CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" /> Cartão em até 3x sem juros</li>
-            <li className="flex items-center gap-2"><Gift className="h-4 w-4 shrink-0" aria-hidden="true" /> Sacolinha Vonix de mimo em todo pedido</li>
           </ul>
         </div>
       </div>

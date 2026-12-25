@@ -26,7 +26,6 @@ import { getProduct, OUT_OF_STOCK, vitrine } from "@/lib/store";
 import { periodoVendas, soldFor } from "@/lib/sales";
 import publishedMedia from "@/data/provas-em-video.json";
 import reviews from "@/data/reviews.json";
-import packagingImages from "@/data/sacolinhas.json";
 import { trackAffiliateFunnel } from "@/lib/affiliate-funnel";
 import { summarizeAffiliateProductReviews } from "@/lib/affiliate-review-summary";
 import { affiliateInstitutionalEvidence } from "@/lib/affiliate-brand-evidence";
@@ -104,8 +103,6 @@ export function AffiliateOfficialEvidenceLinks({
   const [currentOnly, setCurrentOnly] = useState(false);
   const [savedOnly, setSavedOnly] = useState(false);
   const [order, setOrder] = useState<"featured" | "videos" | "name">("featured");
-  const [packagingView, setPackagingView] = useState(false);
-  const [failedPackaging, setFailedPackaging] = useState<string[]>([]);
   const [photoAttempts, setPhotoAttempts] = useState<Record<string, number>>({});
   const videos = variant === "videos";
   const compact = variant === "teaser";
@@ -130,12 +127,6 @@ export function AffiliateOfficialEvidenceLinks({
               count,
               current: vitrine.some((item) => item.slug === slug),
               idea,
-              // The official Kit Monovonix bag shows different label colors than the
-              // current product photo. Keep the catalog photo until the brand confirms it.
-              packaging:
-                slug === "kit-monovonix"
-                  ? undefined
-                  : (packagingImages as Record<string, string>)[slug],
             },
           ]
         : [];
@@ -373,38 +364,11 @@ export function AffiliateOfficialEvidenceLinks({
               {visibleProducts.filter((product) => product.current).length} na vitrine atual. Abra a
               loja em outra aba para manter sua candidatura aqui.
             </p>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] p-3 sm:p-4">
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold text-[var(--vx-ink)]">
-                  Explore a apresentação dos produtos
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-[var(--vx-muted)]">
-                  Fotos de catálogo ou embalagens oficiais, para inspirar sua criação.
-                </p>
-              </div>
-              <button
-                type="button"
-                aria-pressed={packagingView}
-                aria-controls="affiliate-c158-catalog-grid"
-                data-testid="affiliate-c159-packaging"
-                onClick={() => setPackagingView((value) => !value)}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-4 py-2 text-xs font-bold text-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-offset-2"
-              >
-                <Images aria-hidden="true" className="size-4" />
-                {packagingView ? "Ver fotos dos produtos" : "Ver embalagens oficiais"}
-              </button>
-              {packagingView && (
-                <p role="status" className="w-full text-xs leading-relaxed text-[var(--vx-muted)]">
-                  Imagens de apresentação da loja. Produtos sem uma embalagem correspondente mantêm
-                  a foto original. Não são kits de afiliadas, brindes ou promessa de recebimento.
-                </p>
-              )}
-            </div>
             <div
               id="affiliate-c158-catalog-grid"
               className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
             >
-              {visibleProducts.map(({ slug, name, category, count, current, idea, packaging }) => {
+              {visibleProducts.map(({ slug, name, category, count, current, idea }) => {
                 const selectable = Boolean(
                   referenceSelection && resolveEditorialReferences([slug]).length,
                 );
@@ -417,11 +381,6 @@ export function AffiliateOfficialEvidenceLinks({
                 ];
                 const photoAttempt = photoAttempts[slug] ?? 0;
                 const productPhoto = photoSources[photoAttempt];
-                const showPackaging =
-                  packagingView &&
-                  typeof packaging === "string" &&
-                  /^\/images\/sacolinhas\/[a-z0-9-]+\.webp$/.test(packaging) &&
-                  !failedPackaging.includes(slug);
                 return (
                   <article
                     key={slug}
@@ -434,22 +393,16 @@ export function AffiliateOfficialEvidenceLinks({
                       onClick={() => trackAffiliateFunnel("affiliate_catalog_source_open")}
                       className="group flex min-h-24 min-w-0 flex-1 items-start gap-3 rounded-2xl bg-[var(--vx-surface)] p-3 text-sm font-bold text-[var(--vx-ink)] hover:bg-[var(--vx-surface)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] sm:flex-col sm:gap-2 sm:p-4"
                     >
-                      {showPackaging || productPhoto ? (
+                      {productPhoto ? (
                         <img
-                          src={showPackaging ? packaging : productPhoto}
-                          onError={() => {
-                            if (showPackaging) {
-                              setFailedPackaging((previous) =>
-                                previous.includes(slug) ? previous : [...previous, slug],
-                              );
-                            } else {
-                              setPhotoAttempts((previous) =>
-                                (previous[slug] ?? 0) === photoAttempt
-                                  ? { ...previous, [slug]: photoAttempt + 1 }
-                                  : previous,
-                              );
-                            }
-                          }}
+                          src={productPhoto}
+                          onError={() =>
+                            setPhotoAttempts((previous) =>
+                              (previous[slug] ?? 0) === photoAttempt
+                                ? { ...previous, [slug]: photoAttempt + 1 }
+                                : previous,
+                            )
+                          }
                           alt=""
                           width={480}
                           height={480}
@@ -738,7 +691,7 @@ export function AffiliateOfficialEvidenceLinks({
               >
                 <article className="flex min-w-0 items-center gap-3 rounded-2xl border border-[var(--vx-rule)] bg-[var(--vx-paper)] p-3 sm:p-4">
                   <img
-                    src="/images/sacolinhas/botox-vonix-480.webp"
+                    src="/images/products/botox-vonix-480.webp"
                     alt=""
                     width={480}
                     height={480}

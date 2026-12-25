@@ -11,7 +11,7 @@ const videos = productGalleryVideosFor(product.slug)!;
 describe("Fio de Luz: fotos e vídeos na mesma galeria", () => {
   it("mantém todas as fotos e inicia o vídeo somente depois do clique na miniatura", () => {
     const { container } = render(<ProductGallery images={product.images} name={product.name} videos={videos} />);
-    expect(screen.getByRole("img", { name: product.name })).toHaveAttribute("src", expect.stringContaining("progressiva-fio-de-luz.webp"));
+    expect(screen.getByRole("img", { name: product.name })).toHaveAttribute("src", "/images/products/progressiva-fio-de-luz-1-fundo-branco.webp");
     expect(screen.getAllByRole("button", { name: /^Ver imagem/ })).toHaveLength(product.images.length);
     expect(screen.getAllByRole("button", { name: /^Ver vídeo/ })).toHaveLength(videos.length);
     expect(container.querySelector("video")).toBeNull();
@@ -26,7 +26,7 @@ describe("Fio de Luz: fotos e vídeos na mesma galeria", () => {
     expect(video).not.toHaveAttribute("muted");
     fireEvent.click(screen.getByRole("button", { name: /^Ver imagem 1$/ }));
     expect(container.querySelector("video")).toBeNull();
-    expect(screen.getByRole("img", { name: product.name })).toHaveAttribute("src", expect.stringContaining("progressiva-fio-de-luz.webp"));
+    expect(screen.getByRole("img", { name: product.name })).toHaveAttribute("src", "/images/products/progressiva-fio-de-luz-1-fundo-branco.webp");
   });
 
   it("permite navegar das fotos para os vídeos no visualizador ampliado", () => {
@@ -51,22 +51,21 @@ describe("Fio de Luz: fotos e vídeos na mesma galeria", () => {
     expect(screen.queryByRole("button", { name: /^Ver vídeo/ })).not.toBeInTheDocument();
   });
 
-  it("exibe a foto branca do Botox e os vídeos dele", () => {
+  it("exibe a foto branca do Botox e o vídeo dele, com o nome do produto", () => {
     const botox = catalog.find((p) => p.slug === "botox-vonix")!;
     const ownVideos = productGalleryVideosFor(botox.slug)!;
     const { container } = render(<ProductGallery images={botox.images.slice(0, 1)} name={botox.name} videos={ownVideos} />);
     expect(screen.getAllByRole("button", { name: /^Ver imagem/ })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: /^Ver vídeo/ })).toHaveLength(ownVideos.length);
-    expect(screen.getByRole("img", { name: botox.name })).toHaveAttribute("src", expect.stringContaining("botox-vonix.webp"));
-    fireEvent.click(screen.getByRole("button", { name: /^Ver vídeo 2$/ }));
-    expect(container.querySelector("video")).toHaveAttribute("src", ownVideos[1]!.src);
+    expect(screen.getByRole("img", { name: botox.name })).toHaveAttribute("src", "/images/products/botox-vonix-1-fundo-branco.webp");
+    fireEvent.click(screen.getByRole("button", { name: /^Ver vídeo 1$/ }));
+    expect(container.querySelector("video")).toHaveAttribute("src", ownVideos[0]!.src);
+    expect(container.querySelector("video")).toHaveAccessibleName(`Vídeo do produto ${botox.name}`);
   });
 
-  it("inclui os oito vídeos específicos de Fio de Luz sem as duas cópias repetidas", () => {
-    expect(videos).toHaveLength(8);
-    expect(videos.map((video) => video.id)).not.toContain("fio-4");
-    expect(videos.map((video) => video.id)).not.toContain("ig-03");
-    expect(videos.map((video) => video.src)).toContain("/provas/ig-26.mp4");
-    expect(productGalleryVideosFor("kit-coco-nutri")).toBeUndefined();
+  it("mostra um vídeo só por produto e nenhum em quem não tem vídeo", () => {
+    expect(videos).toHaveLength(1);
+    expect(productGalleryVideosFor("kit-coco-nutri")).toHaveLength(1);
+    expect(productGalleryVideosFor("progressiva-diamond")).toBeUndefined();
   });
 });

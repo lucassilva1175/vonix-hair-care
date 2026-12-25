@@ -5,7 +5,6 @@ import { existsSync } from "node:fs";
 import { AffiliateCurrentCombos } from "@/components/affiliate-current-combos";
 import { isProOnly, vitrineCatalogo as vitrine } from "@/lib/store";
 import { thumb } from "@/lib/images";
-import packagingImages from "@/data/sacolinhas.json";
 import { matchesAffiliateSearch } from "@/lib/affiliate-catalog-search";
 const analytics = vi.hoisted(() => ({ track: vi.fn() }));
 vi.mock("@/lib/analytics", () => ({ track: analytics.track }));
@@ -129,7 +128,7 @@ describe("C161 current official combo catalog", () => {
     expect(analytics.track).not.toHaveBeenCalled();
   });
 
-  it("uses registered packaging photos only on demand, with original image fallback", () => {
+  it("shows the first product photo of every item and never offers the gift bag", () => {
     render(<AffiliateCurrentCombos />);
     fireEvent.click(screen.getByRole("button", { name: "Explorar novos combos" }));
     fireEvent.click(screen.getByRole("button", { name: /Produtos individuais/ }));
@@ -137,25 +136,16 @@ describe("C161 current official combo catalog", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Ver todos os " + individual.length + " produtos" }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Ver embalagens disponíveis" }));
+    expect(screen.queryByRole("button", { name: /embalagens/i })).toBeNull();
     const links = screen.getAllByRole("link");
-    let tested = false;
+    expect(links).toHaveLength(individual.length);
     for (const link of links) {
       const slug = link.getAttribute("href")!.split("/").pop()!;
-      const img = link.querySelector("img")!;
-      const image = (packagingImages as Record<string, string>)[slug];
-      // Sem sacolinha, vale a miniatura da 1ª foto do produto (a da Special Matizadora tem outro nome desde 16/12/2026).
-      const produto = vitrine.find((p) => p.slug === slug);
-      const original = produto ? thumb(produto.images[0]!) : "/images/products/" + slug + "-480.webp";
-      expect(img.getAttribute("src")).toBe(image && slug !== "kit-monovonix" ? image : original);
-      expect(existsSync("public" + img.getAttribute("src"))).toBe(true);
-      if (!tested && image && slug !== "kit-monovonix") {
-        fireEvent.error(img);
-        expect(img.getAttribute("src")).toBe(original);
-        tested = true;
-      }
+      const produto = vitrine.find((p) => p.slug === slug)!;
+      const foto = link.querySelector("img")!.getAttribute("src")!;
+      expect(foto).toBe(thumb(produto.images[0]!));
+      expect(existsSync("public" + foto)).toBe(true);
     }
-    expect(tested).toBe(true);
     expect(analytics.track).not.toHaveBeenCalled();
   });
   it("offers an alternative catalog mode for a matching query and a single reset", () => {

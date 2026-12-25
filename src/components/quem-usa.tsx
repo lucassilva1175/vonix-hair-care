@@ -6,6 +6,12 @@ import raw from "@/data/provas-em-video.json";
 import depoimentos from "@/data/reviews.json";
 import { WHATSAPP_NUMERO } from "@/lib/whatsapp-lead";
 
+/** Fotos de salão que saíram da galeria do combo (só 2 fotos por produto) e continuam nesta grade. */
+const FOTOS_DE_SALAO: Record<string, string[]> = {
+  "combo-fio-de-luz-shampoo-anti-residuo": [3, 4, 5, 6, 7, 8].map((n) => `/images/products/combo-fio-de-luz-shampoo-anti-residuo-${n}.jpg`),
+  "combo-botox-vonix-anti-residuo": [],
+};
+
 type Prova = { id: string; src: string; poster: string; slugs: string[] };
 type Item =
   | { tipo: "foto"; id: string; thumb: string; slug: string; nome: string; grupo?: string }
@@ -39,7 +45,7 @@ export function QuemUsa({ className = "" }: { className?: string }) {
       const destino = foraDaVitrine(p.slug) ? ([...incluidosNosCombos([p.slug])][0] ?? p.slug) : p.slug;
       // Se o produto de destino também saiu da vitrine (ex.: Botox Line com formol, 14/12/2026), a foto sai junto.
       if (foraDaVitrine(destino)) continue;
-      p.images.slice(1).forEach((img, i) => {
+      (FOTOS_DE_SALAO[p.slug] ?? p.images.slice(1)).forEach((img, i) => {
         fotos.push({ tipo: "foto", id: `${p.slug}-${i}`, thumb: img.replace(/\.jpg$/, "-480.webp"), slug: destino, nome: p.name, grupo: p.slug });
       });
     }

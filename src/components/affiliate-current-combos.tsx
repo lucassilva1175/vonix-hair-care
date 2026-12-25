@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import { isProOnly, vitrineCatalogo as vitrine } from "@/lib/store";
 import { thumb, webp } from "@/lib/images";
-import packagingImages from "@/data/sacolinhas.json";
 import { trackAffiliateFunnel } from "@/lib/affiliate-funnel";
 
 const featured = [
@@ -45,8 +44,6 @@ export function AffiliateCurrentCombos({
   const [category, setCategory] = useState("");
   const [savedOnly, setSavedOnly] = useState(false);
   const [usage, setUsage] = useState<"" | "professional" | "other">("");
-  const [packaging, setPackaging] = useState(false);
-  const [failedPackaging, setFailedPackaging] = useState<string[]>([]);
   const [photoAttempts, setPhotoAttempts] = useState<Record<string, number>>({});
   const [downloadFeedback, setDownloadFeedback] = useState("");
   const localSelection = useState<string[]>([]);
@@ -175,7 +172,6 @@ export function AffiliateCurrentCombos({
     setCategory("");
     setUsage("");
     setAll(false);
-    setPackaging(false);
   }
   useEffect(() => {
     const reveal = () => {
@@ -481,21 +477,6 @@ export function AffiliateCurrentCombos({
                   </select>
                 </label>
               </div>
-              {mode === "products" && (
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    aria-pressed={packaging}
-                    onClick={() => setPackaging((v) => !v)}
-                    className="min-h-[44px] rounded-full border border-[var(--vx-rule)] px-4 text-xs font-bold text-[var(--vx-ink)]"
-                  >
-                    {packaging ? "Ver fotos dos produtos" : "Ver embalagens disponíveis"}
-                  </button>
-                  <span className="text-xs text-[var(--vx-muted)]">
-                    Quando não houver embalagem cadastrada, mostramos a foto do produto.
-                  </span>
-                </div>
-              )}
               {(category || usage || savedOnly) && matches.length > 0 && (
                 <button
                   type="button"
@@ -514,14 +495,7 @@ export function AffiliateCurrentCombos({
                     ...new Set([thumb(p.images[0]!), webp(p.images[0]!), p.images[0]!]),
                   ];
                   const photoAttempt = photoAttempts[p.slug] ?? 0;
-                  const showPackaging =
-                    packaging &&
-                    p.slug !== "kit-monovonix" &&
-                    !failedPackaging.includes(p.slug) &&
-                    Boolean((packagingImages as Record<string, string>)[p.slug]);
-                  const photo = showPackaging
-                    ? (packagingImages as Record<string, string>)[p.slug]
-                    : photoSources[photoAttempt];
+                  const photo = photoSources[photoAttempt];
                   return (
                     <div key={p.slug} className="flex min-w-0 flex-col gap-1">
                       <a
@@ -534,18 +508,13 @@ export function AffiliateCurrentCombos({
                         {photo ? (
                           <img
                             src={photo}
-                            onError={() => {
-                              if (showPackaging)
-                                setFailedPackaging((prev) =>
-                                  prev.includes(p.slug) ? prev : [...prev, p.slug],
-                                );
-                              else
-                                setPhotoAttempts((prev) =>
-                                  (prev[p.slug] ?? 0) === photoAttempt
-                                    ? { ...prev, [p.slug]: photoAttempt + 1 }
-                                    : prev,
-                                );
-                            }}
+                            onError={() =>
+                              setPhotoAttempts((prev) =>
+                                (prev[p.slug] ?? 0) === photoAttempt
+                                  ? { ...prev, [p.slug]: photoAttempt + 1 }
+                                  : prev,
+                              )
+                            }
                             alt=""
                             width={480}
                             height={480}

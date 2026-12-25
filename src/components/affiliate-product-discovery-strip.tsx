@@ -12,7 +12,6 @@ const showcase = [
   {
     slug: "sos-reconstrutor-capilar",
     image: "/images/products/sos-reconstrutor-capilar-480.webp",
-    packagingImage: "/images/sacolinhas/sos-reconstrutor-capilar.webp",
     idea: "Explore o cuidado de reconstrução",
     alt: "Foto do produto SOS Reconstrutor Capilar no catálogo Vonix Hair",
     Icon: Images,
@@ -20,7 +19,6 @@ const showcase = [
   {
     slug: "kit-desmaia",
     image: "/images/products/kit-desmaia-480.webp",
-    packagingImage: "/images/sacolinhas/kit-desmaia.webp",
     idea: "Mostre uma rotina com shampoo e máscara",
     alt: "Foto oficial do Kit Desmaia no catálogo Vonix Hair",
     Icon: Film,
@@ -28,7 +26,6 @@ const showcase = [
   {
     slug: "finalizador-kera-plus",
     image: "/images/products/finalizador-kera-plus-480.webp",
-    packagingImage: "/images/sacolinhas/finalizador-kera-plus.webp",
     idea: "Mostre como você incluiria um finalizador na rotina",
     alt: "Foto oficial do Kera+ Finalizador no catálogo Vonix Hair",
     Icon: Images,
@@ -46,8 +43,6 @@ export function AffiliateProductDiscoveryStrip({
 }: { recruitmentOpen?: boolean; onSafePreview?: (() => void) | undefined } = {}) {
   const [catalogExpanded, setCatalogExpanded] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [packagingView, setPackagingView] = useState(false);
-  const [unavailablePackaging, setUnavailablePackaging] = useState<string[]>([]);
   const [photoAttempts, setPhotoAttempts] = useState<Record<string, number>>({});
   const listRef = useRef<HTMLUListElement>(null);
 
@@ -161,36 +156,6 @@ export function AffiliateProductDiscoveryStrip({
             <ArrowRight aria-hidden="true" className="size-4" />
           </button>
         </div>
-        <div
-          className={
-            "mt-3 flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--vx-rule)] bg-[var(--vx-surface)] px-3 py-2 sm:flex " +
-            (catalogExpanded ? "flex" : "hidden")
-          }
-        >
-          <div className="min-w-0">
-            <p className="text-xs font-bold text-[var(--vx-ink)]">Visual do catálogo</p>
-            <p className="text-xs leading-snug text-[var(--vx-muted)]">
-              Explore a foto do produto ou a apresentação da embalagem.
-            </p>
-          </div>
-          <button
-            type="button"
-            aria-pressed={packagingView}
-            aria-controls="affiliate-c132-products"
-            data-testid="affiliate-c149-packaging-toggle"
-            onClick={() => setPackagingView((value) => !value)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--vx-rule)] px-4 py-2 text-xs font-bold text-[var(--vx-ink)] focus-visible:outline-2 focus-visible:outline-offset-2"
-          >
-            <Images aria-hidden="true" className="size-4" />
-            {packagingView ? "Ver fotos dos produtos" : "Ver apresentação das embalagens"}
-          </button>
-        </div>
-        {packagingView && (
-          <p role="status" className="mt-2 text-xs leading-relaxed text-[var(--vx-muted)]">
-            Imagens de apresentação do catálogo oficial. Não representam brindes, kits de afiliadas
-            ou garantia de recebimento de produtos.
-          </p>
-        )}
         <ul
           id="affiliate-c132-products"
           ref={listRef}
@@ -202,15 +167,14 @@ export function AffiliateProductDiscoveryStrip({
             (catalogExpanded ? "flex" : "hidden")
           }
         >
-          {catalogCards.map(({ slug, product, image, packagingImage, idea, alt, Icon }) => {
-            const showPackaging = packagingView && !unavailablePackaging.includes(slug);
+          {catalogCards.map(({ slug, product, image, idea, alt, Icon }) => {
             const sources = [
               image,
               "/images/products/" + slug + ".webp",
               "/images/products/" + slug + ".jpg",
             ];
             const attempt = photoAttempts[slug] ?? 0;
-            const source = showPackaging ? packagingImage : sources[attempt];
+            const source = sources[attempt];
             return (
               <li
                 key={slug}
@@ -221,31 +185,19 @@ export function AffiliateProductDiscoveryStrip({
                   {source ? (
                     <img
                       src={source}
-                      alt={
-                        showPackaging
-                          ? "Imagem de apresentação da embalagem de " +
-                            product.name +
-                            " no catálogo Vonix Hair"
-                          : alt
+                      alt={alt}
+                      onError={() =>
+                        setPhotoAttempts((previous) =>
+                          (previous[slug] ?? 0) === attempt
+                            ? { ...previous, [slug]: attempt + 1 }
+                            : previous,
+                        )
                       }
-                      onError={() => {
-                        if (showPackaging) {
-                          setUnavailablePackaging((previous) =>
-                            previous.includes(slug) ? previous : [...previous, slug],
-                          );
-                        } else {
-                          setPhotoAttempts((previous) =>
-                            (previous[slug] ?? 0) === attempt
-                              ? { ...previous, [slug]: attempt + 1 }
-                              : previous,
-                          );
-                        }
-                      }}
                       width={480}
                       height={480}
                       loading="lazy"
                       decoding="async"
-                      className={"size-full object-contain " + (showPackaging ? "" : "p-1")}
+                      className="size-full object-contain p-1"
                     />
                   ) : (
                     <span

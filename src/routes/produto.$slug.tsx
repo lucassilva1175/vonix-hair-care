@@ -66,7 +66,7 @@ export const Route = createFileRoute("/produto/$slug")({
         scripts: [],
       };
     // Prévia no WhatsApp/Facebook e Google exigem endereço completo da imagem.
-    const images = p.images.map((src) => (src.startsWith("http") ? src : `${SITE_URL}${src}`));
+    const images = productGalleryImagesFor(p.images).map((src) => (src.startsWith("http") ? src : `${SITE_URL}${src}`));
     const url = `${SITE_URL}/produto/${p.slug}`;
     const description = `${p.short || p.name} Frete grátis acima de R$ 180. Vonix Hair.`;
     return {
@@ -435,7 +435,7 @@ function ProductPage() {
           / {anuncio ? p.name.replace(/ sem formol/i, "") : p.name}
         </nav>
         <div className={`grid lg:grid-cols-2 lg:gap-10 ${anuncio ? "gap-4" : "gap-10"}`}>
-          <ProductGallery noCelular={primeiraTela || undefined} key={p.slug} images={productGalleryImagesFor(p.slug, p.images)} name={p.name} {...(galleryVideos ? { videos: galleryVideos } : {})} />
+          <ProductGallery noCelular={primeiraTela || undefined} key={p.slug} images={productGalleryImagesFor(p.images)} name={p.name} {...(galleryVideos ? { videos: galleryVideos } : {})} />
           <div className="min-w-0">
             {!anuncio && (comboPct(p.slug) > 0 || !youshopCheckout) && <span className="inline-block rounded-md bg-emerald-600 px-3 py-1.5 text-body font-bold text-white">{comboPct(p.slug) > 0 ? `${comboPct(p.slug)}% OFF no combo` : "5% OFF"}</span>}
             <h1 className={`mt-3 font-display text-h1 ${soNoComputador}`}>{anuncio?.titulo ?? p.name}</h1>
@@ -475,7 +475,6 @@ function ProductPage() {
             </p>
             <ComboDestaque slug={p.slug} />
             {!anuncio && selo}
-            {galleryVideos && !anuncio && <p className="mt-2 text-small text-muted-foreground">Vários influenciadores estão usando este produto. Veja os vídeos na galeria.</p>}
             <ShippingCalc subtotal={sel.net} slug={p.slug} variant={v.label} qty={qty} />
             <div className="mt-3">
               <ShareButton

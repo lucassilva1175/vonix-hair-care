@@ -2,7 +2,7 @@ import { thumb, webp } from "@/lib/images";
 import { ChevronLeft, ChevronRight, Play, X, ZoomIn, ZoomOut } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 type GalleryCard = { id: string; title: string; lines: string[] };
-type GalleryVideo = { id: string; src: string; poster: string; own: boolean };
+type GalleryVideo = { id: string; src: string; poster: string };
 
 const ZOOM = 2.4;
 /** Altura máxima da foto no computador: tela menos topo, barra de comprar e aviso de privacidade. */
@@ -104,7 +104,7 @@ export function ProductGallery({ images, name, cards = [], videos = [], noCelula
             className={`${quadro} w-full object-contain ${pos ? "" : "transition-transform duration-200"}`}
           />
         ) : cur.kind === "video" ? (
-          <video key={cur.video.id} src={cur.video.src} poster={cur.video.poster} controls autoPlay={!open} playsInline preload="none" aria-label={cur.video.own ? `Vídeo de quem usa ${name}` : "Vídeo de quem usa a linha Vonix"} className={`${quadro} w-full bg-black object-contain`} />
+          <video key={cur.video.id} src={cur.video.src} poster={cur.video.poster} controls autoPlay={!open} playsInline preload="none" aria-label={`Vídeo do produto ${name}`} className={`${quadro} w-full bg-black object-contain`} />
         ) : (
           <div className={`aspect-square w-full ${ALTURA}`}><CardFace card={cur.card} photo={photo} /></div>
         )}
@@ -168,7 +168,7 @@ export function ProductGallery({ images, name, cards = [], videos = [], noCelula
                   className={big ? "h-auto cursor-zoom-out" : "max-h-full max-w-full cursor-zoom-in object-contain"}
                 />
               ) : cur.kind === "video" ? (
-                <video key={cur.video.id} src={cur.video.src} poster={cur.video.poster} controls autoPlay playsInline preload="none" aria-label={cur.video.own ? `Vídeo de quem usa ${name}` : "Vídeo de quem usa a linha Vonix"} className="max-h-full max-w-full object-contain" />
+                <video key={cur.video.id} src={cur.video.src} poster={cur.video.poster} controls autoPlay playsInline preload="none" aria-label={`Vídeo do produto ${name}`} className="max-h-full max-w-full object-contain" />
               ) : (
                 <div className="aspect-square w-full max-w-[min(92vw,80vh)] overflow-hidden rounded-2xl"><CardFace card={cur.card} photo={photo} /></div>
               )}

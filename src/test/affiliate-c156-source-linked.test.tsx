@@ -197,26 +197,8 @@ describe("C156 public source-linked media release", () => {
           .map((a) => a.getAttribute("href")),
       ).size,
     ).toBe(14);
-    const packaging = within(videos).getByTestId("affiliate-c159-packaging");
-    expect(packaging).toHaveAttribute("aria-pressed", "false");
-    fireEvent.click(packaging);
-    expect(packaging).toHaveAttribute("aria-pressed", "true");
-    expect(within(videos).getByRole("status")).toHaveTextContent("Não são kits de afiliadas");
-    const packaged = Array.from(videos.querySelectorAll("img"));
-    expect(packaged).toHaveLength(14);
-    expect(
-      packaged.filter((image) => image.getAttribute("src")?.startsWith("/images/sacolinhas/")),
-    ).toHaveLength(13);
-    expect(videos.querySelector('a[href="/produto/kit-monovonix"] img')).toHaveAttribute(
-      "src",
-      "/images/products/kit-monovonix-480.webp",
-    );
-    const first = packaged[0]!;
-    fireEvent.error(first);
-    expect(first).toHaveAttribute("src", "/images/products/kit-banana-e-mel-480.webp");
-    expect(packaged[1]).toHaveAttribute("src", "/images/sacolinhas/botox-vonix.webp");
-    fireEvent.click(packaging);
-    for (const image of packaged)
+    expect(within(videos).queryByTestId("affiliate-c159-packaging")).toBeNull();
+    for (const image of videos.querySelectorAll("img"))
       expect(image.getAttribute("src")).toMatch(/^\/images\/products\/[a-z0-9-]+-480\.webp$/);
     const returnLink = screen.getByTestId("affiliate-c159-catalog-return");
     expect(returnLink).toHaveAttribute("href", "#inscricao");
@@ -273,14 +255,6 @@ describe("C156 public source-linked media release", () => {
     expect(link.querySelector("img")).toBeNull();
     expect(link).toHaveTextContent("Ver demonstrações na loja");
     expect(other).toHaveAttribute("src", "/images/products/botox-vonix-480.webp");
-    const packaging = within(videos).getByTestId("affiliate-c159-packaging");
-    fireEvent.click(packaging);
-    expect(link.querySelector("img")).toHaveAttribute(
-      "src",
-      "/images/sacolinhas/kit-banana-e-mel.webp",
-    );
-    fireEvent.click(packaging);
-    expect(link.querySelector("img")).toBeNull();
     expect(server.submit).not.toHaveBeenCalled();
   });
   it("shows first-party product sales with direct sources, separate from affiliate earnings", async () => {
