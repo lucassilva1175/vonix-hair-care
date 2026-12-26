@@ -39,6 +39,7 @@ const { itensDaGaleriaAntiga, chaveLegada } = await vite.ssrLoadModule(
 );
 const { getProduct, foraDaVitrine } = await vite.ssrLoadModule("/src/lib/store.ts");
 const itens = itensDaGaleriaAntiga();
+const { COLUNAS, escreverCsv } = await vite.ssrLoadModule("/src/lib/resultados-csv.ts");
 
 const publico = (src) => join(RAIZ, "public", src);
 const linhas = [];
@@ -225,6 +226,23 @@ if (tem("--gravar")) {
     produtosParaConfirmar: enviar.reduce((s, e) => s + e.dados.produtos.length, 0),
   };
 }
+
+// Para quem não tem a chave do banco: envie os arquivos pelo painel e importe esta planilha (Importações).
+writeFileSync(
+  join(saida, "planilha-para-o-painel.csv"),
+  escreverCsv([
+    [...COLUNAS],
+    ...linhas.map((l) => {
+      const c = {
+        chave_externa: l.chave,
+        arquivo: l.checksum,
+        tipo: "outro",
+        produto_skus: l.sugeridos.filter((s) => getProduct(s)).join("|"),
+      };
+      return COLUNAS.map((k) => c[k] ?? "");
+    }),
+  ]),
+);
 
 const cab = [
   "ordem",

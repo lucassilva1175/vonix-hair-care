@@ -200,7 +200,7 @@ export function validarPlanilha(texto: string): { erro: string; linhas: LinhaLid
     const erros: string[] = [];
     const pend: string[] = [];
     const externa = v("chave_externa");
-    if (!/^[\w.:-]{1,80}$/.test(externa)) erros.push("chave_invalida");
+    if (!/^[\w.:-]{1,120}$/.test(externa)) erros.push("chave_invalida");
     else if (vistas.has(externa.toLowerCase())) erros.push("chave_repetida_na_planilha");
     vistas.add(externa.toLowerCase());
     const arquivo = v("arquivo");
@@ -316,7 +316,10 @@ export function montarPublicacoes(
       ? `erro:${l.linha}`
       : l.grupo
         ? `planilha:g:${l.grupo.toLowerCase()}`
-        : `planilha:${l.chave.toLowerCase()}`;
+        : // Chave da grade antiga fica como está: é por ela que o item retirado não volta se a galeria nova for desligada.
+          l.chave.startsWith("legado:")
+          ? l.chave
+          : `planilha:${l.chave.toLowerCase()}`;
     grupos.set(k, [...(grupos.get(k) ?? []), l]);
   }
   return [...grupos].map(([k, doGrupo]) => {

@@ -91,6 +91,19 @@ describe("planilha dos resultados", () => {
     ]);
   });
 
+  it("a chave da grade antiga é mantida, para a volta atrás reconhecer o item", () => {
+    const { linhas } = validarPlanilha(
+      planilha(
+        { chave_externa: "legado:video:ig-14", arquivo: "a.mp4" },
+        { chave_externa: "Foto-1", arquivo: "a.mp4" },
+      ),
+    );
+    expect(montarPublicacoes(linhas, [], new Map()).map((p) => p.chave)).toEqual([
+      "legado:video:ig-14",
+      "planilha:foto-1",
+    ]);
+  });
+
   it("cada linha errada diz o motivo; endereço da internet não é aceito", () => {
     const casos = [
       { chave_externa: "" },
