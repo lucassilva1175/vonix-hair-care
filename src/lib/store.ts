@@ -89,7 +89,8 @@ export const WHATSAPP =
 
 export const SITE_URL = "https://vonixhair.com";
 export const INSTAGRAM ="https://www.instagram.com/vonixhairoficial";
-export const FACEBOOK = "https://www.facebook.com/vonixhairoficial";
+/** Página oficial, confirmada pelo dono. */
+export const FACEBOOK = "https://www.facebook.com/profile.php?id=61572904202038";
 
 export const brl = (v: number) =>
   v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -287,7 +288,8 @@ export function useCart() {
       if (!p || !v) return null;
       const t = lineTotals(v.price, i.qty, i.offer, p.slug);
       const pct = t.gross > 0 ? Math.round((1 - t.net / t.gross) * 100) : 0;
-      return { ...i, product: p, price: v.price, gross: t.gross, net: t.net, units: t.units, total: t.net, pct, combo: t.combo };
+      // O nome do tamanho sai do catálogo: carrinho antigo com um nome que mudou ("300ml" virou "1L") travava o frete no servidor.
+      return { ...i, variant: v.label, product: p, price: v.price, gross: t.gross, net: t.net, units: t.units, total: t.net, pct, combo: t.combo };
     })
     .filter((x): x is NonNullable<typeof x> => !!x);
   const subtotal = cents(lines.reduce((s, l) => s + l.gross, 0)) / 100;

@@ -23,11 +23,7 @@ export const FAQ_LOJA: FaqItem[] = [
   },
   {
     q: "Quais são as formas de pagamento?",
-    a: "Pix ou cartão de crédito em até 3x sem juros. O Pix dá 5% OFF nos produtos sem outra oferta e nos combos, e não soma com cupom. No checkout da loja também há boleto bancário à vista, e o pedido é confirmado após a compensação. Os pagamentos são processados em ambiente seguro, pela Appmax.",
-  },
-  {
-    q: "Qual a diferença entre os botox?",
-    a: "Cada produto traz na descrição o que ele é. O Botox Line (tampa azul) é com formol. Leia a descrição e o rótulo antes de escolher.",
+    a: "Pix ou cartão de crédito em até 3x sem juros. O Pix dá 5% OFF nos produtos sem outra oferta e nos combos, e não soma com cupom. No checkout da loja também há boleto bancário à vista, e o pedido é confirmado após a compensação. Os pagamentos são processados em ambiente seguro, pela Appmax ou pela YouShop, conforme os produtos do carrinho.",
   },
   {
     q: "Em quanto tempo o meu pedido chega e como acompanho?",

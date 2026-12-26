@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import * as appmax from "./appmax.server";
+import { statusDesfeito, statusRecusado } from "./appmax-event";
 import { isValidCpf } from "./cpf";
 import { guardarEntrega } from "./entrega-conferida.server";
 import { env } from "./env.server";
@@ -17,7 +18,7 @@ import { MAX_INSTALLMENTS, checkoutTotals, getProduct, lineTotals, type Offer } 
 import { salvarPedidoSemTravar } from "./jornada.server";
 import { AVISO_TRAVA, conferirCartao } from "./trava-cartao.server";
 import { couponCheck, couponFreeShipping, couponPercent, findCoupon, isAffiliateCouponCode } from "./coupons";
-import { lastAffiliateLookupError, resolveAffiliateCoupon } from "./affiliate-coupon.server";
+import { resolveAffiliateCoupon } from "./affiliate-coupon.server";
 
 const itemSchema = z.object({
   slug: z.string().min(1).max(120),
@@ -50,7 +51,7 @@ export const lookupCoupon = createServerFn({ method: "POST" })
   .inputValidator(z.object({ code: z.string().min(1).max(40) }))
   .handler(async ({ data }) => {
     const c = await resolveCoupon(data.code);
-    return c ? { ok: true as const, code: c.code, label: c.label, percent: c.percent ?? 0 } : { ok: false as const, why: lastAffiliateLookupError };
+    return c ? { ok: true as const, code: c.code, label: c.label, percent: c.percent ?? 0 } : { ok: false as const };
   });
 
 async function shippingOptions(cep: string, lines: ReturnType<typeof buildLines>, couponCode?: string) {
@@ -130,6 +131,8 @@ export const createPayment = createServerFn({ method: "POST" })
     if (data.method === "boleto" && env("APPMAX_BOLETO_ENABLED", "true") === "false")
       return { ok: false as const, message: "Boleto indisponível no momento. Escolha cartão ou Pix." };
     if (!cepAtendido(data.address.cep)) return { ok: false as const, message: CEP_INVALIDO_MSG };
+    // Antes da trava e do cadastro: um cartão sem código não pode contar como tentativa nem criar pedido na Appmax.
+    if (data.method === "card" && !data.token) return { ok: false as const, message: "Não foi possível validar o cartão. Confira os dados e tente de novo." };
     try {
       const lines = buildLines(data.items);
       const option = (await shippingOptions(data.address.cep, lines, data.coupon)).find((o) => o.id === data.serviceId);
@@ -196,7 +199,11 @@ export const createPayment = createServerFn({ method: "POST" })
         products,
       });
       // Para a etiqueta: antes de pagar, porque o aviso "Pedido pago" pode chegar em seguida.
-      await guardarEntrega(orderId, { cpf: document, cep: data.address.cep, rua: data.address.rua, numero: data.address.numero });
+      await guardarEntrega(
+        orderId,
+        { cpf: document, cep: data.address.cep, rua: data.address.rua, numero: data.address.numero },
+        products.map((p) => ({ nome: p.name, quantidade: p.quantity })),
+      );
       const total = totals.net + option.price;
       // Venda pelo link de uma afiliada: o app de expedição registra como pendente; só conta comissão depois de paga.
       const ref = normalizeRef(data.ref);
@@ -241,12 +248,11 @@ export const createPayment = createServerFn({ method: "POST" })
         return { ok: true as const, method: "boleto" as const, orderId, total, boleto };
       }
 
-      if (!data.token) return { ok: false as const, message: "Não foi possível validar o cartão. Confira os dados e tente de novo." };
       try {
         await appmax.payWithCard({
           orderId,
           customerId,
-          token: data.token,
+          token: data.token ?? "",
           holderName: data.holderName || data.customer.nome,
           document,
           installments: data.installments ?? 1,
@@ -255,12 +261,22 @@ export const createPayment = createServerFn({ method: "POST" })
         await contato("cartao_recusado", motivoSeguro((e as Error).message));
         throw e;
       }
-      const order = await appmax.getOrder(orderId);
-      await contato(appmax.isPaid(order) ? "pago" : "cartao", appmax.isPaid(order) ? "" : `Situação na Appmax: ${order.data.order.status}`);
-      if (ref && appmax.isPaid(order)) await notifyAffiliateSale({ orderId, status: "pago" });
-      if (appmax.isPaid(order)) await salvar("pago");
-      if (appmax.isPaid(order)) await trava?.liberar();
-      return { ok: true as const, method: "card" as const, orderId, total, paid: appmax.isPaid(order), status: order.data.order.status };
+      // Daqui em diante a cobrança já foi aceita: nenhuma falha pode virar "não conseguimos processar", senão a cliente paga duas vezes.
+      let status = "";
+      let paid = false;
+      try {
+        const order = await appmax.getOrder(orderId);
+        status = order.data.order.status;
+        paid = appmax.isPaid(order);
+        await contato(paid ? "pago" : "cartao", paid ? "" : `Situação na Appmax: ${status}`);
+        if (ref && paid) await notifyAffiliateSale({ orderId, status: "pago" });
+        if (paid) await salvar("pago");
+        if (paid) await trava?.liberar();
+      } catch (e) {
+        console.error("[pagamento] cobrança aceita, situação não conferida", orderId, e);
+      }
+      // `analise`: nem pago nem recusado. A tela espera a confirmação e pede para não pagar de novo.
+      return { ok: true as const, method: "card" as const, orderId, total, paid, analise: !paid && !statusRecusado(status) && !statusDesfeito(status), status };
     } catch (e) {
       console.error("[pagamento]", e);
       return { ok: false as const, message: "Não conseguimos processar o pagamento. Confira os dados ou tente outra forma de pagamento." };

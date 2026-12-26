@@ -31,7 +31,7 @@ export function AffiliatePopup() {
     let timer: ReturnType<typeof setTimeout> | undefined;
     lookupCoupon({ data: { code: `${ref.toUpperCase()}10` } })
       .then((r) => {
-        if (alive && !r.ok) console.warn("[afiliada]", (r as { why?: string }).why);
+        if (alive && !r.ok) console.warn("[afiliada] cupom não encontrado");
         if (!alive || !r.ok) return;
         const name = /\(cupom da (.+)\)$/.exec(r.label)?.[1] ?? "";
         setInfo({ code: r.code, percent: r.percent, name });

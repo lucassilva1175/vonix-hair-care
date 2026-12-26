@@ -9,6 +9,7 @@ import { useCepAddress } from "@/hooks/use-cep-address";
 import { FREE_SHIPPING_MIN, isFreeShippingCep } from "@/lib/free-shipping-region";
 import { toItem, track } from "@/lib/analytics";
 import { isValidCpf } from "@/lib/cpf";
+import { statusDesfeito, statusRecusado } from "@/lib/appmax-event";
 import { boletoDueDateLabel, type BoletoPayment } from "@/lib/boleto";
 import { clearRef, getRef } from "@/lib/affiliate-ref";
 import { comOrigemGuardada, useCartYouShopCheckout } from "@/lib/youshop";
@@ -422,6 +423,8 @@ function Checkout() {
   const [paid, setPaid] = useState(false);
   const [copied, setCopied] = useState(false);
   const [cardDone, setCardDone] = useState<{ orderId: number; paid: boolean } | null>(null);
+  /** Cartão aceito e ainda sem resposta final: a tela espera e confere sozinha, para a cliente não pagar duas vezes. */
+  const [cardWait, setCardWait] = useState<{ orderId: number; total: number; demorou: boolean } | null>(null);
   const [cfg, setCfg] = useState<{
     externalId: string;
     sandbox: boolean;
@@ -666,7 +669,7 @@ function Checkout() {
     ...(f.uf ? { uf: f.uf.slice(0, 2) } : {}),
   });
   useEffect(() => {
-    if (pix || boleto || cardDone || !hasLines) return;
+    if (pix || boleto || cardDone || cardWait || !hasLines) return;
     if (f.nome.trim().length < 2 || f.whatsapp.replace(/\D/g, "").length < 10) return;
     const body = { ...leadPayload(), status: "preencheu" as const };
     const key = JSON.stringify(body);
@@ -676,7 +679,7 @@ function Checkout() {
       registerCartLead({ data: body }).catch(() => {});
     }, 4000);
     return () => clearTimeout(timer);
-  }, [f.nome, f.whatsapp, f.email, f.cidade, f.uf, chosen?.id, total, itemsKey, pix, boleto, cardDone, hasLines]);
+  }, [f.nome, f.whatsapp, f.email, f.cidade, f.uf, chosen?.id, total, itemsKey, pix, boleto, cardDone, cardWait, hasLines]);
 
   const finish = (orderId: number, value: number) => {
     track("purchase", {
@@ -705,6 +708,28 @@ function Checkout() {
     }, boleto ? 30000 : 5000);
     return () => clearInterval(timer);
   }, [pix, boleto, paid]);
+
+  useEffect(() => {
+    if (!cardWait) return;
+    const { orderId, total: valor } = cardWait;
+    const timer = setInterval(async () => {
+      const r = await getOrderStatus({ data: { orderId } }).catch(() => null);
+      if (!r?.ok) return;
+      if (r.paid) {
+        setCardWait(null);
+        setCardDone({ orderId, paid: true });
+        finishRef.current(orderId, valor);
+      } else if (statusRecusado(r.status) || statusDesfeito(r.status)) {
+        setCardWait(null);
+        setError("O pagamento não foi aprovado. Confira com seu banco ou tente outro cartão ou o Pix.");
+      }
+    }, 5000);
+    const demora = setTimeout(() => setCardWait((w) => (w ? { ...w, demorou: true } : w)), 60_000);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(demora);
+    };
+  }, [cardWait?.orderId]);
 
   const submitPayment = async (token?: string) => {
     if (!chosen) {
@@ -753,16 +778,23 @@ function Checkout() {
         setBoleto({ ...r.boleto, orderId: r.orderId, total: r.total });
         window.scrollTo({ top: 0 });
       } else {
+        if (r.analise) {
+          setCardWait({ orderId: r.orderId, total: r.total, demorou: false });
+          window.scrollTo({ top: 0 });
+          return;
+        }
         setCardDone({ orderId: r.orderId, paid: r.paid });
         if (r.paid) finish(r.orderId, r.total);
         else
           setError(
-            "Pagamento em análise ou não aprovado. Confira com seu banco ou tente outro cartão ou o Pix.",
+            "O pagamento não foi aprovado. Confira com seu banco ou tente outro cartão ou o Pix.",
           );
       }
     } catch {
       setError(
-        "Não conseguimos enviar seu pedido. Confira nome, e-mail, WhatsApp, CPF e endereço e tente de novo. Se continuar, fale com a gente no WhatsApp.",
+        token
+          ? "A conexão caiu durante o pagamento. Antes de tentar de novo, veja no aplicativo do banco se o cartão já foi cobrado. Se foi, não pague outra vez: fale com a gente no WhatsApp."
+          : "Não conseguimos enviar seu pedido. Confira nome, e-mail, WhatsApp, CPF e endereço e tente de novo. Se continuar, fale com a gente no WhatsApp.",
       );
     } finally {
       setBusy(false);
@@ -858,6 +890,30 @@ function Checkout() {
               return ok;
             }}
           />
+        </div>
+      </Shell>
+    );
+
+  if (cardWait)
+    return (
+      <Shell>
+        <div className="container-site max-w-xl py-16 text-center" role="status" data-testid="cartao-em-analise">
+          <h1 className="font-display text-h1">Estamos confirmando seu pagamento</h1>
+          <p className="mt-2 text-body text-muted-foreground">
+            Pedido nº {cardWait.orderId}. Não pague de novo: esta tela avisa sozinha quando o banco responder.
+          </p>
+          {cardWait.demorou && (
+            <div className="mt-6 space-y-3 text-body">
+              <p>
+                Está demorando mais que o normal. Você pode{" "}
+                <a href={WHATSAPP} target="_blank" rel="noreferrer" className="underline">falar com a gente no WhatsApp</a>{" "}
+                e passar o número do pedido.
+              </p>
+              <button type="button" onClick={() => setCardWait(null)} className="underline">
+                Voltar e escolher outra forma de pagamento
+              </button>
+            </div>
+          )}
         </div>
       </Shell>
     );

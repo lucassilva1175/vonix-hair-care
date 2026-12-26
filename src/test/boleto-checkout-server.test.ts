@@ -11,7 +11,7 @@ vi.mock("@tanstack/react-start", () => ({ createServerFn: () => ({
 }) }));
 vi.mock("@tanstack/react-start/server", () => ({ getRequestHeader: () => "127.0.0.1" }));
 vi.mock("@/lib/env.server", () => ({ env: (name: string, fallback = "") => name === "APPMAX_BOLETO_ENABLED" ? (mocks.disabled ? "false" : "true") : name.startsWith("APPMAX_CLIENT_") ? "test-only" : fallback }));
-vi.mock("@/lib/appmax.server", () => ({ createCustomer: mocks.customer, createOrder: mocks.order, payWithBoleto: mocks.boleto, payWithPix: mocks.pix, payWithCard: mocks.card, getOrder: mocks.status, isPaid: () => false }));
+vi.mock("@/lib/appmax.server", () => ({ createCustomer: mocks.customer, createOrder: mocks.order, payWithBoleto: mocks.boleto, payWithPix: mocks.pix, payWithCard: mocks.card, getOrder: mocks.status, isPaid: (o: { data: { order: { status: string } } }) => o?.data?.order?.status === "aprovado" }));
 vi.mock("@/lib/melhorenvio.server", () => ({ calculateShipping: async () => [{ id: 1, name: "PAC", company: "Correios", price: 0, days: 5 }], unitWeightKg: () => 1 }));
 vi.mock("@/lib/affiliate-notify.server", () => ({ notifyAffiliateSale: mocks.notify }));
 vi.mock("@/lib/affiliate-coupon.server", () => ({ resolveAffiliateCoupon: vi.fn(), lastAffiliateLookupError: null }));
@@ -28,6 +28,32 @@ beforeEach(() => {
   mocks.customer.mockResolvedValue(5); mocks.order.mockResolvedValue(42);
   mocks.boleto.mockResolvedValue({ pdfUrl: "https://api.appmax.com.br/boleto/42.pdf", digitableLine: "23793.38128 60000.000003 00000.000400 1 84340000034900", dueDate: "2026-11-24" });
   mocks.notify.mockResolvedValue(undefined);
+});
+describe("cartão aceito nunca vira convite para pagar de novo", () => {
+  const cartao = () => ({ ...request(), method: "card" as const, token: "tok", holderName: "PESSOA TESTE", installments: 1 });
+  const situacao = (status: string) => mocks.status.mockResolvedValue({ data: { order: { status } } });
+  it("a consulta falha depois da cobrança: em análise, com o número do pedido", async () => {
+    mocks.card.mockResolvedValue({}); mocks.status.mockRejectedValue(new Error("Appmax fora do ar"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await expect(createPayment({ data: cartao() })).resolves.toMatchObject({ ok: true, orderId: 42, paid: false, analise: true });
+    log.mockRestore();
+  });
+  it("pendente fica em análise; recusado e cancelado não; aprovado é pago", async () => {
+    mocks.card.mockResolvedValue({});
+    situacao("pendente");
+    await expect(createPayment({ data: cartao() })).resolves.toMatchObject({ paid: false, analise: true });
+    for (const s of ["recusado_por_risco", "cancelado"]) {
+      situacao(s);
+      await expect(createPayment({ data: cartao() })).resolves.toMatchObject({ paid: false, analise: false });
+    }
+    situacao("aprovado");
+    await expect(createPayment({ data: cartao() })).resolves.toMatchObject({ paid: true, analise: false });
+  });
+  it("sem o código do cartão não cria cliente nem pedido", async () => {
+    const { token: _, ...semToken } = cartao();
+    await expect(createPayment({ data: semToken })).resolves.toMatchObject({ ok: false });
+    expect(mocks.customer).not.toHaveBeenCalled(); expect(mocks.order).not.toHaveBeenCalled();
+  });
 });
 describe("pagamento de boleto no servidor", () => {
   it("usa preço do catálogo, sem desconto Pix, e mantém a venda pendente", async () => {

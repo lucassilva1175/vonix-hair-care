@@ -26,8 +26,8 @@ export const PROVAS: Record<string, Prova> = {
   },
   "progressiva-vonix-special-matizadora": {
     dor: "Loira que alisa e fica com reflexo amarelado volta reclamando, e você refaz de graça.",
-    solucao: "A Special Matizadora alinha e corrige o reflexo amarelado no mesmo passo, em sistema declarado sem formol. Menos um serviço para fazer, mais uma cliente fidelizada.",
-    pontos: ["Alinhamento e correção de reflexos amarelados em um só passo", "Sistema declarado sem formol", "Faça sempre o teste de mecha, o pigmento age rápido em cabelo claro", "Uso profissional, 1 litro"],
+    solucao: "A Special Matizadora alinha e corrige o reflexo amarelado no mesmo passo. Menos um serviço para fazer, mais uma cliente fidelizada.",
+    pontos: ["Alinhamento e correção de reflexos amarelados em um só passo", "Faça sempre o teste de mecha, o pigmento age rápido em cabelo claro", "Uso profissional, 1 litro"],
   },
   "botox-vonix": {
     dor: "Botox que pesa, que não controla o frizz ou que deixa cheiro forte afasta a cliente do serviço.",

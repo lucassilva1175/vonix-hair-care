@@ -378,7 +378,8 @@ function ProductPage() {
   const discounted = sel.net < sel.gross;
   const unitPrice = sel.net / sel.units;
   useEffect(() => {
-    track("view_item", { value: v.price, items: [toItem(p, v.label, v.price)] });
+    // O preço que a cliente vê e paga: no combo já vem com o desconto.
+    track("view_item", { value: unitPrice, items: [toItem(p, v.label, unitPrice)] });
   }, [p.slug]);
   const add = () => {
     cart.add(p.slug, v.label, qty);
@@ -401,7 +402,9 @@ function ProductPage() {
     </p>
   );
   const comprar = () => {
-    add();
+    // "Comprar agora" leva a quantidade escolhida na tela: clicar de novo não pode somar mais um sem a cliente ver.
+    if (cart.lines.some((l) => l.slug === p.slug && l.variant === v.label && !l.offer)) cart.setQty(p.slug, v.label, qty);
+    else add();
     void nav({ to: "/checkout" });
   };
   const primeiraTela = anuncio && !youshopCheckout && (
