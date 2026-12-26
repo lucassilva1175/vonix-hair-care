@@ -21,7 +21,7 @@ const paid = {
       ],
     },
   ],
-  customer: { email: "Cliente@Example.com ", telephone: "31991439228" },
+  customer: { email: "Cliente@Exemplo.com ", telephone: "31999990000" },
 };
 
 describe("Purchase da Meta pelo servidor", () => {
@@ -30,15 +30,15 @@ describe("Purchase da Meta pelo servidor", () => {
     expect(p?.eventId).toBe("purchase-132469895");
     expect(p?.customData).toMatchObject({ currency: "BRL", value: 15.8, num_items: 3 });
     expect(p?.customData["content_ids"]).toEqual(["VONIX-PERFUME-CAPILAR-VONIX", "VONIX-KIT-BANANA-E-MEL"]);
-    expect(p?.userData).toEqual({ email: "Cliente@Example.com", phone: "31991439228", externalId: "132469895" });
+    expect(p?.userData).toEqual({ email: "Cliente@Exemplo.com", phone: "31999990000", externalId: "132469895" });
   });
   it("ignora aviso sem número de pedido ou sem valor", () => {
     expect(purchaseFromPaidOrder({ ...paid, id: 0 })).toBeNull();
     expect(purchaseFromPaidOrder({ ...paid, total: 0 })).toBeNull();
   });
   it("telefone vai com o 55 do Brasil", () => {
-    expect(phoneForMeta("(31) 99143-9228")).toBe("5531991439228");
-    expect(phoneForMeta("5531991439228")).toBe("5531991439228");
+    expect(phoneForMeta("(31) 99999-0000")).toBe("5531999990000");
+    expect(phoneForMeta("5531999990000")).toBe("5531999990000");
     expect(phoneForMeta("123")).toBe("");
   });
 });
@@ -64,12 +64,12 @@ describe("API de Conversões: só o servidor cria venda", () => {
     const r = await sendMetaEvent({
       ...base,
       trusted: true,
-      userData: { email: "Cliente@Example.com ", phone: "31991439228", externalId: "1" },
+      userData: { email: "Cliente@Exemplo.com ", phone: "31999990000", externalId: "1" },
     });
     expect(r).toBe("sent");
     const body = String(fetchMock.mock.calls[0]?.[1]?.body);
     expect(body).not.toContain("example.com");
-    expect(body).not.toContain("31991439228");
+    expect(body).not.toContain("31999990000");
     const user = JSON.parse(body).data[0].user_data;
     expect(user.em[0]).toMatch(/^[0-9a-f]{64}$/);
     expect(user.ph[0]).toMatch(/^[0-9a-f]{64}$/);

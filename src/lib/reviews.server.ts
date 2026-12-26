@@ -15,7 +15,7 @@ async function rest<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers: { ...cabecalhosDoBanco(key), ...(init.headers as Record<string, string> | undefined) },
     signal: AbortSignal.timeout(8000),
   });
-  if (!r.ok) throw new Error(`supabase ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  if (!r.ok) throw new Error(`supabase ${r.status}`);
   return (r.status === 204 ? undefined : await r.json()) as T;
 }
 

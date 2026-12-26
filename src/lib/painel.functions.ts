@@ -1,10 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
-import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import * as bling from "./bling.server";
 import { env } from "./env.server";
-
-const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+import { igual } from "./jornada.server";
+import { senhaConfere } from "./trava-senha.server";
 
 /** Painel interno: pedidos de todos os canais (site, Shopee, TikTok Shop, Magalu) vindos do Bling. Protegido por PANEL_PASSWORD. */
 export const getPainel = createServerFn({ method: "POST" })
@@ -12,7 +11,8 @@ export const getPainel = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const secret = env("PANEL_PASSWORD");
     if (!secret) return { ok: false as const, reason: "Painel desligado: cadastre PANEL_PASSWORD nos Secrets do Lovable." };
-    if (!same(data.password, secret)) return { ok: false as const, reason: "Senha incorreta." };
+    const senha = await senhaConfere(() => igual(data.password, secret));
+    if (!senha.ok) return { ok: false as const, reason: senha.motivo };
     if (!(await bling.blingEnabled())) return { ok: false as const, reason: "Bling ainda não conectado: use o botão Conectar Bling na tela Integrações do painel." };
     try {
       return { ok: true as const, orders: await bling.listOrders(data.days) };
@@ -26,7 +26,7 @@ export const getPedido = createServerFn({ method: "POST" })
   .inputValidator(z.object({ password: z.string().max(200), id: z.number().int().positive() }))
   .handler(async ({ data }) => {
     const secret = env("PANEL_PASSWORD");
-    if (!secret || !same(data.password, secret) || !(await bling.blingEnabled())) return { ok: false as const };
+    if (!secret || !(await senhaConfere(() => igual(data.password, secret))).ok || !(await bling.blingEnabled())) return { ok: false as const };
     try {
       return { ok: true as const, pedido: await bling.getOrderDetail(data.id) };
     } catch (e) {

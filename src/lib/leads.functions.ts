@@ -29,7 +29,7 @@ const cartLeadSchema = z.object({
 /**
  * Carrinho abandonado: o checkout manda nome + WhatsApp assim que a pessoa os preenche (antes de gerar o Pix),
  * e de novo com status "comprou" quando o pagamento é aprovado, para a planilha separar quem converteu de quem não.
- * Destino: LEAD_WEBHOOK_URL (mesmo webhook do cadastro). Sem webhook, só aparece no log do servidor.
+ * Destino: LEAD_WEBHOOK_URL (mesmo webhook do cadastro). Sem webhook, o log só diz a situação: nome e WhatsApp nunca vão para ele.
  */
 export const registerCartLead = createServerFn({ method: "POST" })
   .inputValidator(cartLeadSchema)
@@ -39,7 +39,7 @@ export const registerCartLead = createServerFn({ method: "POST" })
     const lead = { origem: "carrinho", ...data, whatsapp: digits, em: new Date().toISOString() };
     const url = env("LEAD_WEBHOOK_URL");
     if (!url) {
-      console.info("[carrinho]", lead.nome, lead.whatsapp, lead.status);
+      console.info("[carrinho] sem destino configurado:", lead.status);
       return { ok: true as const, saved: false };
     }
     try {
@@ -52,7 +52,7 @@ export const registerCartLead = createServerFn({ method: "POST" })
       if (!r.ok) throw new Error(`webhook respondeu ${r.status}`);
       return { ok: true as const, saved: true };
     } catch (e) {
-      console.error("[carrinho] webhook falhou", e, lead.whatsapp);
+      console.error("[carrinho] webhook falhou", e);
       return { ok: true as const, saved: false };
     }
   });

@@ -40,16 +40,16 @@ const real = {
     customer: {
       id: 143483051,
       uf: "MG",
-      email: "cliente@example.com",
-      fullname: "Lucas Silva",
-      postcode: "33933644",
-      telephone: "31991439228",
+      email: "cliente@exemplo.com",
+      fullname: "Cliente Teste",
+      postcode: "30130010",
+      telephone: "31999990000",
       address_city: "Ribeirão das Neves",
       address_state: "MG",
-      address_street: "R. Francisca Antonia Gonçalves",
-      document_number: "12203373660",
+      address_street: "R. das Flores",
+      document_number: "52998224725",
       address_street_number: "83",
-      address_street_district: "Fluminense",
+      address_street_district: "Centro",
       address_street_complement: "b",
     },
     company_cnpj: "68272005000107",
@@ -110,12 +110,12 @@ describe("pedido pago", () => {
     const o = parsePaidOrder(real.data);
     expect(o?.id).toBe(132469895);
     expect(o?.customer).toMatchObject({
-      name: "Lucas Silva",
-      postcode: "33933644",
+      name: "Cliente Teste",
+      postcode: "30130010",
       state: "MG",
-      document: "12203373660",
+      document: "52998224725",
       number: "83",
-      district: "Fluminense",
+      district: "Centro",
     });
     expect(o?.units).toBe(1);
     expect(o?.productsTotal).toBe(1);
@@ -198,10 +198,10 @@ describe("envio no Melhor Envio", () => {
       country_id: "BR",
     });
     expect(b.to).toMatchObject({
-      name: "Lucas Silva",
-      document: "12203373660",
+      name: "Cliente Teste",
+      document: "52998224725",
       company_document: "",
-      postal_code: "33933644",
+      postal_code: "30130010",
       number: "83",
     });
     expect(b.products).toEqual([

@@ -18,7 +18,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { AvisoJornada } from "@/components/aviso-jornada";
 import { META_PIXEL_ID } from "@/lib/analytics";
-import { affiliateDocumentCheckScript, affiliateDocumentNeedsReload, affiliateTrackersAllowed, isAffiliateDocumentPath } from "@/lib/affiliate-document-privacy";
+import { affiliateDocumentCheckScript, affiliateDocumentNeedsReload, affiliateTrackersAllowed, isUntrackedPath } from "@/lib/affiliate-document-privacy";
 import { captureRef } from "@/lib/affiliate-ref";
 import { consentCheckScript, consentimento, JORNADA_EVENT } from "@/lib/jornada";
 import { markPaidVisit } from "@/lib/paid-visit";
@@ -208,7 +208,7 @@ function RootComponent() {
   useEffect(() => {
     if (previousPathname.current === pathname) return;
     previousPathname.current = pathname;
-    if (!crossingPrivacyBoundary && !isAffiliateDocumentPath(pathname) && window.location.origin === SITE_URL && consentimento() === "sim")
+    if (!crossingPrivacyBoundary && !isUntrackedPath(pathname) && window.location.origin === SITE_URL && consentimento() === "sim")
       window.fbq?.("track", "PageView");
   }, [pathname, crossingPrivacyBoundary]);
 

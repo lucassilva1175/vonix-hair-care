@@ -9,6 +9,7 @@ import { criarCracha, crachaVale } from "./painel-entrada.server";
 import { lerLigacoes } from "./painel-integracoes.server";
 import { lerRecuperacao } from "./recuperar.server";
 import { lerGastoTiktok, linkTiktok } from "./tiktok-ads.server";
+import { senhaConfere } from "./trava-senha.server";
 import { lerVendasLojas } from "./vendas-lojas.server";
 
 /** Tela /jornada. Mesma senha do painel (PANEL_PASSWORD). */
@@ -29,13 +30,10 @@ export const getJornada = createServerFn({ method: "POST" })
         ok: false as const,
         reason: "Tela desligada: cadastre PANEL_PASSWORD nos Secrets do Lovable.",
       };
-    if (!crachaVale(data.cracha) && !igual(data.password, secret)) {
-      await new Promise((r) => setTimeout(r, 800));
-      return {
-        ok: false as const,
-        entrar: true,
-        reason: data.password ? "Senha incorreta." : "Sua entrada venceu. Digite a senha de novo.",
-      };
+    if (!crachaVale(data.cracha)) {
+      if (!data.password) return { ok: false as const, entrar: true, reason: "Sua entrada venceu. Digite a senha de novo." };
+      const senha = await senhaConfere(() => igual(data.password, secret));
+      if (!senha.ok) return { ok: false as const, entrar: true, reason: senha.motivo };
     }
     if (!jornadaEnabled())
       return {

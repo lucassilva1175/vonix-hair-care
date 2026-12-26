@@ -5,6 +5,7 @@ import {
   affiliateDocumentPaths,
   affiliateTrackersAllowed,
   isAffiliateDocumentPath,
+  teamPanelPaths,
 } from "@/lib/affiliate-document-privacy";
 import { track } from "@/lib/analytics";
 import { Route } from "@/routes/__root";
@@ -52,6 +53,17 @@ describe("Affiliate document privacy isolation", () => {
     expect(affiliateTrackersAllowed([path], true)).toBe(false);
     expect(affiliateTrackersAllowed([path], null)).toBe(true);
     expect((await headScripts(path)).some((s) => trackerMarkers.test(s))).toBe(true);
+  });
+  it.each(teamPanelPaths)("keeps Clarity, Meta and Google out of the team panel %s", async (path) => {
+    const evaluate = new Function("location", "return " + affiliateDocumentCheckScript);
+    for (const pathname of [path, path + "/", path.toUpperCase()]) {
+      expect(evaluate({ pathname })).toBe(true);
+      expect(affiliateTrackersAllowed(["/", pathname], null)).toBe(false);
+      expect(affiliateDocumentNeedsReload(pathname, false)).toBe(true);
+      expect((await headScripts(pathname)).some((s) => trackerMarkers.test(s))).toBe(false);
+    }
+    // Não é página de afiliada: só os rastreadores mudam.
+    expect(isAffiliateDocumentPath(path)).toBe(false);
   });
   it("fails safely for malformed encodings and does not match external URL lookalikes", () => {
     expect(isAffiliateDocumentPath("/%ZZ")).toBe(false);

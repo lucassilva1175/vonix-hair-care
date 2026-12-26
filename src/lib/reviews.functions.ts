@@ -30,7 +30,7 @@ async function ipHash() {
  * - Com banco (SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY): passa pela conferência automática; se passar, aparece NA HORA;
  *   se levantar suspeita (link, telefone, palavrão, propaganda) fica pendente até o dono liberar.
  * - Limites: 3 avaliações por hora por rede e 1 por produto por dia, contra spam.
- * - Sem banco: vai para REVIEW_WEBHOOK_URL (ou LEAD_WEBHOOK_URL) para aprovação manual; sem nada, só aparece no log.
+ * - Sem banco: vai para REVIEW_WEBHOOK_URL (ou LEAD_WEBHOOK_URL) para aprovação manual; sem nada, o log só diz o produto e a nota (nunca nome, e-mail ou comentário).
  */
 export const submitReview = createServerFn({ method: "POST" })
   .inputValidator(reviewSchema)
@@ -58,14 +58,14 @@ export const submitReview = createServerFn({ method: "POST" })
     const review = { origem: "avaliacao-site", produto: data.slug, nome: data.nome, nota: data.nota, comentario: data.comentario, email: data.email ?? "", conferencia: veredito.status, em: new Date().toISOString() };
     const url = env("REVIEW_WEBHOOK_URL") || env("LEAD_WEBHOOK_URL");
     if (!url) {
-      console.info("[avaliacao]", JSON.stringify(review));
+      console.info("[avaliacao] sem destino configurado:", review.produto, review.nota, review.conferencia);
       return { ok: true as const, publicada: false, review: null };
     }
     try {
       const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(review), signal: AbortSignal.timeout(6000) });
       if (!r.ok) throw new Error(`webhook respondeu ${r.status}`);
     } catch (e) {
-      console.error("[avaliacao] webhook falhou", e, JSON.stringify(review));
+      console.error("[avaliacao] webhook falhou", e, review.produto);
     }
     return { ok: true as const, publicada: false, review: null };
   });
