@@ -47,7 +47,8 @@ export const TIPOS = [
 ] as const;
 export type Tipo = (typeof TIPOS)[number]["id"];
 
-export type Vinculo = "desconhecido" | "nenhum" | "afiliada" | "recebido" | "afiliada_recebido" | "pago";
+export type Vinculo =
+  "desconhecido" | "nenhum" | "afiliada" | "recebido" | "afiliada_recebido" | "pago";
 /** Rótulo comercial que aparece na capa e no detalhe. Quem não tem relação com a loja não recebe rótulo. */
 export const ROTULO: Record<Vinculo, string> = {
   desconhecido: "",
@@ -92,7 +93,12 @@ export type Detalhe = Cartao & {
   texturas: string[];
   arquivos: ArquivoPublico[];
 };
-export type Opcoes = { produtos: string[]; objetivos: string[]; texturas: string[]; origens: string[] };
+export type Opcoes = {
+  produtos: string[];
+  objetivos: string[];
+  texturas: string[];
+  origens: string[];
+};
 export type Pagina = { itens: Cartao[]; proximo: string | null; total: number | null };
 
 /** O que vai no endereço. Vários valores do mesmo filtro ficam separados por vírgula. */
@@ -126,7 +132,7 @@ const conhece = (l: readonly { id: string }[]) => (x: string) => l.some((o) => o
 export function lerFiltros(s: Record<string, unknown>): Filtros {
   const f: Filtros = {
     produto: validos(s["produto"], (x) => !!getProduct(x)),
-    formato: conhece(FORMATOS)(String(s["formato"])) ? (s["formato"] as Filtros["formato"]) : undefined,
+    formato: FORMATOS.find((x) => x.id === s["formato"])?.id as Filtros["formato"],
     objetivo: validos(s["objetivo"], conhece(OBJETIVOS)),
     textura: validos(s["textura"], conhece(TEXTURAS)),
     origem: validos(s["origem"], conhece(ORIGENS)),
@@ -136,29 +142,78 @@ export function lerFiltros(s: Record<string, unknown>): Filtros {
 }
 /** O que a galeria não conhece (campanha, indicação) fica no endereço como veio; filtro inválido sai. */
 export function lerEndereco(s: Record<string, unknown>): Endereco {
-  const { produto: _p, formato: _f, objetivo: _o, textura: _t, origem: _g, ordem: _d, ...resto } = s;
+  const {
+    produto: _p,
+    formato: _f,
+    objetivo: _o,
+    textura: _t,
+    origem: _g,
+    ordem: _d,
+    ...resto
+  } = s;
   return { ...resto, ...lerFiltros(s) } as Endereco;
 }
 /** Texto da busca: curto, sem símbolo. Nunca vai para medição de visita. */
-export const lerBusca = (v: unknown) => (typeof v === "string" ? v.replace(/[^\p{L}\p{N}\s.,&+-]/gu, " ").replace(/\s+/g, " ").trimStart().slice(0, 60) : "");
-export const palavrasDe = (busca: string) => [...new Set(semAcento(busca).split(/[^a-z0-9]+/).filter((w) => w.length > 1 || /\d/.test(w)))].slice(0, 8);
+export const lerBusca = (v: unknown) =>
+  typeof v === "string"
+    ? v
+        .replace(/[^\p{L}\p{N}\s.,&+-]/gu, " ")
+        .replace(/\s+/g, " ")
+        .trimStart()
+        .slice(0, 60)
+    : "";
+export const palavrasDe = (busca: string) =>
+  [
+    ...new Set(
+      semAcento(busca)
+        .split(/[^a-z0-9]+/)
+        .filter((w) => w.length > 1 || /\d/.test(w)),
+    ),
+  ].slice(0, 8);
 /** Produtos do catálogo que têm todas as palavras no nome ou na linha ("coco nutri", "botox vonix"). */
 export function produtosDaBusca(busca: string): string[] {
   const p = palavrasDe(busca);
   if (!p.length) return [];
-  return catalogo.filter((x) => { const t = semAcento(`${x.name} ${x.slug.replace(/-/g, " ")} ${x.categoryLabel}`).split(/[^a-z0-9]+/); return p.every((w) => t.some((y) => y.startsWith(w))); }).map((x) => x.slug);
+  return catalogo
+    .filter((x) => {
+      const t = semAcento(`${x.name} ${x.slug.replace(/-/g, " ")} ${x.categoryLabel}`).split(
+        /[^a-z0-9]+/,
+      );
+      return p.every((w) => t.some((y) => y.startsWith(w)));
+    })
+    .map((x) => x.slug);
 }
-export const chaveDaConsulta = (f: Filtros, busca: string) => JSON.stringify([f.produto, f.formato, f.objetivo, f.textura, f.origem, f.ordem, palavrasDe(busca).join(" ")]);
+export const chaveDaConsulta = (f: Filtros, busca: string) =>
+  JSON.stringify([
+    f.produto,
+    f.formato,
+    f.objetivo,
+    f.textura,
+    f.origem,
+    f.ordem,
+    palavrasDe(busca).join(" "),
+  ]);
 export const temFiltro = (f: Filtros) => CAMPOS.some(({ campo }) => f[campo]);
 
 export const nomeDe = (campo: CampoLista, id: string) =>
-  campo === "produto" ? (getProduct(id)?.name ?? "") : (({ objetivo: OBJETIVOS, textura: TEXTURAS, origem: ORIGENS }[campo] as readonly { id: string; nome: string }[]).find((o) => o.id === id)?.nome ?? "");
+  campo === "produto"
+    ? (getProduct(id)?.name ?? "")
+    : ((
+        { objetivo: OBJETIVOS, textura: TEXTURAS, origem: ORIGENS }[campo] as readonly {
+          id: string;
+          nome: string;
+        }[]
+      ).find((o) => o.id === id)?.nome ?? "");
 
 /** Endereço da mídia. Só o identificador público aparece; o servidor confere a autorização a cada pedido. */
-export const midia = (c: Pick<Cartao, "id" | "v">, versao: string, n = 0) => `/api/public/resultados/midia/${c.id}/${n}/${versao}?v=${c.v}`;
+export const midia = (c: Pick<Cartao, "id" | "v">, versao: string, n = 0) =>
+  `/api/public/resultados/midia/${c.id}/${n}/${versao}?v=${c.v}`;
 export const capa = (c: Cartao) => {
   const larguras = c.capas.length ? c.capas : [320];
-  return { src: midia(c, `capa-${larguras.find((l) => l >= 640) ?? larguras[larguras.length - 1]}`), srcSet: larguras.map((l) => `${midia(c, `capa-${l}`)} ${l}w`).join(", ") };
+  return {
+    src: midia(c, `capa-${larguras.find((l) => l >= 640) ?? larguras[larguras.length - 1]}`),
+    srcSet: larguras.map((l) => `${midia(c, `capa-${l}`)} ${l}w`).join(", "),
+  };
 };
 export const tempo = (ms: number) => {
   const s = Math.max(1, Math.round(ms / 1000));
@@ -166,14 +221,22 @@ export const tempo = (ms: number) => {
 };
 
 /** Produto que ainda existe no catálogo. Sem confirmação ou fora do catálogo, nada de link inventado. */
-export const produtosVisiveis = (c: Pick<Cartao, "produtos">) => c.produtos.flatMap((p) => { const x = getProduct(p.slug); return x ? [{ ...p, produto: x }] : []; });
+export const produtosVisiveis = (c: Pick<Cartao, "produtos">) =>
+  c.produtos.flatMap((p) => {
+    const x = getProduct(p.slug);
+    return x ? [{ ...p, produto: x }] : [];
+  });
 export function tituloDoCartao(c: Cartao) {
   const [primeiro, ...resto] = produtosVisiveis(c);
-  if (primeiro) return resto.length ? `${primeiro.produto.name} e mais ${resto.length}` : primeiro.produto.name;
+  if (primeiro)
+    return resto.length ? `${primeiro.produto.name} e mais ${resto.length}` : primeiro.produto.name;
   return TIPOS.find((t) => t.id === c.tipo)?.nome ?? "Comunidade Vonix";
 }
-export const nomeDoFormato = (c: Pick<Cartao, "formato" | "tipo">) => (c.tipo === "comparacao" ? "antes e depois" : c.formato === "video" ? "vídeo" : "foto");
+export const nomeDoFormato = (c: Pick<Cartao, "formato" | "tipo">) =>
+  c.tipo === "comparacao" ? "antes e depois" : c.formato === "video" ? "vídeo" : "foto";
 
-export const CONVITE = "Olá! Quero enviar uma foto ou um vídeo para a galeria da Vonix. O produto que usei foi…";
+export const CONVITE =
+  "Olá! Quero enviar uma foto ou um vídeo para a galeria da Vonix. O produto que usei foi…";
 export const linkEnvio = `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(CONVITE)}`;
-export const linkRetirada = (id: string) => `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(`Olá! Quero pedir a retirada da publicação ${id} da galeria Resultados reais.`)}`;
+export const linkRetirada = (id: string) =>
+  `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(`Olá! Quero pedir a retirada da publicação ${id} da galeria Resultados reais.`)}`;

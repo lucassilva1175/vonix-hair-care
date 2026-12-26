@@ -486,12 +486,23 @@ $$;
 -- Na volta à grade antiga, o que foi retirado, venceu ou perdeu a autorização continua fora.
 create or replace function public.resultados_legado_fora(p jsonb) returns jsonb
 language sql stable security definer set search_path = '' as $$
+  -- O mesmo arquivo podia estar em mais de um lugar da grade antiga: saem todos, inclusive quando a retirada foi feita em outra publicação do mesmo arquivo.
+  with antigas as (
+    select q.id, q.chave_origem, q.vinculo_antigo, q.situacao in ('rejeitado', 'arquivado') as fora
+    from public.resultados_publicacoes q where q.chave_origem like 'legado:%'
+  ), proibidas as (
+    select q.id from public.resultados_publicacoes q left join public.resultados_autorizacoes a on a.id = q.autorizacao_id
+    where q.situacao = 'retirado' or q.bloqueios <> '{}'::text[] or a.situacao = 'revogada' or a.validade < public.resultados_hoje()
+  ), saem as (
+    select g.* from antigas g where g.fora or g.id in (select id from proibidas)
+      or exists (select 1 from public.resultados_publicacao_arquivos x join public.resultados_publicacao_arquivos y on y.arquivo_id = x.arquivo_id
+        where x.publicacao_id = g.id and y.publicacao_id in (select id from proibidas))
+  )
   select coalesce(jsonb_agg(distinct c), '[]'::jsonb) from (
     select chave_origem c from public.resultados_retiradas where chave_origem like 'legado:%'
-    union all
-    select q.chave_origem from public.resultados_publicacoes q left join public.resultados_autorizacoes a on a.id = q.autorizacao_id
-    where q.chave_origem like 'legado:%' and (q.situacao in ('retirado', 'rejeitado', 'arquivado') or q.bloqueios <> '{}'::text[]
-      or a.situacao = 'revogada' or a.validade < public.resultados_hoje())
+    union all select chave_origem from saem
+    union all select o ->> 'chave' from saem s, jsonb_array_elements(case when jsonb_typeof(s.vinculo_antigo -> 'ocorrencias') = 'array' then s.vinculo_antigo -> 'ocorrencias' else '[]'::jsonb end) o
+    where o ->> 'chave' like 'legado:%'
   ) t
 $$;
 

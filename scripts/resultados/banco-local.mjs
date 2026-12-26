@@ -7,7 +7,14 @@
  * O PGlite não entra no package.json do site: instale numa pasta à parte (npm install @electric-sql/pglite).
  */
 import { createServer } from "node:http";
-import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import {
+  createReadStream,
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+} from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { pipeline } from "node:stream/promises";
@@ -18,8 +25,11 @@ export const CHAVE_LOCAL = "chave-de-teste-local";
 
 export async function abrirBanco(dir) {
   const base = process.env.PGLITE_DIR;
-  if (!base) throw new Error("Defina PGLITE_DIR com a pasta onde @electric-sql/pglite foi instalado.");
-  const { PGlite } = await import(pathToFileURL(join(base, "node_modules/@electric-sql/pglite/dist/index.js")).href);
+  if (!base)
+    throw new Error("Defina PGLITE_DIR com a pasta onde @electric-sql/pglite foi instalado.");
+  const { PGlite } = await import(
+    pathToFileURL(join(base, "node_modules/@electric-sql/pglite/dist/index.js")).href
+  );
   const db = new PGlite(dir);
   await db.exec(`do $$ begin
     if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
@@ -59,13 +69,19 @@ export async function servir({ dados, porta = 54390 }) {
   const falhar = { storage: false, rest: false };
   const servidor = createServer(async (req, res) => {
     const url = new URL(req.url, "http://local");
-    const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
-    const json = (s, v) => res.writeHead(s, { "content-type": "application/json", ...cors }).end(JSON.stringify(v));
+    const cors = {
+      "access-control-allow-origin": "*",
+      "access-control-allow-headers": "*",
+      "access-control-allow-methods": "*",
+    };
+    const json = (s, v) =>
+      res.writeHead(s, { "content-type": "application/json", ...cors }).end(JSON.stringify(v));
     try {
       if (req.method === "OPTIONS") return res.writeHead(204, cors).end();
       // Só para teste: derruba o banco ou os arquivos de propósito.
       if (url.pathname === "/_falhar") {
-        for (const k of Object.keys(falhar)) if (url.searchParams.has(k)) falhar[k] = url.searchParams.get(k) === "1";
+        for (const k of Object.keys(falhar))
+          if (url.searchParams.has(k)) falhar[k] = url.searchParams.get(k) === "1";
         return json(200, falhar);
       }
       const autorizado = req.headers.apikey === CHAVE_LOCAL;
@@ -85,7 +101,10 @@ export async function servir({ dados, porta = 54390 }) {
       if (envio) {
         if (falhar.storage) return json(503, { message: "fora do ar" });
         const nome = decodeURIComponent(envio[1]);
-        if (req.method === "POST") return autorizado ? json(200, { url: `/object/upload/sign/resultados/${nome}?token=envio-local` }) : json(401, {});
+        if (req.method === "POST")
+          return autorizado
+            ? json(200, { url: `/object/upload/sign/resultados/${nome}?token=envio-local` })
+            : json(401, {});
         if (url.searchParams.get("token") !== "envio-local") return json(400, { message: "token" });
         mkdirSync(dirname(dentro(nome)), { recursive: true });
         await pipeline(req, createWriteStream(dentro(nome)));
@@ -109,9 +128,15 @@ export async function servir({ dados, porta = 54390 }) {
         const de = faixa ? Number(faixa[1]) : 0;
         const ate = faixa && faixa[2] ? Math.min(Number(faixa[2]), total - 1) : total - 1;
         if (de >= total) return res.writeHead(416, { "content-range": `bytes */${total}` }).end();
-        res.writeHead(faixa ? 206 : 200, { "content-type": tipos.get(nome) || "application/octet-stream", "content-length": ate - de + 1, "accept-ranges": "bytes",
-          ...(faixa ? { "content-range": `bytes ${de}-${ate}/${total}` } : {}) });
-        return void pipeline(createReadStream(c, { start: de, end: ate }), res).catch(() => undefined);
+        res.writeHead(faixa ? 206 : 200, {
+          "content-type": tipos.get(nome) || "application/octet-stream",
+          "content-length": ate - de + 1,
+          "accept-ranges": "bytes",
+          ...(faixa ? { "content-range": `bytes ${de}-${ate}/${total}` } : {}),
+        });
+        return void pipeline(createReadStream(c, { start: de, end: ate }), res).catch(
+          () => undefined,
+        );
       }
       json(404, { message: "nada aqui" });
     } catch (e) {
@@ -119,7 +144,16 @@ export async function servir({ dados, porta = 54390 }) {
     }
   });
   await new Promise((ok) => servidor.listen(porta, "127.0.0.1", ok));
-  return { db, rpc, porta, fechar: async () => { servidor.closeAllConnections(); servidor.close(); await db.close(); } };
+  return {
+    db,
+    rpc,
+    porta,
+    fechar: async () => {
+      servidor.closeAllConnections();
+      servidor.close();
+      await db.close();
+    },
+  };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -128,5 +162,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (!dados) throw new Error("Diga a pasta dos dados: --dados <pasta fora do projeto>");
   const s = await servir({ dados: resolve(dados), porta: Number(arg("--porta", "54390")) });
   console.log(`Banco de teste em http://127.0.0.1:${s.porta} (dados em ${resolve(dados)})`);
-  for (const sinal of ["SIGINT", "SIGTERM"]) process.on(sinal, () => void s.fechar().then(() => process.exit(0)));
+  for (const sinal of ["SIGINT", "SIGTERM"])
+    process.on(sinal, () => void s.fechar().then(() => process.exit(0)));
 }

@@ -27,7 +27,10 @@ try {
     try {
       const original = join(daVez, "original");
       writeFileSync(original, await api.baixar(t.caminho));
-      const feito = await fazerCopias(original, t.formato, join(daVez, "copias")).catch((e) => { definitivo = true; throw e; });
+      const feito = await fazerCopias(original, t.formato, join(daVez, "copias")).catch((e) => {
+        definitivo = true;
+        throw e;
+      });
       const r = await publicarCopias(api, t.id, feito);
       if (!r.ok) throw new Error(r.erro ?? "O banco recusou o arquivo.");
       conta.prontos++;
@@ -36,11 +39,15 @@ try {
       const motivo = String(e.message).split("\n")[0].replaceAll(daVez, "").slice(0, 200);
       const r = await api.rpc("resultados_fila_falhou", { id: t.id, erro: motivo, definitivo });
       conta[r.estado === "falhou" ? "parados" : "deNovo"]++;
-      console.log(`${r.estado === "falhou" ? "Parado" : "Fica para outra tentativa"}: arquivo ${t.id}: ${motivo}`);
+      console.log(
+        `${r.estado === "falhou" ? "Parado" : "Fica para outra tentativa"}: arquivo ${t.id}: ${motivo}`,
+      );
     }
     await rm(daVez, { recursive: true });
   }
 } finally {
   await rm(pasta, { recursive: true });
 }
-console.log(`Terminou. Prontos: ${conta.prontos}. Para tentar de novo: ${conta.deNovo}. Parados: ${conta.parados}.`);
+console.log(
+  `Terminou. Prontos: ${conta.prontos}. Para tentar de novo: ${conta.deNovo}. Parados: ${conta.parados}.`,
+);
