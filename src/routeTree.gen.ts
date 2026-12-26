@@ -27,10 +27,12 @@ import { Route as JornadaRouteImport } from './routes/jornada'
 import { Route as LojaRouteImport } from './routes/loja'
 import { Route as MonteSeuComboRouteImport } from './routes/monte-seu-combo'
 import { Route as PainelRouteImport } from './routes/painel'
+import { Route as ResultadosRouteImport } from './routes/resultados'
 import { Route as SejaAfiliadaRouteImport } from './routes/seja-afiliada'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AdminAfiliadasRouteImport } from './routes/admin.afiliadas'
 import { Route as ProdutoSlugRouteImport } from './routes/produto.$slug'
+import { Route as ResultadosIdRouteImport } from './routes/resultados.$id'
 import { Route as ApiInternalAffiliateMailWorkerRouteImport } from './routes/api.internal.affiliate-mail-worker'
 import { Route as ApiPublicAppmaxWebhookRouteImport } from './routes/api.public.appmax-webhook'
 import { Route as ApiPublicCheckoutContatoRouteImport } from './routes/api.public.checkout-contato'
@@ -41,6 +43,7 @@ import { Route as ApiPublicVendidosRouteImport } from './routes/api.public.vendi
 import { Route as ApiPublicYoushopWebhookRouteImport } from './routes/api.public.youshop-webhook'
 import { Route as ApiPublicBlingCallbackRouteImport } from './routes/api.public.bling.callback'
 import { Route as ApiPublicTiktokAdsCallbackRouteImport } from './routes/api.public.tiktok-ads.callback'
+import { Route as ApiPublicResultadosMidiaSplatRouteImport } from './routes/api.public.resultados.midia.$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -132,6 +135,11 @@ const PainelRoute = PainelRouteImport.update({
   path: '/painel',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResultadosRoute = ResultadosRouteImport.update({
+  id: '/resultados',
+  path: '/resultados',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SejaAfiliadaRoute = SejaAfiliadaRouteImport.update({
   id: '/seja-afiliada',
   path: '/seja-afiliada',
@@ -151,6 +159,11 @@ const ProdutoSlugRoute = ProdutoSlugRouteImport.update({
   id: '/produto/$slug',
   path: '/produto/$slug',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ResultadosIdRoute = ResultadosIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ResultadosRoute,
 } as any)
 const ApiInternalAffiliateMailWorkerRoute =
   ApiInternalAffiliateMailWorkerRouteImport.update({
@@ -205,6 +218,12 @@ const ApiPublicTiktokAdsCallbackRoute =
     path: '/api/public/tiktok-ads/callback',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicResultadosMidiaSplatRoute =
+  ApiPublicResultadosMidiaSplatRouteImport.update({
+    id: '/api/public/resultados/midia/$',
+    path: '/api/public/resultados/midia/$',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -225,10 +244,12 @@ export interface FileRoutesByFullPath {
   '/loja': typeof LojaRoute
   '/monte-seu-combo': typeof MonteSeuComboRoute
   '/painel': typeof PainelRoute
+  '/resultados': typeof ResultadosRouteWithChildren
   '/seja-afiliada': typeof SejaAfiliadaRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/afiliadas': typeof AdminAfiliadasRoute
   '/produto/$slug': typeof ProdutoSlugRoute
+  '/resultados/$id': typeof ResultadosIdRoute
   '/api/internal/affiliate-mail-worker': typeof ApiInternalAffiliateMailWorkerRoute
   '/api/public/appmax-webhook': typeof ApiPublicAppmaxWebhookRoute
   '/api/public/checkout-contato': typeof ApiPublicCheckoutContatoRoute
@@ -239,6 +260,7 @@ export interface FileRoutesByFullPath {
   '/api/public/youshop-webhook': typeof ApiPublicYoushopWebhookRoute
   '/api/public/bling/callback': typeof ApiPublicBlingCallbackRoute
   '/api/public/tiktok-ads/callback': typeof ApiPublicTiktokAdsCallbackRoute
+  '/api/public/resultados/midia/$': typeof ApiPublicResultadosMidiaSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -259,10 +281,12 @@ export interface FileRoutesByTo {
   '/loja': typeof LojaRoute
   '/monte-seu-combo': typeof MonteSeuComboRoute
   '/painel': typeof PainelRoute
+  '/resultados': typeof ResultadosRouteWithChildren
   '/seja-afiliada': typeof SejaAfiliadaRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/afiliadas': typeof AdminAfiliadasRoute
   '/produto/$slug': typeof ProdutoSlugRoute
+  '/resultados/$id': typeof ResultadosIdRoute
   '/api/internal/affiliate-mail-worker': typeof ApiInternalAffiliateMailWorkerRoute
   '/api/public/appmax-webhook': typeof ApiPublicAppmaxWebhookRoute
   '/api/public/checkout-contato': typeof ApiPublicCheckoutContatoRoute
@@ -273,6 +297,7 @@ export interface FileRoutesByTo {
   '/api/public/youshop-webhook': typeof ApiPublicYoushopWebhookRoute
   '/api/public/bling/callback': typeof ApiPublicBlingCallbackRoute
   '/api/public/tiktok-ads/callback': typeof ApiPublicTiktokAdsCallbackRoute
+  '/api/public/resultados/midia/$': typeof ApiPublicResultadosMidiaSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -294,10 +319,12 @@ export interface FileRoutesById {
   '/loja': typeof LojaRoute
   '/monte-seu-combo': typeof MonteSeuComboRoute
   '/painel': typeof PainelRoute
+  '/resultados': typeof ResultadosRouteWithChildren
   '/seja-afiliada': typeof SejaAfiliadaRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/afiliadas': typeof AdminAfiliadasRoute
   '/produto/$slug': typeof ProdutoSlugRoute
+  '/resultados/$id': typeof ResultadosIdRoute
   '/api/internal/affiliate-mail-worker': typeof ApiInternalAffiliateMailWorkerRoute
   '/api/public/appmax-webhook': typeof ApiPublicAppmaxWebhookRoute
   '/api/public/checkout-contato': typeof ApiPublicCheckoutContatoRoute
@@ -308,6 +335,7 @@ export interface FileRoutesById {
   '/api/public/youshop-webhook': typeof ApiPublicYoushopWebhookRoute
   '/api/public/bling/callback': typeof ApiPublicBlingCallbackRoute
   '/api/public/tiktok-ads/callback': typeof ApiPublicTiktokAdsCallbackRoute
+  '/api/public/resultados/midia/$': typeof ApiPublicResultadosMidiaSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -330,10 +358,12 @@ export interface FileRouteTypes {
     | '/loja'
     | '/monte-seu-combo'
     | '/painel'
+    | '/resultados'
     | '/seja-afiliada'
     | '/sitemap.xml'
     | '/admin/afiliadas'
     | '/produto/$slug'
+    | '/resultados/$id'
     | '/api/internal/affiliate-mail-worker'
     | '/api/public/appmax-webhook'
     | '/api/public/checkout-contato'
@@ -344,6 +374,7 @@ export interface FileRouteTypes {
     | '/api/public/youshop-webhook'
     | '/api/public/bling/callback'
     | '/api/public/tiktok-ads/callback'
+    | '/api/public/resultados/midia/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -364,10 +395,12 @@ export interface FileRouteTypes {
     | '/loja'
     | '/monte-seu-combo'
     | '/painel'
+    | '/resultados'
     | '/seja-afiliada'
     | '/sitemap.xml'
     | '/admin/afiliadas'
     | '/produto/$slug'
+    | '/resultados/$id'
     | '/api/internal/affiliate-mail-worker'
     | '/api/public/appmax-webhook'
     | '/api/public/checkout-contato'
@@ -378,6 +411,7 @@ export interface FileRouteTypes {
     | '/api/public/youshop-webhook'
     | '/api/public/bling/callback'
     | '/api/public/tiktok-ads/callback'
+    | '/api/public/resultados/midia/$'
   id:
     | '__root__'
     | '/'
@@ -398,10 +432,12 @@ export interface FileRouteTypes {
     | '/loja'
     | '/monte-seu-combo'
     | '/painel'
+    | '/resultados'
     | '/seja-afiliada'
     | '/sitemap.xml'
     | '/admin/afiliadas'
     | '/produto/$slug'
+    | '/resultados/$id'
     | '/api/internal/affiliate-mail-worker'
     | '/api/public/appmax-webhook'
     | '/api/public/checkout-contato'
@@ -412,6 +448,7 @@ export interface FileRouteTypes {
     | '/api/public/youshop-webhook'
     | '/api/public/bling/callback'
     | '/api/public/tiktok-ads/callback'
+    | '/api/public/resultados/midia/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -433,6 +470,7 @@ export interface RootRouteChildren {
   LojaRoute: typeof LojaRoute
   MonteSeuComboRoute: typeof MonteSeuComboRoute
   PainelRoute: typeof PainelRoute
+  ResultadosRoute: typeof ResultadosRouteWithChildren
   SejaAfiliadaRoute: typeof SejaAfiliadaRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   AdminAfiliadasRoute: typeof AdminAfiliadasRoute
@@ -447,6 +485,7 @@ export interface RootRouteChildren {
   ApiPublicYoushopWebhookRoute: typeof ApiPublicYoushopWebhookRoute
   ApiPublicBlingCallbackRoute: typeof ApiPublicBlingCallbackRoute
   ApiPublicTiktokAdsCallbackRoute: typeof ApiPublicTiktokAdsCallbackRoute
+  ApiPublicResultadosMidiaSplatRoute: typeof ApiPublicResultadosMidiaSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -577,6 +616,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PainelRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/resultados': {
+      id: '/resultados'
+      path: '/resultados'
+      fullPath: '/resultados'
+      preLoaderRoute: typeof ResultadosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/seja-afiliada': {
       id: '/seja-afiliada'
       path: '/seja-afiliada'
@@ -604,6 +650,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/produto/$slug'
       preLoaderRoute: typeof ProdutoSlugRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/resultados/$id': {
+      id: '/resultados/$id'
+      path: '/$id'
+      fullPath: '/resultados/$id'
+      preLoaderRoute: typeof ResultadosIdRouteImport
+      parentRoute: typeof ResultadosRoute
     }
     '/api/internal/affiliate-mail-worker': {
       id: '/api/internal/affiliate-mail-worker'
@@ -675,8 +728,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTiktokAdsCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/resultados/midia/$': {
+      id: '/api/public/resultados/midia/$'
+      path: '/api/public/resultados/midia/$'
+      fullPath: '/api/public/resultados/midia/$'
+      preLoaderRoute: typeof ApiPublicResultadosMidiaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
+
+interface ResultadosRouteChildren {
+  ResultadosIdRoute: typeof ResultadosIdRoute
+}
+
+const ResultadosRouteChildren: ResultadosRouteChildren = {
+  ResultadosIdRoute: ResultadosIdRoute,
+}
+
+const ResultadosRouteWithChildren = ResultadosRoute._addFileChildren(
+  ResultadosRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -697,6 +769,7 @@ const rootRouteChildren: RootRouteChildren = {
   LojaRoute: LojaRoute,
   MonteSeuComboRoute: MonteSeuComboRoute,
   PainelRoute: PainelRoute,
+  ResultadosRoute: ResultadosRouteWithChildren,
   SejaAfiliadaRoute: SejaAfiliadaRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   AdminAfiliadasRoute: AdminAfiliadasRoute,
@@ -711,6 +784,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicYoushopWebhookRoute: ApiPublicYoushopWebhookRoute,
   ApiPublicBlingCallbackRoute: ApiPublicBlingCallbackRoute,
   ApiPublicTiktokAdsCallbackRoute: ApiPublicTiktokAdsCallbackRoute,
+  ApiPublicResultadosMidiaSplatRoute: ApiPublicResultadosMidiaSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -16,6 +16,7 @@ import { useVendidosDoSite } from "@/lib/use-vendidos";
 import { useVisitorSummary } from "@/lib/review-summary";
 import { PaymentLogos } from "@/components/payment-logos";
 import { toItem, track } from "@/lib/analytics";
+import { modoResultados } from "@/lib/resultados-modo";
 import {
   brl,
   discountPct,
@@ -501,6 +502,7 @@ function Footer() {
           <Link to="/favoritos">Favoritos</Link>
           <Link to="/$page" params={{ page: "contato" }}>Contato</Link>
           <h4 className="mb-1 mt-4 font-semibold">Comunidade Vonix</h4>
+          {modoResultados() === "ligado" && <Link to="/resultados">Resultados reais</Link>}
           <Link reloadDocument to="/seja-afiliada" className="font-semibold text-[#eed4b5] underline decoration-[#eed4b5]/50 underline-offset-4 hover:text-white">
             Programa de afiliadas
           </Link>

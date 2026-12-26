@@ -1,13 +1,19 @@
+import { lazy, Suspense } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { FaqSection } from "@/components/faq";
 import { FAQ_LOJA } from "@/lib/faq";
 import { ProvaSocial } from "@/components/prova-social";
-import { QuemUsa } from "@/components/quem-usa";
+import { ResultadosNoInicio } from "@/components/resultados/inicio";
 import { QuemJaUsou } from "@/components/quem-ja-usou";
 import { Grid, Shell } from "@/components/site";
 import { SITE_URL, bySales, forAudience, homeBestSellers, products, useAudience, vitrine } from "@/lib/store";
 import { HomeGiftBanner } from "@/components/home-gift-banner";
+import { resultadosDoInicio } from "@/lib/resultados.functions";
+import { modoResultados } from "@/lib/resultados-modo";
+
+/** Grade antiga: só é baixada quando a galeria "Resultados reais" está desligada. */
+const QuemUsa = lazy(() => import("@/components/quem-usa"));
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -22,8 +28,25 @@ export const Route = createFileRoute("/")({
     ],
     links: [{ rel: "canonical", href: SITE_URL }],
   }),
+  // Com a galeria desligada, nenhuma chamada nova sai daqui. Se ela falhar, a loja abre do mesmo jeito.
+  loader: () => (modoResultados() === "desligado" ? null : resultadosDoInicio().catch(() => null)),
   component: Home,
 });
+
+/** Entre as avaliações e as dúvidas: a seleção nova ou a grade antiga, nunca as duas. */
+function FotosEVideos() {
+  const inicio = Route.useLoaderData();
+  const modo = modoResultados();
+  if (modo === "ligado") return <ResultadosNoInicio itens={inicio?.modo === "ligado" ? inicio.itens : []} className="mt-12" />;
+  const fora = inicio?.modo === "revertido" ? inicio.fora : null;
+  // Voltou para a grade antiga: o que foi retirado continua fora. Sem saber o que é, nenhuma mídia aparece.
+  if (modo === "revertido" && !fora) return null;
+  return (
+    <Suspense fallback={null}>
+      <QuemUsa className="mt-12" fora={fora ?? []} />
+    </Suspense>
+  );
+}
 
 function Title({ a, b, to }: { a: string; b: string; to?: Record<string, string> }) {
   return (
@@ -145,7 +168,7 @@ function Home() {
           {provas.map((p) => <ProvaSocial key={p.slug} p={p} link />)}
         </div>
         <QuemJaUsou grupo="marca" className="mt-12" />
-        <QuemUsa className="mt-12" />
+        <FotosEVideos />
       </section>
 
       <FaqSection items={FAQ_LOJA} />

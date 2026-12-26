@@ -10,7 +10,7 @@ export const affiliateDocumentPaths = [
 ] as const;
 
 /** Telas da equipe com dados de clientes: Clarity (que grava a tela), Meta e Google também não entram nelas. */
-export const teamPanelPaths = ["/painel", "/jornada"] as const;
+export const teamPanelPaths = ["/painel", "/jornada", "/admin/resultados"] as const;
 const untrackedPaths = [...affiliateDocumentPaths, ...teamPanelPaths] as const;
 
 function normalizeAffiliatePath(pathname: string): string | null {

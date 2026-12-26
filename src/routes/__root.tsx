@@ -22,11 +22,14 @@ import { affiliateDocumentCheckScript, affiliateDocumentNeedsReload, affiliateTr
 import { captureRef } from "@/lib/affiliate-ref";
 import { consentCheckScript, consentimento, JORNADA_EVENT } from "@/lib/jornada";
 import { markPaidVisit } from "@/lib/paid-visit";
+import { modoResultados } from "@/lib/resultados-modo";
 import { FACEBOOK, INSTAGRAM, SITE_URL } from "@/lib/store";
 
 // IDs lidos do site publicado; confirmar o ID do Clarity em Configurações > Visão geral do projeto.
 const GA_ID = "G-J8TYLB425K";
 const CLARITY_ID = "zaq09ea2zy"; // projeto "Vonix hair" na conta Clarity da loja
+
+const tirarBuscaDoEndereco = `(function(){try{var u=new URL(location.href);if(!u.searchParams.has('busca'))return;window.__vonixBusca=u.searchParams.get('busca');u.searchParams.delete('busca');history.replaceState(history.state,'',u)}catch(e){}})()`;
 
 function NotFoundComponent() {
   return (
@@ -142,6 +145,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           ],
         }),
       },
+      // Link recebido com texto de busca: sai do endereço antes de qualquer medição olhar para ele.
+      ...(matches.some((match) => String(match.routeId) === "/resultados") ? [{ children: tirarBuscaDoEndereco }] : []),
       ...(affiliateTrackersAllowed(matches.map(match => match.pathname)) ? [
       {
         children: `if(!${affiliateDocumentCheckScript}){window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};gtag('js',new Date());gtag('config','${GA_ID}');}`,
@@ -179,8 +184,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const resultados = modoResultados();
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" {...(resultados === "desligado" ? {} : { "data-resultados": resultados })}>
       <head>
         <HeadContent />
       </head>

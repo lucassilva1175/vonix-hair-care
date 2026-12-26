@@ -6,6 +6,7 @@ import { ProductGallery } from "@/components/product-gallery";
 import { thumb, webp } from "@/lib/images";
 import { ProductDetails } from "@/components/product-details";
 import { ProductReviews, ReviewStrip, reviewsFor } from "@/components/reviews";
+import { ResultadosDoProduto } from "@/components/resultados/do-produto";
 import { ProvaSocial } from "@/components/prova-social";
 import { QuemJaUsou } from "@/components/quem-ja-usou";
 import { provaDe } from "@/lib/prova-social";
@@ -664,6 +665,7 @@ function ProductPage() {
         )}
         <FaqSection items={FAQ_LOJA} nested testId="product-faq" />
         <ProductReviews slug={p.slug} />
+        <ResultadosDoProduto slug={p.slug} nome={p.name} />
         <section className="mt-16" data-testid="product-qa" aria-label="Perguntas e respostas">
           <h2 className="mb-3">Perguntas &amp; respostas</h2>
           <p className="mb-4 text-body text-muted-foreground">Ficou com alguma dúvida sobre este produto? Pergunte para a nossa equipe.</p>
