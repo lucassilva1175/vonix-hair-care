@@ -93,6 +93,15 @@ describe("Comprar leva só o produto da tela", () => {
     act(() => l.current.carrinho.add("defrizante", "300ml", 1, "comp5"));
     act(() => l.current.carrinho.comprarSo("defrizante", "300ml", 1));
     expect(l.current.guardado.itens).toEqual([]);
+    // Nem quando ele já estava guardado de um "Comprar" anterior.
+    act(() => {
+      l.current.carrinho.clear();
+      l.current.carrinho.add("defrizante", "300ml", 1, "comp5");
+      l.current.carrinho.add("serum-argan", getProduct("serum-argan")!.variants[0]!.label, 1, "comp5");
+      l.current.carrinho.comprarSo("botox-vonix", "1kg", 1);
+      l.current.carrinho.comprarSo("defrizante", "300ml", 1);
+    });
+    expect(itens(l.current.guardado.itens).sort()).toEqual(["1x botox-vonix", "1x serum-argan"]);
   });
 
   it("item tirado do carrinho não volta pelo quadro dos guardados", () => {

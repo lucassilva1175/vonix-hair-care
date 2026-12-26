@@ -349,7 +349,8 @@ export function useCart() {
     comprarSo: (slug: string, variant: string, qty: number) => {
       const novo: CartItem = { slug, variant, qty: Math.min(99, qty) };
       const resto = ficaDeFora(cartStore.get(), novo);
-      if (resto.length) guardadoStore.set((g) => juntarSemSomar(g, resto));
+      // O que está sendo comprado agora também sai dos guardados, senão "Colocar de volta" traria em dobro.
+      if (resto.length || guardadoStore.get().length) guardadoStore.set((g) => ficaDeFora(juntarSemSomar(g, resto), novo));
       cartStore.set(() => [novo]);
     },
     /** Compra paga: tira o que foi pago (por padrão, o carrinho todo) daqui e dos guardados. */

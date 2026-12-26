@@ -395,6 +395,9 @@ const esperaGuardada = (): Espera | null => {
   }
 };
 
+const textoDosItens = (l: { slug: string; variant: string; qty: number }[]) =>
+  l.map((i) => `${i.qty}x ${i.slug}${i.variant ? ` (${i.variant})` : ""}`).join(", ").slice(0, 400);
+
 function Checkout() {
   const navigate = useNavigate();
   const [lateral, setLateral] = useState(false);
@@ -720,7 +723,7 @@ function Checkout() {
     nome: f.nome.trim(),
     whatsapp: f.whatsapp,
     ...(f.email.includes("@") ? { email: f.email.trim() } : {}),
-    itens: c.lines.map((l) => `${l.qty}x ${l.slug}${l.variant ? ` (${l.variant})` : ""}`).join(", ").slice(0, 400),
+    itens: textoDosItens(c.lines),
     total: Math.round(total * 100) / 100,
     ...(chosen ? { frete: `${chosen.company} ${chosen.name} R$ ${chosen.price.toFixed(2)}`.slice(0, 120) } : {}),
     ...(f.cidade ? { cidade: f.cidade.slice(0, 80) } : {}),
@@ -751,7 +754,7 @@ function Checkout() {
       shipping,
       items: (pagos ? linhasDoCarrinho(pagos) : c.lines).map((l) => toItem(l.product, l.variant, l.net / l.units, l.units)),
     });
-    if (f.nome.trim().length >= 2) registerCartLead({ data: { ...leadPayload(), status: "comprou" } }).catch(() => {});
+    if (f.nome.trim().length >= 2) registerCartLead({ data: { ...leadPayload(), ...(pagos ? { itens: textoDosItens(pagos) } : {}), status: "comprou" } }).catch(() => {});
     c.clear(pagos);
     clearRef(); // o link da afiliada vale para uma compra só: depois de paga, as próximas são vendas normais
   };
@@ -872,7 +875,7 @@ function Checkout() {
           return;
         }
         setCardDone({ orderId: r.orderId, paid: r.paid });
-        if (r.paid) finish(r.orderId, r.total);
+        if (r.paid) finish(r.orderId, r.total, items);
         else
           setError(
             "O pagamento não foi aprovado. Confira com seu banco ou tente outro cartão ou o Pix.",

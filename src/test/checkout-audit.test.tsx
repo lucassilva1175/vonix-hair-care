@@ -917,6 +917,16 @@ describe("cartão em análise", () => {
     expect(localStorage.getItem("vonix-cartao-em-analise")).toBeNull();
   });
 
+  it("espera guardada sem a lista de itens: quando é paga, limpa o carrinho todo, como antes", async () => {
+    const intervalo = vi.spyOn(globalThis, "setInterval");
+    guardada({ orderId: 77 });
+    render(<Checkout />);
+    await screen.findByTestId("cartao-em-analise");
+    mocks.status.mockResolvedValue({ ok: true, paid: true, status: "aprovado" });
+    await act(async () => { await relogio(intervalo, 5000)(); });
+    expect(mocks.cart.clear).toHaveBeenCalledWith(undefined);
+  });
+
   it("duas respostas de pago registram uma compra só", async () => {
     const intervalo = vi.spyOn(globalThis, "setInterval");
     render(<Checkout />);
