@@ -57,8 +57,6 @@ const additionalVideoProducts = [
     slug: "botox-vonix-matizador",
     idea: "Apresente a versão matizadora e oriente a leitura do rótulo.",
   },
-  { slug: "botox-line", idea: "Explore a embalagem e a página de informações." },
-  { slug: "botox-line-matizador", idea: "Mostre as apresentações disponíveis no catálogo." },
   {
     slug: "mascara-efeito-teia-desmaia-cabelo",
     idea: "Crie um roteiro de apresentação da máscara.",

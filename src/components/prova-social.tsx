@@ -10,7 +10,7 @@ export function ProvaSocial({ p, compact = false, link = false, semRotulos = fal
   useVendidosDoSite();
   const v = provaDe(p);
   return (
-    <article className="flex h-full flex-col rounded-2xl border border-border bg-white p-4 md:p-5" data-testid="prova-social" aria-label={`Aprovado pelas donas de salão: ${p.name}`}>
+    <article className="flex h-full flex-col rounded-2xl border border-border bg-white p-4 md:p-5" data-testid="prova-social" aria-label={`O que resolve no salão: ${p.name}`}>
       <div className="flex items-center gap-3">
         <img src={thumb(p.images[0]!)} alt="" width={72} height={72} loading="lazy" className="h-[72px] w-[72px] shrink-0 rounded-xl bg-white object-contain" />
         <div className="min-w-0">

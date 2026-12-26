@@ -15,6 +15,9 @@ function parse(desc: string) {
 }
 
 /** Only facts we can derive from the catalog itself; nothing invented (no hair type, no "cruelty free"). */
+/** Kit e combo escrevem o mesmo bloco com títulos diferentes. */
+const oQueVem = (sections: Record<string, string>) => sections["O QUE VEM NO KIT"] ?? sections["O QUE VEM NO COMBO"];
+
 function specs(p: Product) {
   const text = `${p.name} ${p.description}`;
   const needs = Object.entries(NEEDS).filter(([, re]) => re.test(text)).map(([k]) => k).slice(0, 3);
@@ -23,7 +26,7 @@ function specs(p: Product) {
   const salao = !!USAGE["salao"]?.(p);
   const uso = isProOnly(p.slug) ? "Profissional (salão)" : casa && salao ? "Casa e salão" : salao ? "Profissional (salão)" : "Cuidado em casa";
   const sizes = [...new Set(p.variants.map((v) => v.label.replace(/^[^\d]*/, "").replace(/\s+/g, "")).filter(Boolean))].join(" · ");
-  const items = (parse(p.description).sections["O QUE VEM NO KIT"] ?? "").split("\n").filter((l) => l.trim().startsWith("**")).length;
+  const items = (oQueVem(parse(p.description).sections) ?? "").split("\n").filter((l) => l.trim().startsWith("**")).length;
   const rows: [string, string][] = [
     ["Categorias", `Cabelos › ${p.categoryLabel}`],
     ["Este kit contém", items ? `${items} produtos` : ""],
@@ -54,7 +57,7 @@ export function ProductDetails({ p }: { p: Product }) {
   const blocks = intro.split(/\n{2,}/);
   const details = blocks.length > 1 && blocks[0]!.trim() === p.short.trim() ? blocks.slice(1).join("\n\n") : intro;
   const action = sections["AÇÃO / RESULTADO"];
-  const contains = sections["O QUE VEM NO KIT"] ?? sections["O QUE VEM NO KIT"];
+  const contains = oQueVem(sections);
   const sizes = p.variants.map((v) => v.label.replace(/^[^\d]*/, "").replace(/\s+/g, "")).filter(Boolean).join(" · ");
   return (
     <section className="mx-auto mt-16 max-w-3xl" aria-label="Informações do produto">

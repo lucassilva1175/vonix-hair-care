@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Shell } from "@/components/site";
 import { thumb } from "@/lib/images";
 import { brl, checkoutTotals, lineTotals, useCart, vitrine, type Product } from "@/lib/store";
+import { semAcento } from "@/lib/sem-acento";
 
 export const Route = createFileRoute("/monte-seu-combo")({
   head: () => ({
@@ -16,7 +17,6 @@ export const Route = createFileRoute("/monte-seu-combo")({
   component: MonteSeuCombo,
 });
 
-const norm = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
 function MonteSeuCombo() {
   const cart = useCart();
@@ -29,7 +29,7 @@ function MonteSeuCombo() {
   /** Só produtos soltos: os combos prontos ficam na loja. */
   const solos = useMemo(() => vitrine.filter((p) => !p.slug.startsWith("combo-") && p.category !== "kits"), []);
   const categorias = useMemo(() => Array.from(new Map(solos.map((p) => [p.category, p.categoryLabel]))), [solos]);
-  const lista = solos.filter((p) => (cat === "todos" || p.category === cat) && (!busca || norm(p.name).includes(norm(busca))));
+  const lista = solos.filter((p) => (cat === "todos" || p.category === cat) && (!busca || semAcento(p.name).includes(semAcento(busca))));
 
   const escolhidos = solos.filter((p) => (qtd[p.slug] ?? 0) > 0);
   const unidades = escolhidos.reduce((s, p) => s + (qtd[p.slug] ?? 0), 0);
@@ -115,7 +115,7 @@ function MonteSeuCombo() {
         <div className="container-site flex items-center justify-between gap-3 py-3 pr-[84px] md:pr-0">
           <div>
             <b className="money block text-name">{unidades ? brl(totalPix) : "R$ 0,00"}{unidades ? <span className="text-small font-normal"> no Pix</span> : null}</b>
-            <span className="text-small text-muted-foreground">{unidades ? `Ou ${brl(total)} no cartão · ${unidades} ${unidades === 1 ? "produto" : "produtos"}${comboMontado ? " · combo com desconto" : " · escolha mais 1 para ganhar o desconto"}` : "Escolha os produtos"}</span>
+            <span className="text-small text-muted-foreground">{unidades ? `Ou ${brl(total)} no cartão · ${unidades} ${unidades === 1 ? "produto" : "produtos"}${linhas.some((l) => l.offer) ? " · combo com desconto" : " · escolha mais 1 para ganhar o desconto"}` : "Escolha os produtos"}</span>
           </div>
           <button
             type="button"

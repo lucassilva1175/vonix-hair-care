@@ -38,7 +38,7 @@ export async function resolveAffiliateCoupon(code: string, now = Date.now()): Pr
     const first = (j.name ?? "").trim().split(/\s+/)[0] ?? "";
     const coupon: Coupon = {
       code: c,
-      label: `${AFFILIATE_COUPON_PERCENT}% OFF em qualquer compra${first ? ` (cupom da ${first})` : ""}`,
+      label: `${AFFILIATE_COUPON_PERCENT}% OFF nos produtos sem outra oferta${first ? ` (cupom da ${first})` : ""}`,
       percent: AFFILIATE_COUPON_PERCENT,
     };
     cache.set(c, { until: now + TTL_OK, coupon });

@@ -762,6 +762,7 @@ function Checkout() {
         },
       });
       if (!r.ok) {
+        if ("semCupom" in r) setApplied(null);
         setError(r.message);
         return;
       }
@@ -1345,7 +1346,8 @@ function Checkout() {
         </fieldset>
       </form>
 
-      <OrderBump />
+      {/* Com cupom, a conta da troca (que não conhece o cupom) mostraria uma diferença errada. */}
+      {!applied && <OrderBump />}
 
       <div className="min-w-0 space-y-2.5">
         <fieldset className={caixa(abriuPagamento)}>

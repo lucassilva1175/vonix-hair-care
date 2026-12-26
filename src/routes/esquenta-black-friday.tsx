@@ -14,7 +14,7 @@ export const Route = createFileRoute("/esquenta-black-friday")({
           "Entre na lista VIP da Vonix Hair e saiba primeiro quando a Black Friday abrir: Botox, Progressiva Fio de Luz e kits.",
       },
       { property: "og:title", content: "Esquenta Black Friday | Vonix Hair" },
-      { name: "robots", content: "index,follow" },
+      { name: "robots", content: "noindex,follow" },
     ],
     links: [{ rel: "canonical", href: SITE_URL + "/esquenta-black-friday" }],
   }),

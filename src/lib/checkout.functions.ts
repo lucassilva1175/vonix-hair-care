@@ -140,7 +140,8 @@ export const createPayment = createServerFn({ method: "POST" })
 
       const coupon = await resolveCoupon(data.coupon);
       const gross = checkoutTotals(lines, "card").gross;
-      if (data.coupon && !coupon) return { ok: false as const, message: "Cupom inválido. Remova o cupom ou confira o código." };
+      // O cupom valia quando a cliente abriu a tela: se agora não confirma, a tela tira o cupom e mostra o total novo.
+      if (data.coupon && !coupon) return { ok: false as const, semCupom: true as const, message: "Não conseguimos confirmar o cupom agora e ele foi retirado. Confira o novo total e finalize de novo." };
       if (coupon) {
         const chk = couponCheck(coupon, gross);
         if (!chk.ok) return { ok: false as const, message: chk.reason };

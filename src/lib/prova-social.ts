@@ -31,7 +31,7 @@ export const PROVAS: Record<string, Prova> = {
   },
   "botox-vonix": {
     dor: "Botox que pesa, que não controla o frizz ou que deixa cheiro forte afasta a cliente do serviço.",
-    solucao: "O Botox Vonix é o que o salão pede de novo: reduz o volume, controla o frizz e entrega maciez e brilho.",
+    solucao: "O Botox Vonix reduz o volume, controla o frizz e entrega maciez e brilho.",
     pontos: ["Controle de volume e frizz", "Maciez e brilho no acabamento", "Pote de 1 kg: rende vários atendimentos"],
   },
   "botox-vonix-matizador": {
@@ -61,7 +61,7 @@ export const PROVAS: Record<string, Prova> = {
   },
   defrizante: {
     dor: "Você faz um serviço lindo e a cliente sai com frizz no primeiro dia de chuva.",
-    solucao: "O Defrizante controla o frizz, dá brilho e traz proteção térmica declarada pelo fabricante. É o finalizador que fecha o serviço antes da secagem.",
+    solucao: "O Defrizante controla o frizz, dá brilho e traz proteção térmica, como está no rótulo. É o finalizador que fecha o serviço antes da secagem.",
     pontos: ["Controle de frizz e brilho", "Proteção térmica declarada pelo fabricante", "Antes da secagem, nos fios úmidos", "300 ml ou 1 litro"],
   },
   "serum-argan": {
@@ -71,8 +71,8 @@ export const PROVAS: Record<string, Prova> = {
   },
   "reparador-de-pontas": {
     dor: "Ponta ressecada estraga a apresentação do melhor corte.",
-    solucao: "O Reparador de Pontas alinha e suaviza as pontas com 1 ou 2 gotas, sem enxágue, com filtro UV citado pelo fabricante.",
-    pontos: ["Pontas alinhadas e toque macio", "Sem enxágue", "Filtro UV citado pelo fabricante", "Frasco de 60 ml"],
+    solucao: "O Reparador de Pontas alinha e suaviza as pontas com 1 ou 2 gotas, sem enxágue, com filtro UV no rótulo.",
+    pontos: ["Pontas alinhadas e toque macio", "Sem enxágue", "Filtro UV no rótulo", "Frasco de 60 ml"],
   },
   "queratina-em-massa": {
     dor: "Cabelo que já passou por muita química fica sem massa e sem brilho.",
@@ -92,7 +92,7 @@ const POR_CATEGORIA: Record<string, { dor: string; solucao: string }> = {
   lavatorio: { dor: "O lavatório é onde o serviço começa bem ou mal.", solucao: "Shampoo profissional da Vonix para preparar os fios e deixar a base certa para o tratamento." },
   finalizadores: { dor: "O acabamento é o que a cliente leva para casa e mostra.", solucao: "Finalizador da Vonix para fechar o serviço com brilho e maciez, e vender mais no balcão." },
   especiais: { dor: "Cabelo muito castigado pede um cuidado especial.", solucao: "Tratamento especial da Vonix para recuperar o comprimento com nutrição e fortalecimento." },
-  kits: { dor: "Vender produto solto dá trabalho e deixa a cliente sem rotina.", solucao: "Combo pronto da Vonix: os produtos que se completam, juntos em um só pedido, no melhor preço." },
+  kits: { dor: "Vender produto solto dá trabalho e deixa a cliente sem rotina.", solucao: "Combo pronto da Vonix: os produtos que se completam, juntos em um só pedido." },
 };
 
 export type ProvaView = Prova & { nome: string; quantidade: string; vendidos: number };

@@ -111,13 +111,14 @@ export const Route = createFileRoute("/api/public/appmax-webhook")({
             // Painel /jornada: marca o pedido como pago ou cancelado.
             if (pago || cancelado) {
               const total = Number(hook.data["total"]);
-              const gravou = await salvarPedidoSemTravar({
+              const venda = {
                 pedido: String(orderId),
-                situacao: pago ? "pago" : "cancelado",
+                situacao: pago ? ("pago" as const) : ("cancelado" as const),
                 ...(Number.isFinite(total) && total > 0 ? { valor: total } : {}),
                 itensDoAviso: itensDoAviso(hook.data).map(({ nome, quantidade }) => ({ nome, quantidade })),
-              });
-              if (!gravou) deNovo = "banco";
+              };
+              // Aqui ninguém está com a tela aberta esperando: dá mais tempo ao banco antes de pedir o aviso de novo.
+              if (!(await salvarPedidoSemTravar(venda, 8000))) deNovo = "banco";
             }
             // Dinheiro devolvido ou contestado: o pedido pode já estar no Bling e com etiqueta. Quem separa precisa saber.
             if (cancelado && /refund|charge_?back/.test(hook.event))

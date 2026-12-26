@@ -205,7 +205,8 @@ export async function salvarPedido(p: PedidoDoSite) {
     pedido: p.pedido,
     visitante: p.visitante ?? antes?.visitante ?? null,
     situacao,
-    valor: p.valor ?? antes?.valor ?? null,
+    // O aviso da Appmax não tem assinatura: o valor que o checkout salvou manda.
+    valor: p.itensDoAviso ? (antes?.valor ?? p.valor ?? null) : (p.valor ?? antes?.valor ?? null),
     forma: p.forma ?? antes?.forma ?? null,
     itens: p.itens?.length
       ? p.itens.map((i, n) => (n === 0 && p.uf ? { ...i, uf: p.uf } : i))

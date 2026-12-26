@@ -1,4 +1,4 @@
-import { foraDaVitrine, incluidosNosCombos } from "@/lib/store";
+import { foraDaVitrine, incluidosNosCombos, OUT_OF_STOCK } from "@/lib/store";
 import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import products from "@/data/products.json";
@@ -18,7 +18,9 @@ type Item =
   | { tipo: "video"; id: string; src: string; poster: string };
 
 /** Vídeos de quem usa, sem os da criadora com contrato encerrado (Banana e Mel). */
-const provas = (raw as Prova[]).filter((v) => !v.slugs.includes("kit-banana-e-mel"));
+const provas = (raw as Prova[]).filter(
+  (v) => !v.slugs.includes("kit-banana-e-mel") && !(v.slugs.length > 0 && v.slugs.every((s) => OUT_OF_STOCK.has(s))),
+);
 type Dep = { slug: string; author: string; media?: { type: "video" | "image"; src: string; poster?: string } };
 const dep = depoimentos as Dep[];
 /** Depoimentos de cabeleireiras do Botox Vonix entram no meio dos vídeos (3 vídeos) e das fotos (1 foto). */

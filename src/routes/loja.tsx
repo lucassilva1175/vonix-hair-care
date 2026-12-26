@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Grid, Shell } from "@/components/site";
 import { BEST_SELLERS, NEEDS, SITE_URL, products, vitrine, TYPES, forAudience, resolveAudience, useAudience } from "@/lib/store";
+import { semAcento } from "@/lib/sem-acento";
 
 type S = { q?: string | undefined; secao?: string | undefined; tiposProduto?: string | undefined; necessidades?: string | undefined; uso?: string | undefined; categoria?: string | undefined; ordem?: string | undefined };
 
@@ -51,8 +52,8 @@ function Loja() {
     if (s.tiposProduto && TYPES[s.tiposProduto] && !TYPES[s.tiposProduto]!(p)) return false;
     if (s.necessidades && NEEDS[s.necessidades] && !NEEDS[s.necessidades]!.test(p.name + " " + p.description)) return false;
     if (s.q) {
-      const q = s.q.toLowerCase();
-      if (!(p.name + " " + p.categoryLabel + " " + p.short).toLowerCase().includes(q)) return false;
+      // Sem acento dos dois lados: "sérum" e "serum" acham o mesmo produto.
+      if (!semAcento(p.name + " " + p.categoryLabel + " " + p.short).includes(semAcento(s.q))) return false;
     }
     return true;
   });

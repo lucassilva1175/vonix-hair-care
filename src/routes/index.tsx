@@ -139,7 +139,7 @@ function Home() {
 
       {/* 7) Prova social em texto: uma por produto, para donas de salão */}
       <section className="container-site mt-20" data-testid="home-prova-social">
-        <Title a="As donas de salão" b="aprovam" to={{ secao: "mais-vendidos" }} />
+        <Title a="Feito para" b="o seu salão" to={{ secao: "mais-vendidos" }} />
         <p className="-mt-4 mb-6 text-body text-muted-foreground">O que cada produto resolve no seu salão, com a quantidade de cada um e os números reais de venda da Vonix.</p>
         <div className="grid gap-4 md:grid-cols-2">
           {provas.map((p) => <ProvaSocial key={p.slug} p={p} link />)}

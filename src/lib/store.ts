@@ -163,6 +163,7 @@ export const PRO_ONLY = new Set([
   "progressiva-vonix-special-matizadora",
   "shampoo-fio-de-luz-anti-residuo",
   "botox-vonix",
+  "selagem-termica-diamond",
   "kit-cauterizacao",
 ]);
 export const isProOnly = (slug: string) => PRO_ONLY.has(slug);
