@@ -28,6 +28,7 @@ import {
   WHATSAPP,
   brl,
   discountPct,
+  ficaDeFora,
   getProduct,
   SITE_URL,
   forAudience,
@@ -321,7 +322,8 @@ export function ComboDestaque({ slug }: { slug: string }) {
   const cart = useCart();
   const nav = useNavigate();
   // Com cupom, o combo sai pelo preço cheio dele (nem o cupom nem o Pix entram): mostra esse valor e não a diferença no Pix.
-  const temCupom = useHydrated() && !!(getRef() || getPrize());
+  const hidratado = useHydrated();
+  const temCupom = hidratado && !!(getRef() || getPrize());
   const alvo = COMBO_EM_DESTAQUE[slug];
   const combo = alvo ? getProduct(alvo) : undefined;
   const variante = combo?.variants[0];
@@ -329,6 +331,7 @@ export function ComboDestaque({ slug }: { slug: string }) {
   const net = lineTotals(variante.price, 1, undefined, combo.slug).net;
   const solo = getProduct(slug)!.variants[0]!;
   const aMais = (Math.round(pixPrice(net) * 100) - Math.round(pixPrice(solo.price) * 100)) / 100;
+  const deFora = ficaDeFora(cart.lines, { slug: combo.slug, variant: variante.label, qty: 1 }).some((l) => l.qty > 1 || !jaTraz(combo, l.product));
   // Um toque leva só o combo ao pagamento. O que ele já traz e estava avulso no carrinho sai (1 unidade), para não pagar em dobro; o resto fica guardado.
   const levar = () => {
     if (!cart.lines.some((l) => l.slug === combo.slug)) {
@@ -360,6 +363,7 @@ export function ComboDestaque({ slug }: { slug: string }) {
       <button type="button" onClick={levar} className="mt-2 flex min-h-11 w-full items-center justify-center rounded-full border-2 border-[#7a5a14] bg-white px-4 text-body font-bold text-[#3f2c06]">
         Levar o combo
       </button>
+      {hidratado && deFora && <p className="mt-2 text-center text-small text-muted-foreground">Leva só o combo. O resto do carrinho fica guardado.</p>}
     </div>
   );
 }
@@ -409,6 +413,7 @@ function ProductPage() {
       <BadgeCheck className="h-4 w-4" aria-hidden="true" /> {prova.selo}{prova.vendidos >= 10 && !prova.selo.includes("unidades") ? ` · ${prova.vendidos} unidades vendidas` : ""}
     </p>
   );
+  const escolhido = { slug: p.slug, variant: v.label, qty };
   const comprar = () => {
     // Leva só este produto, na quantidade da tela. Somar com o que ficou de outra visita mandava a cliente para a Appmax,
     // com produto que ela não pediu agora. O resto fica guardado e volta com um toque (CarrinhoGuardado).
@@ -433,7 +438,7 @@ function ProductPage() {
       <button type="button" onClick={comprar} className="btn-compra mt-2 w-full rounded-full py-3 text-body font-bold">
         Comprar
       </button>
-      <AvisoSoEste slug={p.slug} className="text-center" />
+      <AvisoSoEste item={escolhido} className="text-center" />
       <p className="mt-1 text-center text-small text-muted-foreground">{anuncio.uso}</p>
     </div>
   );
@@ -608,7 +613,7 @@ function ProductPage() {
                 Adicionar ao carrinho
               </button>
             </div>
-            <AvisoSoEste slug={p.slug} />
+            <AvisoSoEste item={escolhido} />
             {youshopCheckout && (
               <p className="mt-2 text-small text-muted-foreground">
                 No Pix você tem 5% OFF. Confira o frete e as parcelas no checkout da YouShop.
@@ -687,7 +692,7 @@ function ProductPage() {
             <span className="text-h2 font-bold leading-tight">{brl(youshopCheckout || (discounted && !isComboLine) ? total : pixPrice(total))}</span>
             {!youshopCheckout && <span className="rounded bg-[#e7fbfa] px-1.5 py-px text-small font-semibold text-[#007979]">{discounted && !isComboLine ? `-${linePct(qty, p.slug)}%` : "-5% PIX"}</span>}
           </div>
-          <AvisoSoEste slug={p.slug} curto />
+          <AvisoSoEste item={escolhido} curto />
         </div>
         {youshopCheckout ? (
           <a href={youshopCheckout} data-testid="youshop-sticky-buy" className="btn-compra ml-auto flex h-12 shrink-0 items-center gap-2 rounded-full px-7 text-body font-semibold">

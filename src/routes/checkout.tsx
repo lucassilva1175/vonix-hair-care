@@ -35,8 +35,11 @@ import {
   maskCep,
   saveCep,
   shippingText,
+  linhasDoCarrinho,
+  migrateCart,
   useCart,
   useHydrated,
+  type CartItem,
 } from "@/lib/store";
 import { couponCheck, couponFreeShipping, couponPercent, getPrize, type Coupon } from "@/lib/coupons";
 
@@ -370,7 +373,8 @@ const emailValido = (email: string) => /^[\w'+.-]*[\w+-]@([a-z0-9][a-z0-9-]*\.)+
  */
 const ESPERA_KEY = "vonix-cartao-em-analise";
 const HORA = 3_600_000;
-type Espera = { orderId: number; total: number };
+/** `itens`: o que foi cobrado. O carrinho pode mudar enquanto o cartão é analisado, e só estes saem dele quando for pago. */
+type Espera = { orderId: number; total: number; itens: CartItem[] };
 const guardarEspera = (v: Espera | null) => {
   try {
     if (v) localStorage.setItem(ESPERA_KEY, JSON.stringify({ ...v, em: Date.now() }));
@@ -379,13 +383,13 @@ const guardarEspera = (v: Espera | null) => {
 };
 const esperaGuardada = (): Espera | null => {
   try {
-    const v = JSON.parse(localStorage.getItem(ESPERA_KEY) ?? "null") as { orderId?: unknown; total?: unknown; em?: unknown } | null;
+    const v = JSON.parse(localStorage.getItem(ESPERA_KEY) ?? "null") as { orderId?: unknown; total?: unknown; em?: unknown; itens?: unknown } | null;
     if (!v || !Number.isInteger(v.orderId) || typeof v.total !== "number" || typeof v.em !== "number") return null;
     if (Date.now() - v.em > (v.orderId ? 24 : 2) * HORA) {
       guardarEspera(null);
       return null;
     }
-    return { orderId: v.orderId as number, total: v.total };
+    return { orderId: v.orderId as number, total: v.total, itens: migrateCart(v.itens as CartItem[]) };
   } catch {
     return null;
   }
@@ -474,7 +478,7 @@ function Checkout() {
   const [copied, setCopied] = useState(false);
   const [cardDone, setCardDone] = useState<{ orderId: number; paid: boolean } | null>(null);
   /** Cartão aceito e ainda sem resposta final: a tela espera e confere sozinha, para a cliente não pagar duas vezes. */
-  const [cardWait, setCardWait] = useState<{ orderId: number; total: number; demorou: boolean; sair?: boolean } | null>(null);
+  const [cardWait, setCardWait] = useState<(Espera & { demorou: boolean; sair?: boolean }) | null>(null);
   /** O cartão foi enviado e a resposta não voltou (conexão caiu ou a página fechou no meio): pode ter sido cobrado. */
   const [semResposta, setSemResposta] = useState(false);
   const [cfg, setCfg] = useState<{
@@ -737,17 +741,18 @@ function Checkout() {
 
   // Duas consultas podem responder "pago" juntas: a compra é registrada uma vez só.
   const finalizado = useRef(0);
-  const finish = (orderId: number, value: number) => {
+  const finish = (orderId: number, value: number, itens?: CartItem[]) => {
     if (finalizado.current === orderId) return;
     finalizado.current = orderId;
+    const pagos = itens?.length ? itens : undefined;
     track("purchase", {
       transaction_id: String(orderId),
       value,
       shipping,
-      items: c.lines.map((l) => toItem(l.product, l.variant, l.net / l.units, l.units)),
+      items: (pagos ? linhasDoCarrinho(pagos) : c.lines).map((l) => toItem(l.product, l.variant, l.net / l.units, l.units)),
     });
     if (f.nome.trim().length >= 2) registerCartLead({ data: { ...leadPayload(), status: "comprou" } }).catch(() => {});
-    c.clear();
+    c.clear(pagos);
     clearRef(); // o link da afiliada vale para uma compra só: depois de paga, as próximas são vendas normais
   };
   const finishRef = useRef(finish);
@@ -773,14 +778,14 @@ function Checkout() {
   };
   useEffect(() => {
     if (!cardWait) return;
-    const { orderId, total: valor } = cardWait;
+    const { orderId, total: valor, itens } = cardWait;
     const timer = setInterval(async () => {
       const r = await getOrderStatus({ data: { orderId } }).catch(() => null);
       if (!r?.ok) return;
       if (r.paid) {
         encerrarEspera();
         setCardDone({ orderId, paid: true });
-        finishRef.current(orderId, valor);
+        finishRef.current(orderId, valor, itens);
       } else if (statusRecusado(r.status) || statusDesfeito(r.status)) {
         encerrarEspera();
         setError("O pagamento não foi aprovado. Confira com seu banco ou tente outro cartão ou o Pix.");
@@ -815,7 +820,7 @@ function Checkout() {
     setBusy(true);
     setError(null);
     // Antes de enviar o cartão: se a página fechar no meio, a próxima que abrir sabe que ele pode ter sido cobrado.
-    if (token) guardarEspera({ orderId: 0, total });
+    if (token) guardarEspera({ orderId: 0, total, itens: items });
     try {
       const r = await createPayment({
         data: {
@@ -860,8 +865,9 @@ function Checkout() {
         window.scrollTo({ top: 0 });
       } else {
         if (r.analise) {
-          guardarEspera({ orderId: r.orderId, total: r.total });
-          setCardWait({ orderId: r.orderId, total: r.total, demorou: false });
+          const espera = { orderId: r.orderId, total: r.total, itens: items };
+          guardarEspera(espera);
+          setCardWait({ ...espera, demorou: false });
           window.scrollTo({ top: 0 });
           return;
         }
@@ -1213,10 +1219,11 @@ function Checkout() {
                   </div>
                 )}
         </div>
-        <CarrinhoGuardado />
         {totalBox}
       </div>
       </div>
+      {/* Fora da parte que fecha no celular: quem veio direto do "Comprar" precisa ver o que ficou de fora. */}
+      <CarrinhoGuardado className="mt-2.5" />
     </section>
   );
 

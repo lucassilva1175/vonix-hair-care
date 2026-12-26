@@ -292,9 +292,13 @@ const juntarSemSomar = (a: CartItem[], b: CartItem[]) => [...faltaNoCarrinho(a, 
 /** False while the page is server-rendered/hydrating, so pages that depend on localStorage don't flash an empty state. */
 export const useHydrated = () => useSyncExternalStore(() => () => undefined, () => true, () => false);
 
-export function useCart() {
-  const items = useSyncExternalStore(cartStore.sub, cartStore.get, cartStore.server);
-  const lines = items
+/** Do carrinho, o que "Comprar" este item deixa de fora. O mesmo produto e tamanho, em quantidade igual ou menor, já está na compra. */
+export const ficaDeFora = <T extends { slug: string; variant: string; qty: number }>(carrinho: T[], novo: { slug: string; variant: string; qty: number }) =>
+  carrinho.filter((i) => i.slug !== novo.slug || i.variant !== novo.variant || i.qty > novo.qty);
+
+/** Itens guardados com o produto, o preço de hoje e os descontos da linha. */
+export const linhasDoCarrinho = (items: CartItem[]) =>
+  items
     .map((i) => {
       const p = getProduct(i.slug);
       const v = p?.variants.find((x) => x.label === i.variant) ?? p?.variants[0];
@@ -304,10 +308,18 @@ export function useCart() {
       return { ...i, variant: v.label, product: p, price: v.price, gross: t.gross, net: t.net, units: t.units, total: t.net, pct, combo: t.combo };
     })
     .filter((x): x is NonNullable<typeof x> => !!x);
+
+export function useCart() {
+  const items = useSyncExternalStore(cartStore.sub, cartStore.get, cartStore.server);
+  const lines = linhasDoCarrinho(items);
   const subtotal = cents(lines.reduce((s, l) => s + l.gross, 0)) / 100;
   const netSubtotal = cents(lines.reduce((s, l) => s + l.net, 0)) / 100;
   const count = lines.reduce((s, l) => s + l.units, 0);
   const key = chaveItem;
+  /** Quem tira um item não quer que ele volte pelo quadro dos guardados. */
+  const tirarDosGuardados = (sai: (i: CartItem) => boolean) => {
+    if (guardadoStore.get().some(sai)) guardadoStore.set((g) => g.filter((i) => !sai(i)));
+  };
   return {
     lines,
     subtotal,
@@ -321,30 +333,30 @@ export function useCart() {
           ? s.map((i) => (key(i) === k ? { ...i, qty: Math.min(99, i.qty + qty) } : i))
           : [...s, { slug, variant, qty: Math.min(99, qty), ...(offer ? { offer } : {}) }];
       }),
-    setQty: (slug: string, variant: string, qty: number, offer?: Offer) =>
-      cartStore.set((s) => {
-        const k = key({ slug, variant, offer });
-        return qty <= 0
-          ? s.filter((i) => key(i) !== k)
-          : s.map((i) => (key(i) === k ? { ...i, qty: Math.min(99, qty) } : i));
-      }),
-    remove: (slug: string, variant: string, offer?: Offer) =>
-      cartStore.set((s) => {
-        const k = key({ slug, variant, offer });
-        return s.filter((i) => key(i) !== k);
-      }),
+    setQty: (slug: string, variant: string, qty: number, offer?: Offer) => {
+      const k = key({ slug, variant, offer });
+      if (qty <= 0) tirarDosGuardados((i) => key(i) === k);
+      cartStore.set((s) =>
+        qty <= 0 ? s.filter((i) => key(i) !== k) : s.map((i) => (key(i) === k ? { ...i, qty: Math.min(99, qty) } : i)),
+      );
+    },
+    remove: (slug: string, variant: string, offer?: Offer) => {
+      const k = key({ slug, variant, offer });
+      tirarDosGuardados((i) => key(i) === k);
+      cartStore.set((s) => s.filter((i) => key(i) !== k));
+    },
     /** "Comprar": o carrinho passa a ter só este produto, na quantidade da tela. O resto fica guardado. */
     comprarSo: (slug: string, variant: string, qty: number) => {
       const novo: CartItem = { slug, variant, qty: Math.min(99, qty) };
-      const resto = faltaNoCarrinho(cartStore.get(), [novo]);
+      const resto = ficaDeFora(cartStore.get(), novo);
       if (resto.length) guardadoStore.set((g) => juntarSemSomar(g, resto));
       cartStore.set(() => [novo]);
     },
-    clear: () => {
-      // Compra feita: o que acabou de ser pago não fica oferecido de novo.
-      const pago = cartStore.get();
-      if (guardadoStore.get().length) guardadoStore.set((g) => g.filter((i) => !pago.some((p) => key(p) === key(i))));
-      cartStore.set(() => []);
+    /** Compra paga: tira o que foi pago (por padrão, o carrinho todo) daqui e dos guardados. */
+    clear: (pagos: CartItem[] = cartStore.get()) => {
+      const pago = (i: CartItem) => pagos.some((p) => p.slug === i.slug && p.variant === i.variant);
+      tirarDosGuardados(pago);
+      cartStore.set((s) => s.filter((i) => !pago(i)));
     },
   };
 }

@@ -69,8 +69,46 @@ describe("Comprar leva só o produto da tela", () => {
   it("avisa antes, e só quando há outro produto no carrinho", () => {
     abrir("botox-vonix");
     expect(screen.queryByTestId("aviso-so-este")).toBeNull();
+    expect(screen.queryByText(/Leva só o combo/)).toBeNull();
     deAntes();
     expect(screen.getAllByTestId("aviso-so-este")[0]).toHaveTextContent("O que já está no carrinho fica guardado");
+    expect(screen.getByText("Leva só o combo. O resto do carrinho fica guardado.")).toBeInTheDocument();
+  });
+
+  it("avisa também quando fica de fora outro tamanho, ou mais unidades do mesmo produto", () => {
+    act(() => l.current.carrinho.add("defrizante", "1L", 1));
+    const tela = abrir("defrizante");
+    expect(getProduct("defrizante")!.variants[0]!.label).toBe("300ml");
+    expect(screen.getByTestId("aviso-so-este")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Comprar agora" }));
+    expect(l.current.carrinho.lines.map((i) => i.variant)).toEqual(["300ml"]);
+    expect(l.current.guardado.itens.map((i) => i.variant)).toEqual(["1L"]);
+    tela.unmount();
+    act(() => l.current.carrinho.add("progressiva-fio-de-luz", "1L", 2));
+    abrir("progressiva-fio-de-luz");
+    expect(screen.getAllByTestId("aviso-so-este").length).toBeGreaterThan(0);
+  });
+
+  it("o mesmo produto com os 5% do combo não volta em dobro", () => {
+    act(() => l.current.carrinho.add("defrizante", "300ml", 1, "comp5"));
+    act(() => l.current.carrinho.comprarSo("defrizante", "300ml", 1));
+    expect(l.current.guardado.itens).toEqual([]);
+  });
+
+  it("item tirado do carrinho não volta pelo quadro dos guardados", () => {
+    deAntes();
+    act(() => l.current.carrinho.comprarSo("botox-vonix", "1kg", 1));
+    act(() => l.current.carrinho.add("perfume-capilar-vonix-rubi", "60ml"));
+    act(() => l.current.carrinho.remove("perfume-capilar-vonix-rubi", "60ml"));
+    expect(itens(l.current.guardado.itens)).toEqual(["1x shampoo-diamond-anti-residuo"]);
+  });
+
+  it("cartão aprovado depois de outra compra começar: sai só o que foi pago", () => {
+    act(() => l.current.carrinho.add("progressiva-fio-de-luz", "1L"));
+    act(() => l.current.carrinho.comprarSo("botox-vonix", "1kg", 1));
+    act(() => l.current.carrinho.clear([{ slug: "progressiva-fio-de-luz", variant: "1L", qty: 1 }]));
+    expect(itens(l.current.carrinho.lines)).toEqual(["1x botox-vonix"]);
+    expect(l.current.guardado.itens).toEqual([]);
   });
 
   it("leva a quantidade da tela, sem somar com a de antes", () => {

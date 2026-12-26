@@ -927,6 +927,8 @@ describe("cartão em análise", () => {
     mocks.status.mockResolvedValue({ ok: true, paid: true, status: "aprovado" });
     await act(async () => { await Promise.all([conferir(), conferir()]); });
     expect(mocks.cart.clear).toHaveBeenCalledTimes(1);
+    // Sai do carrinho só o que este cartão pagou, mesmo que outra compra tenha começado no meio.
+    expect(mocks.cart.clear).toHaveBeenCalledWith([{ slug: "kit-banana-e-mel", variant: "Kit", qty: 1 }]);
     expect(vi.mocked(window.gtag!).mock.calls.filter((c) => c[1] === "purchase")).toHaveLength(1);
   });
 
