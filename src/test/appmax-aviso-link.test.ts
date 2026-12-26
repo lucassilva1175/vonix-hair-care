@@ -158,8 +158,12 @@ describe("pedido pago nunca some: na dúvida, a Appmax manda o aviso de novo", (
       m.sendPaidOrderFromWebhook.mockResolvedValueOnce(r);
       expect((await avisar(PAGO)).status, r).toBe(503);
     }
+    expect(m.notifyLabelProblem).not.toHaveBeenCalled();
     m.sendPaidOrderFromWebhook.mockRejectedValueOnce(new Error("supabase 503"));
     expect((await avisar(PAGO)).status).toBe(503);
+    // Nem chegou ao Bling: o dono precisa saber do pedido, e com que número criar à mão.
+    expect(m.notifyLabelProblem).toHaveBeenCalledOnce();
+    expect(m.notifyLabelProblem.mock.calls[0]![0].lines.join(" ")).toContain("com o número 137009954 no campo do número do pedido na loja");
     expect(m.createLabelForPaidOrder).toHaveBeenCalledTimes(3);
     m.sendPaidOrderFromWebhook.mockResolvedValueOnce("já está no Bling (enviado)");
     expect((await avisar(PAGO)).status).toBe(200);
@@ -215,6 +219,11 @@ describe("pedido pago nunca some: na dúvida, a Appmax manda o aviso de novo", (
 
   it("estorno avisa quem separa; Pix vencido não", async () => {
     m.status = "estornado";
+    await avisar(PAGO, "OrderRefund");
+    expect(m.notifyLabelProblem).toHaveBeenCalledOnce();
+    expect(m.primeiroAlerta).toHaveBeenCalledWith("estorno", 137009954);
+    // O mesmo aviso repetido não enche a caixa.
+    m.primeiroAlerta.mockResolvedValueOnce(false);
     await avisar(PAGO, "OrderRefund");
     expect(m.notifyLabelProblem).toHaveBeenCalledOnce();
     m.status = "cancelado";

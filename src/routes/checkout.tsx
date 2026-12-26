@@ -362,18 +362,29 @@ function Drawer({ children }: { children: React.ReactNode }) {
 /** Mesma regra do servidor: e-mail recusado lá viraria "a conexão caiu", sem dizer qual campo corrigir. */
 const emailValido = (email: string) => /^[\w'+.-]*[\w+-]@([a-z0-9][a-z0-9-]*\.)+[a-z]{2,}$/i.test(email.trim()) && !/^\.|\.\./.test(email.trim());
 
-/** Cartão em análise, guardado só nesta aba: recarregar a página não pode abrir um pagamento novo. */
+/**
+ * Cartão enviado e ainda sem resposta final. Vale em qualquer aba, como o carrinho: recarregar a página, ou abrir o site
+ * de novo, não pode levar a um segundo pagamento. Com o número do pedido vale 24 horas. `orderId: 0` = foi enviado e a
+ * resposta não chegou: sem número não dá para conferir sozinho, então o aviso vale 2 horas.
+ */
 const ESPERA_KEY = "vonix-cartao-em-analise";
-const guardarEspera = (v: { orderId: number; total: number } | null) => {
+const HORA = 3_600_000;
+type Espera = { orderId: number; total: number };
+const guardarEspera = (v: Espera | null) => {
   try {
-    if (v) sessionStorage.setItem(ESPERA_KEY, JSON.stringify(v));
-    else sessionStorage.removeItem(ESPERA_KEY);
+    if (v) localStorage.setItem(ESPERA_KEY, JSON.stringify({ ...v, em: Date.now() }));
+    else localStorage.removeItem(ESPERA_KEY);
   } catch { /* sem armazenamento */ }
 };
-const esperaGuardada = (): { orderId: number; total: number } | null => {
+const esperaGuardada = (): Espera | null => {
   try {
-    const v = JSON.parse(sessionStorage.getItem(ESPERA_KEY) ?? "null") as { orderId?: unknown; total?: unknown } | null;
-    return v && Number.isInteger(v.orderId) && typeof v.total === "number" ? { orderId: v.orderId as number, total: v.total } : null;
+    const v = JSON.parse(localStorage.getItem(ESPERA_KEY) ?? "null") as { orderId?: unknown; total?: unknown; em?: unknown } | null;
+    if (!v || !Number.isInteger(v.orderId) || typeof v.total !== "number" || typeof v.em !== "number") return null;
+    if (Date.now() - v.em > (v.orderId ? 24 : 2) * HORA) {
+      guardarEspera(null);
+      return null;
+    }
+    return { orderId: v.orderId as number, total: v.total };
   } catch {
     return null;
   }
@@ -395,12 +406,18 @@ function Checkout() {
   const youshopCheckout = useCartYouShopCheckout(c.lines, hydrated);
   const saidaRegistrada = useRef(false);
   const retomouEspera = useRef(false);
-  // A página recarregou com um cartão ainda em análise: volta para a tela de espera, para ninguém pagar duas vezes.
-  useEffect(() => {
+  /** Há um cartão enviado sem resposta final (nesta aba ou em outra): mostra a espera, ou o aviso quando nem o número do pedido chegou. */
+  const retomarEspera = () => {
     const espera = esperaGuardada();
-    if (!espera) return;
+    if (!espera) return false;
     retomouEspera.current = true;
-    setCardWait({ ...espera, demorou: false });
+    if (espera.orderId) setCardWait({ ...espera, demorou: false });
+    else setSemResposta(true);
+    return true;
+  };
+  // A página abriu ou recarregou com um cartão pendente: ninguém pode pagar duas vezes.
+  useEffect(() => {
+    retomarEspera();
   }, []);
   useEffect(() => {
     // Quem já começou a preencher (ou está com um cartão em análise) termina aqui: sair agora apagaria tudo.
@@ -454,6 +471,8 @@ function Checkout() {
   const [cardDone, setCardDone] = useState<{ orderId: number; paid: boolean } | null>(null);
   /** Cartão aceito e ainda sem resposta final: a tela espera e confere sozinha, para a cliente não pagar duas vezes. */
   const [cardWait, setCardWait] = useState<{ orderId: number; total: number; demorou: boolean; sair?: boolean } | null>(null);
+  /** O cartão foi enviado e a resposta não voltou (conexão caiu ou a página fechou no meio): pode ter sido cobrado. */
+  const [semResposta, setSemResposta] = useState(false);
   const [cfg, setCfg] = useState<{
     externalId: string;
     sandbox: boolean;
@@ -777,6 +796,8 @@ function Checkout() {
     }
     setBusy(true);
     setError(null);
+    // Antes de enviar o cartão: se a página fechar no meio, a próxima que abrir sabe que ele pode ter sido cobrado.
+    if (token) guardarEspera({ orderId: 0, total });
     try {
       const r = await createPayment({
         data: {
@@ -800,6 +821,8 @@ function Checkout() {
           ...(token ? { token, holderName: card.holder, installments: parcels } : {}),
         },
       });
+      // Veio resposta: só o cartão em análise continua guardado (logo abaixo, com o número do pedido).
+      if (token) guardarEspera(null);
       if (!r.ok) {
         if ("semCupom" in r) setApplied(null);
         setError(r.message);
@@ -832,10 +855,9 @@ function Checkout() {
           );
       }
     } catch {
-      setError(
-        token
-          ? "A conexão caiu durante o pagamento. Antes de tentar de novo, veja no aplicativo do banco se o cartão já foi cobrado. Se foi, não pague outra vez: fale com a gente no WhatsApp."
-          : "Não conseguimos enviar seu pedido. Confira nome, e-mail, WhatsApp, CPF e endereço e tente de novo. Se continuar, fale com a gente no WhatsApp.",
+      if (token) setSemResposta(true);
+      else setError(
+        "Não conseguimos enviar seu pedido. Confira nome, e-mail, WhatsApp, CPF e endereço e tente de novo. Se continuar, fale com a gente no WhatsApp.",
       );
     } finally {
       setBusy(false);
@@ -873,6 +895,8 @@ function Checkout() {
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    // Outra aba pode ter enviado um cartão depois que esta abriu.
+    if (!busy && retomarEspera()) return window.scrollTo({ top: 0 });
     // Avisa qual campo está errado e leva o cursor até ele (a tela rola sozinha até o campo).
     const fail = (msg: string, field: string) => {
       setError(msg);
@@ -1018,9 +1042,27 @@ function Checkout() {
   // Só aparece com CEP completo e sem frete grátis: quanto falta em produtos (mesma regra do servidor).
   const faltaFrete = f.cep.replace(/\D/g, "").length === 8 && !freeShip ? FREE_SHIPPING_MIN - checkoutTotals(c.lines, "card").net : 0;
   const selectedInstallments = installmentText(total, parcels);
-  const payDisabled = busy || quoting || !chosen || !cfg || !cfg.pixEnabled || (pay === "boleto" && !cfg.boletoEnabled);
+  const payDisabled = busy || semResposta || quoting || !chosen || !cfg || !cfg.pixEnabled || (pay === "boleto" && !cfg.boletoEnabled);
   const paymentButton = (
     <>
+      {semResposta && (
+        <div role="alert" data-testid="cartao-sem-resposta" className="space-y-2 rounded-lg border border-destructive bg-white p-2.5 text-small">
+          <p>
+            <b>A conexão caiu durante o pagamento.</b> Antes de tentar de novo, veja no aplicativo do banco se o cartão já foi cobrado. Se foi, não pague outra vez:{" "}
+            <a href={WHATSAPP} target="_blank" rel="noreferrer" className="underline">fale com a gente no WhatsApp</a>.
+          </p>
+          <button
+            type="button"
+            className="min-h-11 underline"
+            onClick={() => {
+              guardarEspera(null);
+              setSemResposta(false);
+            }}
+          >
+            Já conferi: não foi cobrado
+          </button>
+        </div>
+      )}
       {error && (
         <p role="alert" className="rounded-lg border border-destructive bg-white p-2.5 text-small text-destructive">
           {error}

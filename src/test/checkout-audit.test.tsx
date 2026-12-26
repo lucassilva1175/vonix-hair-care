@@ -740,6 +740,8 @@ describe("cartão em análise", () => {
     delete window.AppmaxScripts;
     vi.restoreAllMocks();
   });
+  const guardada = ({ orderId, horas = 0 }: { orderId: number; horas?: number }) =>
+    localStorage.setItem("vonix-cartao-em-analise", JSON.stringify({ orderId, total: 100, em: Date.now() - horas * 3_600_000 }));
   const relogio = (spy: { mock: { calls: unknown[][] } }, ms: number) => {
     const achados = spy.mock.calls.filter((c) => c[1] === ms);
     return achados[achados.length - 1]?.[0] as () => Promise<void>;
@@ -753,18 +755,18 @@ describe("cartão em análise", () => {
     expect(init).toHaveBeenCalledTimes(1);
     await pagarNoCartao();
     expect(screen.getByTestId("cartao-em-analise")).toBeVisible();
-    expect(sessionStorage.getItem("vonix-cartao-em-analise")).toContain("77");
+    expect(localStorage.getItem("vonix-cartao-em-analise")).toContain("77");
     mocks.status.mockResolvedValue({ ok: true, paid: false, status: "recusado_por_risco" });
     await act(async () => { await relogio(intervalo, 5000)(); });
     expect(screen.queryByTestId("cartao-em-analise")).toBeNull();
     expect(screen.getByText(/O pagamento não foi aprovado/)).toBeInTheDocument();
-    expect(sessionStorage.getItem("vonix-cartao-em-analise")).toBeNull();
+    expect(localStorage.getItem("vonix-cartao-em-analise")).toBeNull();
     ligarScript();
     expect(init).toHaveBeenCalledTimes(2);
   });
 
-  it("recarregou a página: volta para a espera. Sair para pagar de outro jeito pede confirmação", async () => {
-    sessionStorage.setItem("vonix-cartao-em-analise", JSON.stringify({ orderId: 77, total: 100 }));
+  it("recarregou ou abriu outra aba: volta para a espera. Sair para pagar de outro jeito pede confirmação", async () => {
+    guardada({ orderId: 77 });
     const espera = vi.spyOn(globalThis, "setTimeout");
     render(<Checkout />);
     expect(await screen.findByTestId("cartao-em-analise")).toHaveTextContent("Pedido nº 77");
@@ -773,7 +775,73 @@ describe("cartão em análise", () => {
     expect(screen.getByTestId("cartao-em-analise")).toHaveTextContent("podem ser duas cobranças");
     fireEvent.click(screen.getByRole("button", { name: /quero pagar de outro jeito/ }));
     expect(screen.queryByTestId("cartao-em-analise")).toBeNull();
-    expect(sessionStorage.getItem("vonix-cartao-em-analise")).toBeNull();
+    expect(localStorage.getItem("vonix-cartao-em-analise")).toBeNull();
+  });
+
+  it("espera vencida não aparece: 24 horas com o número do pedido, 2 horas sem ele", async () => {
+    for (const velha of [{ orderId: 77, horas: 25 }, { orderId: 0, horas: 3 }]) {
+      guardada(velha);
+      const tela = render(<Checkout />);
+      await screen.findByRole("group", { name: "Entrega" });
+      expect(screen.queryByTestId("cartao-em-analise")).toBeNull();
+      expect(screen.queryByTestId("cartao-sem-resposta")).toBeNull();
+      expect(localStorage.getItem("vonix-cartao-em-analise")).toBeNull();
+      tela.unmount();
+    }
+  });
+
+  it("a página fechou com o cartão enviado e sem resposta: a próxima avisa e não deixa pagar sem conferir", async () => {
+    let responder = (_: unknown) => {};
+    mocks.payment.mockReturnValue(new Promise((r) => { responder = r; }));
+    const tela = render(<Checkout />);
+    await fill();
+    ligarScript();
+    await pagarNoCartao();
+    expect(JSON.parse(localStorage.getItem("vonix-cartao-em-analise")!)).toMatchObject({ orderId: 0 });
+    tela.unmount();
+    responder(EM_ANALISE);
+    guardada({ orderId: 0 });
+    render(<Checkout />);
+    expect((await screen.findAllByTestId("cartao-sem-resposta"))[0]).toHaveTextContent("veja no aplicativo do banco");
+    for (const b of screen.getAllByTestId("checkout-pay-float")) expect(b).toBeDisabled();
+    fireEvent.click(screen.getAllByRole("button", { name: /não foi cobrado/ })[0]!);
+    expect(screen.queryByTestId("cartao-sem-resposta")).toBeNull();
+    expect(localStorage.getItem("vonix-cartao-em-analise")).toBeNull();
+  });
+
+  it("a conexão caiu no meio do cartão: o aviso fica na tela mesmo trocando para Pix", async () => {
+    mocks.payment.mockRejectedValue(new Error("Failed to fetch"));
+    render(<Checkout />);
+    await fill();
+    ligarScript();
+    await pagarNoCartao();
+    fireEvent.click(screen.getByRole("radio", { name: "Pix" }));
+    expect(screen.getAllByTestId("cartao-sem-resposta")[0]).toHaveTextContent("A conexão caiu durante o pagamento");
+    mocks.payment.mockClear();
+    fireEvent.submit(document.getElementById("checkout-form")!);
+    expect(mocks.payment).not.toHaveBeenCalled();
+    expect(localStorage.getItem("vonix-cartao-em-analise")).not.toBeNull();
+  });
+
+  it("outra aba enviou um cartão depois que esta abriu: finalizar aqui mostra a espera e não cobra", async () => {
+    render(<Checkout />);
+    await fill();
+    fireEvent.click(screen.getByRole("radio", { name: "Pix" }));
+    guardada({ orderId: 77 });
+    mocks.payment.mockClear();
+    fireEvent.submit(document.getElementById("checkout-form")!);
+    expect(await screen.findByTestId("cartao-em-analise")).toHaveTextContent("Pedido nº 77");
+    expect(mocks.payment).not.toHaveBeenCalled();
+  });
+
+  it("cartão pago ou recusado na hora não deixa nada guardado", async () => {
+    mocks.payment.mockResolvedValue({ ...EM_ANALISE, analise: false, status: "recusado" });
+    render(<Checkout />);
+    await fill();
+    ligarScript();
+    await pagarNoCartao();
+    expect(screen.getByText(/O pagamento não foi aprovado/)).toBeInTheDocument();
+    expect(localStorage.getItem("vonix-cartao-em-analise")).toBeNull();
   });
 
   it("duas respostas de pago registram uma compra só", async () => {
