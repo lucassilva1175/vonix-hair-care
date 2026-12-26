@@ -17,6 +17,7 @@ import { Grid, PaymentMethods, SecuritySeal, Shell, Stars } from "@/components/s
 import { toItem, track } from "@/lib/analytics";
 import { FaqSection } from "@/components/faq";
 import { openCartDrawer } from "@/components/cart-drawer";
+import { AvisoSoEste } from "@/components/carrinho-guardado";
 import { jaTraz } from "@/components/order-bump";
 import { FAQ_LOJA } from "@/lib/faq";
 import { DIRECT_BUY_FROM_PRODUCT, useYouShopCheckout } from "@/lib/youshop";
@@ -328,7 +329,7 @@ export function ComboDestaque({ slug }: { slug: string }) {
   const net = lineTotals(variante.price, 1, undefined, combo.slug).net;
   const solo = getProduct(slug)!.variants[0]!;
   const aMais = (Math.round(pixPrice(net) * 100) - Math.round(pixPrice(solo.price) * 100)) / 100;
-  // Um toque leva o combo ao pagamento. O que o combo já traz e estava avulso no carrinho sai (1 unidade), para não pagar em dobro.
+  // Um toque leva só o combo ao pagamento. O que ele já traz e estava avulso no carrinho sai (1 unidade), para não pagar em dobro; o resto fica guardado.
   const levar = () => {
     if (!cart.lines.some((l) => l.slug === combo.slug)) {
       const saiu = new Set<string>();
@@ -337,9 +338,9 @@ export function ComboDestaque({ slug }: { slug: string }) {
           saiu.add(l.slug);
           cart.setQty(l.slug, l.variant, l.qty - 1, l.offer);
         }
-      cart.add(combo.slug, variante.label, 1);
       track("add_to_cart", { value: net, items: [toItem(combo, variante.label, net)] });
     }
+    cart.comprarSo(combo.slug, variante.label, 1);
     void nav({ to: "/checkout" });
   };
   return (
@@ -386,12 +387,14 @@ function ProductPage() {
     // O preço que a cliente vê e paga: no combo já vem com o desconto.
     track("view_item", { value: unitPrice, items: [toItem(p, v.label, unitPrice)] });
   }, [p.slug]);
-  const add = () => {
-    cart.add(p.slug, v.label, qty);
+  const registrarAdd = () =>
     track("add_to_cart", {
       value: unitPrice * sel.units,
       items: [toItem(p, v.label, unitPrice, sel.units)],
     });
+  const add = () => {
+    cart.add(p.slug, v.label, qty);
+    registrarAdd();
   };
   const galleryVideos = productGalleryVideosFor(p.slug);
   const isComboLine = sel.combo;
@@ -407,11 +410,10 @@ function ProductPage() {
     </p>
   );
   const comprar = () => {
-    // "Comprar agora" leva a quantidade escolhida na tela: clicar de novo não pode somar mais um sem a cliente ver.
-    // Quem já tinha mais no carrinho continua com o que tinha.
-    const naSacola = cart.lines.find((l) => l.slug === p.slug && l.variant === v.label && !l.offer);
-    if (naSacola) cart.setQty(p.slug, v.label, Math.max(naSacola.qty, qty));
-    else add();
+    // Leva só este produto, na quantidade da tela. Somar com o que ficou de outra visita mandava a cliente para a Appmax,
+    // com produto que ela não pediu agora. O resto fica guardado e volta com um toque (CarrinhoGuardado).
+    if (!cart.lines.some((l) => l.slug === p.slug && l.variant === v.label && !l.offer)) registrarAdd();
+    cart.comprarSo(p.slug, v.label, qty);
     void nav({ to: "/checkout" });
   };
   const primeiraTela = anuncio && !youshopCheckout && (
@@ -431,6 +433,7 @@ function ProductPage() {
       <button type="button" onClick={comprar} className="btn-compra mt-2 w-full rounded-full py-3 text-body font-bold">
         Comprar
       </button>
+      <AvisoSoEste slug={p.slug} className="text-center" />
       <p className="mt-1 text-center text-small text-muted-foreground">{anuncio.uso}</p>
     </div>
   );
@@ -605,6 +608,7 @@ function ProductPage() {
                 Adicionar ao carrinho
               </button>
             </div>
+            <AvisoSoEste slug={p.slug} />
             {youshopCheckout && (
               <p className="mt-2 text-small text-muted-foreground">
                 No Pix você tem 5% OFF. Confira o frete e as parcelas no checkout da YouShop.
@@ -683,6 +687,7 @@ function ProductPage() {
             <span className="text-h2 font-bold leading-tight">{brl(youshopCheckout || (discounted && !isComboLine) ? total : pixPrice(total))}</span>
             {!youshopCheckout && <span className="rounded bg-[#e7fbfa] px-1.5 py-px text-small font-semibold text-[#007979]">{discounted && !isComboLine ? `-${linePct(qty, p.slug)}%` : "-5% PIX"}</span>}
           </div>
+          <AvisoSoEste slug={p.slug} curto />
         </div>
         {youshopCheckout ? (
           <a href={youshopCheckout} data-testid="youshop-sticky-buy" className="btn-compra ml-auto flex h-12 shrink-0 items-center gap-2 rounded-full px-7 text-body font-semibold">

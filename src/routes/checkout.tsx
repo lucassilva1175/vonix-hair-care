@@ -12,6 +12,7 @@ import { isValidCpf } from "@/lib/cpf";
 import { statusDesfeito, statusRecusado } from "@/lib/appmax-event";
 import { boletoDueDateLabel, type BoletoPayment } from "@/lib/boleto";
 import { clearRef, getRef } from "@/lib/affiliate-ref";
+import { CarrinhoGuardado } from "@/components/carrinho-guardado";
 import { comOrigemGuardada, useCartYouShopCheckout } from "@/lib/youshop";
 import { EQUIPE_KEY, codigoVisitante, marcarLink, registrarPasso } from "@/lib/jornada";
 import { foneLimpo } from "@/lib/recuperar";
@@ -1212,6 +1213,7 @@ function Checkout() {
                   </div>
                 )}
         </div>
+        <CarrinhoGuardado />
         {totalBox}
       </div>
       </div>

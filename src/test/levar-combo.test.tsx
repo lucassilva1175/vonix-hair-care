@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
   nav: vi.fn(),
-  cart: { lines: [] as Array<Record<string, unknown>>, add: vi.fn(), setQty: vi.fn() },
+  cart: { lines: [] as Array<Record<string, unknown>>, comprarSo: vi.fn(), setQty: vi.fn() },
 }));
 vi.mock("@tanstack/react-router", async (o) => ({
   ...(await o<typeof import("@tanstack/react-router")>()),
@@ -33,7 +33,7 @@ describe("botão Levar o combo", () => {
   it("leva só o combo ao pagamento", () => {
     render(<ComboDestaque slug="botox-vonix" />);
     fireEvent.click(screen.getByRole("button", { name: "Levar o combo" }));
-    expect(m.cart.add).toHaveBeenCalledWith("combo-botox-vonix-anti-residuo", expect.any(String), 1);
+    expect(m.cart.comprarSo).toHaveBeenCalledWith("combo-botox-vonix-anti-residuo", expect.any(String), 1);
     expect(m.cart.setQty).not.toHaveBeenCalled();
     expect(m.nav).toHaveBeenCalledWith({ to: "/checkout" });
   });
@@ -43,14 +43,14 @@ describe("botão Levar o combo", () => {
     render(<ComboDestaque slug="botox-vonix" />);
     fireEvent.click(screen.getByRole("button", { name: "Levar o combo" }));
     expect(m.cart.setQty).toHaveBeenCalledWith("botox-vonix", expect.any(String), 1, undefined);
-    expect(m.cart.add).toHaveBeenCalledTimes(1);
+    expect(m.cart.comprarSo).toHaveBeenCalledTimes(1);
   });
 
-  it("com o combo já no carrinho, só vai ao pagamento", () => {
+  it("com o combo já no carrinho, vai ao pagamento sem tirar avulso", () => {
     m.cart.lines = [linha("combo-botox-vonix-anti-residuo")];
     render(<ComboDestaque slug="botox-vonix" />);
     fireEvent.click(screen.getByRole("button", { name: "Levar o combo" }));
-    expect(m.cart.add).not.toHaveBeenCalled();
+    expect(m.cart.setQty).not.toHaveBeenCalled();
     expect(m.nav).toHaveBeenCalledWith({ to: "/checkout" });
   });
 });

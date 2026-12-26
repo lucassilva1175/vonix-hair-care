@@ -278,7 +278,16 @@ function createStore<T>(key: string, initial: T, kind: "local" | "session" = "lo
 }
 
 const cartStore = createStore<CartItem[]>("vonix-cart", [], "local", migrateCart);
+/** O que estava no carrinho quando a pessoa apertou "Comprar" em outro produto: não vai junto nem some, e ela põe de volta se quiser. */
+const guardadoStore = createStore<CartItem[]>("vonix-cart-guardado", [], "local", migrateCart);
 const favStore = createStore<string[]>("vonix-favs", []);
+
+const chaveItem = (i: { slug: string; variant: string; offer?: Offer | undefined }) => `${i.slug}|${i.variant}|${i.offer ?? ""}`;
+/** O que há em `lista` e falta em `carrinho` (o mesmo item em quantidade maior também conta). */
+const faltaNoCarrinho = (lista: CartItem[], carrinho: CartItem[]) =>
+  lista.filter((i) => !carrinho.some((c) => chaveItem(c) === chaveItem(i) && c.qty >= i.qty));
+/** Junta sem somar: do mesmo item fica a quantidade maior. */
+const juntarSemSomar = (a: CartItem[], b: CartItem[]) => [...faltaNoCarrinho(a, b), ...b.filter((i) => !faltaNoCarrinho(a, b).some((x) => chaveItem(x) === chaveItem(i)))];
 
 /** False while the page is server-rendered/hydrating, so pages that depend on localStorage don't flash an empty state. */
 export const useHydrated = () => useSyncExternalStore(() => () => undefined, () => true, () => false);
@@ -298,7 +307,7 @@ export function useCart() {
   const subtotal = cents(lines.reduce((s, l) => s + l.gross, 0)) / 100;
   const netSubtotal = cents(lines.reduce((s, l) => s + l.net, 0)) / 100;
   const count = lines.reduce((s, l) => s + l.units, 0);
-  const key = (i: { slug: string; variant: string; offer?: Offer | undefined }) => `${i.slug}|${i.variant}|${i.offer ?? ""}`;
+  const key = chaveItem;
   return {
     lines,
     subtotal,
@@ -324,7 +333,37 @@ export function useCart() {
         const k = key({ slug, variant, offer });
         return s.filter((i) => key(i) !== k);
       }),
-    clear: () => cartStore.set(() => []),
+    /** "Comprar": o carrinho passa a ter só este produto, na quantidade da tela. O resto fica guardado. */
+    comprarSo: (slug: string, variant: string, qty: number) => {
+      const novo: CartItem = { slug, variant, qty: Math.min(99, qty) };
+      const resto = faltaNoCarrinho(cartStore.get(), [novo]);
+      if (resto.length) guardadoStore.set((g) => juntarSemSomar(g, resto));
+      cartStore.set(() => [novo]);
+    },
+    clear: () => {
+      // Compra feita: o que acabou de ser pago não fica oferecido de novo.
+      const pago = cartStore.get();
+      if (guardadoStore.get().length) guardadoStore.set((g) => g.filter((i) => !pago.some((p) => key(p) === key(i))));
+      cartStore.set(() => []);
+    },
+  };
+}
+
+/** O que ficou guardado pelo botão "Comprar" e ainda não está no carrinho. */
+export function useGuardados() {
+  const carrinho = useSyncExternalStore(cartStore.sub, cartStore.get, cartStore.server);
+  const guardado = useSyncExternalStore(guardadoStore.sub, guardadoStore.get, guardadoStore.server);
+  return {
+    itens: faltaNoCarrinho(guardado, carrinho).flatMap((i) => {
+      const product = getProduct(i.slug);
+      return product ? [{ ...i, product }] : [];
+    }),
+    devolver: () => {
+      const volta = guardadoStore.get();
+      cartStore.set((s) => juntarSemSomar(s, volta));
+      guardadoStore.set(() => []);
+    },
+    esquecer: () => guardadoStore.set(() => []),
   };
 }
 
