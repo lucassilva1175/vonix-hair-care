@@ -359,6 +359,26 @@ function Drawer({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Mesma regra do servidor: e-mail recusado lá viraria "a conexão caiu", sem dizer qual campo corrigir. */
+const emailValido = (email: string) => /^[\w'+.-]*[\w+-]@([a-z0-9][a-z0-9-]*\.)+[a-z]{2,}$/i.test(email.trim()) && !/^\.|\.\./.test(email.trim());
+
+/** Cartão em análise, guardado só nesta aba: recarregar a página não pode abrir um pagamento novo. */
+const ESPERA_KEY = "vonix-cartao-em-analise";
+const guardarEspera = (v: { orderId: number; total: number } | null) => {
+  try {
+    if (v) sessionStorage.setItem(ESPERA_KEY, JSON.stringify(v));
+    else sessionStorage.removeItem(ESPERA_KEY);
+  } catch { /* sem armazenamento */ }
+};
+const esperaGuardada = (): { orderId: number; total: number } | null => {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(ESPERA_KEY) ?? "null") as { orderId?: unknown; total?: unknown } | null;
+    return v && Number.isInteger(v.orderId) && typeof v.total === "number" ? { orderId: v.orderId as number, total: v.total } : null;
+  } catch {
+    return null;
+  }
+};
+
 function Checkout() {
   const navigate = useNavigate();
   const [lateral, setLateral] = useState(false);
@@ -374,8 +394,17 @@ function Checkout() {
   const hydrated = useHydrated();
   const youshopCheckout = useCartYouShopCheckout(c.lines, hydrated);
   const saidaRegistrada = useRef(false);
+  const retomouEspera = useRef(false);
+  // A página recarregou com um cartão ainda em análise: volta para a tela de espera, para ninguém pagar duas vezes.
   useEffect(() => {
-    if (!youshopCheckout) return;
+    const espera = esperaGuardada();
+    if (!espera) return;
+    retomouEspera.current = true;
+    setCardWait({ ...espera, demorou: false });
+  }, []);
+  useEffect(() => {
+    // Quem já começou a preencher (ou está com um cartão em análise) termina aqui: sair agora apagaria tudo.
+    if (!youshopCheckout || preencheu.current || retomouEspera.current) return;
     if (!saidaRegistrada.current) registrarPasso("saiu_para_pagamento", { value: c.netSubtotal });
     saidaRegistrada.current = true;
     window.location.replace(marcarLink(comOrigemGuardada(youshopCheckout)));
@@ -424,7 +453,7 @@ function Checkout() {
   const [copied, setCopied] = useState(false);
   const [cardDone, setCardDone] = useState<{ orderId: number; paid: boolean } | null>(null);
   /** Cartão aceito e ainda sem resposta final: a tela espera e confere sozinha, para a cliente não pagar duas vezes. */
-  const [cardWait, setCardWait] = useState<{ orderId: number; total: number; demorou: boolean } | null>(null);
+  const [cardWait, setCardWait] = useState<{ orderId: number; total: number; demorou: boolean; sair?: boolean } | null>(null);
   const [cfg, setCfg] = useState<{
     externalId: string;
     sandbox: boolean;
@@ -513,6 +542,8 @@ function Checkout() {
     registrarPasso("preencheu_checkout", { value: c.netSubtotal });
   };
   const formulariosNaTela = hydrated && hasLines;
+  // O formulário do cartão sai da página nas telas de espera, de Pix e de boleto. Quando volta é outro, e o script precisa ligar de novo.
+  const cartaoNaTela = formulariosNaTela && !cardWait && !pix && !boleto;
   // Compra não concluída: guarda nome e WhatsApp digitados (a tela avisa embaixo do campo). Aparelho da equipe não conta.
   const contatoEnviado = useRef("");
   useEffect(() => {
@@ -649,7 +680,7 @@ function Checkout() {
 
   // A Entrega fica sempre aberta, para o CEP estar à mão; o Pagamento abre quando dados e entrega estão completos.
   const fone = f.whatsapp.replace(/\D/g, "");
-  const dadosOk = f.nome.trim().length >= 3 && /\S+@\S+\.\S+/.test(f.email) && fone.length >= 10 && fone.length <= 13;
+  const dadosOk = f.nome.trim().length >= 3 && emailValido(f.email) && fone.length >= 10 && fone.length <= 13;
   const entregaOk = !!(chosen && f.rua.trim() && f.numero.trim() && f.bairro.trim() && f.cidade.trim() && f.uf.trim().length === 2);
   const [abriuPagamento, setAbriuPagamento] = useState(false);
   useEffect(() => {
@@ -681,7 +712,11 @@ function Checkout() {
     return () => clearTimeout(timer);
   }, [f.nome, f.whatsapp, f.email, f.cidade, f.uf, chosen?.id, total, itemsKey, pix, boleto, cardDone, cardWait, hasLines]);
 
+  // Duas consultas podem responder "pago" juntas: a compra é registrada uma vez só.
+  const finalizado = useRef(0);
   const finish = (orderId: number, value: number) => {
+    if (finalizado.current === orderId) return;
+    finalizado.current = orderId;
     track("purchase", {
       transaction_id: String(orderId),
       value,
@@ -709,6 +744,10 @@ function Checkout() {
     return () => clearInterval(timer);
   }, [pix, boleto, paid]);
 
+  const encerrarEspera = () => {
+    guardarEspera(null);
+    setCardWait(null);
+  };
   useEffect(() => {
     if (!cardWait) return;
     const { orderId, total: valor } = cardWait;
@@ -716,11 +755,11 @@ function Checkout() {
       const r = await getOrderStatus({ data: { orderId } }).catch(() => null);
       if (!r?.ok) return;
       if (r.paid) {
-        setCardWait(null);
+        encerrarEspera();
         setCardDone({ orderId, paid: true });
         finishRef.current(orderId, valor);
       } else if (statusRecusado(r.status) || statusDesfeito(r.status)) {
-        setCardWait(null);
+        encerrarEspera();
         setError("O pagamento não foi aprovado. Confira com seu banco ou tente outro cartão ou o Pix.");
       }
     }, 5000);
@@ -741,7 +780,7 @@ function Checkout() {
     try {
       const r = await createPayment({
         data: {
-          customer: { nome: f.nome, email: f.email, cpf: f.cpf, whatsapp: f.whatsapp },
+          customer: { nome: f.nome.trim(), email: f.email.trim(), cpf: f.cpf, whatsapp: f.whatsapp.replace(/\D/g, "") },
           address: {
             cep: f.cep,
             rua: f.rua,
@@ -780,6 +819,7 @@ function Checkout() {
         window.scrollTo({ top: 0 });
       } else {
         if (r.analise) {
+          guardarEspera({ orderId: r.orderId, total: r.total });
           setCardWait({ orderId: r.orderId, total: r.total, demorou: false });
           window.scrollTo({ top: 0 });
           return;
@@ -807,7 +847,7 @@ function Checkout() {
   // Card: Appmax JS tokenizes the card fields; the number never reaches our server.
   useEffect(() => {
     // O script da Appmax só procura os formulários uma vez: espera a tela do pagamento existir.
-    if (!cfg?.externalId || !formulariosNaTela) return;
+    if (!cfg?.externalId || !cartaoNaTela) return;
     const s = document.createElement("script");
     s.src = cfg.sandbox
       ? "https://scripts.sandboxappmax.com.br/appmax.min.js"
@@ -829,7 +869,7 @@ function Checkout() {
     return () => {
       s.remove();
     };
-  }, [cfg?.externalId, cfg?.sandbox, formulariosNaTela]);
+  }, [cfg?.externalId, cfg?.sandbox, cartaoNaTela]);
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -844,6 +884,7 @@ function Checkout() {
     if (!valid("dados")) return;
     const phone = f.whatsapp.replace(/\D/g, "");
     if (f.nome.trim().length < 3) return fail("Digite seu nome completo.", "Nome completo");
+    if (!emailValido(f.email)) return fail("Confira seu e-mail, por exemplo nome@gmail.com.", "E-mail");
     if (phone.length < 10 || phone.length > 13)
       return fail("Digite seu WhatsApp com DDD, por exemplo (31) 99999-9999.", "WhatsApp com DDD");
     if (f.cep.replace(/\D/g, "").length !== 8) return fail("Digite um CEP com 8 números.", "CEP");
@@ -910,9 +951,20 @@ function Checkout() {
                 <a href={WHATSAPP} target="_blank" rel="noreferrer" className="underline">falar com a gente no WhatsApp</a>{" "}
                 e passar o número do pedido.
               </p>
-              <button type="button" onClick={() => setCardWait(null)} className="underline">
-                Voltar e escolher outra forma de pagamento
-              </button>
+              {cardWait.sair ? (
+                <div className="space-y-3 rounded-xl border border-border p-4">
+                  <p>
+                    <b>O cartão do pedido nº {cardWait.orderId} ainda pode ser aprovado.</b> Se você pagar de outro jeito agora, podem ser duas cobranças.
+                  </p>
+                  <button type="button" onClick={encerrarEspera} className="underline">
+                    Entendi, quero pagar de outro jeito
+                  </button>
+                </div>
+              ) : (
+                <button type="button" onClick={() => setCardWait((w) => (w ? { ...w, sair: true } : w))} className="underline">
+                  Voltar e escolher outra forma de pagamento
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -1133,8 +1185,8 @@ function Checkout() {
       <form id="checkout-form" noValidate className="flex min-w-0 flex-col gap-2.5" onSubmit={onSubmit}>
         <fieldset data-checkout-step="dados" className={panel}>
           <StepTitle n={1}>Seus dados</StepTitle>
-          <input required name="name" aria-label="Nome completo" placeholder="Nome completo*" value={f.nome} onChange={set("nome")} autoComplete="name" className={inp} />
-          <input required type="email" name="email" inputMode="email" aria-label="E-mail" placeholder="E-mail*" value={f.email} onChange={set("email")} autoComplete="email" className={inp} />
+          <input required name="name" aria-label="Nome completo" maxLength={120} placeholder="Nome completo*" value={f.nome} onChange={set("nome")} autoComplete="name" className={inp} />
+          <input required type="email" name="email" inputMode="email" aria-label="E-mail" maxLength={160} placeholder="E-mail*" value={f.email} onChange={set("email")} autoComplete="email" className={inp} />
           <input required type="tel" name="tel" inputMode="tel" aria-label="WhatsApp com DDD" placeholder="WhatsApp com DDD*" value={f.whatsapp} onChange={set("whatsapp")} autoComplete="tel" className={inp} />
           <p className="text-small text-muted-foreground">Se a compra não for concluída, podemos te chamar neste WhatsApp.</p>
           <p className="flex items-start gap-2 text-small text-muted-foreground" data-testid="dados-confianca">
@@ -1182,6 +1234,7 @@ function Checkout() {
                 required
                 inputMode="numeric"
                 aria-label="Número"
+                maxLength={20}
                 placeholder="Número*"
                 value={f.numero}
                 onChange={set("numero")}
@@ -1220,6 +1273,7 @@ function Checkout() {
                   ) : (
                     <input
                       aria-label="Complemento"
+                      maxLength={80}
                       placeholder="Complemento (opcional)"
                       value={f.complemento}
                       onChange={set("complemento")}
@@ -1233,6 +1287,7 @@ function Checkout() {
               <input
                 required
                 aria-label="Rua"
+                maxLength={160}
                   name="address-line1"
                 placeholder="Endereço*"
                 value={f.rua}
@@ -1244,6 +1299,7 @@ function Checkout() {
 <input
                 required
                 aria-label="Bairro"
+                maxLength={100}
                   name="address-level3"
                 placeholder="Bairro*"
                 value={f.bairro}
@@ -1253,6 +1309,7 @@ function Checkout() {
               />
 <input
                   aria-label="Complemento"
+                  maxLength={80}
                   placeholder="Complemento (opcional)"
                   value={f.complemento}
                   onChange={set("complemento")}
@@ -1264,6 +1321,7 @@ function Checkout() {
 <input
                   required
                   aria-label="Cidade"
+                  maxLength={100}
                   name="address-level2"
                   placeholder="Cidade*"
                   value={f.cidade}

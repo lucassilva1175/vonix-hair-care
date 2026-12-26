@@ -149,13 +149,13 @@ describe("desconto por quantidade (segue a quantidade, em qualquer lugar)", () =
     const old = [
       { slug: "botox-vonix", variant: "1Kg", qty: 1, offer: "kit2" as const },
       { slug: "botox-vonix", variant: "1Kg", qty: 1 },
-      { slug: "mascara-whey-protein", variant: "1Kg", qty: 2, offer: "kit3" as const },
+      { slug: "mascara-whey-protein", variant: "2Kg", qty: 2, offer: "kit3" as const },
       { slug: "serum-argan", variant: "60ml", qty: 1, offer: "comp5" as const },
     ];
     const out = migrateCart(old);
     expect(out).toEqual([
       { slug: "botox-vonix", variant: "1Kg", qty: 3 },
-      { slug: "mascara-whey-protein", variant: "1Kg", qty: 6 },
+      { slug: "mascara-whey-protein", variant: "2Kg", qty: 6 },
       { slug: "serum-argan", variant: "60ml", qty: 1, offer: "comp5" },
     ]);
   });

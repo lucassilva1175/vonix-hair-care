@@ -19,7 +19,8 @@ export const OUTRO_AVISO_NO_BLING = "outro aviso está mandando este pedido ao B
 export const blingPedeNovoAviso = (resultado: string) =>
   resultado === OUTRO_AVISO_NO_BLING || resultado.startsWith("falhou");
 
-export type VezDoEnvio = { livre: true } | { livre: false; resultado: string };
+/** `retomada`: a tentativa anterior falhou e já avisou por e-mail. Quem retoma não avisa de novo. */
+export type VezDoEnvio = { livre: true; retomada?: boolean } | { livre: false; resultado: string };
 
 const bancoLigado = () => Boolean(env("SUPABASE_URL") && env("SUPABASE_SERVICE_ROLE_KEY"));
 const ENVIO_BLING = "envio-bling";
@@ -59,16 +60,16 @@ async function reservar(
     if (nova.length) return { livre: true };
     // A linha já existe: só retoma se a última tentativa falhou ou parou no meio.
     const parado = encodeURIComponent(new Date(agora - RETOMAR_DEPOIS).toISOString());
-    for (const filtro of [
-      "dados->>estado=eq.falhou",
-      `dados->>estado=eq.enviando&atualizado_em=lt.${parado}`,
-    ]) {
-      const retomada = await banco<unknown[]>(`loja_ligacoes?nome=eq.${nome}&${filtro}`, {
+    for (const [filtro, retomada] of [
+      ["dados->>estado=eq.falhou", true],
+      [`dados->>estado=eq.enviando&atualizado_em=lt.${parado}`, false],
+    ] as const) {
+      const pegou = await banco<unknown[]>(`loja_ligacoes?nome=eq.${nome}&${filtro}`, {
         method: "PATCH",
         headers: { prefer: "return=representation" },
         body: JSON.stringify(enviando),
       });
-      if (retomada.length) return { livre: true };
+      if (pegou.length) return retomada ? { livre: true, retomada } : { livre: true };
     }
     const atual = await banco<{ dados?: { estado?: string; resultado?: string } }[]>(
       `loja_ligacoes?nome=eq.${nome}&select=dados&limit=1`,
@@ -104,6 +105,25 @@ async function concluir(
     });
   } catch (e) {
     console.error(`[${prefixo}] fim do pedido`, (e as Error).message.slice(0, 80));
+  }
+}
+
+/** Um alerta por pedido e assunto: `true` só na primeira vez. Sem banco, avisa assim mesmo. */
+export async function primeiroAlerta(assunto: string, pedido: number) {
+  if (!bancoLigado() || !pedidoValido(pedido)) return true;
+  try {
+    const nova = await banco<unknown[]>("loja_ligacoes?on_conflict=nome", {
+      method: "POST",
+      headers: { prefer: "resolution=ignore-duplicates,return=representation" },
+      body: JSON.stringify({
+        nome: `etiqueta-avisado-${assunto}-${pedido}`,
+        dados: { estado: "avisado" },
+        atualizado_em: new Date().toISOString(),
+      }),
+    });
+    return nova.length > 0;
+  } catch {
+    return true;
   }
 }
 

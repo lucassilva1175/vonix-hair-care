@@ -59,7 +59,7 @@ export function AvisoJornada() {
     <div ref={caixa} role="region" aria-label="Aviso de privacidade" className="fixed inset-x-0 bottom-0 z-[60] border-t border-border bg-background px-3 py-1.5 shadow-lg">
       <div className="container-site flex flex-col gap-1.5 md:flex-row md:items-center md:justify-between">
         <p className="text-small leading-tight">
-          Podemos registrar seus passos na loja e usar Meta, Google e Clarity para medir visitas e anúncios? Com nome e WhatsApp ou compra, ligamos os passos a você.{" "}
+          Podemos registrar seus passos na loja e usar Meta, Google e Clarity (grava a navegação) para medir visitas e anúncios? Se você digitar nome e WhatsApp ou comprar, ligamos os passos a você.{" "}
           <Link to="/$page" params={{ page: "politica-de-privacidade" }} className="underline">Política de Privacidade</Link>
         </p>
         <div className="flex gap-2 md:w-72 md:shrink-0">

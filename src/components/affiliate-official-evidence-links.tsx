@@ -135,7 +135,8 @@ export function AffiliateOfficialEvidenceLinks({
     [...videoProducts, ...additionalVideoProducts].map(({ slug }) => slug),
   );
   const discovered = [...new Set(publishedMedia.flatMap((media) => media.slugs))]
-    .filter((slug) => !knownSlugs.has(slug) && /^[a-z0-9-]+$/.test(slug))
+    // Produto com formol não vira peça, mesmo quando um vídeo antigo ainda aponta para ele.
+    .filter((slug) => !knownSlugs.has(slug) && /^[a-z0-9-]+$/.test(slug) && !/^(combo-)?botox-line/.test(slug))
     .map((slug) => ({
       slug,
       idea: "Consulte a apresentação e as orientações oficiais antes de criar seu conteúdo.",

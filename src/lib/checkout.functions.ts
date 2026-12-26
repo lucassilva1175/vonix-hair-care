@@ -259,10 +259,15 @@ export const createPayment = createServerFn({ method: "POST" })
           installments: data.installments ?? 1,
         });
       } catch (e) {
-        await contato("cartao_recusado", motivoSeguro((e as Error).message));
-        throw e;
+        const resposta = Number((e as { status?: unknown }).status);
+        // Só é recusa quando a Appmax respondeu que recusou. Queda ou erro dela: a cobrança pode ter valido, e a consulta de baixo decide.
+        if (resposta >= 400 && resposta < 500 && resposta !== 408) {
+          await contato("cartao_recusado", motivoSeguro((e as Error).message));
+          throw e;
+        }
+        console.error("[pagamento] cobrança sem resposta clara", orderId, e);
       }
-      // Daqui em diante a cobrança já foi aceita: nenhuma falha pode virar "não conseguimos processar", senão a cliente paga duas vezes.
+      // Daqui em diante a cobrança foi ou pode ter sido aceita: nenhuma falha pode virar "não conseguimos processar", senão a cliente paga duas vezes.
       let status = "";
       let paid = false;
       try {

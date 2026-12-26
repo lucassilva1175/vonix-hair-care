@@ -57,8 +57,8 @@ describe("C160 catalog-only review summary", () => {
     const evidence = screen.getByTestId("affiliate-c170-early-brand-evidence");
     expect(evidence).toHaveTextContent("480+");
     expect(evidence).toHaveTextContent("segundo a marca. Não é número de afiliadas");
-    expect(evidence).toHaveTextContent("14 linhas do acervo");
-    expect(evidence).toHaveTextContent("30 vínculos de vídeos");
+    expect(evidence).toHaveTextContent("12 linhas do acervo");
+    expect(evidence).toHaveTextContent("26 vínculos de vídeos");
     expect(within(evidence).getByRole("link", { name: /Conhecer a história/ })).toHaveAttribute(
       "href",
       "/sobre",

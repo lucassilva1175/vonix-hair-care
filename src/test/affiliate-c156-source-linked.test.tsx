@@ -180,14 +180,14 @@ describe("C156 public source-linked media release", () => {
     fireEvent.click(professionalFilter);
     expect(within(videos).getByRole("searchbox")).toHaveValue("");
     expect(within(videos).getAllByRole("link")).toHaveLength(6);
-    const more = within(videos).getByRole("button", { name: "Explorar mais 8 produtos do acervo" });
+    const more = within(videos).getByRole("button", { name: "Explorar mais 6 produtos do acervo" });
     expect(more).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(more);
     expect(more).toHaveAttribute("aria-expanded", "true");
-    expect(within(videos).getAllByRole("link")).toHaveLength(14);
-    expect(videos.querySelectorAll("img")).toHaveLength(14);
+    expect(within(videos).getAllByRole("link")).toHaveLength(12);
+    expect(videos.querySelectorAll("img")).toHaveLength(12);
     expect(within(videos).getByTestId("affiliate-c157-video-count")).toHaveTextContent(
-      "14 linhas · 30 vínculos",
+      "12 linhas · 26 vínculos",
     );
     expect(videos.querySelector('a[href="/produto/plex-vonix"]')).toBeNull();
     expect(
@@ -196,7 +196,7 @@ describe("C156 public source-linked media release", () => {
           .getAllByRole("link")
           .map((a) => a.getAttribute("href")),
       ).size,
-    ).toBe(14);
+    ).toBe(12);
     expect(within(videos).queryByTestId("affiliate-c159-packaging")).toBeNull();
     for (const image of videos.querySelectorAll("img"))
       expect(image.getAttribute("src")).toMatch(/^\/images\/products\/[a-z0-9-]+-480\.webp$/);

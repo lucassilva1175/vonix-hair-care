@@ -365,6 +365,20 @@ describe("Bling: pedido pago do site entra sozinho", () => {
     expect(loja.noBling("POST", "/pedidos/vendas")).toHaveLength(1);
   });
 
+  it("a vez diz quem está retomando uma falha, e cada alerta sai uma vez por pedido", async () => {
+    const loja = lojaFalsa();
+    const { primeiroAlerta, reservarEtiqueta, concluirEtiqueta } = await import("@/lib/bling-envio.server");
+    expect(await reservarEtiqueta(900000002)).toEqual({ livre: true });
+    expect(await reservarEtiqueta(900000002)).toEqual({ livre: false, resultado: "" });
+    await concluirEtiqueta(900000002, "falhou", "fora do ar");
+    expect(await reservarEtiqueta(900000002)).toEqual({ livre: true, retomada: true });
+    await concluirEtiqueta(900000002, "enviado", "liberada");
+    expect(await reservarEtiqueta(900000002)).toEqual({ livre: false, resultado: "liberada" });
+    expect([await primeiroAlerta("pago", 900000002), await primeiroAlerta("pago", 900000002)]).toEqual([true, false]);
+    expect(await primeiroAlerta("itens", 900000002)).toBe(true);
+    expect(loja.linhas["etiqueta-avisado-pago-900000002"]).toBeDefined();
+  });
+
   it("envio parado há mais de 5 minutos é retomado; parado há pouco, espera", async () => {
     const parado = (min: number) => ({
       [VEZ]: {

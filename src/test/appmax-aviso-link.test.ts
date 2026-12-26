@@ -9,6 +9,7 @@ const m = vi.hoisted(() => ({
   itensConferem: vi.fn(async () => true),
   notifyLabelProblem: vi.fn(),
   lerFalha: null as null | { status?: number },
+  primeiroAlerta: vi.fn(async () => true),
   createLabelForPaidOrder: vi.fn(async (): Promise<{ status: string }> => ({ status: "ok" })),
   sendMetaEvent: vi.fn(async () => "ok"),
   salvarPedidoSemTravar: vi.fn(async () => true),
@@ -26,6 +27,7 @@ vi.mock("@/lib/appmax.server", () => ({
 }));
 vi.mock("@/lib/affiliate-notify.server", () => ({ notifyAffiliateSale: m.notifyAffiliateSale }));
 vi.mock("@/lib/entrega-conferida.server", () => ({ registrarEtiqueta: m.registrarEtiqueta, itensConferem: m.itensConferem }));
+vi.mock("@/lib/bling-envio.server", async (original) => ({ ...(await original<object>()), primeiroAlerta: m.primeiroAlerta }));
 vi.mock("@/lib/label-alert.server", () => ({ notifyLabelProblem: m.notifyLabelProblem }));
 vi.mock("@/lib/shipping-label.server", () => ({ createLabelForPaidOrder: m.createLabelForPaidOrder }));
 vi.mock("@/lib/meta-capi.server", () => ({ sendMetaEvent: m.sendMetaEvent }));
@@ -97,7 +99,7 @@ describe("aviso da Appmax: link de pagamento e checkout do site", () => {
       situacao: "pago",
       valor: 225.9,
       itensDoAviso: [{ nome: "Progressiva Fio de Luz (1L)", quantidade: 2 }],
-    });
+    }, 8000);
     expect(m.notifyAffiliateSale).toHaveBeenCalledWith({ orderId: 137009954, status: "pago" });
     expect(m.mudarSituacao).toHaveBeenCalledWith("137009954", "pago");
     expect(m.sendMetaEvent).toHaveBeenCalledOnce();
@@ -109,7 +111,7 @@ describe("aviso da Appmax: link de pagamento e checkout do site", () => {
     m.status = "estornado";
     await avisar({ id: 137009954, total: 225.9 }, "OrderRefund");
     expect(m.notifyAffiliateSale).toHaveBeenCalledWith({ orderId: 137009954, status: "cancelado" });
-    expect(m.salvarPedidoSemTravar).toHaveBeenCalledWith({ pedido: "137009954", situacao: "cancelado", valor: 225.9, itensDoAviso: [] });
+    expect(m.salvarPedidoSemTravar).toHaveBeenCalledWith({ pedido: "137009954", situacao: "cancelado", valor: 225.9, itensDoAviso: [] }, 8000);
     expect(m.sendPaidOrderFromWebhook).not.toHaveBeenCalled();
     expect(m.createLabelForPaidOrder).not.toHaveBeenCalled();
   });
@@ -161,6 +163,33 @@ describe("pedido pago nunca some: na dúvida, a Appmax manda o aviso de novo", (
     expect(m.createLabelForPaidOrder).toHaveBeenCalledTimes(3);
     m.sendPaidOrderFromWebhook.mockResolvedValueOnce("já está no Bling (enviado)");
     expect((await avisar(PAGO)).status).toBe(200);
+  });
+
+  it("pago que o site não conseguiu confirmar: avisa o dono uma vez só", async () => {
+    m.status = "pendente";
+    await avisar(PAGO);
+    expect(m.notifyLabelProblem).toHaveBeenCalledOnce();
+    expect(m.primeiroAlerta).toHaveBeenCalledWith("pago", 137009954);
+    m.primeiroAlerta.mockResolvedValueOnce(false);
+    m.lerFalha = { status: 500 };
+    await avisar(PAGO);
+    await avisar(PAGO, "OrderPixCreated");
+    expect(m.notifyLabelProblem).toHaveBeenCalledOnce();
+  });
+
+  it("etiqueta que outro aviso começou e não terminou: 503 e nada anotado", async () => {
+    m.createLabelForPaidOrder.mockResolvedValueOnce({ status: "em-andamento" });
+    expect((await avisar(PAGO)).status).toBe(503);
+    expect(m.registrarEtiqueta).toHaveBeenCalledTimes(1);
+  });
+
+  it("estorno com a leitura ainda em aprovado: 503. Contestação ganha: não cancela nem avisa", async () => {
+    expect((await avisar(PAGO, "OrderRefund")).status).toBe(503);
+    expect(m.sendPaidOrderFromWebhook).not.toHaveBeenCalled();
+    m.status = "chargeback";
+    expect((await avisar(PAGO, "OrderChargeBackGain")).status).toBe(200);
+    expect(m.salvarPedidoSemTravar).not.toHaveBeenCalled();
+    expect(m.notifyLabelProblem).not.toHaveBeenCalled();
   });
 
   it("banco não gravou a venda: 503, mas o Bling recebe o pedido", async () => {

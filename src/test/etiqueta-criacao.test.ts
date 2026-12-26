@@ -7,6 +7,7 @@ const m = vi.hoisted(() => ({
   concluir: vi.fn(),
   itens: vi.fn(async () => true),
   avisar: vi.fn(),
+  primeiro: vi.fn(async () => true),
 }));
 vi.mock("@/lib/env.server", () => ({ env: (_: string, padrao = "") => padrao, requireEnv: () => "teste" }));
 vi.mock("@/lib/melhorenvio.server", async (original) => ({
@@ -14,7 +15,7 @@ vi.mock("@/lib/melhorenvio.server", async (original) => ({
   melhorEnvio: m.melhorEnvio,
   calculateShipping: m.calculateShipping,
 }));
-vi.mock("@/lib/bling-envio.server", () => ({ reservarEtiqueta: m.reservar, concluirEtiqueta: m.concluir }));
+vi.mock("@/lib/bling-envio.server", () => ({ reservarEtiqueta: m.reservar, concluirEtiqueta: m.concluir, primeiroAlerta: m.primeiro }));
 vi.mock("@/lib/entrega-conferida.server", () => ({ motivoParaNaoComprar: async () => "", itensConferem: m.itens }));
 vi.mock("@/lib/label-alert.server", () => ({ notifyLabelProblem: m.avisar }));
 import { createLabelForPaidOrder } from "@/lib/shipping-label.server";
@@ -57,10 +58,28 @@ describe("etiqueta do pedido pago", () => {
     expect(m.melhorEnvio).not.toHaveBeenCalled();
   });
 
-  it("sem banco para conferir a vez, não compra e avisa", async () => {
-    m.reservar.mockRejectedValue(new Error("Vez não conferida: banco fora do ar"));
-    await expect(createLabelForPaidOrder(pedido())).rejects.toThrow("banco fora do ar");
+  it("outro aviso no meio da etiqueta: não compra e pede para repetir", async () => {
+    m.reservar.mockResolvedValue({ livre: false, resultado: "" });
+    expect(await createLabelForPaidOrder(pedido())).toEqual({ status: "em-andamento" });
     expect(m.melhorEnvio).not.toHaveBeenCalled();
+  });
+
+  it("sem banco para conferir a vez: não compra, não grava por cima e avisa uma vez só", async () => {
+    m.reservar.mockRejectedValue(new Error("Vez não conferida: banco fora do ar"));
+    expect(await createLabelForPaidOrder(pedido())).toEqual({ status: "em-andamento" });
+    m.primeiro.mockResolvedValueOnce(false);
+    await createLabelForPaidOrder(pedido());
+    expect(m.melhorEnvio).not.toHaveBeenCalled();
+    expect(m.concluir).not.toHaveBeenCalled();
+    expect(m.avisar).toHaveBeenCalledOnce();
+  });
+
+  it("tentou de novo e falhou igual: não manda outro e-mail", async () => {
+    m.calculateShipping.mockRejectedValue(new Error("fora do ar"));
+    await expect(createLabelForPaidOrder(pedido())).rejects.toThrow("fora do ar");
+    m.reservar.mockResolvedValue({ livre: true, retomada: true });
+    await expect(createLabelForPaidOrder(pedido())).rejects.toThrow("fora do ar");
+    expect(m.concluir).toHaveBeenCalledTimes(2);
     expect(m.avisar).toHaveBeenCalledOnce();
   });
 

@@ -68,7 +68,7 @@ describe("API de Conversões: só o servidor cria venda", () => {
     });
     expect(r).toBe("sent");
     const body = String(fetchMock.mock.calls[0]?.[1]?.body);
-    expect(body).not.toContain("example.com");
+    expect(body.toLowerCase()).not.toContain("exemplo.com");
     expect(body).not.toContain("31999990000");
     const user = JSON.parse(body).data[0].user_data;
     expect(user.em[0]).toMatch(/^[0-9a-f]{64}$/);

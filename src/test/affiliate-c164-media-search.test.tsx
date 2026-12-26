@@ -56,12 +56,12 @@ describe("C164 official media discovery", () => {
     expect(options.length).toBeGreaterThan(1);
     const value = (options[1] as HTMLOptionElement).value;
     fireEvent.change(category, { target: { value } });
-    expect(within(section).getAllByRole("link").length).toBeLessThan(14);
+    expect(within(section).getAllByRole("link").length).toBeLessThan(12);
     fireEvent.change(within(section).getByRole("searchbox"), { target: { value: "no-match-123" } });
     expect(within(section).queryAllByRole("link")).toHaveLength(0);
     fireEvent.click(within(section).getByRole("button", { name: "Limpar filtros do acervo" }));
     expect(category).toHaveValue("");
-    expect(within(section).getAllByRole("link")).toHaveLength(14);
+    expect(within(section).getAllByRole("link")).toHaveLength(12);
   });
   it("keeps review variants free of the catalog filter", () => {
     render(<AffiliateOfficialEvidenceLinks variant="reviews" />);

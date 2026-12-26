@@ -50,7 +50,8 @@ async function getToken(force = false) {
     method: "POST",
     headers: { Authorization: `Basic ${basic}`, "Content-Type": "application/x-www-form-urlencoded", Accept: "1.0" },
     body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: usado }),
-    signal: AbortSignal.timeout(10_000),
+    // Bem folgado: cortar no meio perderia a chave nova, e a antiga já morreu.
+    signal: AbortSignal.timeout(60_000),
   });
   if (res.status === 400) {
     // Outro servidor renovou no mesmo instante e este refresh token já foi gasto: usa a entrada que ele guardou.
@@ -61,6 +62,8 @@ async function getToken(force = false) {
       return novo.access;
     }
   }
+  if (res.status === 400)
+    throw new Error("Bling auth 400: a ligação com o Bling caiu. Abra o painel do site e clique em Conectar Bling");
   if (!res.ok) throw new Error(`Bling auth ${res.status}`);
   const j = (await res.json()) as { access_token: string; refresh_token: string; expires_in: number };
   refreshToken = j.refresh_token;
@@ -408,6 +411,7 @@ export async function sendPaidOrderFromWebhook(data: Record<string, unknown>, al
   } catch (e) {
     const msg = (e as Error).message;
     await concluirEnvioBling(id, "falhou", msg);
+    if (vez.retomada) return `falhou: ${msg.slice(0, 200)}`;
     await notifyLabelProblem({
       orderId: id,
       title: `Pedido ${id} pago não foi para o Bling`,

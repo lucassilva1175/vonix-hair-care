@@ -16,7 +16,7 @@ const REASON: Record<string, string> = {
   "defrizante": "Controle de frizz, brilho e proteção térmica antes de secar.",
   "serum-argan": "1 ou 2 gotas de óleo de argan finalizam com brilho e nutrição, sem pesar.",
   "ampola-de-hidratacao-mousse-flash": "Hidratação rápida em 4 minutos, para qualquer dia da semana.",
-  "reparador-de-pontas": "Acabamento e melhora visual das pontas, com filtro UV citado pelo fabricante.",
+  "reparador-de-pontas": "Acabamento e melhora visual das pontas, com filtro UV.",
   "shampoo-hidratante-dep-toc": "Lavagem suave com foco em hidratação, em 1 litro.",
   "perfume-capilar-vonix-rubi": "Fecha com perfume: fragrância oriental e amadeirada, brilho intenso e super hidratação no rótulo.",
   "perfume-capilar-vonix-ouro": "Perfume para o cabelo, em frasco dourado: fragrância oriental e amadeirada.",

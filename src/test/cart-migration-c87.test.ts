@@ -50,3 +50,13 @@ describe("C87 — recuperação de carrinho persistido", () => {
     ]);
   });
 });
+
+describe("tamanho que mudou de nome no catálogo", () => {
+  it("vira o tamanho de hoje e junta com a linha igual, para o frete e os botões acharem", () => {
+    const antigo = { slug: "shampoo-fio-de-luz-anti-residuo", variant: "300ml antigo" };
+    const [linha, ...resto] = migrateCart([{ ...antigo, qty: 1 }]);
+    expect(resto).toEqual([]);
+    expect(linha!.variant).not.toBe(antigo.variant);
+    expect(migrateCart([{ ...antigo, qty: 1 }, { ...linha!, qty: 2 }])).toEqual([{ ...linha, qty: 3 }]);
+  });
+});

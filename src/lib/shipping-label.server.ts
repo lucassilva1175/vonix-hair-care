@@ -1,4 +1,4 @@
-import { concluirEtiqueta, reservarEtiqueta } from "./bling-envio.server";
+import { concluirEtiqueta, primeiroAlerta, reservarEtiqueta } from "./bling-envio.server";
 import { itensConferem, motivoParaNaoComprar } from "./entrega-conferida.server";
 import { env } from "./env.server";
 import { notifyLabelProblem } from "./label-alert.server";
@@ -32,8 +32,10 @@ export type LabelResult =
   | { status: "paga-falta-gerar"; shipmentId: string; protocol?: string | undefined; motivo: string }
   | { status: "no-carrinho"; shipmentId: string; protocol?: string | undefined; motivo: string }
   | { status: "duplicada-removida" }
-  /** Outro aviso do mesmo pedido já cuidou (ou está cuidando) da etiqueta: não anota nada por cima do resultado dele. */
-  | { status: "repetida" };
+  /** Outro aviso do mesmo pedido já cuidou da etiqueta: não anota nada por cima do resultado dele. */
+  | { status: "repetida" }
+  /** Outro aviso está no meio dela, ou não deu para conferir a vez: a Appmax precisa mandar o aviso de novo. */
+  | { status: "em-andamento" };
 
 /** Dados da loja como cadastrados no Melhor Envio. Qualquer um pode ser trocado por STORE_* sem mexer no código. */
 const sender = (order: PaidOrder): Sender => ({
@@ -86,18 +88,31 @@ export async function createLabelForPaidOrder(rawOrder: Record<string, unknown>)
     });
     throw new Error("Pedido pago sem os dados de entrega que a etiqueta exige");
   }
+  // Fora do try de baixo: quem não pegou a vez não pode gravar "falhou" por cima do resultado de quem pegou.
+  const vez = await reservarEtiqueta(order.id).catch(() => null);
+  if (!vez) {
+    if (await primeiroAlerta("vez", order.id))
+      await notifyLabelProblem({
+        orderId: order.id,
+        title: `Etiqueta do pedido #${order.id}: confira daqui a pouco`,
+        lines: ["O site não conseguiu conferir se a etiqueta já foi feita e vai tentar de novo sozinho por uns 20 minutos.", "Depois disso, procure o pedido no Melhor Envio (carrinho e envios). Se não estiver lá, crie à mão."],
+        fallbackTo: order.sellerEmail,
+      });
+    return { status: "em-andamento" };
+  }
+  if (!vez.livre) return { status: vez.resultado ? "repetida" : "em-andamento" };
   try {
-    if (!(await reservarEtiqueta(order.id)).livre) return { status: "repetida" };
     const pronta = await run(order);
     await concluirEtiqueta(order.id, "enviado", pronta.status);
     return pronta;
   } catch (e) {
     const { message } = e as Error;
     await concluirEtiqueta(order.id, "falhou", message);
+    if (vez.retomada) throw e;
     await notifyLabelProblem({
       orderId: order.id,
       title: `Etiqueta do pedido #${order.id} não foi criada`,
-      lines: [failureHint(message), "", `Erro: ${message}`, "", "Antes de criar à mão, procure o pedido no Melhor Envio (carrinho e envios). Se não estiver lá, crie com o endereço do pedido (Appmax > Pedidos)."],
+      lines: [failureHint(message), "", `Erro: ${message}`, "", "O site pode tentar de novo sozinho por uns 20 minutos. Espere esse tempo e procure o pedido no Melhor Envio (carrinho e envios). Se não estiver lá, crie à mão com o endereço do pedido (Appmax > Pedidos)."],
       fallbackTo: order.sellerEmail,
     });
     throw e;

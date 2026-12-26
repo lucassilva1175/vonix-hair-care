@@ -228,9 +228,12 @@ export function migrateCart(items: CartItem[]): CartItem[] {
     const safeQty = Math.min(99, qty);
     const units = i.offer === "kit2" ? safeQty * 2 : i.offer === "kit3" ? safeQty * 3 : safeQty;
     const offer: Offer | undefined = i.offer === "comp5" ? "comp5" : undefined;
-    const ex = out.find((o) => o.slug === i.slug && o.variant === i.variant && o.offer === offer);
+    // Tamanho que mudou de nome no catálogo ("300ml" virou "1L"): troca já aqui, senão o frete e os botões não acham a linha.
+    const tamanhos = getProduct(i.slug)?.variants;
+    const variant = !tamanhos?.[0] || tamanhos.some((v) => v.label === i.variant) ? i.variant : tamanhos[0].label;
+    const ex = out.find((o) => o.slug === i.slug && o.variant === variant && o.offer === offer);
     if (ex) ex.qty = Math.min(99, ex.qty + units);
-    else out.push({ slug: i.slug, variant: i.variant, qty: Math.min(99, units), ...(offer ? { offer } : {}) });
+    else out.push({ slug: i.slug, variant, qty: Math.min(99, units), ...(offer ? { offer } : {}) });
   }
   return out;
 }
@@ -289,7 +292,6 @@ export function useCart() {
       if (!p || !v) return null;
       const t = lineTotals(v.price, i.qty, i.offer, p.slug);
       const pct = t.gross > 0 ? Math.round((1 - t.net / t.gross) * 100) : 0;
-      // O nome do tamanho sai do catálogo: carrinho antigo com um nome que mudou ("300ml" virou "1L") travava o frete no servidor.
       return { ...i, variant: v.label, product: p, price: v.price, gross: t.gross, net: t.net, units: t.units, total: t.net, pct, combo: t.combo };
     })
     .filter((x): x is NonNullable<typeof x> => !!x);

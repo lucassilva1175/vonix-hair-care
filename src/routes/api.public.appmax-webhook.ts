@@ -5,7 +5,7 @@ import { notifyAffiliateSale } from "@/lib/affiliate-notify.server";
 import { isOrderPaidEvent, itensDoAviso, parseAppmaxWebhook, situacaoDoLink, statusDesfeito, statusRecusado, type AppmaxWebhook } from "@/lib/appmax-event";
 import { assinaturaConfere, SEGREDO_DO_LINK } from "@/lib/appmax-assinatura.server";
 import { env } from "@/lib/env.server";
-import { blingPedeNovoAviso } from "@/lib/bling-envio.server";
+import { blingPedeNovoAviso, primeiroAlerta } from "@/lib/bling-envio.server";
 import { itensConferem, registrarEtiqueta } from "@/lib/entrega-conferida.server";
 import { notifyLabelProblem } from "@/lib/label-alert.server";
 import { createLabelForPaidOrder } from "@/lib/shipping-label.server";
@@ -81,7 +81,16 @@ export const Route = createFileRoute("/api/public/appmax-webhook")({
         }
         try {
           if (hook && hook.event.startsWith("order_")) {
-            const { orderId } = hook;
+            const { orderId, event } = hook;
+            /** A Appmax disse "pago" e o site não confirmou: se as repetições acabarem assim, alguém precisa saber. */
+            const avisarSemConfirmar = async () => {
+              if (!isOrderPaidEvent(event) || !(await primeiroAlerta("pago", orderId))) return;
+              await notifyLabelProblem({
+                orderId,
+                title: `Pedido ${orderId}: pago na Appmax, ainda sem confirmar no site`,
+                lines: ["O site vai tentar de novo sozinho por uns 20 minutos.", `Se depois disso o pedido ${orderId} não aparecer no Bling, confira na Appmax se está pago e crie à mão.`],
+              });
+            };
             const assinatura = request.headers.get("signature");
             if (hook.data["payment_link_id"] && assinatura !== null) return await avisoDoLinkAssinado(hook, corpo, assinatura);
             let order: appmax.AppmaxOrder;
@@ -90,12 +99,15 @@ export const Route = createFileRoute("/api/public/appmax-webhook")({
             } catch (e) {
               console.error("[appmax-webhook] não consegui reler o pedido", orderId, e);
               // Pedido que não existe na loja do site não vai passar a existir.
-              return (e as { status?: unknown }).status === 404 ? new Response("ok", { status: 200 }) : mandeDeNovo("tente de novo");
+              if ((e as { status?: unknown }).status === 404) return new Response("ok", { status: 200 });
+              await avisarSemConfirmar();
+              return mandeDeNovo("tente de novo");
             }
             console.log("[appmax-webhook]", hook.event, orderId, order.data.order.status, appmax.isPaid(order) ? "PAGO" : "pendente");
             const statusText = String(order.data.order.status).toLowerCase();
             const pago = appmax.isPaid(order);
-            const cancelado = !pago && statusDesfeito(statusText);
+            // Contestação ganha: a venda continua valendo, mesmo que a leitura ainda diga "chargeback".
+            const cancelado = !pago && !/charge_?back_gain/.test(event) && statusDesfeito(statusText);
             // Venda pelo link de pagamento com aviso sem assinatura: só conta se a API da loja do site achar o pedido pago.
             // Só entra no número de vendidos e no painel. Meta, nota e etiqueta são do checkout do site.
             if (hook.data["payment_link_id"]) {
@@ -103,7 +115,12 @@ export const Route = createFileRoute("/api/public/appmax-webhook")({
               return new Response("ok", { status: 200 });
             }
             // O aviso diz "pago" e a Appmax ainda responde "pendente": a leitura dela atrasou. O aviso precisa voltar.
-            if (!pago && !cancelado && !statusRecusado(statusText) && isOrderPaidEvent(hook.event)) return mandeDeNovo("ainda pendente");
+            if (!pago && !cancelado && !statusRecusado(statusText) && isOrderPaidEvent(event)) {
+              await avisarSemConfirmar();
+              return mandeDeNovo("ainda pendente");
+            }
+            // O contrário: o aviso é de estorno e a Appmax ainda responde "aprovado".
+            if (pago && event === "order_refund") return mandeDeNovo("estorno ainda não aparece");
             if (pago) await notifyAffiliateSale({ orderId, status: "pago" });
             else if (cancelado) await notifyAffiliateSale({ orderId, status: "cancelado" });
             if (pago) await mudarSituacao(String(orderId), "pago");
@@ -130,7 +147,7 @@ export const Route = createFileRoute("/api/public/appmax-webhook")({
             if (pago) {
               // O aviso não tem assinatura: se ele traz itens que o checkout não mandou, a separação precisa conferir.
               const mesmos = await itensConferem(orderId, itensComoVieram(hook.data));
-              if (!mesmos)
+              if (!mesmos && (await primeiroAlerta("itens", orderId)))
                 await notifyLabelProblem({
                   orderId,
                   title: `Pedido ${orderId}: confira os itens antes de separar`,
@@ -153,7 +170,9 @@ export const Route = createFileRoute("/api/public/appmax-webhook")({
                   const etiqueta = await createLabelForPaidOrder(hook.data);
                   console.log("[etiqueta]", orderId, JSON.stringify(etiqueta));
                   // "repetida": outro aviso cuidou da etiqueta, e o resultado dele não pode ser trocado.
-                  if (etiqueta.status !== "repetida")
+                  // "em-andamento": ninguém terminou ainda. Se o outro parar no meio, a repetição do aviso assume.
+                  if (etiqueta.status === "em-andamento") deNovo = "etiqueta";
+                  else if (etiqueta.status !== "repetida")
                     await registrarEtiqueta(orderId, etiqueta.status, "motivo" in etiqueta ? etiqueta.motivo : "", hook.event);
                 } catch (e) {
                   console.error("[etiqueta]", orderId, e);

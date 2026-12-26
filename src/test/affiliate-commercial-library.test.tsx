@@ -14,9 +14,13 @@ describe("Commercial library", () => {
   it("discovers every eligible official video association and supports sorted filtering", () => {
     render(<AffiliateOfficialEvidenceLinks variant="videos" />);
     const section = screen.getByTestId("affiliate-c156-source-videos");
+    // Produto com formol (linha Botox Line) não vira peça de afiliada.
     const eligible = new Set(
-      media.flatMap((x) => x.slugs).filter((s) => getProduct(s) && !OUT_OF_STOCK.has(s)),
+      media
+        .flatMap((x) => x.slugs)
+        .filter((s) => getProduct(s) && !OUT_OF_STOCK.has(s) && !/^(combo-)?botox-line/.test(s)),
     );
+    expect(eligible.size).toBe(12);
     fireEvent.click(within(section).getByRole("button", { name: "Mais vídeos" }));
     const links = within(section).getAllByRole("link");
     expect(new Set(links.map((l) => l.getAttribute("href")!.split("/").pop()))).toEqual(eligible);

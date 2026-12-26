@@ -61,8 +61,8 @@ export const PROVAS: Record<string, Prova> = {
   },
   defrizante: {
     dor: "Você faz um serviço lindo e a cliente sai com frizz no primeiro dia de chuva.",
-    solucao: "O Defrizante controla o frizz, dá brilho e traz proteção térmica, como está no rótulo. É o finalizador que fecha o serviço antes da secagem.",
-    pontos: ["Controle de frizz e brilho", "Proteção térmica declarada pelo fabricante", "Antes da secagem, nos fios úmidos", "300 ml ou 1 litro"],
+    solucao: "O Defrizante controla o frizz, dá brilho e traz proteção térmica. É o finalizador que fecha o serviço antes da secagem.",
+    pontos: ["Controle de frizz e brilho", "Proteção térmica", "Antes da secagem, nos fios úmidos", "300 ml ou 1 litro"],
   },
   "serum-argan": {
     dor: "Finalizador que pesa deixa o cabelo oleoso e a cliente não compra de novo.",
@@ -71,8 +71,8 @@ export const PROVAS: Record<string, Prova> = {
   },
   "reparador-de-pontas": {
     dor: "Ponta ressecada estraga a apresentação do melhor corte.",
-    solucao: "O Reparador de Pontas alinha e suaviza as pontas com 1 ou 2 gotas, sem enxágue, com filtro UV no rótulo.",
-    pontos: ["Pontas alinhadas e toque macio", "Sem enxágue", "Filtro UV no rótulo", "Frasco de 60 ml"],
+    solucao: "O Reparador de Pontas alinha e suaviza as pontas com 1 ou 2 gotas, sem enxágue, com filtro UV.",
+    pontos: ["Pontas alinhadas e toque macio", "Sem enxágue", "Com filtro UV", "Frasco de 60 ml"],
   },
   "queratina-em-massa": {
     dor: "Cabelo que já passou por muita química fica sem massa e sem brilho.",

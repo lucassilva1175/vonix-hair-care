@@ -49,6 +49,17 @@ describe("cartão aceito nunca vira convite para pagar de novo", () => {
     situacao("aprovado");
     await expect(createPayment({ data: cartao() })).resolves.toMatchObject({ paid: true, analise: false });
   });
+  it("a cobrança caiu ou deu erro da Appmax: em análise. Recusa de verdade: pede outra forma", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    situacao("pendente");
+    for (const falha of [Object.assign(new Error("Appmax 504"), { status: 504 }), new TypeError("fetch failed"), new SyntaxError("JSON")]) {
+      mocks.card.mockRejectedValueOnce(falha);
+      await expect(createPayment({ data: cartao() })).resolves.toMatchObject({ ok: true, orderId: 42, analise: true });
+    }
+    mocks.card.mockRejectedValueOnce(Object.assign(new Error("Appmax 422"), { status: 422 }));
+    await expect(createPayment({ data: cartao() })).resolves.toMatchObject({ ok: false });
+    log.mockRestore();
+  });
   it("sem o código do cartão não cria cliente nem pedido", async () => {
     const { token: _, ...semToken } = cartao();
     await expect(createPayment({ data: semToken })).resolves.toMatchObject({ ok: false });

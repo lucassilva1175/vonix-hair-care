@@ -18,7 +18,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { AvisoJornada } from "@/components/aviso-jornada";
 import { META_PIXEL_ID } from "@/lib/analytics";
-import { affiliateDocumentCheckScript, affiliateDocumentNeedsReload, affiliateTrackersAllowed, isUntrackedPath } from "@/lib/affiliate-document-privacy";
+import { affiliateDocumentCheckScript, affiliateDocumentNeedsReload, affiliateTrackersAllowed, isAffiliateDocumentPath, isUntrackedPath } from "@/lib/affiliate-document-privacy";
 import { captureRef } from "@/lib/affiliate-ref";
 import { consentCheckScript, consentimento, JORNADA_EVENT } from "@/lib/jornada";
 import { markPaidVisit } from "@/lib/paid-visit";
@@ -53,7 +53,7 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
   useEffect(() => {
-    if (affiliateTrackersAllowed([window.location.pathname])) {
+    if (!isAffiliateDocumentPath(window.location.pathname)) {
       console.error(error);
       reportLovableError(error, { boundary: "tanstack_root_error_component" });
     } else {

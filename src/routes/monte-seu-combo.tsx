@@ -115,7 +115,7 @@ function MonteSeuCombo() {
         <div className="container-site flex items-center justify-between gap-3 py-3 pr-[84px] md:pr-0">
           <div>
             <b className="money block text-name">{unidades ? brl(totalPix) : "R$ 0,00"}{unidades ? <span className="text-small font-normal"> no Pix</span> : null}</b>
-            <span className="text-small text-muted-foreground">{unidades ? `Ou ${brl(total)} no cartão · ${unidades} ${unidades === 1 ? "produto" : "produtos"}${linhas.some((l) => l.offer) ? " · combo com desconto" : " · escolha mais 1 para ganhar o desconto"}` : "Escolha os produtos"}</span>
+            <span className="text-small text-muted-foreground">{unidades ? `Ou ${brl(total)} no cartão · ${unidades} ${unidades === 1 ? "produto" : "produtos"}${linhas.some((l) => l.offer) ? " · combo com desconto" : " · leve 1 unidade de outro produto para ganhar o desconto"}` : "Escolha os produtos"}</span>
           </div>
           <button
             type="button"

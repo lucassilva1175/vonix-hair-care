@@ -47,7 +47,10 @@ import {
   useFavorites,
   linePct,
   comboPct,
+  useHydrated,
 } from "@/lib/store";
+import { getRef } from "@/lib/affiliate-ref";
+import { getPrize } from "@/lib/coupons";
 
 export const Route = createFileRoute("/produto/$slug")({
   loader: ({ params }) => {
@@ -316,6 +319,8 @@ const COMBO_EM_DESTAQUE: Record<string, string> = {
 export function ComboDestaque({ slug }: { slug: string }) {
   const cart = useCart();
   const nav = useNavigate();
+  // Com cupom, o combo sai pelo preço cheio dele (nem o cupom nem o Pix entram): mostra esse valor e não a diferença no Pix.
+  const temCupom = useHydrated() && !!(getRef() || getPrize());
   const alvo = COMBO_EM_DESTAQUE[slug];
   const combo = alvo ? getProduct(alvo) : undefined;
   const variante = combo?.variants[0];
@@ -345,12 +350,12 @@ export function ComboDestaque({ slug }: { slug: string }) {
         <span className="block text-small font-bold">Leve junto o Shampoo Anti-Resíduo</span>
         <span className="block text-small text-muted-foreground">É o primeiro passo antes {slug === "botox-vonix" ? "do botox" : "da progressiva"}.</span>
         <span className="mt-1 block text-body">
-          <s className="text-muted-foreground">{brl(variante.price)}</s> <b className="money">{brl(pixPrice(net))}</b> no Pix
+          <s className="text-muted-foreground">{brl(variante.price)}</s> <b className="money">{brl(temCupom ? net : pixPrice(net))}</b>{temCupom ? "" : " no Pix"}
         </span>
         <span className="block text-small font-semibold underline">Ver o combo</span>
       </span>
     </Link>
-      {aMais > 0 && <p className="mt-3 text-center text-small font-bold text-emerald-700">+ {brl(aMais)} no Pix e o shampoo vai junto</p>}
+      {aMais > 0 && !temCupom && <p className="mt-3 text-center text-small font-bold text-emerald-700">+ {brl(aMais)} no Pix e o shampoo vai junto</p>}
       <button type="button" onClick={levar} className="mt-2 flex min-h-11 w-full items-center justify-center rounded-full border-2 border-[#7a5a14] bg-white px-4 text-body font-bold text-[#3f2c06]">
         Levar o combo
       </button>
@@ -403,7 +408,9 @@ function ProductPage() {
   );
   const comprar = () => {
     // "Comprar agora" leva a quantidade escolhida na tela: clicar de novo não pode somar mais um sem a cliente ver.
-    if (cart.lines.some((l) => l.slug === p.slug && l.variant === v.label && !l.offer)) cart.setQty(p.slug, v.label, qty);
+    // Quem já tinha mais no carrinho continua com o que tinha.
+    const naSacola = cart.lines.find((l) => l.slug === p.slug && l.variant === v.label && !l.offer);
+    if (naSacola) cart.setQty(p.slug, v.label, Math.max(naSacola.qty, qty));
     else add();
     void nav({ to: "/checkout" });
   };
@@ -583,10 +590,7 @@ function ProductPage() {
               ) : (
                 <button
                   className="btn-compra rounded-md font-bold shadow-[0_10px_22px_-12px_rgba(0,0,0,0.6)] py-3.5"
-                  onClick={() => {
-                    add();
-                    nav({ to: "/checkout" });
-                  }}
+                  onClick={comprar}
                 >
                   Comprar agora
                 </button>
@@ -687,10 +691,7 @@ function ProductPage() {
         ) : (
           <button
             className="btn-compra ml-auto flex h-12 shrink-0 items-center gap-2 rounded-full px-7 text-body font-semibold"
-            onClick={() => {
-              add();
-              void nav({ to: "/checkout" });
-            }}
+            onClick={comprar}
           >
             <ShoppingCart className="h-5 w-5" aria-hidden="true" /> Comprar
           </button>

@@ -718,3 +718,89 @@ describe("resumo quando o valor já dá frete grátis", () => {
     expect(screen.getByTestId("summary")).not.toHaveTextContent("A calcular");
   });
 });
+
+describe("cartão em análise", () => {
+  const init = vi.fn();
+  const ligarScript = () => {
+    const scripts = document.querySelectorAll('script[src*="appmax.min.js"]');
+    act(() => void scripts[scripts.length - 1]?.dispatchEvent(new Event("load")));
+  };
+  const pagarNoCartao = async () => {
+    const { onTokenize } = init.mock.calls[init.mock.calls.length - 1]![0] as { onTokenize: (t: { token: string }) => void };
+    await act(async () => onTokenize({ token: "tok" }));
+  };
+  const EM_ANALISE = { ok: true, method: "card", orderId: 77, total: 100, paid: false, analise: true, status: "pendente" };
+  beforeEach(() => {
+    init.mockClear();
+    window.AppmaxScripts = { init };
+    mocks.payment.mockResolvedValue(EM_ANALISE);
+    mocks.status.mockResolvedValue({ ok: true, paid: false, status: "pendente" });
+  });
+  afterEach(() => {
+    delete window.AppmaxScripts;
+    vi.restoreAllMocks();
+  });
+  const relogio = (spy: { mock: { calls: unknown[][] } }, ms: number) => {
+    const achados = spy.mock.calls.filter((c) => c[1] === ms);
+    return achados[achados.length - 1]?.[0] as () => Promise<void>;
+  };
+
+  it("banco recusou: o formulário volta e o script do cartão liga de novo", async () => {
+    const intervalo = vi.spyOn(globalThis, "setInterval");
+    render(<Checkout />);
+    await fill();
+    ligarScript();
+    expect(init).toHaveBeenCalledTimes(1);
+    await pagarNoCartao();
+    expect(screen.getByTestId("cartao-em-analise")).toBeVisible();
+    expect(sessionStorage.getItem("vonix-cartao-em-analise")).toContain("77");
+    mocks.status.mockResolvedValue({ ok: true, paid: false, status: "recusado_por_risco" });
+    await act(async () => { await relogio(intervalo, 5000)(); });
+    expect(screen.queryByTestId("cartao-em-analise")).toBeNull();
+    expect(screen.getByText(/O pagamento não foi aprovado/)).toBeInTheDocument();
+    expect(sessionStorage.getItem("vonix-cartao-em-analise")).toBeNull();
+    ligarScript();
+    expect(init).toHaveBeenCalledTimes(2);
+  });
+
+  it("recarregou a página: volta para a espera. Sair para pagar de outro jeito pede confirmação", async () => {
+    sessionStorage.setItem("vonix-cartao-em-analise", JSON.stringify({ orderId: 77, total: 100 }));
+    const espera = vi.spyOn(globalThis, "setTimeout");
+    render(<Checkout />);
+    expect(await screen.findByTestId("cartao-em-analise")).toHaveTextContent("Pedido nº 77");
+    await act(async () => { await relogio(espera, 60_000)(); });
+    fireEvent.click(screen.getByRole("button", { name: /Voltar e escolher outra forma/ }));
+    expect(screen.getByTestId("cartao-em-analise")).toHaveTextContent("podem ser duas cobranças");
+    fireEvent.click(screen.getByRole("button", { name: /quero pagar de outro jeito/ }));
+    expect(screen.queryByTestId("cartao-em-analise")).toBeNull();
+    expect(sessionStorage.getItem("vonix-cartao-em-analise")).toBeNull();
+  });
+
+  it("duas respostas de pago registram uma compra só", async () => {
+    const intervalo = vi.spyOn(globalThis, "setInterval");
+    render(<Checkout />);
+    await fill();
+    ligarScript();
+    await pagarNoCartao();
+    const conferir = relogio(intervalo, 5000);
+    mocks.status.mockResolvedValue({ ok: true, paid: true, status: "aprovado" });
+    await act(async () => { await Promise.all([conferir(), conferir()]); });
+    expect(mocks.cart.clear).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(window.gtag!).mock.calls.filter((c) => c[1] === "purchase")).toHaveLength(1);
+  });
+
+  it("e-mail que o servidor recusaria para no campo, e o WhatsApp vai só com os números", async () => {
+    render(<Checkout />);
+    await fill();
+    fireEvent.change(screen.getByLabelText("WhatsApp com DDD"), { target: { value: "+55 (31) 99999 - 9999" } });
+    fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "teste@gmail.c" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Pix" }));
+    const pagar = () => fireEvent.submit(document.getElementById("checkout-form")!);
+    pagar();
+    expect(await screen.findByText(/Confira seu e-mail/)).toBeInTheDocument();
+    expect(mocks.payment).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "teste@gmail.com" } });
+    await act(async () => pagar());
+    expect(mocks.payment.mock.calls[0]?.[0].data.customer).toMatchObject({ email: "teste@gmail.com", whatsapp: "5531999999999" });
+  });
+});
