@@ -18,12 +18,15 @@ type Suggestion = { product: Product; variant: Variant; net: number };
 const COM_FORMOL = new Set(["progressiva-diamond", "botox-line", "botox-line-matizador"]);
 const DECLARA_FORMOL = /(?:\bcom\s+formol\b|\bcont[ée]m\s+formol\b|\bformulad[oa]\s+com\s+formol\b)/i;
 
-/** Bloqueio da sugestão: produtos com formol e combos que tragam qualquer um deles. */
-export function produtoComFormol(p: Product): boolean {
-  if (COM_FORMOL.has(p.slug) || DECLARA_FORMOL.test(`${p.name}\n${p.description}`)) return true;
+/** Fora da sugestão por decisão do dono (24/12/2026), até ele confirmar. */
+const FORA_DA_SUGESTAO = new Set(["selagem-termica-diamond"]);
+
+/** Bloqueio da sugestão: produtos com formol, os segurados pelo dono e combos que tragam qualquer um deles. */
+export function foraDaSugestao(p: Product): boolean {
+  if (COM_FORMOL.has(p.slug) || FORA_DA_SUGESTAO.has(p.slug) || DECLARA_FORMOL.test(`${p.name}\n${p.description}`)) return true;
   for (const slug of incluidosNosCombos([p.slug])) {
     const incluido = getProduct(slug);
-    if (incluido && produtoComFormol(incluido)) return true;
+    if (incluido && foraDaSugestao(incluido)) return true;
   }
   return false;
 }
@@ -33,7 +36,7 @@ export function sugestaoFreteGratis(lines: CartLine[], catalogo: Product[] = vit
   const total = checkoutTotals(lines, "card").net;
   if (total >= FREE_SHIPPING_MIN) return null;
   const candidatos = catalogo
-    .filter((p) => !produtoComFormol(p))
+    .filter((p) => !foraDaSugestao(p))
     .flatMap((product) =>
       product.variants.map((variant) => ({
         product,

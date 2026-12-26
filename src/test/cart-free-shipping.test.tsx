@@ -2,7 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { CartFreeShipping, produtoComFormol, sugestaoFreteGratis } from "@/components/cart-free-shipping";
+import { CartFreeShipping, foraDaSugestao, sugestaoFreteGratis } from "@/components/cart-free-shipping";
 import { getProduct, lineTotals, useCart } from "@/lib/store";
 
 beforeEach(() => localStorage.clear());
@@ -30,12 +30,20 @@ describe("progresso e sugestão de frete grátis", () => {
       "combo-botox-line-shampoo",
     ]) {
       const p = getProduct(slug);
-      expect(p && produtoComFormol(p), slug).toBe(true);
+      expect(p && foraDaSugestao(p), slug).toBe(true);
     }
     for (const total of [0, 20, 100, 150, 179.99]) {
       const sugestao = sugestaoFreteGratis([{ gross: total, net: total }]);
-      expect(sugestao && produtoComFormol(sugestao.product)).toBe(false);
+      expect(sugestao && foraDaSugestao(sugestao.product)).toBe(false);
     }
+  });
+
+  it("não sugere a Selagem Térmica Diamond nem o combo dela", () => {
+    for (const slug of ["selagem-termica-diamond", "combo-selagem-diamond-shampoo"]) {
+      const p = getProduct(slug);
+      expect(p && foraDaSugestao(p), slug).toBe(true);
+    }
+    expect(sugestaoFreteGratis([{ gross: 70.9, net: 70.9 }])?.product.slug).not.toContain("selagem");
   });
 
   it("adiciona a sugestão pela ação do carrinho e mostra o frete ganho", () => {
