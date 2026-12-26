@@ -740,6 +740,13 @@ describe("cartão em análise", () => {
     delete window.AppmaxScripts;
     vi.restoreAllMocks();
   });
+  /** O navegador de teste não troca de página: ele só avisa que tentou. */
+  const tentativasDeSair = () => {
+    let n = 0;
+    const { virtualConsole } = (globalThis as unknown as { jsdom: { virtualConsole: { on: (e: string, f: (e: Error) => void) => void } } }).jsdom;
+    virtualConsole.on("jsdomError", (e) => { if (/navigation/.test(e.message)) n++; });
+    return () => n;
+  };
   const guardada = ({ orderId, horas = 0 }: { orderId: number; horas?: number }) =>
     localStorage.setItem("vonix-cartao-em-analise", JSON.stringify({ orderId, total: 100, em: Date.now() - horas * 3_600_000 }));
   const relogio = (spy: { mock: { calls: unknown[][] } }, ms: number) => {
@@ -845,6 +852,34 @@ describe("cartão em análise", () => {
     guardada({ orderId: 77 });
     mudou();
     expect(screen.getByTestId("cartao-em-analise")).toBeVisible();
+  });
+
+  it("a compra foi paga em outra aba: esta recarrega. Trocar um produto pelo combo não recarrega", async () => {
+    const saiu = tentativasDeSair();
+    const mudou = () => act(() => void window.dispatchEvent(new StorageEvent("storage", { key: "vonix-cart", newValue: "[]" })));
+    render(<Checkout />);
+    await screen.findByRole("group", { name: "Entrega" });
+    localStorage.setItem("vonix-cart", JSON.stringify([{ slug: "combo", variant: "Combo", qty: 1 }]));
+    mudou();
+    expect(saiu()).toBe(0);
+    localStorage.setItem("vonix-cart", "[]");
+    mudou();
+    expect(saiu()).toBe(1);
+  });
+
+  it("carrinho com link da YouShop: com um cartão pendente, a tela não sai daqui", async () => {
+    const saiu = tentativasDeSair();
+    const product = getProduct("defrizante")!;
+    const variant = product.variants.find((v) => v.label === "300ml")!;
+    mocks.cart.lines = [{ product, slug: product.slug, variant: variant.label, qty: 1, price: variant.price, ...lineTotals(variant.price, 1) }];
+    guardada({ orderId: 0 });
+    const tela = render(<Checkout />);
+    await screen.findAllByTestId("cartao-sem-resposta");
+    expect(saiu()).toBe(0);
+    tela.unmount();
+    localStorage.removeItem("vonix-cartao-em-analise");
+    render(<Checkout />);
+    await waitFor(() => expect(saiu()).toBeGreaterThan(0));
   });
 
   it("a conexão caiu no meio do cartão: o aviso fica na tela mesmo trocando para Pix", async () => {

@@ -794,14 +794,15 @@ function Checkout() {
 
   // Outra aba mudou: o cartão de lá ganhou número (mostra a espera) ou a compra de lá foi paga (o carrinho daqui já não vale).
   useEffect(() => {
-    if (pix || boleto || cardDone || cardWait || busy) return;
+    if (pix || boleto || cardDone?.paid || cardWait || busy) return;
     const ouvir = (e: StorageEvent) => {
-      if (e.key === "vonix-cart" && e.newValue === "[]") window.location.reload();
+      // Vale o carrinho de agora: trocar um produto pelo combo esvazia a lista só por um instante.
+      if (e.key === "vonix-cart" && localStorage.getItem("vonix-cart") === "[]") window.location.reload();
       else if (e.key === ESPERA_KEY && !retomarEspera()) setSemResposta(false);
     };
     window.addEventListener("storage", ouvir);
     return () => window.removeEventListener("storage", ouvir);
-  }, [pix, boleto, cardDone, cardWait, busy]);
+  }, [pix, boleto, cardDone?.paid, cardWait, busy]);
 
   const submitPayment = async (token?: string) => {
     if (!chosen) {
