@@ -2,10 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import * as appmax from "@/lib/appmax.server";
 import * as bling from "@/lib/bling.server";
 import { notifyAffiliateSale } from "@/lib/affiliate-notify.server";
-import { isOrderPaidEvent, itensDoAviso, parseAppmaxWebhook, situacaoDoLink, type AppmaxWebhook } from "@/lib/appmax-event";
+import { isOrderPaidEvent, itensDoAviso, parseAppmaxWebhook, situacaoDoLink, statusDesfeito, statusRecusado, type AppmaxWebhook } from "@/lib/appmax-event";
 import { assinaturaConfere, SEGREDO_DO_LINK } from "@/lib/appmax-assinatura.server";
 import { env } from "@/lib/env.server";
-import { registrarEtiqueta } from "@/lib/entrega-conferida.server";
+import { blingPedeNovoAviso } from "@/lib/bling-envio.server";
+import { itensConferem, registrarEtiqueta } from "@/lib/entrega-conferida.server";
+import { notifyLabelProblem } from "@/lib/label-alert.server";
 import { createLabelForPaidOrder } from "@/lib/shipping-label.server";
 import { purchaseFromPaidOrder } from "@/lib/capi-purchase";
 import { sendMetaEvent } from "@/lib/meta-capi.server";
@@ -43,11 +45,23 @@ async function avisoDoLinkAssinado({ event, orderId, data }: AppmaxWebhook, corp
   return gravou ? new Response("ok", { status: 200 }) : new Response("tente de novo", { status: 503 });
 }
 
+/** Os itens como vieram no aviso, sem mexer no "2x" do nome: é assim que o checkout guardou. */
+const itensComoVieram = (data: Record<string, unknown>) =>
+  (Array.isArray(data["bundles"]) ? (data["bundles"] as Record<string, unknown>[]) : [])
+    .flatMap((b) => (Array.isArray(b["products"]) ? (b["products"] as Record<string, unknown>[]) : []))
+    .map((p) => ({ nome: String(p["name"] ?? ""), quantidade: Math.max(1, Math.round(Number(p["quantity"])) || 1) }));
+
+/** Resposta de erro: a Appmax guarda a entrega como falha e manda o aviso de novo (até 4 vezes, em uns 17 minutos). */
+const mandeDeNovo = (motivo: string) => new Response(motivo, { status: 503 });
+
 /**
  * Os avisos da loja do site chegam sem assinatura, então o corpo não vale como prova:
  * o pedido é relido na API da Appmax antes de qualquer coisa virar paga.
  * Os da loja do link de pagamento chegam assinados (cabeçalho `Signature`) e seguem por avisoDoLinkAssinado.
  * Retries and duplicates are expected, so this handler is idempotent.
+ *
+ * Só responde "ok" quando o pedido pago está garantido. Se a Appmax não deixa reler o pedido, se o banco não grava ou
+ * se o Bling falha, responde 503 para o aviso voltar: antes, qualquer falha virava "ok" e o pedido pago sumia.
  *
  * O Appmax manda `event: "OrderPaid"` e o número do pedido em `data.id` (ver appmax-event.ts).
  */
@@ -55,39 +69,100 @@ export const Route = createFileRoute("/api/public/appmax-webhook")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        let deNovo = "";
+        // A assinatura é do corpo como chegou: lê os bytes antes de abrir o JSON.
+        const corpo = new Uint8Array(await request.arrayBuffer());
+        let hook: AppmaxWebhook | null = null;
         try {
-          // A assinatura é do corpo como chegou: lê os bytes antes de abrir o JSON.
-          const corpo = new Uint8Array(await request.arrayBuffer());
-          const hook = parseAppmaxWebhook(JSON.parse(new TextDecoder().decode(corpo)));
+          hook = parseAppmaxWebhook(JSON.parse(new TextDecoder().decode(corpo)));
+        } catch {
+          // Corpo que não é um aviso: repetir não ajuda.
+          return new Response("ok", { status: 200 });
+        }
+        try {
           if (hook && hook.event.startsWith("order_")) {
             const { orderId } = hook;
             const assinatura = request.headers.get("signature");
             if (hook.data["payment_link_id"] && assinatura !== null) return await avisoDoLinkAssinado(hook, corpo, assinatura);
-            const order = await appmax.getOrder(orderId);
+            let order: appmax.AppmaxOrder;
+            try {
+              order = await appmax.getOrder(orderId);
+            } catch (e) {
+              console.error("[appmax-webhook] não consegui reler o pedido", orderId, e);
+              // Pedido que não existe na loja do site não vai passar a existir.
+              return (e as { status?: unknown }).status === 404 ? new Response("ok", { status: 200 }) : mandeDeNovo("tente de novo");
+            }
             console.log("[appmax-webhook]", hook.event, orderId, order.data.order.status, appmax.isPaid(order) ? "PAGO" : "pendente");
             const statusText = String(order.data.order.status).toLowerCase();
-            const cancelado = /cancel|estorn|reembols|refund/.test(statusText);
+            const pago = appmax.isPaid(order);
+            const cancelado = !pago && statusDesfeito(statusText);
             // Venda pelo link de pagamento com aviso sem assinatura: só conta se a API da loja do site achar o pedido pago.
             // Só entra no número de vendidos e no painel. Meta, nota e etiqueta são do checkout do site.
             if (hook.data["payment_link_id"]) {
-              if (appmax.isPaid(order) || cancelado) await guardarVendaDoLink(orderId, hook.data, !appmax.isPaid(order));
+              if (pago || cancelado) await guardarVendaDoLink(orderId, hook.data, !pago);
               return new Response("ok", { status: 200 });
             }
-            if (appmax.isPaid(order)) await notifyAffiliateSale({ orderId, status: "pago" });
+            // O aviso diz "pago" e a Appmax ainda responde "pendente": a leitura dela atrasou. O aviso precisa voltar.
+            if (!pago && !cancelado && !statusRecusado(statusText) && isOrderPaidEvent(hook.event)) return mandeDeNovo("ainda pendente");
+            if (pago) await notifyAffiliateSale({ orderId, status: "pago" });
             else if (cancelado) await notifyAffiliateSale({ orderId, status: "cancelado" });
-            if (appmax.isPaid(order)) await mudarSituacao(String(orderId), "pago");
-            else if (/recus|refus|negad|denied|n[aã]o.?autoriz/.test(statusText)) await mudarSituacao(String(orderId), "cartao_recusado", `Situação na Appmax: ${statusText}`);
+            if (pago) await mudarSituacao(String(orderId), "pago");
+            else if (statusRecusado(statusText)) await mudarSituacao(String(orderId), "cartao_recusado", `Situação na Appmax: ${statusText}`);
             // Painel /jornada: marca o pedido como pago ou cancelado.
-            if (appmax.isPaid(order) || cancelado) {
+            if (pago || cancelado) {
               const total = Number(hook.data["total"]);
-              await salvarPedidoSemTravar({
+              const gravou = await salvarPedidoSemTravar({
                 pedido: String(orderId),
-                situacao: appmax.isPaid(order) ? "pago" : "cancelado",
+                situacao: pago ? "pago" : "cancelado",
                 ...(Number.isFinite(total) && total > 0 ? { valor: total } : {}),
                 itensDoAviso: itensDoAviso(hook.data).map(({ nome, quantidade }) => ({ nome, quantidade })),
               });
+              if (!gravou) deNovo = "banco";
             }
-            if (appmax.isPaid(order)) {
+            // Dinheiro devolvido ou contestado: o pedido pode já estar no Bling e com etiqueta. Quem separa precisa saber.
+            if (cancelado && /refund|charge_?back/.test(hook.event))
+              await notifyLabelProblem({
+                orderId,
+                title: `Pedido ${orderId} foi estornado ou contestado`,
+                lines: [`Situação na Appmax: ${statusText}.`, "", "Se ainda não enviou, não envie: cancele o pedido no Bling e a etiqueta no Melhor Envio."],
+              });
+            if (pago) {
+              // O aviso não tem assinatura: se ele traz itens que o checkout não mandou, a separação precisa conferir.
+              const mesmos = await itensConferem(orderId, itensComoVieram(hook.data));
+              if (!mesmos)
+                await notifyLabelProblem({
+                  orderId,
+                  title: `Pedido ${orderId}: confira os itens antes de separar`,
+                  lines: ["O aviso de pagamento trouxe itens diferentes dos que o checkout mandou. Pode ser aviso falso.", "Confira na Appmax o que foi pago antes de enviar."],
+                });
+              try {
+                const resultadoBling = await (mesmos
+                  ? bling.sendPaidOrderFromWebhook(hook.data)
+                  : bling.sendPaidOrderFromWebhook(hook.data, "CONFERIR ITENS NA APPMAX ANTES DE SEPARAR"));
+                console.log("[bling]", orderId, resultadoBling);
+                await registrarEtiqueta(orderId, /falhou/.test(resultadoBling) ? "bling-falhou" : "bling", resultadoBling, hook.event, "bling");
+                if (blingPedeNovoAviso(resultadoBling)) deNovo = "bling";
+              } catch (e) {
+                console.error("[bling]", e);
+                deNovo = "bling";
+              }
+              // Etiqueta: só no aviso "Pedido pago", e só depois de a API do Appmax confirmar que o pedido está pago.
+              if (isOrderPaidEvent(hook.event)) {
+                try {
+                  const etiqueta = await createLabelForPaidOrder(hook.data);
+                  console.log("[etiqueta]", orderId, JSON.stringify(etiqueta));
+                  // "repetida": outro aviso cuidou da etiqueta, e o resultado dele não pode ser trocado.
+                  if (etiqueta.status !== "repetida")
+                    await registrarEtiqueta(orderId, etiqueta.status, "motivo" in etiqueta ? etiqueta.motivo : "", hook.event);
+                } catch (e) {
+                  console.error("[etiqueta]", orderId, e);
+                  await registrarEtiqueta(orderId, "falhou", (e as Error).message, hook.event);
+                }
+              } else {
+                // Pedido pago mas o aviso não é "Pedido pago": fica anotado, para não sumir sem rastro.
+                console.log("[etiqueta] aviso sem etiqueta:", orderId, hook.event);
+              }
+              // Por último, para uma demora da Meta nunca segurar o Bling e a etiqueta.
               // Venda para a Meta pelo servidor: conta mesmo se o cliente pagou o Pix no app do banco e fechou o navegador.
               // O eventID é o mesmo do pixel, então a Meta não conta em dobro. Falha aqui nunca atrapalha o pedido.
               if (isOrderPaidEvent(hook.event)) {
@@ -110,33 +185,13 @@ export const Route = createFileRoute("/api/public/appmax-webhook")({
                   console.error("[meta-purchase]", orderId, e);
                 }
               }
-              try {
-                const resultadoBling = await bling.sendPaidOrderFromWebhook(hook.data);
-                console.log("[bling]", orderId, resultadoBling);
-                await registrarEtiqueta(orderId, /falhou/.test(resultadoBling) ? "bling-falhou" : "bling", resultadoBling, hook.event, "bling");
-              } catch (e) {
-                console.error("[bling]", e);
-              }
-              // Etiqueta: só no aviso "Pedido pago", e só depois de a API do Appmax confirmar que o pedido está pago.
-              if (isOrderPaidEvent(hook.event)) {
-                try {
-                  const etiqueta = await createLabelForPaidOrder(hook.data);
-                  console.log("[etiqueta]", orderId, JSON.stringify(etiqueta));
-                  await registrarEtiqueta(orderId, etiqueta.status, "motivo" in etiqueta ? etiqueta.motivo : "", hook.event);
-                } catch (e) {
-                  console.error("[etiqueta]", orderId, e);
-                  await registrarEtiqueta(orderId, "falhou", (e as Error).message, hook.event);
-                }
-              } else {
-                // Pedido pago mas o aviso não é "Pedido pago": fica anotado, para não sumir sem rastro.
-                console.log("[etiqueta] aviso sem etiqueta:", orderId, hook.event);
-              }
             }
           }
         } catch (e) {
           console.error("[appmax-webhook]", e);
+          deNovo = "erro";
         }
-        return new Response("ok", { status: 200 });
+        return deNovo ? mandeDeNovo(`tente de novo: ${deNovo}`) : new Response("ok", { status: 200 });
       },
     },
   },

@@ -86,8 +86,14 @@ export async function registrarEtiqueta(pedido: number, estado: string, motivo: 
   }
 }
 
-/** Chamar ao criar o pedido. Nunca derruba a venda. */
-export async function guardarEntrega(pedido: number, e: Entrega) {
+export type ItemDoPedido = { nome: string; quantidade: number };
+const itensLimpos = (itens: ItemDoPedido[]) => itens.map((i) => `${i.quantidade}|${limpo(i.nome)}`).sort();
+/** Mesma lista de itens. A Appmax pode cortar um nome comprido, então vale um nome ser o começo do outro. */
+const mesmosItens = (a: string[], b: string[]) =>
+  a.length === b.length && a.every((x, n) => x.startsWith(b[n]!) || b[n]!.startsWith(x));
+
+/** Chamar ao criar o pedido, com os itens como foram para a Appmax. Nunca derruba a venda. */
+export async function guardarEntrega(pedido: number, e: Entrega, itens: ItemDoPedido[] = []) {
   if (!bancoLigado()) return;
   try {
     await banco("loja_ligacoes?on_conflict=nome", {
@@ -95,7 +101,7 @@ export async function guardarEntrega(pedido: number, e: Entrega) {
       headers: { prefer: "resolution=merge-duplicates,return=minimal" },
       body: JSON.stringify({
         nome: `entrega-${pedido}`,
-        dados: { resumo: resumoDaEntrega(pedido, e), campos: pedacos(pedido, e) },
+        dados: { resumo: resumoDaEntrega(pedido, e), campos: pedacos(pedido, e), ...(itens.length ? { itens: itensLimpos(itens) } : {}) },
         atualizado_em: new Date().toISOString(),
       }),
     });
@@ -104,6 +110,23 @@ export async function guardarEntrega(pedido: number, e: Entrega) {
     await banco(`loja_ligacoes?nome=like.etiqueta-*&atualizado_em=lt.${antes}`, { method: "DELETE" });
   } catch (err) {
     console.error("[entrega]", (err as Error).message.slice(0, 60));
+  }
+}
+
+/**
+ * O aviso traz os mesmos itens que o checkout mandou? Só devolve false quando os dois são conhecidos e não batem
+ * (aviso falso com produto a mais, por exemplo). Pedido antigo, sem os itens guardados, ou banco fora do ar: true.
+ */
+export async function itensConferem(pedido: number, itens: ItemDoPedido[]): Promise<boolean> {
+  if (!bancoLigado()) return true;
+  try {
+    const [linha] = ((await banco(`loja_ligacoes?nome=eq.entrega-${pedido}&select=dados&limit=1`)) ??
+      []) as { dados?: { itens?: string[] } }[];
+    const guardados = linha?.dados?.itens;
+    return !guardados?.length || mesmosItens([...guardados].sort(), itensLimpos(itens));
+  } catch (err) {
+    console.error("[entrega] itens", (err as Error).message.slice(0, 60));
+    return true;
   }
 }
 

@@ -40,6 +40,11 @@ export const isOrderPaidEvent = (event: string) => event === "order_paid" || eve
 const PAID = new Set(["aprovado", "autorizado", "integrado", "pago", "approved", "authorized", "paid"]);
 export const statusPago = (status: unknown) => PAID.has(String(status ?? "").toLowerCase());
 
+/** Venda desfeita: cancelada, estornada ou contestada pelo dono do cartão. */
+export const statusDesfeito = (status: unknown) => /cancel|estorn|reembols|refund|charge_?back|contest/.test(String(status ?? "").toLowerCase());
+/** O pagamento não passou. */
+export const statusRecusado = (status: unknown) => /recus|refus|negad|denied|n[aã]o.?autoriz/.test(String(status ?? "").toLowerCase());
+
 /**
  * O que o aviso assinado de uma venda pelo link de pagamento muda no número de vendidos.
  * "paga" conta. "desfeita" sai da conta: estorno, estorno parcial, chargeback e pedido cancelado
@@ -51,7 +56,7 @@ export const statusPago = (status: unknown) => PAID.has(String(status ?? "").toL
 export function situacaoDoLink(event: string, status: unknown): "paga" | "desfeita" | null {
   if (/charge_?back_gain/.test(event)) return "paga";
   if (/refund|charge_?back/.test(event)) return "desfeita";
-  if (/cancel|estorn|reembols|refund|charge_?back|contest/.test(String(status ?? "").toLowerCase())) return "desfeita";
+  if (statusDesfeito(status)) return "desfeita";
   return statusPago(status) ? "paga" : null;
 }
 

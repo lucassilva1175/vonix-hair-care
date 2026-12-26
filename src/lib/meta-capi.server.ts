@@ -90,6 +90,7 @@ export async function sendMetaEvent(input: CapiInput): Promise<"sent" | "skipped
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(8000),
     });
     return res.ok ? "sent" : "failed";
   } catch {

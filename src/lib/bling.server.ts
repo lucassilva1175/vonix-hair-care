@@ -1,9 +1,11 @@
-import { gravarTokenBling, lerTokenBling } from "./bling-token.server";
+import { gravarTokenBling, lerTokenBling, lerTokenBlingOuErro, type TokenBling } from "./bling-token.server";
 import { env, requireEnv } from "./env.server";
 import type { AppmaxOrder } from "./appmax.server";
 import { notifyLabelProblem } from "./label-alert.server";
 import { parsePaidOrder, type PaidOrder } from "./shipping-label";
-import { concluirEnvioBling, reservarEnvioBling } from "./bling-envio.server";
+import { concluirEnvioBling, OUTRO_AVISO_NO_BLING, reservarEnvioBling } from "./bling-envio.server";
+import { diaBR } from "./painel-metricas";
+import { semDocumento } from "./sem-documento";
 import { getProduct } from "./store";
 
 /**
@@ -18,6 +20,19 @@ export const blingTemApp = () => Boolean(env("BLING_CLIENT_ID") && env("BLING_CL
 export const blingEnabled = async () =>
   blingTemApp() && Boolean(env("BLING_REFRESH_TOKEN") || (await lerTokenBling()));
 
+/** O refresh token antigo morre na renovação: se o novo não ficar guardado, a ligação cai. Tenta 3 vezes e avisa. */
+async function guardarTokenNovo(dados: TokenBling) {
+  for (const espera of [0, 400, 1200]) {
+    if (espera) await new Promise((r) => setTimeout(r, espera));
+    if (await gravarTokenBling(dados)) return;
+  }
+  await notifyLabelProblem({
+    orderId: null,
+    title: "A ligação com o Bling pode cair",
+    lines: ["O site renovou a entrada no Bling, mas não conseguiu guardar a nova. Se os pedidos pararem de entrar, abra o painel e use o botão Conectar Bling."],
+  });
+}
+
 let cached: { token: string; expiresAt: number } | null = null;
 let refreshToken = "";
 
@@ -29,26 +44,30 @@ async function getToken(force = false) {
     cached = { token: salvo.access, expiresAt: salvo.expiraEm };
     return salvo.access;
   }
+  const usado = salvo?.refresh || refreshToken || requireEnv("BLING_REFRESH_TOKEN");
   const basic = Buffer.from(`${requireEnv("BLING_CLIENT_ID")}:${requireEnv("BLING_CLIENT_SECRET")}`).toString("base64");
   const res = await fetch(AUTH, {
     method: "POST",
     headers: { Authorization: `Basic ${basic}`, "Content-Type": "application/x-www-form-urlencoded", Accept: "1.0" },
-    body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: salvo?.refresh || refreshToken || requireEnv("BLING_REFRESH_TOKEN") }),
+    body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: usado }),
+    signal: AbortSignal.timeout(10_000),
   });
+  if (res.status === 400) {
+    // Outro servidor renovou no mesmo instante e este refresh token já foi gasto: usa a entrada que ele guardou.
+    await new Promise((r) => setTimeout(r, 800));
+    const novo = await lerTokenBling();
+    if (novo && novo.refresh !== usado && novo.expiraEm > Date.now() + 60_000) {
+      cached = { token: novo.access, expiresAt: novo.expiraEm };
+      return novo.access;
+    }
+  }
   if (!res.ok) throw new Error(`Bling auth ${res.status}`);
   const j = (await res.json()) as { access_token: string; refresh_token: string; expires_in: number };
   refreshToken = j.refresh_token;
   cached = { token: j.access_token, expiresAt: Date.now() + j.expires_in * 1000 };
-  await gravarTokenBling({ refresh: j.refresh_token, access: j.access_token, expiraEm: cached.expiresAt });
+  await guardarTokenNovo({ refresh: j.refresh_token, access: j.access_token, expiraEm: cached.expiresAt });
   return cached.token;
 }
-
-/** CPF, CNPJ e celular saem do texto do erro: o motivo fica guardado no painel e vai por e-mail. */
-const semDocumento = (t: string) =>
-  t.replace(
-    /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b|\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g,
-    "[documento]",
-  );
 
 /**
  * O erro do Bling em poucas palavras: o que cada campo recusou vem primeiro, porque o motivo guardado é curto.
@@ -79,6 +98,7 @@ async function bling<T>(method: "GET" | "POST", path: string, body?: unknown, re
     method,
     headers: { Authorization: `Bearer ${await getToken(retried)}`, Accept: "application/json", "Content-Type": "application/json" },
     ...(body ? { body: JSON.stringify(body) } : {}),
+    signal: AbortSignal.timeout(method === "GET" ? 10_000 : 25_000),
   });
   if (res.status === 401 && !retried) return bling<T>(method, path, body, true, esperou);
   // O Bling aceita 3 consultas por segundo. Passou disso, espera um pouco e tenta de novo uma vez.
@@ -134,7 +154,8 @@ export function montarPedidoBling(data: Record<string, unknown>) {
     numeroLoja: String(o.id),
     ...(env("BLING_LOJA_ID") ? { loja: { id: Number(env("BLING_LOJA_ID")) } } : {}),
     observacoes: `Origem: site Vonix Hair (vonixhair.com) | Pedido Appmax ${o.id}`,
-    data: new Date().toISOString().slice(0, 10),
+    // Dia de Brasília: depois das 21h, a data em UTC já é a de amanhã.
+    data: diaBR(Date.now()),
     contato: { nome: c.name, tipoPessoa: c.document.length === 14 ? "J" : "F", numeroDocumento: c.document, email: c.email, celular: c.phone },
     itens: o.items.map((i) => ({ ...(codigoBling(i.name) ? { codigo: codigoBling(i.name) } : {}), descricao: i.name, unidade: "UN", quantidade: i.quantity, valor: i.unitValue })),
     desconto: { valor: desconto, unidade: "REAL" },
@@ -339,10 +360,11 @@ async function emitirNotaDoPedido(pedidoBling: number | undefined, pedido: numbe
  * Envia a venda paga ao Bling, uma vez só por pedido: a vez fica no banco (vários avisos do mesmo pedido chegam
  * juntos) e o número do pedido é conferido no Bling antes de criar. Usa o aviso da Appmax (data) porque ele traz
  * cliente, endereço e itens completos. Se falhar, avisa por e-mail e devolve o motivo: o pedido pago nunca some
- * em silêncio, e o aviso seguinte do mesmo pedido tenta de novo.
+ * em silêncio, e o webhook responde com erro (blingPedeNovoAviso) para a Appmax mandar o aviso de novo.
  */
-export async function sendPaidOrderFromWebhook(data: Record<string, unknown>): Promise<string> {
-  if (!(await blingEnabled())) return "bling desligado";
+export async function sendPaidOrderFromWebhook(data: Record<string, unknown>, alerta = ""): Promise<string> {
+  // Banco fora do ar dá erro aqui, e o aviso volta depois. Antes parecia "bling desligado" e o pedido pago sumia.
+  if (!blingTemApp() || !(env("BLING_REFRESH_TOKEN") || (await lerTokenBlingOuErro()))) return "bling desligado";
   const id = Number(data["id"]);
   if (!montarPedidoBling(data)) {
     await notifyLabelProblem({
@@ -358,7 +380,7 @@ export async function sendPaidOrderFromWebhook(data: Record<string, unknown>): P
   if (!vez.livre)
     return vez.resultado
       ? `já está no Bling (${vez.resultado.slice(0, 200)})`
-      : "outro aviso está mandando este pedido ao Bling agora";
+      : OUTRO_AVISO_NO_BLING;
   try {
     const ja = await bling<{ data?: { id: number }[] }>(
       "GET",
@@ -370,7 +392,8 @@ export async function sendPaidOrderFromWebhook(data: Record<string, unknown>): P
     }
     const pronto = await prepararPedidoBling(data);
     if (!pronto) throw new Error("aviso sem dados suficientes");
-    const criado = await bling<{ data?: { id?: number } }>("POST", "/pedidos/vendas", pronto.corpo);
+    const corpo = alerta ? { ...pronto.corpo, observacoes: `${alerta} | ${pronto.corpo.observacoes}` } : pronto.corpo;
+    const criado = await bling<{ data?: { id?: number } }>("POST", "/pedidos/vendas", corpo);
     await concluirEnvioBling(id, "enviado", "enviado; nota em andamento");
     const nota = await emitirNotaDoPedido(criado.data?.id, id);
     const resultado = [
@@ -391,7 +414,7 @@ export async function sendPaidOrderFromWebhook(data: Record<string, unknown>): P
       lines: [
         `Erro: ${msg}`,
         "",
-        `Antes de criar à mão, procure o pedido ${id} no Bling: o aviso seguinte da Appmax tenta de novo sozinho.`,
+        `Antes de criar à mão, procure o pedido ${id} no Bling: o site pede para a Appmax repetir o aviso e tenta de novo por alguns minutos.`,
         `Se não entrou, crie à mão (Vendas > Pedidos de venda) com os dados da Appmax e o número ${id} no campo do número do pedido na loja, para o site não criar outro.`,
       ],
     });
@@ -410,7 +433,8 @@ export async function sendPaidOrder(order: AppmaxOrder) {
     numeroLoja: String(o.id),
     ...(env("BLING_LOJA_ID") ? { loja: { id: Number(env("BLING_LOJA_ID")) } } : {}),
     observacoes: "Origem: site Vonix Hair (vonixhair.com) | Pedido Appmax " + o.id,
-    data: new Date().toISOString().slice(0, 10),
+    // Dia de Brasília: depois das 21h, a data em UTC já é a de amanhã.
+    data: diaBR(Date.now()),
     contato: { nome: `${c.first_name ?? ""} ${c.last_name ?? ""}`.trim(), tipoPessoa: "F", numeroDocumento: c.document_number, email: c.email, celular: c.phone },
     itens: o.products.map((p) => ({ codigo: p.sku, descricao: p.name, unidade: "UN", quantidade: p.quantity, valor: p.unit_value })),
     desconto: { valor: o.discount_value ?? 0, unidade: "REAL" },

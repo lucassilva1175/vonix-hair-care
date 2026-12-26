@@ -20,14 +20,19 @@ function banco(caminho: string, init: RequestInit = {}) {
   });
 }
 
+/** Igual a lerLigacao, mas banco fora do ar vira erro: "não consegui ler" é diferente de "não tem ligação". */
+export async function lerLigacaoOuErro<T>(nome: string): Promise<T | null> {
+  if (!bancoLigado()) return null;
+  const r = await banco(`loja_ligacoes?nome=eq.${encodeURIComponent(nome)}&select=dados&limit=1`);
+  if (!r.ok) throw new Error(`supabase ${r.status}`);
+  const linhas = (await r.json()) as { dados?: T }[];
+  return linhas[0]?.dados ?? null;
+}
+
 /** null quando não há banco, tabela ou ligação guardada com esse nome. */
 export async function lerLigacao<T>(nome: string): Promise<T | null> {
-  if (!bancoLigado()) return null;
   try {
-    const r = await banco(`loja_ligacoes?nome=eq.${encodeURIComponent(nome)}&select=dados&limit=1`);
-    if (!r.ok) throw new Error(`supabase ${r.status}`);
-    const linhas = (await r.json()) as { dados?: T }[];
-    return linhas[0]?.dados ?? null;
+    return await lerLigacaoOuErro<T>(nome);
   } catch (e) {
     console.error(`[${nome}] ler ligação`, (e as Error).message.slice(0, 100));
     return null;

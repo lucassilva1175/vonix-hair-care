@@ -31,7 +31,8 @@ export type PaidOrder = {
   };
   freightType: string;
   freightValue: number;
-  items: { name: string; quantity: number; unitValue: number }[];
+  /** `units` são os frascos da linha: o checkout manda "3x Shampoo (1L)" com quantidade 1. */
+  items: { name: string; quantity: number; unitValue: number; units: number }[];
   /** Unidades físicas no pacote ("2x Perfume" conta 2). */
   units: number;
   productsTotal: number;
@@ -78,8 +79,9 @@ export function parsePaidOrder(data: Record<string, unknown>): PaidOrder | null 
       : []) {
       const name = text(p["name"]);
       const quantity = Math.max(1, Math.round(num(p["quantity"])) || 1);
-      items.push({ name, quantity, unitValue: num(p["price"]) });
-      units += (Number(/^(\d+)\s*x\s/i.exec(name)?.[1]) || 1) * quantity;
+      const daLinha = (Number(/^(\d+)\s*x\s/i.exec(name)?.[1]) || 1) * quantity;
+      items.push({ name, quantity, unitValue: num(p["price"]), units: daLinha });
+      units += daLinha;
     }
   }
   if (!items.length) return null;

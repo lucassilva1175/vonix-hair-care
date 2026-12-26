@@ -1,5 +1,6 @@
 import { isAllowedCarrier } from "./carriers";
 import { env, requireEnv } from "./env.server";
+import { semDocumento } from "./sem-documento";
 
 export type ShippingProduct = { id: string; unitPrice: number; quantity: number; weightKg?: number };
 export type ShippingQuote = { id: number; name: string; company: string; price: number; days: number };
@@ -28,9 +29,11 @@ export async function melhorEnvio<T>(method: "GET" | "POST" | "DELETE", path: st
       "User-Agent": `Vonix Hair (${env("MELHORENVIO_CONTACT_EMAIL", "contato@vonixhaircosmeticos.com.br")})`,
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    signal: AbortSignal.timeout(method === "GET" ? 10_000 : 25_000),
   });
   const text = await res.text();
-  if (!res.ok) throw new Error(`Melhor Envio ${method} ${path} ${res.status}: ${text.slice(0, 300)}`);
+  // A busca leva o CPF do cliente no endereço, e este texto vai para o registro, o e-mail e o painel: sai sem a consulta e sem documento.
+  if (!res.ok) throw new Error(semDocumento(`Melhor Envio ${method} ${path.split("?")[0]} ${res.status}: ${text.slice(0, 300)}`));
   return (text ? JSON.parse(text) : {}) as T;
 }
 
@@ -59,6 +62,7 @@ export async function calculateShipping(toCep: string, products: ShippingProduct
         quantity: x.quantity,
       })),
     }),
+    signal: AbortSignal.timeout(12_000),
   });
   if (!res.ok) throw Object.assign(new Error(`Melhor Envio ${res.status}: ${(await res.text()).slice(0, 300)}`), { status: res.status });
   const data = (await res.json()) as {

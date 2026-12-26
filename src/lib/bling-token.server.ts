@@ -1,5 +1,5 @@
 import { env } from "./env.server";
-import { criarSelo, gravarLigacao, lerLigacao, seloVale } from "./loja-ligacoes.server";
+import { criarSelo, gravarLigacao, lerLigacao, lerLigacaoOuErro, seloVale } from "./loja-ligacoes.server";
 
 /** Onde a ligação do Bling fica guardada (tabela de supabase/bling.sql) e o selo do pedido de autorização. */
 export type TokenBling = { refresh: string; access: string; expiraEm: number };
@@ -7,6 +7,12 @@ export type TokenBling = { refresh: string; access: string; expiraEm: number };
 /** null quando não há banco, tabela ou ligação guardada. */
 export async function lerTokenBling(): Promise<TokenBling | null> {
   const dados = await lerLigacao<TokenBling>("bling");
+  return dados?.refresh ? dados : null;
+}
+
+/** Para o pedido pago: com o banco fora do ar dá erro, em vez de parecer que o Bling está desligado. */
+export async function lerTokenBlingOuErro(): Promise<TokenBling | null> {
+  const dados = await lerLigacaoOuErro<TokenBling>("bling");
   return dados?.refresh ? dados : null;
 }
 

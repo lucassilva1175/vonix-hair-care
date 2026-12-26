@@ -1,6 +1,7 @@
 import { env, requireEnv } from "./env.server";
 import { readBoletoPayment } from "./boleto";
 import { statusPago } from "./appmax-event";
+import { semDocumento } from "./sem-documento";
 
 const hosts = () =>
   env("APPMAX_ENV") === "production"
@@ -35,10 +36,12 @@ async function appmax<T>(method: "GET" | "POST", path: string, body?: unknown, r
       "Content-Type": "application/json",
     },
     ...(body ? { body: JSON.stringify(body) } : {}),
+    // Só a leitura tem limite de tempo: cortar uma cobrança no meio deixaria a dúvida se ela valeu.
+    ...(method === "GET" ? { signal: AbortSignal.timeout(12_000) } : {}),
   });
   if (res.status === 401 && !retried) return appmax<T>(method, path, body, true);
   const text = await res.text();
-  if (!res.ok) throw new Error(`Appmax ${method} ${path} ${res.status}: ${text.slice(0, 400)}`);
+  if (!res.ok) throw Object.assign(new Error(semDocumento(`Appmax ${method} ${path} ${res.status}: ${text.slice(0, 400)}`)), { status: res.status });
   return JSON.parse(text) as T;
 }
 

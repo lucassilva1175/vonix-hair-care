@@ -17,6 +17,7 @@ export async function notifyAffiliateSale(p: { orderId: number; status: Affiliat
       body: JSON.stringify({ order_id: String(p.orderId), status: p.status, ref: p.ref ?? undefined, total_cents: p.totalCents }),
       signal: AbortSignal.timeout(5000),
     });
+    if (!res.ok) console.error("[afiliada] venda não avisada:", p.orderId, p.status, `http ${res.status}`);
     return res.ok;
   } catch (e) {
     console.error("[afiliada]", e);

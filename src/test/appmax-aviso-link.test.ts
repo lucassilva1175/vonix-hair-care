@@ -6,9 +6,12 @@ const m = vi.hoisted(() => ({
   status: "pago",
   notifyAffiliateSale: vi.fn(),
   registrarEtiqueta: vi.fn(),
-  createLabelForPaidOrder: vi.fn(async () => ({ status: "ok" })),
+  itensConferem: vi.fn(async () => true),
+  notifyLabelProblem: vi.fn(),
+  lerFalha: null as null | { status?: number },
+  createLabelForPaidOrder: vi.fn(async (): Promise<{ status: string }> => ({ status: "ok" })),
   sendMetaEvent: vi.fn(async () => "ok"),
-  salvarPedidoSemTravar: vi.fn(),
+  salvarPedidoSemTravar: vi.fn(async () => true),
   mudarSituacao: vi.fn(),
   sendPaidOrderFromWebhook: vi.fn(async () => "enviado"),
   guardarVendaDoLink: vi.fn(async () => true),
@@ -16,12 +19,14 @@ const m = vi.hoisted(() => ({
 vi.mock("@/lib/appmax.server", () => ({
   getOrder: async (id: number) => {
     pedidoLido(id);
+    if (m.lerFalha) throw Object.assign(new Error("Appmax GET"), m.lerFalha);
     return { data: { order: { status: m.status } } };
   },
   isPaid: (o: { data: { order: { status: string } } }) => o.data.order.status === "pago",
 }));
 vi.mock("@/lib/affiliate-notify.server", () => ({ notifyAffiliateSale: m.notifyAffiliateSale }));
-vi.mock("@/lib/entrega-conferida.server", () => ({ registrarEtiqueta: m.registrarEtiqueta }));
+vi.mock("@/lib/entrega-conferida.server", () => ({ registrarEtiqueta: m.registrarEtiqueta, itensConferem: m.itensConferem }));
+vi.mock("@/lib/label-alert.server", () => ({ notifyLabelProblem: m.notifyLabelProblem }));
 vi.mock("@/lib/shipping-label.server", () => ({ createLabelForPaidOrder: m.createLabelForPaidOrder }));
 vi.mock("@/lib/meta-capi.server", () => ({ sendMetaEvent: m.sendMetaEvent }));
 vi.mock("@/lib/jornada.server", () => ({ salvarPedidoSemTravar: m.salvarPedidoSemTravar }));
@@ -107,6 +112,89 @@ describe("aviso da Appmax: link de pagamento e checkout do site", () => {
     expect(m.salvarPedidoSemTravar).toHaveBeenCalledWith({ pedido: "137009954", situacao: "cancelado", valor: 225.9, itensDoAviso: [] });
     expect(m.sendPaidOrderFromWebhook).not.toHaveBeenCalled();
     expect(m.createLabelForPaidOrder).not.toHaveBeenCalled();
+  });
+});
+
+describe("pedido pago nunca some: na dúvida, a Appmax manda o aviso de novo", () => {
+  const PAGO = { id: 137009954, payment_link_id: null, total: 225.9, bundles: [{ products: [{ sku: "x", name: "2x Progressiva Fio de Luz (1L)", quantity: 1, price: 225.9 }] }] };
+  beforeEach(() => {
+    m.status = "pago";
+    m.lerFalha = null;
+    for (const f of ["log", "error"] as const) vi.spyOn(console, f).mockImplementation(() => {});
+  });
+  afterEach(() => {
+    m.lerFalha = null;
+    m.salvarPedidoSemTravar.mockResolvedValue(true);
+    m.sendPaidOrderFromWebhook.mockResolvedValue("enviado");
+    m.itensConferem.mockResolvedValue(true);
+    m.createLabelForPaidOrder.mockResolvedValue({ status: "ok" });
+    vi.clearAllMocks();
+    vi.restoreAllMocks();
+  });
+
+  it("não conseguiu reler o pedido: 503. Pedido que não existe na loja: ok", async () => {
+    m.lerFalha = { status: 500 };
+    expect((await avisar(PAGO)).status).toBe(503);
+    m.lerFalha = {};
+    expect((await avisar(PAGO)).status).toBe(503);
+    m.lerFalha = { status: 404 };
+    expect((await avisar(PAGO)).status).toBe(200);
+    for (const f of DO_CHECKOUT) expect(f).not.toHaveBeenCalled();
+  });
+
+  it("aviso de pago com a Appmax ainda respondendo pendente: 503. Pix gerado pendente ou cartão recusado: ok", async () => {
+    m.status = "pendente";
+    expect((await avisar(PAGO)).status).toBe(503);
+    expect((await avisar(PAGO, "OrderPixCreated")).status).toBe(200);
+    m.status = "recusado";
+    expect((await avisar(PAGO)).status).toBe(200);
+    expect(m.sendPaidOrderFromWebhook).not.toHaveBeenCalled();
+  });
+
+  it("Bling falhou, está ocupado ou deu erro: 503, e a etiqueta sai do mesmo jeito", async () => {
+    for (const r of ["falhou: Bling 500", "outro aviso está mandando este pedido ao Bling agora"]) {
+      m.sendPaidOrderFromWebhook.mockResolvedValueOnce(r);
+      expect((await avisar(PAGO)).status, r).toBe(503);
+    }
+    m.sendPaidOrderFromWebhook.mockRejectedValueOnce(new Error("supabase 503"));
+    expect((await avisar(PAGO)).status).toBe(503);
+    expect(m.createLabelForPaidOrder).toHaveBeenCalledTimes(3);
+    m.sendPaidOrderFromWebhook.mockResolvedValueOnce("já está no Bling (enviado)");
+    expect((await avisar(PAGO)).status).toBe(200);
+  });
+
+  it("banco não gravou a venda: 503, mas o Bling recebe o pedido", async () => {
+    m.salvarPedidoSemTravar.mockResolvedValueOnce(false);
+    expect((await avisar(PAGO)).status).toBe(503);
+    expect(m.sendPaidOrderFromWebhook).toHaveBeenCalledOnce();
+  });
+
+  it("etiqueta repetida não troca o resultado do primeiro aviso", async () => {
+    m.createLabelForPaidOrder.mockResolvedValueOnce({ status: "repetida" });
+    await avisar(PAGO);
+    expect(m.registrarEtiqueta).toHaveBeenCalledTimes(1);
+    expect(m.registrarEtiqueta).toHaveBeenCalledWith(137009954, "bling", "enviado", "order_paid", "bling");
+  });
+
+  it("itens diferentes dos do checkout: o pedido entra no Bling com aviso para conferir, e o dono recebe o alerta", async () => {
+    m.itensConferem.mockResolvedValueOnce(false);
+    await avisar(PAGO);
+    expect(m.itensConferem).toHaveBeenCalledWith(137009954, [{ nome: "2x Progressiva Fio de Luz (1L)", quantidade: 1 }]);
+    expect(m.sendPaidOrderFromWebhook).toHaveBeenCalledWith(PAGO, expect.stringContaining("CONFERIR ITENS"));
+    expect(m.notifyLabelProblem).toHaveBeenCalledOnce();
+  });
+
+  it("estorno avisa quem separa; Pix vencido não", async () => {
+    m.status = "estornado";
+    await avisar(PAGO, "OrderRefund");
+    expect(m.notifyLabelProblem).toHaveBeenCalledOnce();
+    m.status = "cancelado";
+    await avisar(PAGO, "OrderPixExpired");
+    expect(m.notifyLabelProblem).toHaveBeenCalledOnce();
+  });
+
+  it("corpo que não é um aviso: ok, sem repetir", async () => {
+    expect((await postar("isto não é json")).status).toBe(200);
   });
 });
 

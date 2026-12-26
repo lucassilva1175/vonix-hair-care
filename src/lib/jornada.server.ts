@@ -221,14 +221,21 @@ export async function salvarPedido(p: PedidoDoSite) {
   await rest("jornada_pedidos?on_conflict=pedido", { method: "POST", headers: { prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(linha) });
 }
 
-/** Salvar o pedido nunca pode atrasar nem derrubar o pagamento. */
-export async function salvarPedidoSemTravar(p: PedidoDoSite, limite = 2500) {
+/** Salvar o pedido nunca pode atrasar nem derrubar o pagamento. Devolve false quando o banco não confirmou a gravação. */
+export async function salvarPedidoSemTravar(p: PedidoDoSite, limite = 2500): Promise<boolean> {
   let relogio: ReturnType<typeof setTimeout> | undefined;
-  await Promise.race([
-    salvarPedido(p).catch((e) => console.error("[jornada] pedido", (e as Error).message)),
-    new Promise<void>((ok) => (relogio = setTimeout(ok, limite))),
+  const gravou = await Promise.race([
+    salvarPedido(p).then(
+      () => true,
+      (e) => {
+        console.error("[jornada] pedido", (e as Error).message);
+        return false;
+      },
+    ),
+    new Promise<boolean>((ok) => (relogio = setTimeout(() => ok(false), limite))),
   ]);
   clearTimeout(relogio);
+  return gravou;
 }
 
 const POR_PAGINA = 1000;
