@@ -46,6 +46,22 @@ describe("progresso e sugestão de frete grátis", () => {
     expect(sugestaoFreteGratis([{ gross: 70.9, net: 70.9 }])?.product.slug).not.toContain("selagem");
   });
 
+  it("aparece também no carrinho da YouShop, avisando que SP e MG não pagam frete", () => {
+    const cart = renderHook(() => useCart());
+    act(() => cart.result.current.add("kit-banana-e-mel", "Kit", 1));
+    const aviso = "Para SP e MG, este carrinho já tem frete grátis.";
+    const { rerender } = render(<CartFreeShipping youshop />);
+    expect(screen.getByTestId("free-shipping-progress")).toHaveTextContent("Faltam R$ 43,10 para o frete grátis");
+    expect(screen.getByText(aviso)).toBeInTheDocument();
+    rerender(<CartFreeShipping />);
+    expect(screen.queryByText(aviso)).not.toBeInTheDocument();
+    rerender(<CartFreeShipping youshop />);
+    act(() => cart.result.current.add("perfume-capilar-vonix-rubi", "60ml", 1));
+    expect(screen.getByTestId("free-shipping-progress")).toHaveTextContent("Você ganhou frete grátis");
+    expect(screen.queryByText(aviso)).not.toBeInTheDocument();
+    act(() => cart.result.current.clear());
+  });
+
   it("adiciona a sugestão pela ação do carrinho e mostra o frete ganho", () => {
     const cart = renderHook(() => useCart());
     act(() => cart.result.current.add("kit-banana-e-mel", "Kit", 1));
