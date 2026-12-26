@@ -622,10 +622,10 @@ await confere(
         simular,
         ator: ope,
       });
-    assert.deepEqual((await imp(linhas, true)).resumo, { importada: 1, pendente: 1, erro: 2 });
+    assert.deepEqual((await imp(linhas, true)).resumo, { pendente: 2, erro: 2 });
     assert.equal(await quantas(), antes, "simulação não grava");
     const um = await imp(linhas, false);
-    assert.deepEqual(um.resumo, { importada: 1, pendente: 1, erro: 2 });
+    assert.deepEqual(um.resumo, { pendente: 2, erro: 2 });
     assert.equal(await quantas(), antes + 2);
     const dois = await imp(linhas, false);
     assert.deepEqual(dois.resumo, { vinculada: 2, erro: 2 });
@@ -640,6 +640,47 @@ await confere(
       4,
       "relatório com uma linha por linha da planilha",
     );
+  },
+);
+await confere(
+  "planilha do operador não liga autorização, nem repetida, nem mostra quem é anônimo",
+  async () => {
+    const t = `termo de operador ${++n}`;
+    await termo({ referencia: t });
+    const linhas = [
+      {
+        linha: 2,
+        chave: `planilha:op-${n}`,
+        dados: { formato: "foto" },
+        arquivos: [{ id: await arquivo() }],
+        autorizacao: t,
+      },
+    ];
+    const imp = () =>
+      rpc("resultados_adm_importar", {
+        origem: "planilha",
+        nome: "teste",
+        linhas,
+        simular: false,
+        ator: ope,
+      });
+    const um = await imp();
+    await imp();
+    const ficha = await rpc("resultados_adm_ficha", { id: um.linhas[0].id });
+    assert.ok(!ficha.autorizacao, "continua sem autorização");
+    assert.ok(ficha.motivo.includes("autorizacao_a_ligar"));
+    const chave = `pessoa escondida ${n}`;
+    const id = await noAr({
+      autorizacaoId: await termo({ nome: true }),
+      autoria: { chave, nome: "Nome Teste", credito: "Nome Teste", anonima: false },
+    });
+    assert.ok(JSON.stringify(await rpc("resultados_detalhe", { id })).includes("Nome Teste"));
+    await rpc("resultados_adm_salvar", {
+      ator: ope,
+      arquivos: [{ id: await arquivo("foto"), papel: "principal" }],
+      dados: { autoria: { chave, nome: "Nome Teste", credito: "Nome Teste", anonima: true } },
+    });
+    assert.ok(!JSON.stringify(await rpc("resultados_detalhe", { id })).includes("Nome Teste"));
   },
 );
 await confere("grade antiga na volta: retirado e revogado continuam fora", async () => {
@@ -679,6 +720,40 @@ await confere("grade antiga na volta: retirado e revogado continuam fora", async
   await mudar(nova, "retirar", { motivo: "pedido da pessoa" });
   const depois = await rpc("resultados_legado_fora", {});
   assert.ok(depois.includes("legado:video:3") && depois.includes("legado:video:4"));
+});
+await confere("arquivo retirado sai de toda publicação e não volta em outra", async () => {
+  const mesmo = await arquivo("foto");
+  const um = await noAr({}, { arquivos: [{ id: mesmo, papel: "principal" }] });
+  const dois = await noAr({}, { arquivos: [{ id: mesmo, papel: "principal" }] });
+  assert.ok(await rpc("resultados_detalhe", { id: dois }));
+  await mudar(um, "retirar", { motivo: "pedido da pessoa" });
+  assert.equal(await rpc("resultados_detalhe", { id: dois }), null);
+  const nova = await rpc("resultados_adm_salvar", {
+    ator: adm,
+    arquivos: [{ id: mesmo, papel: "principal" }],
+    dados: {},
+  });
+  assert.equal(nova.erro, "arquivo_retirado");
+});
+await confere("operador não muda o nome nem o anonimato de quem já está cadastrado", async () => {
+  const id = await noAr({
+    autoria: { chave: "pessoa x", nome: "Pessoa X", credito: "", anonima: true },
+  });
+  await rpc("resultados_adm_salvar", {
+    ator: ope,
+    arquivos: [{ id: await arquivo("foto"), papel: "principal" }],
+    dados: {
+      autoria: {
+        chave: "pessoa x",
+        nome: "Outra",
+        credito: "Outra",
+        anonima: false,
+        alterar: true,
+      },
+    },
+  });
+  const d = await rpc("resultados_detalhe", { id });
+  assert.ok(!JSON.stringify(d).includes("Outra"));
 });
 await confere("fila: tenta de novo com espera e desiste na 5ª", async () => {
   const id = await arquivo("video", false);

@@ -46,8 +46,10 @@ export function ligacao({ producao = false } = {}) {
 /** Faz as cópias, sobe tudo e marca o arquivo como pronto. */
 export async function publicarCopias(api, id, feito) {
   const versoes = [];
+  // Pasta nova a cada vez: nenhum endereço de envio já entregue ao navegador aponta para cá.
+  const lote = crypto.randomUUID().slice(0, 12);
   for (const c of feito.copias) {
-    const caminho = `copias/${id}/${c.nome}.${c.mime === "video/mp4" ? "mp4" : "webp"}`;
+    const caminho = `copias/${id}/${lote}/${c.nome}.${c.mime === "video/mp4" ? "mp4" : "webp"}`;
     await api.subir(caminho, c.arquivo, c.mime);
     versoes.push({
       nome: c.nome,

@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { type Cartao, NO_PRODUTO } from "@/lib/resultados";
-import { resultadosDoProduto } from "@/lib/resultados.functions";
 import { medir } from "@/lib/resultados-eventos";
 import { modoResultados } from "@/lib/resultados-modo";
 import { Capa } from "./capa";
@@ -16,7 +15,9 @@ export function ResultadosDoProduto({ slug, nome }: { slug: string; nome: string
     if (!ligado || !marca.current) return;
     const parar = new AbortController();
     const buscar = () =>
-      void resultadosDoProduto({ data: { slug }, signal: parar.signal })
+      // Carregado só aqui: com a galeria desligada, a página do produto não leva nada dela.
+      void import("@/lib/resultados.functions")
+        .then((m) => m.resultadosDoProduto({ data: { slug }, signal: parar.signal }))
         .then((r) => {
           if (!parar.signal.aborted) setItens(r);
         })

@@ -173,6 +173,7 @@ const MOTIVO: Record<string, string> = {
     "Para valer, a autorização precisa de data, responsável, pessoas retratadas e pelo menos um canal.",
   referencia_repetida: "Já existe uma autorização com esta referência.",
   autorizacao_inexistente: "Esta autorização não existe.",
+  autorizacao_a_ligar: "A planilha citou uma autorização: quem revisa precisa ligar.",
   arquivo_retirado:
     "Este arquivo foi retirado da galeria e não pode voltar por envio nem por planilha.",
   retirada_nao_volta: "Foi retirada da galeria. Não volta por importação.",

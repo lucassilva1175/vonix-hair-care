@@ -36,6 +36,7 @@ describe("chave da galeria", () => {
     expect(lerModo({ RESULTADOS_REAIS: "on" })).toBe("desligado");
     expect(lerModo({ RESULTADOS_REAIS: "on", SUPABASE_URL: "x" })).toBe("desligado");
     expect(lerModo(banco)).toBe("desligado");
+    expect(lerModo({ RESULTADOS_REAIS: "revertido" })).toBe("revertido");
   });
 });
 

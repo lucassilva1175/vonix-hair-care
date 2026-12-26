@@ -142,13 +142,28 @@ export function Destaques() {
         ajuda="O que o cliente vê, já com as vagas completadas."
       >
         {lido.valor?.inicio.length ? (
-          <ul className="flex flex-wrap gap-2">
-            {lido.valor.inicio.map((i) => (
-              <li key={i.id} title={titulo(i)}>
-                <Miniatura item={i} className="w-20" />
-              </li>
-            ))}
-          </ul>
+          <div className="flex flex-wrap items-start gap-6">
+            <figure>
+              <figcaption className="mb-2 text-small">No celular</figcaption>
+              <ul className="flex w-[220px] gap-2 overflow-x-auto rounded-2xl border border-white/20 p-2">
+                {lido.valor.inicio.map((i) => (
+                  <li key={i.id} title={titulo(i)} className="shrink-0">
+                    <Miniatura item={i} className="w-[88px]" />
+                  </li>
+                ))}
+              </ul>
+            </figure>
+            <figure>
+              <figcaption className="mb-2 text-small">No computador</figcaption>
+              <ul className="grid w-[520px] max-w-full grid-cols-6 gap-2 rounded-2xl border border-white/20 p-2">
+                {lido.valor.inicio.map((i) => (
+                  <li key={i.id} title={titulo(i)}>
+                    <Miniatura item={i} className="w-full" />
+                  </li>
+                ))}
+              </ul>
+            </figure>
+          </div>
         ) : (
           <Vazio>
             Nenhuma publicação pode ir para a página inicial ainda. Lá aparece só o convite para

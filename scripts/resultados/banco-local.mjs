@@ -12,6 +12,7 @@ import {
   createWriteStream,
   existsSync,
   mkdirSync,
+  renameSync,
   readFileSync,
   statSync,
 } from "node:fs";
@@ -110,6 +111,19 @@ export async function servir({ dados, porta = 54390 }) {
         await pipeline(req, createWriteStream(dentro(nome)));
         tipos.set(nome, req.headers["content-type"] ?? "");
         return json(200, { Key: nome });
+      }
+      if (url.pathname === "/storage/v1/object/move" && req.method === "POST") {
+        if (falhar.storage) return json(503, { message: "fora do ar" });
+        if (!autorizado) return json(401, {});
+        const partes = [];
+        for await (const c of req) partes.push(c);
+        const { sourceKey, destinationKey } = JSON.parse(Buffer.concat(partes).toString());
+        if (!existsSync(dentro(sourceKey)) || existsSync(dentro(destinationKey)))
+          return json(400, { message: "move" });
+        mkdirSync(dirname(dentro(destinationKey)), { recursive: true });
+        renameSync(dentro(sourceKey), dentro(destinationKey));
+        tipos.set(destinationKey, tipos.get(sourceKey) ?? "");
+        return json(200, { message: "ok" });
       }
       const objeto = url.pathname.match(/^\/storage\/v1\/object\/resultados\/(.+)$/);
       if (objeto) {

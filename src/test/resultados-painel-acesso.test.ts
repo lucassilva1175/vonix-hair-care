@@ -123,6 +123,57 @@ describe("acesso ao painel dos resultados", () => {
     expect(doBanco()).toEqual([]);
   });
 
+  it("a cópia sai do caminho que o navegador recebeu antes de ser conferida", async () => {
+    const jpeg = Buffer.from(
+      "\xff\xd8\xff\xe0\0\x04ab\xff\xc0\0\x11\x08\x01\x40\x01\x00\x03\0\0",
+      "latin1",
+    );
+    const passos: string[] = [];
+    let versoes: { caminho: string }[] = [];
+    vi.stubGlobal("fetch", async (url: string, o: RequestInit) => {
+      const u = String(url);
+      if (u.endsWith("/object/move")) {
+        const m = JSON.parse(String(o.body)) as { sourceKey: string; destinationKey: string };
+        passos.push(`move ${m.sourceKey} ${m.destinationKey}`);
+        return Response.json({});
+      }
+      if (u.includes("/object/resultados/")) {
+        passos.push(`le ${u.split("/object/resultados/")[1]}`);
+        return new Response(new Uint8Array(jpeg), {
+          status: 206,
+          headers: { "content-range": `bytes 0-${jpeg.length - 1}/${jpeg.length}` },
+        });
+      }
+      const { p } = JSON.parse(String(o.body)) as {
+        p: { acao?: string; versoes?: { caminho: string }[] };
+      };
+      if (p.acao === "terminar") versoes = p.versoes!;
+      return Response.json(
+        p.acao === "ler"
+          ? {
+              ok: true,
+              estado: "aguardando_envio",
+              formato: "foto",
+              caminho: "originais/x",
+              bytes: jpeg.length,
+            }
+          : { ok: true },
+      );
+    });
+    const copias = ["capa-320", "cheia"].map((nome) => ({ nome, mime: "image/jpeg" }));
+    await executar({ cracha: criarCracha(), acao: "terminar_envio", dados: { id: 3, copias } });
+    expect(versoes).toHaveLength(2);
+    for (const v of versoes) {
+      expect(v.caminho).toMatch(/^copias\/3\/[0-9a-f-]{12}\/(capa-320|cheia)\.jpg$/);
+      const enviado = v.caminho.replace(/\/[0-9a-f-]{12}\//, "/");
+      expect(passos.indexOf(`move ${enviado} ${v.caminho}`)).toBeGreaterThanOrEqual(0);
+      expect(passos.indexOf(`le ${v.caminho}`)).toBeGreaterThan(
+        passos.indexOf(`move ${enviado} ${v.caminho}`),
+      );
+      expect(passos).not.toContain(`le ${enviado}`);
+    }
+  });
+
   it("arquivo acima do limite nem recebe endereço de envio", async () => {
     const r = await executar({
       cracha: criarCracha(),

@@ -1,4 +1,4 @@
-import { createHmac, randomInt } from "node:crypto";
+import { createHmac, randomInt, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { env } from "./env.server";
 import { igual } from "./jornada.server";
@@ -91,6 +91,17 @@ async function assinarEnvio(caminho: string) {
   });
   if (!r.ok) throw new ErroDoBanco("pasta_falhou", r.status);
   return `${env("SUPABASE_URL")}/storage/v1${((await r.json()) as { url: string }).url}`;
+}
+/** Tira a cópia do caminho que o navegador recebeu: depois disso, aquele endereço de envio não troca mais o que vai ao ar. */
+async function mover(de: string, para: string) {
+  const r = await fetch(pasta("move"), {
+    method: "POST",
+    headers: { ...cabecalhos(), "content-type": "application/json" },
+    body: JSON.stringify({ bucketId: "resultados", sourceKey: de, destinationKey: para }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (r.status >= 500) throw new ErroDoBanco("pasta_falhou", r.status);
+  return r.ok;
 }
 async function comecoDoArquivo(caminho: string, quanto = 65_536) {
   const r = await fetch(pasta(`resultados/${caminho}`), {
@@ -480,11 +491,14 @@ const ACOES: Record<string, Acao> = {
       if (f.formato === "video" && (d.duracao < 200 || d.duracao > LIMITES.videoMin * 60_000))
         return falhar("arquivo_grande", "recusado", tipo);
       const nomes: readonly string[] = COPIAS[f.formato];
+      const lote = randomUUID().slice(0, 12);
       const versoes = await Promise.all(
         d.copias
           .filter((c) => nomes.includes(c.nome))
           .map(async (c) => {
-            const caminho = caminhoDaCopia(d.id, c.nome, c.mime);
+            const enviado = caminhoDaCopia(d.id, c.nome, c.mime);
+            const caminho = enviado.replace(`copias/${d.id}/`, `copias/${d.id}/${lote}/`);
+            if (!(await mover(enviado, caminho))) return null;
             const x = await comecoDoArquivo(caminho, c.nome === "video" ? 1_048_576 : 65_536);
             if (!x || tipoReal(x.bytes) !== c.mime || (c.nome === "video" && !mp4Toca(x.bytes)))
               return null;

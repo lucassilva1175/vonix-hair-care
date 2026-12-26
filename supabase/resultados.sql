@@ -285,7 +285,13 @@ create or replace view public.resultados_aptas with (security_invoker = true) as
     and exists (
       select 1 from public.resultados_autorizacoes a
       where a.id = p.autorizacao_id and a.situacao = 'valida' and a.direitos_revisados
-        and 'site' = any (a.canais) and (a.validade is null or a.validade >= public.resultados_hoje()));
+        and 'site' = any (a.canais) and (a.validade is null or a.validade >= public.resultados_hoje()))
+    -- Foto ou vídeo retirado não continua no ar por outra publicação que use o mesmo arquivo.
+    and not exists (
+      select 1 from public.resultados_publicacao_arquivos pa
+        join public.resultados_arquivos f on f.id = pa.arquivo_id
+        join public.resultados_retiradas t on t.checksum = f.checksum
+      where pa.publicacao_id = p.id);
 
 -- O que ainda impede a publicação de aparecer (códigos; o painel traduz).
 create or replace function public.resultados_impedimentos(pub public.resultados_publicacoes) returns text[]
@@ -298,6 +304,8 @@ begin
   elsif exists (select 1 from public.resultados_publicacao_arquivos pa join public.resultados_arquivos f on f.id = pa.arquivo_id
                 where pa.publicacao_id = pub.id and f.estado <> 'pronto') then r := r || 'arquivo_pendente'::text;
   elsif not pub.pronta then r := r || 'par_incompleto'::text; end if;
+  if exists (select 1 from public.resultados_publicacao_arquivos pa join public.resultados_arquivos f on f.id = pa.arquivo_id
+             join public.resultados_retiradas t on t.checksum = f.checksum where pa.publicacao_id = pub.id) then r := r || 'arquivo_retirado'::text; end if;
   if pub.vinculo = 'desconhecido' then r := r || 'vinculo_desconhecido'::text; end if;
   if btrim(pub.texto_alternativo) = '' then r := r || 'sem_texto_alternativo'::text; end if;
   if not exists (select 1 from public.resultados_publicacao_etiquetas where publicacao_id = pub.id and grupo = 'origem') then r := r || 'sem_origem'::text; end if;
@@ -492,7 +500,8 @@ language sql stable security definer set search_path = '' as $$
     from public.resultados_publicacoes q where q.chave_origem like 'legado:%'
   ), proibidas as (
     select q.id from public.resultados_publicacoes q left join public.resultados_autorizacoes a on a.id = q.autorizacao_id
-    where q.situacao = 'retirado' or q.bloqueios <> '{}'::text[] or a.situacao = 'revogada' or a.validade < public.resultados_hoje()
+    where q.situacao = 'retirado' or q.bloqueios <> '{}'::text[] or a.validade < public.resultados_hoje()
+      or (a.id is not null and (a.situacao <> 'valida' or not 'site' = any (a.canais)))
   ), saem as (
     select g.* from antigas g where g.fora or g.id in (select id from proibidas)
       or exists (select 1 from public.resultados_publicacao_arquivos x join public.resultados_publicacao_arquivos y on y.arquivo_id = x.arquivo_id
@@ -595,7 +604,13 @@ begin
     else
       insert into public.resultados_autorias (chave, nome_interno, credito_publico, anonima)
       values (public.resultados_normaliza(btrim(d -> 'autoria' ->> 'chave')), coalesce(d -> 'autoria' ->> 'nome', ''), coalesce(d -> 'autoria' ->> 'credito', ''), coalesce((d -> 'autoria' ->> 'anonima')::boolean, true))
-      on conflict (chave) do update set nome_interno = excluded.nome_interno, credito_publico = excluded.credito_publico, anonima = excluded.anonima
+      -- Pessoa já cadastrada vale para várias publicações: só quem revisa, editando aqui no painel, muda o nome, o crédito ou o anonimato.
+      on conflict (chave) do update set
+        nome_interno = case when d -> 'autoria' ->> 'alterar' = 'true' then excluded.nome_interno else public.resultados_autorias.nome_interno end,
+        credito_publico = case when d -> 'autoria' ->> 'alterar' = 'true' then excluded.credito_publico else public.resultados_autorias.credito_publico end,
+        -- Esconder o nome o operador também pode; mostrar, só quem revisa.
+        anonima = case when d -> 'autoria' ->> 'alterar' = 'true' then excluded.anonima
+          else public.resultados_autorias.anonima or d -> 'autoria' ->> 'esconder' is not distinct from 'true' end
       returning id into aut;
     end if;
     update public.resultados_publicacoes set autoria_id = aut where id = pub;
@@ -647,7 +662,15 @@ declare
 begin
   -- Só revisão confirma direitos, bloqueios e destaque.
   if papel = 'operador' then d := d - 'autorizacaoId' - 'bloqueios' - 'destaque' - 'prioridade' - 'parValidado'; end if;
+  d := d #- '{autoria,alterar}' #- '{autoria,esconder}';
+  if p ->> 'importando' is null and jsonb_typeof(d -> 'autoria') = 'object' then
+    if papel <> 'operador' then d := jsonb_set(d, '{autoria,alterar}', 'true');
+    elsif d -> 'autoria' ->> 'anonima' = 'true' then d := jsonb_set(d, '{autoria,esconder}', 'true');
+    end if;
+  end if;
   if coalesce(p ->> 'id', '') = '' then
+    if exists (select 1 from jsonb_array_elements(coalesce(arqs, '[]'::jsonb)) x join public.resultados_arquivos f on f.id = (x ->> 'id')::bigint
+               join public.resultados_retiradas t on t.checksum = f.checksum) then return jsonb_build_object('ok', false, 'erro', 'arquivo_retirado'); end if;
     insert into public.resultados_publicacoes (formato, chave_origem, criado_por, vinculo_antigo)
     select coalesce(d ->> 'formato', (select f.formato from public.resultados_arquivos f where f.id = (arqs -> 0 ->> 'id')::bigint)), nullif(p ->> 'chave', ''), coalesce(p -> 'ator' ->> 'nome', ''), nullif(p -> 'antigo', 'null'::jsonb)
     returning * into q;
@@ -741,6 +764,8 @@ begin
               select key g, jsonb_array_elements_text(value) v from jsonb_each(d -> 'somarEtiquetas')
               union all select e.grupo, e.valor from public.resultados_publicacao_etiquetas e where e.publicacao_id = q.id and (d -> 'somarEtiquetas') ? e.grupo) t group by g) z);
         end if;
+        novo := novo #- '{autoria,alterar}';
+        if papel <> 'operador' and jsonb_typeof(novo -> 'autoria') = 'object' then novo := jsonb_set(novo, '{autoria,alterar}', 'true'); end if;
         perform public.resultados_aplica(q.id, novo);
       elsif acao = 'descartar_proposta' then
         update public.resultados_publicacoes set proposta = null, proposta_por = '', versao = versao + 1, atualizado_em = now() where id = q.id;
@@ -941,6 +966,11 @@ begin
       select * into q from public.resultados_publicacoes where chave_origem = l ->> 'chave';
       select t.id into aut from public.resultados_autorizacoes t where lower(btrim(t.referencia)) = lower(btrim(coalesce(l ->> 'autorizacao', '')));
       mot := array_to_string(public.resultados_lista_de(l, 'pendencias'), ',');
+      -- Quem liga a autorização é quem revisa: a planilha do operador só avisa que ela citou uma, na primeira vez e nas repetidas.
+      if p -> 'ator' ->> 'papel' = 'operador' and aut is not null then
+        if q.autorizacao_id is distinct from aut then mot := concat_ws(',', nullif(mot, ''), 'autorizacao_a_ligar'); end if;
+        aut := null;
+      end if;
       if q.id is not null then
         res := 'vinculada';
         -- A planilha voltou corrigida: completa o que faltava, sem passar por cima do que a equipe já editou no painel.
@@ -949,7 +979,9 @@ begin
             insert into public.resultados_publicacao_arquivos (publicacao_id, arquivo_id, papel, ordem)
             select q.id, (x ->> 'id')::bigint, coalesce(x ->> 'papel', 'principal'), n from jsonb_array_elements(coalesce(nullif(l -> 'arquivos', 'null'::jsonb), '[]'::jsonb)) with ordinality t(x, n) on conflict do nothing;
             if not exists (select 1 from public.resultados_auditoria h where h.publicacao_id = q.id and h.acao in ('editar', 'propor_mudanca', 'autorizar')) then
-              perform public.resultados_aplica(q.id, coalesce(nullif(l -> 'dados', 'null'::jsonb), '{}'::jsonb));
+              perform public.resultados_aplica(q.id, (case when p -> 'ator' ->> 'papel' = 'operador'
+                then coalesce(nullif(l -> 'dados', 'null'::jsonb), '{}'::jsonb) - 'autorizacaoId' - 'bloqueios' - 'destaque' - 'prioridade' - 'parValidado'
+                else coalesce(nullif(l -> 'dados', 'null'::jsonb), '{}'::jsonb) end) #- '{autoria,alterar}' #- '{autoria,esconder}');
             end if;
             update public.resultados_publicacoes set motivo = mot, autorizacao_id = coalesce(autorizacao_id, aut),
               formato = coalesce((select f.formato from public.resultados_publicacao_arquivos pa join public.resultados_arquivos f on f.id = pa.arquivo_id where pa.publicacao_id = q.id and pa.papel <> 'extra' order by pa.ordem limit 1), formato), versao = versao + 1, atualizado_em = now() where id = q.id;
@@ -961,7 +993,7 @@ begin
         if mot <> '' then res := 'pendente'; end if;
         if not simular then
           begin
-            r := public.resultados_adm_salvar(jsonb_build_object('chave', l ->> 'chave', 'arquivos', l -> 'arquivos', 'antigo', l -> 'antigo', 'dados', l -> 'dados', 'ator', p -> 'ator'));
+            r := public.resultados_adm_salvar(jsonb_build_object('chave', l ->> 'chave', 'arquivos', l -> 'arquivos', 'antigo', l -> 'antigo', 'dados', l -> 'dados', 'ator', p -> 'ator', 'importando', true));
             select * into q from public.resultados_publicacoes where publico = r ->> 'id';
             update public.resultados_publicacoes set situacao = 'em_revisao', autorizacao_id = aut, motivo = mot where id = q.id;
           exception when others then res := 'erro'; mot := 'nao_gravou'; q := null;
