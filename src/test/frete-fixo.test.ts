@@ -17,7 +17,7 @@ describe("frete (decisões de 01/12 e 06/12/2026)", () => {
     }
   });
 
-  it("o frete grátis por valor começa em R$ 180", () => {
-    expect(FREE_SHIPPING_MIN).toBe(180);
+  it("o frete grátis por valor começa em R$ 179,90", () => {
+    expect(FREE_SHIPPING_MIN).toBe(179.9);
   });
 });

@@ -9,10 +9,11 @@ beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
 describe("progresso e sugestão de frete grátis", () => {
-  it("usa o total após o desconto da linha e libera o frete exatamente em R$ 180", () => {
+  it("usa o total após o desconto da linha e libera o frete exatamente em R$ 179,90", () => {
     const desconto = lineTotals(180, 1, "comp5", "produto-comum");
     expect(sugestaoFreteGratis([desconto])).not.toBeNull();
-    expect(sugestaoFreteGratis([{ gross: 180, net: 180 }])).toBeNull();
+    expect(sugestaoFreteGratis([{ gross: 179.89, net: 179.89 }])).not.toBeNull();
+    expect(sugestaoFreteGratis([{ gross: 179.9, net: 179.9 }])).toBeNull();
   });
 
   it("prefere o produto mais barato que completa o valor", () => {
@@ -32,7 +33,7 @@ describe("progresso e sugestão de frete grátis", () => {
       const p = getProduct(slug);
       expect(p && foraDaSugestao(p), slug).toBe(true);
     }
-    for (const total of [0, 20, 100, 150, 179.99]) {
+    for (const total of [0, 20, 100, 150, 179.89]) {
       const sugestao = sugestaoFreteGratis([{ gross: total, net: total }]);
       expect(sugestao && foraDaSugestao(sugestao.product)).toBe(false);
     }
@@ -51,7 +52,7 @@ describe("progresso e sugestão de frete grátis", () => {
     act(() => cart.result.current.add("kit-banana-e-mel", "Kit", 1));
     const aviso = "Para SP e MG, este carrinho já tem frete grátis.";
     const { rerender } = render(<CartFreeShipping youshop />);
-    expect(screen.getByTestId("free-shipping-progress")).toHaveTextContent("Faltam R$ 43,10 para o frete grátis");
+    expect(screen.getByTestId("free-shipping-progress")).toHaveTextContent("Faltam R$ 43,00 para o frete grátis");
     expect(screen.getByText(aviso)).toBeInTheDocument();
     rerender(<CartFreeShipping />);
     expect(screen.queryByText(aviso)).not.toBeInTheDocument();
@@ -66,7 +67,7 @@ describe("progresso e sugestão de frete grátis", () => {
     const cart = renderHook(() => useCart());
     act(() => cart.result.current.add("kit-banana-e-mel", "Kit", 1));
     render(<CartFreeShipping />);
-    expect(screen.getByTestId("free-shipping-progress")).toHaveTextContent("Faltam R$ 43,10 para o frete grátis");
+    expect(screen.getByTestId("free-shipping-progress")).toHaveTextContent("Faltam R$ 43,00 para o frete grátis");
     expect(screen.getByTestId("free-shipping-suggestion")).toHaveTextContent("Perfume Capilar Vonix Rubi Preciosa");
     fireEvent.click(screen.getByRole("button", { name: "Adicionar" }));
     expect(cart.result.current.lines.map((l) => l.slug)).toContain("perfume-capilar-vonix-rubi");

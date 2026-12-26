@@ -122,7 +122,7 @@ export function CartDrawer() {
             <div className="flex justify-between gap-3">
               <dt>Frete</dt>
               <dd className="text-right text-muted-foreground">
-                {youshop ? "Calculado na YouShop" : "Grátis acima de R$ 180 · R$ 15 abaixo"}
+                {youshop ? "Calculado na YouShop" : "Grátis acima de R$ 179,90 · R$ 15 abaixo"}
               </dd>
             </div>
             <div className="flex justify-between">

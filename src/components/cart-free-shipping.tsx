@@ -1,5 +1,5 @@
 import { thumb } from "@/lib/images";
-import { FREE_SHIPPING_MIN } from "@/lib/free-shipping-region";
+import { FREE_SHIPPING_MIN, temFreteGratis } from "@/lib/free-shipping-region";
 import {
   brl,
   checkoutTotals,
@@ -34,7 +34,7 @@ export function foraDaSugestao(p: Product): boolean {
 /** Prefere a menor variante que alcança o mínimo; se nenhuma alcançar, mostra a mais barata. */
 export function sugestaoFreteGratis(lines: CartLine[], catalogo: Product[] = vitrine): Suggestion | null {
   const total = checkoutTotals(lines, "card").net;
-  if (total >= FREE_SHIPPING_MIN) return null;
+  if (temFreteGratis(total)) return null;
   const candidatos = catalogo
     .filter((p) => !foraDaSugestao(p))
     .flatMap((product) =>
@@ -59,7 +59,7 @@ export function sugestaoFreteGratis(lines: CartLine[], catalogo: Product[] = vit
 export function CartFreeShipping({ youshop = false }: { youshop?: boolean }) {
   const c = useCart();
   const total = checkoutTotals(c.lines, "card").net;
-  const ganhou = total >= FREE_SHIPPING_MIN;
+  const ganhou = temFreteGratis(total);
   const falta = Math.max(0, Math.round((FREE_SHIPPING_MIN - total) * 100) / 100);
   const sugestao = sugestaoFreteGratis(c.lines);
   const percentual = Math.min(100, Math.max(0, (total / FREE_SHIPPING_MIN) * 100));

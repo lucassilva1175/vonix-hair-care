@@ -11,7 +11,7 @@ import { motivoSeguro, type Situacao } from "./recuperar";
 import { guardarContato, mudarSituacao } from "./recuperar.server";
 import { calculateShipping, unitWeightKg } from "./melhorenvio.server";
 import { pickStoreAndPaidShipping } from "./shipping-pick";
-import { CEP_INVALIDO_MSG, FREE_SHIPPING_MIN, PAID_SHIPPING_MARKUP, cepAtendido, flatShippingPrice, isFreeShippingCep } from "./free-shipping-region";
+import { CEP_INVALIDO_MSG, PAID_SHIPPING_MARKUP, cepAtendido, flatShippingPrice, isFreeShippingCep, temFreteGratis } from "./free-shipping-region";
 import { normalizeRef, refCampaign } from "./affiliate-ref";
 import { notifyAffiliateSale } from "./affiliate-notify.server";
 import { MAX_INSTALLMENTS, checkoutTotals, getProduct, lineTotals, type Offer } from "./store";
@@ -60,8 +60,8 @@ async function shippingOptions(cep: string, lines: ReturnType<typeof buildLines>
     lines.map((l) => ({ id: l.product.slug, unitPrice: l.net / l.units, quantity: l.units, weightKg: unitWeightKg(l.variant) })),
   );
   const t = checkoutTotals(lines, "pix");
-  const free = isFreeShippingCep(cep) || checkoutTotals(lines, "card").net >= FREE_SHIPPING_MIN || couponFreeShipping(findCoupon(couponCode), t.gross);
-  // Opção da loja (a mais barata): grátis a partir de R$ 180 ou com cupom; nos demais casos, R$ 15 no Brasil todo.
+  const free = isFreeShippingCep(cep) || temFreteGratis(checkoutTotals(lines, "card").net) || couponFreeShipping(findCoupon(couponCode), t.gross);
+  // Opção da loja (a mais barata): grátis a partir de R$ 179,90 ou com cupom; nos demais casos, R$ 15 no Brasil todo.
   // A cliente também pode escolher uma opção mais rápida pagando o preço real da cotação.
   return pickStoreAndPaidShipping(quotes, free ? 0 : flatShippingPrice(cep), PAID_SHIPPING_MARKUP);
 }

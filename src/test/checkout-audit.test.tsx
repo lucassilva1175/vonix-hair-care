@@ -602,7 +602,7 @@ describe("ordem do checkout: dados, entrega e CPF só no pagamento", () => {
     await tick();
     expect(screen.queryByTestId("faixa-falta-frete")).toBeNull();
     fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "69005070" } });
-    const falta = 180 - mocks.cart.netSubtotal;
+    const falta = 179.9 - mocks.cart.netSubtotal;
     expect(screen.getByTestId("faixa-falta-frete").textContent?.replace(/ /g, " ")).toContain(`R$ ${falta.toFixed(2).replace(".", ",")}`);
     fireEvent.change(screen.getByLabelText("CEP"), { target: { value: "01310100" } });
     expect(screen.getByTestId("faixa-falta-frete").textContent?.replace(/ /g, " ")).toContain(`R$ ${falta.toFixed(2).replace(".", ",")}`);

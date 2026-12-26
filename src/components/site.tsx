@@ -66,7 +66,7 @@ function GoldLogo({ className = "h-12" }: { className?: string }) {
 
 const MARQUEE = [
   "SITE FEITO PARA CABELEIREIRAS E DONAS DE SALÃO · COMBOS: 5% OFF + 5% NO PIX",
-  "FRETE GRÁTIS ACIMA DE R$ 180 · DEMAIS COMPRAS R$ 15 PARA TODO O BRASIL",
+  "FRETE GRÁTIS ACIMA DE R$ 179,90 · DEMAIS COMPRAS R$ 15 PARA TODO O BRASIL",
   "CARTÃO EM ATÉ 3X SEM JUROS",
   "PIX COM 5% OFF NOS ITENS SEM OUTRA OFERTA",
 ];
@@ -163,7 +163,7 @@ export function SecuritySeal({ dark = false }: { dark?: boolean }) {
 /** Reassurance strip: only conditions the store already advertises. */
 export function Benefits() {
   const items = [
-    { Icon: Truck, title: "Todo o Brasil", text: "grátis acima de R$ 180 · demais R$ 15" },
+    { Icon: Truck, title: "Todo o Brasil", text: "grátis acima de R$ 179,90 · demais R$ 15" },
     { Icon: CreditCard, title: "Cartão de crédito", text: "até 3x sem juros" },
     { Icon: QrCode, title: "Pix com 5% OFF", text: "nos itens sem outra oferta" },
     { Icon: ShieldCheck, title: "Compra segura", text: "seus dados protegidos" },
@@ -679,7 +679,7 @@ export function ProductCard({ p }: { p: Product }) {
             <span className="rounded bg-[#e7fbfa] px-1 py-px text-[12px] font-semibold text-[#007979]">5% OFF no Pix</span>
           )}
           <span className="inline-flex items-center gap-1 rounded bg-muted px-1 py-px text-[12px] font-semibold">
-            <Truck className="h-3 w-3" aria-hidden="true" /> Frete grátis acima de R$ 180
+            <Truck className="h-3 w-3" aria-hidden="true" /> Frete grátis acima de R$ 179,90
           </span>
         </div>
         <div className="mt-1.5 leading-tight">

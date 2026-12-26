@@ -19,7 +19,7 @@ export const FAQ_LOJA: FaqItem[] = [
   },
   {
     q: "Para onde vocês entregam?",
-    a: "Entregamos para todo o Brasil. O frete é grátis nas compras a partir de R$ 180 (vale o valor do carrinho antes do cupom); abaixo disso o frete é de R$ 15 para todo o Brasil, São Paulo e Minas Gerais incluídos. Nas compras abaixo de R$ 180, quando houver, você também pode escolher uma entrega mais rápida, pagando o valor mostrado.",
+    a: "Entregamos para todo o Brasil. O frete é grátis nas compras a partir de R$ 179,90 (vale o valor do carrinho antes do cupom); abaixo disso o frete é de R$ 15 para todo o Brasil, São Paulo e Minas Gerais incluídos. Nas compras abaixo de R$ 179,90, quando houver, você também pode escolher uma entrega mais rápida, pagando o valor mostrado.",
   },
   {
     q: "Quais são as formas de pagamento?",

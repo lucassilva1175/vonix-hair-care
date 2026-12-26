@@ -6,7 +6,7 @@ import { OrderBump } from "@/components/order-bump";
 import { LOGO, Shell } from "@/components/site";
 import { PaymentLogos } from "@/components/payment-logos";
 import { useCepAddress } from "@/hooks/use-cep-address";
-import { FREE_SHIPPING_MIN, isFreeShippingCep } from "@/lib/free-shipping-region";
+import { FREE_SHIPPING_MIN, isFreeShippingCep, temFreteGratis } from "@/lib/free-shipping-region";
 import { toItem, track } from "@/lib/analytics";
 import { isValidCpf } from "@/lib/cpf";
 import { statusDesfeito, statusRecusado } from "@/lib/appmax-event";
@@ -1062,7 +1062,7 @@ function Checkout() {
   const cardTotal = tCard.net + shipping;
   const cardMax = installments(cardTotal);
   // Frete grátis já garantido pela mesma regra do servidor: valor mínimo dos produtos ou cupom.
-  const freeShip = isFreeShippingCep(f.cep) || checkoutTotals(c.lines, "card").net >= FREE_SHIPPING_MIN || couponFreeShipping(applied ?? undefined, gross);
+  const freeShip = isFreeShippingCep(f.cep) || temFreteGratis(checkoutTotals(c.lines, "card").net) || couponFreeShipping(applied ?? undefined, gross);
   // Faixa verde: some se a cliente escolher uma entrega paga ou se a cotação falhar.
   const ganhouFrete = chosen ? chosen.free : freeShip && !quoteErr;
   const shipNote = chosen ? (chosen.free ? "frete grátis" : "com frete") : freeShip ? "frete grátis" : "sem frete";

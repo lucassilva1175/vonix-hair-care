@@ -1,5 +1,5 @@
 import { brl, checkoutTotals, installments, type Offer } from "@/lib/store";
-import { FLAT_SHIPPING_PRICE, FREE_SHIPPING_MIN } from "@/lib/free-shipping-region";
+import { FLAT_SHIPPING_PRICE, FREE_SHIPPING_MIN, temFreteGratis } from "@/lib/free-shipping-region";
 
 export function Summary({ lines, youshop = false }: { lines: { gross: number; net: number; offer?: Offer | undefined; combo?: boolean | undefined }[]; youshop?: boolean }) {
   const t = checkoutTotals(lines, "card");
@@ -7,7 +7,7 @@ export function Summary({ lines, youshop = false }: { lines: { gross: number; ne
   const tPix = checkoutTotals(lines, "pix");
   const reais = (v: number) => brl(v).replace(",00", "");
   // Mesma conta do servidor: a partir do valor mínimo o frete é grátis em qualquer estado.
-  const freteGratisGeral = t.net >= FREE_SHIPPING_MIN;
+  const freteGratisGeral = temFreteGratis(t.net);
   // Pagamento na YouShop: frete, Pix e parcelas são os de lá, então o resumo não promete os do site.
   if (youshop) {
     return (
