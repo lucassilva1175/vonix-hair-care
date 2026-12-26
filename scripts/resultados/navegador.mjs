@@ -88,7 +88,14 @@ export async function abrirNavegador() {
       const { data } = await s("Page.captureScreenshot", { format: "png", captureBeyondViewport: inteira, ...(inteira ? { clip: await js("({ x: 0, y: 0, width: document.documentElement.clientWidth, height: Math.min(document.documentElement.scrollHeight, 12000), scale: 1 })") } : {}) });
       writeFileSync(arquivo, Buffer.from(data, "base64"));
     };
-    return { s, js, ate, ir, recarregar, clicar, tecla, digitar, foto, tamanho, pedidos: pedidosDaPagina, mensagens, fechar: () => enviar("Target.disposeBrowserContext", { browserContextId }) };
+    /** Põe arquivos deste computador num campo de arquivo. */
+    const anexar = async (seletor, lista) => {
+      const { result } = await s("Runtime.evaluate", { expression: seletor });
+      await s("DOM.setFileInputFiles", { files: lista, objectId: result.objectId });
+    };
+    /** Preenche campo ou lista como o React espera. */
+    const preencher = (seletor, valor) => js(`(() => { const e = ${seletor}; const v = ${JSON.stringify(valor)}; const t = e.tagName === "SELECT" ? HTMLSelectElement : e.tagName === "TEXTAREA" ? HTMLTextAreaElement : HTMLInputElement; Object.getOwnPropertyDescriptor(t.prototype, "value").set.call(e, v); e.dispatchEvent(new Event(e.tagName === "SELECT" ? "change" : "input", { bubbles: true })); return e.value; })()`);
+    return { s, js, ate, ir, recarregar, clicar, tecla, digitar, foto, tamanho, anexar, preencher, pedidos: pedidosDaPagina, mensagens, fechar: () => enviar("Target.disposeBrowserContext", { browserContextId }) };
   };
   return { novaPagina, fechar: async () => { ws.close(); proc.kill(); } };
 }

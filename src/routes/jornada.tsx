@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   MessageCircle,
   Activity,
@@ -8,6 +8,7 @@ import {
   FlaskConical,
   Gauge,
   Landmark,
+  Images,
   LayoutDashboard,
   LogOut,
   Megaphone,
@@ -424,6 +425,15 @@ function Jornada() {
                   <span className={recolhido ? "md:hidden" : ""}>{nome}</span>
                 </button>
               ))}
+              <Link
+                to="/admin/resultados"
+                aria-label="Resultados reais"
+                title="Resultados reais"
+                className={`flex min-h-11 shrink-0 items-center gap-3 rounded-xl border border-transparent px-3 text-left text-small font-semibold transition hover:border-[#22d3ee] ${recolhido ? "md:justify-center" : ""}`}
+              >
+                <Images className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <span className={recolhido ? "md:hidden" : ""}>Resultados reais</span>
+              </Link>
             </nav>
           </aside>
 

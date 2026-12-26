@@ -31,6 +31,7 @@ import { Route as ResultadosRouteImport } from './routes/resultados'
 import { Route as SejaAfiliadaRouteImport } from './routes/seja-afiliada'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AdminAfiliadasRouteImport } from './routes/admin.afiliadas'
+import { Route as AdminResultadosRouteImport } from './routes/admin.resultados'
 import { Route as ProdutoSlugRouteImport } from './routes/produto.$slug'
 import { Route as ResultadosIdRouteImport } from './routes/resultados.$id'
 import { Route as ApiInternalAffiliateMailWorkerRouteImport } from './routes/api.internal.affiliate-mail-worker'
@@ -155,6 +156,11 @@ const AdminAfiliadasRoute = AdminAfiliadasRouteImport.update({
   path: '/admin/afiliadas',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminResultadosRoute = AdminResultadosRouteImport.update({
+  id: '/admin/resultados',
+  path: '/admin/resultados',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProdutoSlugRoute = ProdutoSlugRouteImport.update({
   id: '/produto/$slug',
   path: '/produto/$slug',
@@ -248,6 +254,7 @@ export interface FileRoutesByFullPath {
   '/seja-afiliada': typeof SejaAfiliadaRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/afiliadas': typeof AdminAfiliadasRoute
+  '/admin/resultados': typeof AdminResultadosRoute
   '/produto/$slug': typeof ProdutoSlugRoute
   '/resultados/$id': typeof ResultadosIdRoute
   '/api/internal/affiliate-mail-worker': typeof ApiInternalAffiliateMailWorkerRoute
@@ -285,6 +292,7 @@ export interface FileRoutesByTo {
   '/seja-afiliada': typeof SejaAfiliadaRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/afiliadas': typeof AdminAfiliadasRoute
+  '/admin/resultados': typeof AdminResultadosRoute
   '/produto/$slug': typeof ProdutoSlugRoute
   '/resultados/$id': typeof ResultadosIdRoute
   '/api/internal/affiliate-mail-worker': typeof ApiInternalAffiliateMailWorkerRoute
@@ -323,6 +331,7 @@ export interface FileRoutesById {
   '/seja-afiliada': typeof SejaAfiliadaRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/afiliadas': typeof AdminAfiliadasRoute
+  '/admin/resultados': typeof AdminResultadosRoute
   '/produto/$slug': typeof ProdutoSlugRoute
   '/resultados/$id': typeof ResultadosIdRoute
   '/api/internal/affiliate-mail-worker': typeof ApiInternalAffiliateMailWorkerRoute
@@ -362,6 +371,7 @@ export interface FileRouteTypes {
     | '/seja-afiliada'
     | '/sitemap.xml'
     | '/admin/afiliadas'
+    | '/admin/resultados'
     | '/produto/$slug'
     | '/resultados/$id'
     | '/api/internal/affiliate-mail-worker'
@@ -399,6 +409,7 @@ export interface FileRouteTypes {
     | '/seja-afiliada'
     | '/sitemap.xml'
     | '/admin/afiliadas'
+    | '/admin/resultados'
     | '/produto/$slug'
     | '/resultados/$id'
     | '/api/internal/affiliate-mail-worker'
@@ -436,6 +447,7 @@ export interface FileRouteTypes {
     | '/seja-afiliada'
     | '/sitemap.xml'
     | '/admin/afiliadas'
+    | '/admin/resultados'
     | '/produto/$slug'
     | '/resultados/$id'
     | '/api/internal/affiliate-mail-worker'
@@ -474,6 +486,7 @@ export interface RootRouteChildren {
   SejaAfiliadaRoute: typeof SejaAfiliadaRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   AdminAfiliadasRoute: typeof AdminAfiliadasRoute
+  AdminResultadosRoute: typeof AdminResultadosRoute
   ProdutoSlugRoute: typeof ProdutoSlugRoute
   ApiInternalAffiliateMailWorkerRoute: typeof ApiInternalAffiliateMailWorkerRoute
   ApiPublicAppmaxWebhookRoute: typeof ApiPublicAppmaxWebhookRoute
@@ -644,6 +657,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAfiliadasRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/resultados': {
+      id: '/admin/resultados'
+      path: '/admin/resultados'
+      fullPath: '/admin/resultados'
+      preLoaderRoute: typeof AdminResultadosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/produto/$slug': {
       id: '/produto/$slug'
       path: '/produto/$slug'
@@ -773,6 +793,7 @@ const rootRouteChildren: RootRouteChildren = {
   SejaAfiliadaRoute: SejaAfiliadaRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   AdminAfiliadasRoute: AdminAfiliadasRoute,
+  AdminResultadosRoute: AdminResultadosRoute,
   ProdutoSlugRoute: ProdutoSlugRoute,
   ApiInternalAffiliateMailWorkerRoute: ApiInternalAffiliateMailWorkerRoute,
   ApiPublicAppmaxWebhookRoute: ApiPublicAppmaxWebhookRoute,

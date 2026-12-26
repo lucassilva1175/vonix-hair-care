@@ -540,6 +540,7 @@ begin
         when 'vencendo' then a.situacao = 'valida' and a.validade between public.resultados_hoje() and public.resultados_hoje() + 30
         when 'vencida' then a.situacao = 'revogada' or a.validade < public.resultados_hoje()
         when 'proposta' then q.proposta is not null
+        when 'destacavel' then q.permite_destaque and exists (select 1 from public.resultados_aptas ap where ap.id = q.id)
         else true end
   )
   select (select count(*) from base), array(select id from base where p ->> 'antes' is null or id < (p ->> 'antes')::bigint order by id desc limit lim + 1) into total, linhas;
@@ -712,7 +713,10 @@ begin
     end if;
     if not simular then
       if acao in ('editar', 'autorizar') then
-        novo := d;
+        novo := d - 'confirmarProdutos';
+        if coalesce((d ->> 'confirmarProdutos')::boolean, false) then
+          novo := novo || jsonb_build_object('produtos', (select coalesce(jsonb_agg(jsonb_build_object('slug', slug, 'uso', uso, 'confirmado', true) order by ordem), '[]'::jsonb) from public.resultados_publicacao_produtos where publicacao_id = q.id));
+        end if;
         -- Em lote, somar não apaga o que já estava lá.
         if d ? 'somarProdutos' then
           novo := (novo - 'somarProdutos') || jsonb_build_object('produtos', (select jsonb_agg(x) from (
@@ -770,7 +774,9 @@ begin
   end if;
   return jsonb_build_object('ok', true, 'escolhidos', (select coalesce(jsonb_agg(public.resultados_adm_item(q) order by d.posicao), '[]'::jsonb)
       from public.resultados_destaques d join public.resultados_publicacoes q on q.id = d.publicacao_id),
-    'inicio', public.resultados_inicio('{}'::jsonb));
+    -- Como a página inicial está agora: os escolhidos e o que entrou sozinho para completar.
+    'inicio', (select coalesce(jsonb_agg(public.resultados_adm_item(q) order by i.n), '[]'::jsonb)
+      from jsonb_array_elements(public.resultados_inicio('{}'::jsonb)) with ordinality i(x, n) join public.resultados_publicacoes q on q.publico = i.x ->> 'id'));
 end $$;
 
 create or replace function public.resultados_adm_autorizacoes(p jsonb) returns jsonb
@@ -817,7 +823,9 @@ begin
   return (select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'referencia', t.referencia, 'situacao', t.situacao, 'obtidaEm', t.obtida_em, 'responsavel', t.responsavel, 'pessoas', t.pessoas_retratadas,
       'canais', to_jsonb(t.canais), 'validade', t.validade, 'nome', t.nome_autorizado, 'restricoes', t.restricoes, 'direitos', t.direitos_revisados, 'versao', t.versao,
       'publicacoes', (select count(*) from public.resultados_publicacoes q where q.autorizacao_id = t.id)) order by t.id desc), '[]'::jsonb)
-    from (select * from public.resultados_autorizacoes where coalesce(p ->> 'texto', '') = '' or position(public.resultados_normaliza(p ->> 'texto') in public.resultados_normaliza(referencia)) > 0 order by id desc limit 200) t);
+    from (select * from public.resultados_autorizacoes where case when p ? 'referencias' then lower(btrim(referencia)) = any (public.resultados_lista_de(p, 'referencias'))
+      else coalesce(p ->> 'texto', '') = '' or position(public.resultados_normaliza(p ->> 'texto') in public.resultados_normaliza(referencia)) > 0 end
+      order by id desc limit case when p ? 'referencias' then 5000 else 200 end) t);
 end $$;
 
 -- ---------------------------------------------------------------- arquivos e fila
@@ -859,14 +867,14 @@ end $$;
 
 create or replace function public.resultados_adm_arquivos(p jsonb) returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'nome', f.nome_original, 'formato', f.formato, 'estado', f.estado, 'erro', f.erro, 'bytes', f.bytes, 'duracao', f.duracao_ms, 'em', f.criado_em,
+  select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'nome', f.nome_original, 'checksum', f.checksum, 'formato', f.formato, 'estado', f.estado, 'erro', f.erro, 'bytes', f.bytes, 'duracao', f.duracao_ms, 'em', f.criado_em,
     'usos', (select count(*) from public.resultados_publicacao_arquivos pa where pa.arquivo_id = f.id)) order by f.id desc), '[]'::jsonb)
   from (select * from public.resultados_arquivos a where case when p ? 'soltos' then not exists (select 1 from public.resultados_publicacao_arquivos pa where pa.arquivo_id = a.id)
       when p ? 'nomes' then lower(a.nome_original) = any (public.resultados_lista_de(p, 'nomes')) or a.checksum = any (public.resultados_lista_de(p, 'nomes'))
       else a.estado <> 'pronto' end order by a.id desc limit 500) f
 $$;
 
--- Conversor (scripts/resultados-processar.mjs): pega um por vez, no máximo 5 tentativas, cada vez mais espaçadas.
+-- Conversor (scripts/resultados/processar.mjs): pega um por vez, no máximo 5 tentativas, cada vez mais espaçadas.
 create or replace function public.resultados_fila_pegar(p jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -932,7 +940,8 @@ begin
             if not exists (select 1 from public.resultados_auditoria h where h.publicacao_id = q.id and h.acao in ('editar', 'propor_mudanca', 'autorizar')) then
               perform public.resultados_aplica(q.id, coalesce(nullif(l -> 'dados', 'null'::jsonb), '{}'::jsonb));
             end if;
-            update public.resultados_publicacoes set motivo = mot, autorizacao_id = coalesce(autorizacao_id, aut), versao = versao + 1, atualizado_em = now() where id = q.id;
+            update public.resultados_publicacoes set motivo = mot, autorizacao_id = coalesce(autorizacao_id, aut),
+              formato = coalesce((select f.formato from public.resultados_publicacao_arquivos pa join public.resultados_arquivos f on f.id = pa.arquivo_id where pa.publicacao_id = q.id and pa.papel <> 'extra' order by pa.ordem limit 1), formato), versao = versao + 1, atualizado_em = now() where id = q.id;
             perform public.resultados_registra(p -> 'ator', 'completar', q.id, mot, '{}'::jsonb);
           end if;
           mot := 'completada';
@@ -1022,5 +1031,9 @@ begin
   -- Pasta de mídia privada: ninguém abre pelo endereço, só o servidor do site.
   if to_regclass('storage.buckets') is not null then
     insert into storage.buckets (id, name, public) values ('resultados', 'resultados', false) on conflict (id) do update set public = false;
+    -- Trava de tamanho na própria pasta: vale mesmo para quem pular a tela do painel.
+    if exists (select 1 from information_schema.columns where table_schema = 'storage' and table_name = 'buckets' and column_name = 'file_size_limit') then
+      update storage.buckets set file_size_limit = 52428800 where id = 'resultados';
+    end if;
   end if;
 end $$;

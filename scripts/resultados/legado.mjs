@@ -8,7 +8,7 @@
  * Pode rodar de novo: a chave de origem e o conteúdo do arquivo impedem repetição. Nenhum original é apagado.
  * Tudo entra "em revisão": estar na grade antiga não prova autorização, nem que o produto foi usado.
  */
-import { existsSync, mkdirSync, mkdtempSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -88,6 +88,7 @@ if (tem("--gravar")) {
       await api.rpc("resultados_adm_arquivo", { acao: "falhar", id: a.id, erro: e.message });
     }
   }
+  rmSync(temp, { recursive: true });
   // Mesmo arquivo em dois lugares: uma publicação só, com todos os lugares guardados.
   const principais = linhas.filter((l) => !resultado.has(l.ordem) && (!l.checksum || porChecksum.get(l.checksum) === l.ordem));
   const enviar = principais.map((l) => {

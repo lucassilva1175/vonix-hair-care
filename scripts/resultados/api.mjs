@@ -39,6 +39,6 @@ export async function publicarCopias(api, id, feito) {
 /** Em linhas de planilha, nada que comece com = + - @ pode virar fórmula. */
 export const celula = (v) => {
   const t = String(v ?? "");
-  return `"${(/^[=+\-@\t\r]/.test(t) ? `'${t}` : t).replace(/"/g, '""')}"`;
+  return `"${(/^\s*[=+\-@\t\r]/.test(t) ? `'${t}` : t).replace(/"/g, '""')}"`;
 };
 export const csv = (linhas) => `\uFEFF${linhas.map((l) => l.map(celula).join(";")).join("\r\n")}\r\n`;
