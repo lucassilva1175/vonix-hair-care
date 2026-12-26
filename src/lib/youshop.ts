@@ -80,7 +80,7 @@ const YOUSHOP_OFFERS: Readonly<
     "Combo": { code: "T6C2BO9VI5OIFIC1", priceCents: 19551 },
   },
   "combo-botox-vonix-anti-residuo": {
-    "Combo": { code: "OZSJEOD8DD6FKHLI", priceCents: 23256 },
+    "Combo": { code: "OZSJEOD8DD6FKHLI", priceCents: 23590 },
   },
   "combo-botox-vonix-nutri-repair": {
     "Combo": { code: "UGCZWRQ0EIEEJJVR", priceCents: 23590 },
@@ -104,7 +104,7 @@ const YOUSHOP_OFFERS: Readonly<
     "Combo": { code: "DV9YVOJSM1IZLGCN", priceCents: 28947 },
   },
   "combo-fio-de-luz-shampoo-anti-residuo": {
-    "Combo": { code: "9FYT8MBGSKLI6WNM", priceCents: 22590 },
+    "Combo": { code: "9FYT8MBGSKLI6WNM", priceCents: 23590 },
   },
   "combo-lift-em-gel-serum": {
     "Combo": { code: "SJ1IF774XBQLIQ4U", priceCents: 28947 },
@@ -223,6 +223,13 @@ const YOUSHOP_OFFERS: Readonly<
   },
 };
 
+/**
+ * Combos prontos que saem pela YouShop (pedido do dono, 26/12/2026). O link é o da oferta do próprio combo, que precisa estar
+ * com o preço do site já com os 5% (R$ 235,90): antes de publicar, confira o preço no painel da YouShop.
+ * Só vale o combo sozinho no carrinho, 1 unidade. Os outros combos não estão na vitrine e continuam na Appmax.
+ */
+const COMBOS_NA_YOUSHOP: ReadonlySet<string> = new Set(["combo-fio-de-luz-shampoo-anti-residuo", "combo-botox-vonix-anti-residuo"]);
+
 type LinhaCarrinho = { slug: string; variant: string; net: number; qty: number; gross?: number; offer?: string | undefined };
 
 /** Chave do carrinho para youshop-carrinhos.ts: "slug|variante*qtd", em ordem, unidos por "+". */
@@ -235,10 +242,11 @@ export function chaveCarrinho(lines: readonly Pick<LinhaCarrinho, "slug" | "vari
 
 /**
  * Link da YouShop para o carrinho inteiro, ou nada (o carrinho segue para a Appmax).
- * Linha com oferta ou desconto (combo 5%, complemento, promoção) não tem link igual na YouShop.
+ * Linha com oferta ou desconto (complemento, promoção) não tem link igual na YouShop, menos os combos de COMBOS_NA_YOUSHOP.
  */
 export function ofertaDoCarrinho(lines: readonly LinhaCarrinho[]): YouShopOffer | undefined {
-  if (!lines.length || lines.some((l) => l.offer || (l.gross !== undefined && l.net < l.gross))) return undefined;
+  const comboPronto = (l: LinhaCarrinho) => lines.length === 1 && l.qty === 1 && COMBOS_NA_YOUSHOP.has(l.slug);
+  if (!lines.length || lines.some((l) => l.offer || (l.gross !== undefined && l.net < l.gross && !comboPronto(l)))) return undefined;
   const chaves = new Set(lines.map((l) => `${l.slug}|${l.variant}`));
   if (chaves.size !== lines.length) return undefined;
   const combinacao = YOUSHOP_CARRINHOS[chaveCarrinho(lines)];

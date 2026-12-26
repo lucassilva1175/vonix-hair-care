@@ -76,6 +76,22 @@ describe("combinações da YouShop", () => {
     expect(renderHook(() => useCartYouShopCheckout(linhas, true)).result.current).toBeUndefined();
   });
 
+  it("os 2 combos prontos da vitrine saem pela YouShop, sozinhos e com 1 unidade", () => {
+    for (const slug of ["combo-fio-de-luz-shampoo-anti-residuo", "combo-botox-vonix-anti-residuo"]) {
+      const combo = linha(slug, "Combo", 1);
+      expect(combo.net, slug).toBe(235.9);
+      expect(ofertaDoCarrinho([combo])?.priceCents, slug).toBe(23590);
+      expect(renderHook(() => useCartYouShopCheckout([combo], true)).result.current, slug).toContain("pay.youshop.com.br");
+      expect(ofertaDoCarrinho([linha(slug, "Combo", 2)]), slug).toBeUndefined();
+      expect(ofertaDoCarrinho([combo, linha("defrizante", "300ml", 1)]), slug).toBeUndefined();
+    }
+  });
+
+  it("combo que não está na vitrine continua na Appmax, mesmo com oferta de preço igual", () => {
+    for (const slug of ["combo-fio-de-luz-completo", "combo-botox-line-shampoo", "combo-diamond-shampoo-anti-residuo"])
+      expect(ofertaDoCarrinho([linha(slug, "Combo", 1)]), slug).toBeUndefined();
+  });
+
   it("preço diferente do link (promoção ou mudança de preço) fica na Appmax", () => {
     const linhas = [linha("progressiva-fio-de-luz", "1L", 1), { ...linha("shampoo-fio-de-luz-anti-residuo", "1L", 1), net: 60, gross: 60 }];
     expect(renderHook(() => useCartYouShopCheckout(linhas, true)).result.current).toBeUndefined();
