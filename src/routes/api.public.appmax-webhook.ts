@@ -51,12 +51,12 @@ const itensComoVieram = (data: Record<string, unknown>) =>
     .flatMap((b) => (Array.isArray(b["products"]) ? (b["products"] as Record<string, unknown>[]) : []))
     .map((p) => ({ nome: String(p["name"] ?? ""), quantidade: Math.max(1, Math.round(Number(p["quantity"])) || 1) }));
 
-/** A Appmax disse "pago" e o site não terminou: se as repetições acabarem assim, alguém precisa saber. Um e-mail por pedido. */
-async function avisarPagoSemConfirmar(orderId: number, event: string) {
+/** A Appmax disse "pago" e o site não terminou: se as repetições acabarem assim, alguém precisa saber. Um e-mail por pedido (sem banco, um por repetição). */
+async function avisarPagoSemConfirmar(orderId: number, event: string, falta = "ainda sem confirmar no site") {
   if (!isOrderPaidEvent(event) || !(await primeiroAlerta("pago", orderId))) return;
   await notifyLabelProblem({
     orderId,
-    title: `Pedido ${orderId}: pago na Appmax, ainda sem confirmar no site`,
+    title: `Pedido ${orderId}: pago na Appmax, ${falta}`,
     lines: [
       "O site vai tentar de novo sozinho por uns 20 minutos.",
       `Se depois disso o pedido ${orderId} não aparecer no Bling, confira na Appmax se está pago e crie à mão, com o número ${orderId} no campo do número do pedido na loja, para o site não criar outro.`,
@@ -143,7 +143,7 @@ export const Route = createFileRoute("/api/public/appmax-webhook")({
               if (!(await salvarPedidoSemTravar(venda, 8000))) deNovo = "banco";
             }
             // Dinheiro devolvido ou contestado: o pedido pode já estar no Bling e com etiqueta. Quem separa precisa saber.
-            if (cancelado && /refund|charge_?back/.test(hook.event) && (await primeiroAlerta("estorno", orderId)))
+            if (cancelado && /refund|charge_?back/.test(hook.event) && (await primeiroAlerta(/refund/.test(hook.event) ? "estorno" : "contestacao", orderId)))
               await notifyLabelProblem({
                 orderId,
                 title: `Pedido ${orderId} foi estornado ou contestado`,
@@ -169,7 +169,7 @@ export const Route = createFileRoute("/api/public/appmax-webhook")({
                 console.error("[bling]", e);
                 deNovo = "bling";
                 // Aqui o Bling nem respondeu (o banco pode estar fora do ar): sem este e-mail, ninguém saberia do pedido.
-                await avisarPagoSemConfirmar(orderId, hook.event);
+                await avisarPagoSemConfirmar(orderId, hook.event, "ainda fora do Bling");
               }
               // Etiqueta: só no aviso "Pedido pago", e só depois de a API do Appmax confirmar que o pedido está pago.
               if (isOrderPaidEvent(hook.event)) {

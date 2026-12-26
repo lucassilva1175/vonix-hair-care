@@ -163,6 +163,7 @@ describe("pedido pago nunca some: na dúvida, a Appmax manda o aviso de novo", (
     expect((await avisar(PAGO)).status).toBe(503);
     // Nem chegou ao Bling: o dono precisa saber do pedido, e com que número criar à mão.
     expect(m.notifyLabelProblem).toHaveBeenCalledOnce();
+    expect(m.notifyLabelProblem.mock.calls[0]![0].title).toContain("ainda fora do Bling");
     expect(m.notifyLabelProblem.mock.calls[0]![0].lines.join(" ")).toContain("com o número 137009954 no campo do número do pedido na loja");
     expect(m.createLabelForPaidOrder).toHaveBeenCalledTimes(3);
     m.sendPaidOrderFromWebhook.mockResolvedValueOnce("já está no Bling (enviado)");

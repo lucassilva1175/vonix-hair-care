@@ -411,8 +411,11 @@ function Checkout() {
     const espera = esperaGuardada();
     if (!espera) return false;
     retomouEspera.current = true;
-    if (espera.orderId) setCardWait({ ...espera, demorou: false });
-    else setSemResposta(true);
+    setSemResposta(!espera.orderId);
+    if (espera.orderId) {
+      setCardWait({ ...espera, demorou: false });
+      window.scrollTo({ top: 0 });
+    }
     return true;
   };
   // A página abriu ou recarregou com um cartão pendente: ninguém pode pagar duas vezes.
@@ -421,7 +424,7 @@ function Checkout() {
   }, []);
   useEffect(() => {
     // Quem já começou a preencher (ou está com um cartão em análise) termina aqui: sair agora apagaria tudo.
-    if (!youshopCheckout || preencheu.current || retomouEspera.current) return;
+    if (!youshopCheckout || preencheu.current || retomouEspera.current || esperaGuardada()) return;
     if (!saidaRegistrada.current) registrarPasso("saiu_para_pagamento", { value: c.netSubtotal });
     saidaRegistrada.current = true;
     window.location.replace(marcarLink(comOrigemGuardada(youshopCheckout)));
@@ -789,11 +792,24 @@ function Checkout() {
     };
   }, [cardWait?.orderId]);
 
+  // Outra aba mudou: o cartão de lá ganhou número (mostra a espera) ou a compra de lá foi paga (o carrinho daqui já não vale).
+  useEffect(() => {
+    if (pix || boleto || cardDone || cardWait || busy) return;
+    const ouvir = (e: StorageEvent) => {
+      if (e.key === "vonix-cart" && e.newValue === "[]") window.location.reload();
+      else if (e.key === ESPERA_KEY && !retomarEspera()) setSemResposta(false);
+    };
+    window.addEventListener("storage", ouvir);
+    return () => window.removeEventListener("storage", ouvir);
+  }, [pix, boleto, cardDone, cardWait, busy]);
+
   const submitPayment = async (token?: string) => {
     if (!chosen) {
       setError("Escolha a forma de entrega.");
       return;
     }
+    // Entre o clique e a validação do cartão, outra aba pode ter enviado o dela.
+    if (token && retomarEspera()) return setBusy(false);
     setBusy(true);
     setError(null);
     // Antes de enviar o cartão: se a página fechar no meio, a próxima que abrir sabe que ele pode ter sido cobrado.
@@ -896,7 +912,7 @@ function Checkout() {
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     // Outra aba pode ter enviado um cartão depois que esta abriu.
-    if (!busy && retomarEspera()) return window.scrollTo({ top: 0 });
+    if (!busy && retomarEspera()) return;
     // Avisa qual campo está errado e leva o cursor até ele (a tela rola sozinha até o campo).
     const fail = (msg: string, field: string) => {
       setError(msg);
@@ -1051,10 +1067,13 @@ function Checkout() {
             <b>A conexão caiu durante o pagamento.</b> Antes de tentar de novo, veja no aplicativo do banco se o cartão já foi cobrado. Se foi, não pague outra vez:{" "}
             <a href={WHATSAPP} target="_blank" rel="noreferrer" className="underline">fale com a gente no WhatsApp</a>.
           </p>
+          <p>Pagamento em análise pode ainda não aparecer no banco. Na dúvida, fale com a gente antes de pagar de novo.</p>
           <button
             type="button"
             className="min-h-11 underline"
             onClick={() => {
+              // A resposta pode ter chegado depois do aviso: com o número do pedido, a tela confere sozinha.
+              if (esperaGuardada()?.orderId) return void retomarEspera();
               guardarEspera(null);
               setSemResposta(false);
             }}

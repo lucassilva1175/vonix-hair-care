@@ -799,14 +799,52 @@ describe("cartão em análise", () => {
     await pagarNoCartao();
     expect(JSON.parse(localStorage.getItem("vonix-cartao-em-analise")!)).toMatchObject({ orderId: 0 });
     tela.unmount();
-    responder(EM_ANALISE);
-    guardada({ orderId: 0 });
     render(<Checkout />);
     expect((await screen.findAllByTestId("cartao-sem-resposta"))[0]).toHaveTextContent("veja no aplicativo do banco");
     for (const b of screen.getAllByTestId("checkout-pay-float")) expect(b).toBeDisabled();
     fireEvent.click(screen.getAllByRole("button", { name: /não foi cobrado/ })[0]!);
     expect(screen.queryByTestId("cartao-sem-resposta")).toBeNull();
     expect(localStorage.getItem("vonix-cartao-em-analise")).toBeNull();
+  });
+
+  it("a resposta chegou depois do aviso: \"não foi cobrado\" leva para a espera, sem apagar o pedido", async () => {
+    let responder = (_: unknown) => {};
+    mocks.payment.mockReturnValue(new Promise((r) => { responder = r; }));
+    const antiga = render(<Checkout />);
+    await fill();
+    ligarScript();
+    await pagarNoCartao();
+    antiga.unmount();
+    render(<Checkout />);
+    await screen.findAllByTestId("cartao-sem-resposta");
+    await act(async () => responder(EM_ANALISE));
+    fireEvent.click(screen.getAllByRole("button", { name: /não foi cobrado/ })[0]!);
+    expect(screen.getByTestId("cartao-em-analise")).toHaveTextContent("Pedido nº 77");
+    expect(localStorage.getItem("vonix-cartao-em-analise")).toContain("77");
+  });
+
+  it("outra aba enviou o cartão entre o clique e a validação: esta não cobra", async () => {
+    render(<Checkout />);
+    await fill();
+    ligarScript();
+    guardada({ orderId: 77 });
+    mocks.payment.mockClear();
+    await pagarNoCartao();
+    expect(mocks.payment).not.toHaveBeenCalled();
+    expect(screen.getByTestId("cartao-em-analise")).toBeVisible();
+  });
+
+  it("o cartão da outra aba ganhou número, ou foi resolvido: esta tela acompanha", async () => {
+    guardada({ orderId: 0 });
+    render(<Checkout />);
+    await screen.findAllByTestId("cartao-sem-resposta");
+    const mudou = () => act(() => void window.dispatchEvent(new StorageEvent("storage", { key: "vonix-cartao-em-analise" })));
+    localStorage.removeItem("vonix-cartao-em-analise");
+    mudou();
+    expect(screen.queryByTestId("cartao-sem-resposta")).toBeNull();
+    guardada({ orderId: 77 });
+    mudou();
+    expect(screen.getByTestId("cartao-em-analise")).toBeVisible();
   });
 
   it("a conexão caiu no meio do cartão: o aviso fica na tela mesmo trocando para Pix", async () => {
