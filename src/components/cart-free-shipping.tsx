@@ -52,10 +52,12 @@ export function sugestaoFreteGratis(lines: CartLine[], catalogo: Product[] = vit
   );
 }
 
-/** A mesma conta do checkout: total dos produtos após os descontos das linhas, sem frete. */
+/**
+ * A mesma conta do checkout: total dos produtos após os descontos das linhas, sem frete.
+ * Vale também para o carrinho que paga na YouShop (mesmo mínimo); lá SP e MG não pagam frete, e o aviso diz isso.
+ */
 export function CartFreeShipping({ youshop = false }: { youshop?: boolean }) {
   const c = useCart();
-  if (youshop) return null;
   const total = checkoutTotals(c.lines, "card").net;
   const ganhou = total >= FREE_SHIPPING_MIN;
   const falta = Math.max(0, Math.round((FREE_SHIPPING_MIN - total) * 100) / 100);
@@ -76,6 +78,9 @@ export function CartFreeShipping({ youshop = false }: { youshop?: boolean }) {
       >
         <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${percentual}%` }} />
       </div>
+      {youshop && !ganhou && (
+        <p className="mt-2 text-small text-muted-foreground">Para SP e MG, este carrinho já tem frete grátis.</p>
+      )}
       {!ganhou && sugestao && (
         <div data-testid="free-shipping-suggestion" className="mt-4 grid grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-3 border-t border-border pt-4">
           <img
