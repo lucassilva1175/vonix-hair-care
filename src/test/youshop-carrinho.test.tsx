@@ -79,8 +79,8 @@ describe("combinações da YouShop", () => {
   it("os 2 combos prontos da vitrine saem pela YouShop, sozinhos e com 1 unidade", () => {
     for (const slug of ["combo-fio-de-luz-shampoo-anti-residuo", "combo-botox-vonix-anti-residuo"]) {
       const combo = linha(slug, "Combo", 1);
-      expect(combo.net, slug).toBe(235.9);
-      expect(ofertaDoCarrinho([combo])?.priceCents, slug).toBe(23590);
+      expect(combo.net, slug).toBe(243.9);
+      expect(ofertaDoCarrinho([combo])?.priceCents, slug).toBe(24390);
       expect(renderHook(() => useCartYouShopCheckout([combo], true)).result.current, slug).toContain("pay.youshop.com.br");
       expect(ofertaDoCarrinho([linha(slug, "Combo", 2)]), slug).toBeUndefined();
       expect(ofertaDoCarrinho([combo, linha("defrizante", "300ml", 1)]), slug).toBeUndefined();

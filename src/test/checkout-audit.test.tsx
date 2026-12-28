@@ -451,11 +451,13 @@ describe("C86 — parcela em destaque e total informado no cartão do checkout",
 
 describe("C86 — transparência dos centavos na parcela escolhida", () => {
   it("informa primeira parcela diferente no botão e no resumo quando cliente escolhe 3x", async () => {
+    mocks.cart.lines = [{ ...(mocks.cart.lines[0] as object), price: 136.9, ...lineTotals(136.9, 1) }];
     render(<Checkout />);
     await fill();
     fireEvent.click(screen.getByRole("radio", { name: /Cartão de crédito/ }));
     fireEvent.change(screen.getByLabelText("Parcelas"), { target: { value: "3" } });
-    const price = getProduct("kit-banana-e-mel")!.variants[0]!.price;
+    // Um valor que não divide por 3 (o preço do kit hoje, R$ 144,90, divide certinho).
+    const price = 136.9;
     const totalCents = Math.round(price * 100);
     const regular = Math.floor(totalCents / 3);
     const first = totalCents - regular * 2;

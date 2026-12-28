@@ -17,8 +17,8 @@ describe("progresso e sugestão de frete grátis", () => {
   });
 
   it("prefere o produto mais barato que completa o valor", () => {
-    expect(sugestaoFreteGratis([{ gross: 130.1, net: 130.1 }])?.product.slug).toBe("perfume-capilar-vonix-rubi");
-    expect(sugestaoFreteGratis([{ gross: 129.9, net: 129.9 }])?.product.slug).toBe("ampola-de-hidratacao-mousse-flash");
+    expect(sugestaoFreteGratis([{ gross: 122.1, net: 122.1 }])?.product.slug).toBe("perfume-capilar-vonix-rubi");
+    expect(sugestaoFreteGratis([{ gross: 121.9, net: 121.9 }])?.product.slug).toBe("ampola-de-hidratacao-mousse-flash");
   });
 
   it("reconhece produtos com formol e combos que os contêm", () => {
@@ -52,7 +52,7 @@ describe("progresso e sugestão de frete grátis", () => {
     act(() => cart.result.current.add("kit-banana-e-mel", "Kit", 1));
     const aviso = "Para SP e MG, este carrinho já tem frete grátis.";
     const { rerender } = render(<CartFreeShipping youshop />);
-    expect(screen.getByTestId("free-shipping-progress")).toHaveTextContent("Faltam R$ 43,00 para o frete grátis");
+    expect(screen.getByTestId("free-shipping-progress")).toHaveTextContent("Faltam R$ 35,00 para o frete grátis");
     expect(screen.getByText(aviso)).toBeInTheDocument();
     rerender(<CartFreeShipping />);
     expect(screen.queryByText(aviso)).not.toBeInTheDocument();
@@ -67,7 +67,7 @@ describe("progresso e sugestão de frete grátis", () => {
     const cart = renderHook(() => useCart());
     act(() => cart.result.current.add("kit-banana-e-mel", "Kit", 1));
     render(<CartFreeShipping />);
-    expect(screen.getByTestId("free-shipping-progress")).toHaveTextContent("Faltam R$ 43,00 para o frete grátis");
+    expect(screen.getByTestId("free-shipping-progress")).toHaveTextContent("Faltam R$ 35,00 para o frete grátis");
     expect(screen.getByTestId("free-shipping-suggestion")).toHaveTextContent("Perfume Capilar Vonix Rubi Preciosa");
     fireEvent.click(screen.getByRole("button", { name: "Adicionar" }));
     expect(cart.result.current.lines.map((l) => l.slug)).toContain("perfume-capilar-vonix-rubi");

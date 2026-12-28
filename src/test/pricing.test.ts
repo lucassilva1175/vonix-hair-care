@@ -37,21 +37,21 @@ describe("ambiente e preços dos cards", () => {
     if (!p) throw new Error("Produto obrigatório ausente");
     expect(cardPricing(p, "salao")).toMatchObject({
       professional: true,
-      price: 189.9,
-      pix: 180.4,
-      parcels: { count: 3, value: 63.3, first: 63.3 },
+      price: 197.9,
+      pix: 188,
+      parcels: { count: 3, value: 65.96, first: 65.98 },
     });
-    expect(cardPricing(p, "casa").price).toBe(189.9);
+    expect(cardPricing(p, "casa").price).toBe(197.9);
   });
   it("kits prontos também têm a promoção de levar 2 ou 3, e o Pix com 5%, no salão e em casa", () => {
     const p = getProduct("kit-banana-e-mel");
     if (!p) throw new Error("Produto obrigatório ausente");
     expect(cardPricing(p, "salao")).toMatchObject({
       professional: true,
-      price: 136.9,
-      pix: 130.06,
+      price: 144.9,
+      pix: 137.66,
     });
-    expect(cardPricing(p, "casa")).toMatchObject({ professional: true, price: 136.9, pix: 130.06 });
+    expect(cardPricing(p, "casa")).toMatchObject({ professional: true, price: 144.9, pix: 137.66 });
   });
   it("todo produto do site tem a promoção de levar mais de um, em qualquer área", () => {
     for (const a of ["casa", "salao", null] as const)
@@ -81,13 +81,13 @@ describe("regras comerciais", () => {
   it("catálogo tem 92 produtos (solos, kits antigos escondidos da vitrine e os 19 combos para donas de salão; o Shampoo Dep Tóc e os 4 combos que levam ele saíram de venda em 16 e 17/12/2026)", () =>
     expect(products.length).toBe(92));
   it("com o teste encerrado (14/11) valem os preços de products.json", () => {
-    expect(getProduct("progressiva-fio-de-luz")!.variants[0]?.price).toBe(189.9);
-    expect(getProduct("kit-cachos")!.variants.map((v) => v.price)).toEqual([70.9, 155.9]);
+    expect(getProduct("progressiva-fio-de-luz")!.variants[0]?.price).toBe(197.9);
+    expect(getProduct("kit-cachos")!.variants.map((v) => v.price)).toEqual([78.9, 163.9]);
   });
   it("depois da data, os preços seguem os de products.json (teste encerrado)", () => {
     vi.setSystemTime(new Date("2026-11-21T00:00:01-03:00"));
-    expect(getProduct("progressiva-fio-de-luz")!.variants[0]?.price).toBe(189.9);
-    expect(getProduct("kit-cachos")!.variants.map((v) => v.price)).toEqual([70.9, 155.9]);
+    expect(getProduct("progressiva-fio-de-luz")!.variants[0]?.price).toBe(197.9);
+    expect(getProduct("kit-cachos")!.variants.map((v) => v.price)).toEqual([78.9, 163.9]);
     vi.setSystemTime(new Date("2026-11-14T12:00:00-03:00"));
   });
   it("3x sem juros soma o total exato", () => {
@@ -240,10 +240,10 @@ describe("classificação e complementos", () => {
 
 describe("preços da YouShop no site", () => {
   it.each([
-    ["combo-fio-de-luz-shampoo-anti-residuo", 235.9],
-    ["combo-botox-vonix-anti-residuo", 235.9],
-    ["combo-botox-vonix-nutri-repair", 235.9],
-    ["combo-sos-queratina-cistina", 209.9],
+    ["combo-fio-de-luz-shampoo-anti-residuo", 243.9],
+    ["combo-botox-vonix-anti-residuo", 243.9],
+    ["combo-botox-vonix-nutri-repair", 243.9],
+    ["combo-sos-queratina-cistina", 217.9],
   ] as const)("exibe %s pelo preço da oferta após o desconto de combo", (slug, price) => {
     const product = getProduct(slug)!;
     expect(lineTotals(product.variants[0].price, 1, undefined, slug).net).toBe(price);

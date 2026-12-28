@@ -20,7 +20,7 @@ describe("unidades avulsas dos kits", () => {
 
   it("preço da unidade = preço do kit ÷ nº de itens (arredondado em ,90), nunca abaixo do piso de margem", () => {
     const kit = (s: string, label: string) => getProduct(s)!.variants.find((v) => v.label === label)!.price;
-    const AUMENTO = 6; // aumento fixo de R$ 6 em cada peça (19/11/2026)
+    const AUMENTO = 6 + 8; // R$ 6 em cada peça (19/11/2026) + R$ 8 em todos os produtos (28/12/2026)
     const near = (price: number, target: number) => expect(Math.abs(price - AUMENTO - target)).toBeLessThan(1);
     near(getProduct("shampoo-banana-e-mel")!.variants[0]!.price, (kit("kit-banana-e-mel", "Kit") - AUMENTO) / 4);
     near(getProduct("shampoo-cachos")!.variants.find((v) => v.label === "1L")!.price, (kit("kit-cachos", "1L") - AUMENTO) / 3);

@@ -11,7 +11,7 @@ afterEach(() => {
   sessionStorage.clear();
 });
 
-const link = () => renderHook(() => useYouShopCheckout("defrizante", "300ml", 60.9, true));
+const link = () => renderHook(() => useYouShopCheckout("defrizante", "300ml", 68.9, true));
 const anuncio = "?utm_source=meta&utm_medium=pago&utm_campaign=c1&utm_content=a1&utm_term=publico";
 
 describe("YouShop fora do site", () => {
@@ -19,7 +19,7 @@ describe("YouShop fora do site", () => {
     youShopNoSite.ligada = false;
     try {
       expect(link().result.current).toBeUndefined();
-      const carrinho = renderHook(() => useCartYouShopCheckout([{ slug: "defrizante", variant: "300ml", net: 60.9, qty: 1 }], true));
+      const carrinho = renderHook(() => useCartYouShopCheckout([{ slug: "defrizante", variant: "300ml", net: 68.9, qty: 1 }], true));
       expect(carrinho.result.current).toBeUndefined();
     } finally {
       youShopNoSite.ligada = true;
