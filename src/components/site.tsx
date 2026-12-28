@@ -1,3 +1,4 @@
+import { appmaxNoSite } from "@/lib/appmax-no-site";
 import { PAGINAS_ANUNCIO, useRolou } from "@/lib/paginas-anuncio";
 import { thumb, webp } from "@/lib/images";
 import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
@@ -127,7 +128,7 @@ export function PixMark({ className = "h-3.5 w-3.5" }: { className?: string }) {
   );
 }
 
-/** Payment methods implemented in the Appmax checkout. */
+/** Formas de pagamento do checkout em uso (boleto só existe no formulário da Appmax). */
 export function PaymentMethods({ dark = false }: { dark?: boolean }) {
   const pill = `inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-small font-semibold ${dark ? "border-marquee-foreground/35 text-marquee-foreground" : "border-border bg-white text-foreground"}`;
   return (
@@ -138,9 +139,11 @@ export function PaymentMethods({ dark = false }: { dark?: boolean }) {
       <li className={pill}>
         <CreditCard className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" /> Cartão em até 3x sem juros
       </li>
-      <li className={pill}>
-        <Barcode className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" /> Boleto bancário · à vista no checkout da loja
-      </li>
+      {appmaxNoSite.ligada && (
+        <li className={pill}>
+          <Barcode className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" /> Boleto bancário · à vista no checkout da loja
+        </li>
+      )}
     </ul>
   );
 }

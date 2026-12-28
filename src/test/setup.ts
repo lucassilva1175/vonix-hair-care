@@ -1,4 +1,8 @@
 import "@testing-library/jest-dom/vitest";
+import { appmaxNoSite } from "@/lib/appmax-no-site";
+
+// Os testes do formulário da Appmax continuam valendo; o que vale no ar (desligada) é testado em so-youshop.test.tsx.
+appmaxNoSite.ligada = true;
 
 Object.defineProperty(window, "scrollTo", {
   writable: true,

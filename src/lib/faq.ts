@@ -11,7 +11,7 @@ export const FAQ_LOJA: FaqItem[] = [
   },
   {
     q: "Posso comprar com um vendedor ou só pelo site?",
-    a: "Você escolhe. Pode comprar direto no site, com Pix ou cartão (no checkout da loja também há boleto), ou pedir para falar com um vendedor da Vonix pelo botão verde do WhatsApp, no canto da tela. O vendedor tira suas dúvidas e ajuda a montar o seu pedido.",
+    a: "Você escolhe. Pode comprar direto no site, com Pix ou cartão, ou pedir para falar com um vendedor da Vonix pelo botão verde do WhatsApp, no canto da tela. O vendedor tira suas dúvidas e ajuda a montar o seu pedido.",
   },
   {
     q: "Como funcionam os combos?",
@@ -23,7 +23,7 @@ export const FAQ_LOJA: FaqItem[] = [
   },
   {
     q: "Quais são as formas de pagamento?",
-    a: "Pix ou cartão de crédito em até 3x sem juros. O Pix dá 5% OFF nos produtos sem outra oferta e nos combos, e não soma com cupom. No checkout da loja também há boleto bancário à vista, e o pedido é confirmado após a compensação. Os pagamentos são processados em ambiente seguro.",
+    a: "Pix ou cartão de crédito em até 3x sem juros. O Pix dá 5% OFF nos produtos sem outra oferta e nos combos, e não soma com cupom. Os pagamentos são processados em ambiente seguro.",
   },
   {
     q: "Em quanto tempo o meu pedido chega e como acompanho?",

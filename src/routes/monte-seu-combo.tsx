@@ -1,4 +1,5 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { appmaxNoSite } from "@/lib/appmax-no-site";
 import { Minus, Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Shell } from "@/components/site";
@@ -14,6 +15,10 @@ export const Route = createFileRoute("/monte-seu-combo")({
     ],
   }),
   validateSearch: (s: Record<string, unknown>): { cat?: string } => (typeof s["cat"] === "string" ? { cat: s["cat"] } : {}),
+  // O combo montado tem desconto que só a Appmax cobrava.
+  beforeLoad: () => {
+    if (!appmaxNoSite.ligada) throw redirect({ to: "/loja" });
+  },
   component: MonteSeuCombo,
 });
 

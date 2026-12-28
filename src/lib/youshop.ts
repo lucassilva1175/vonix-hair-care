@@ -1,6 +1,7 @@
 import { useLocation } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { getRef, normalizeRef } from "@/lib/affiliate-ref";
+import { appmaxNoSite } from "@/lib/appmax-no-site";
 import { JORNADA_EVENT, marcarLink } from "@/lib/jornada";
 import { YOUSHOP_CARRINHOS } from "@/lib/youshop-carrinhos";
 
@@ -258,7 +259,7 @@ export function ofertaDoCarrinho(lines: readonly LinhaCarrinho[]): YouShopOffer 
 /** Carrinho com link pronto na YouShop (1 unidade ou uma combinação criada): o /checkout sai para lá. Mesma regra no carrinho, na sacola e no checkout. */
 export function useCartYouShopCheckout(lines: readonly LinhaCarrinho[], ready: boolean): string | undefined {
   const total = Math.round(lines.reduce((s, l) => s + l.net, 0) * 100);
-  return useYouShopLink(ofertaDoCarrinho(lines), total, ready && !getRef());
+  return useYouShopLink(ofertaDoCarrinho(lines), total, ready && !(appmaxNoSite.ligada && getRef()));
 }
 
 export function useYouShopCheckout(
@@ -292,7 +293,8 @@ function useYouShopLink(offer: YouShopOffer | undefined, priceCents: number, can
   }, [search]);
 
   if (!youShopNoSite.ligada || !canBuyDirectly || !offer || offer.priceCents !== priceCents) return;
-  if (hasAffiliate || normalizeRef(new URLSearchParams(search).get("ref"))) return;
+  // Link de afiliada do site só segura na Appmax; sem ela, a compra vai para a YouShop do mesmo jeito.
+  if (appmaxNoSite.ligada && (hasAffiliate || normalizeRef(new URLSearchParams(search).get("ref")))) return;
 
   const checkout = new URL(offer.code, "https://pay.youshop.com.br/");
   const campaign = campaignFrom(search);

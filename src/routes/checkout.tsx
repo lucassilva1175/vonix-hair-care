@@ -14,6 +14,8 @@ import { boletoDueDateLabel, type BoletoPayment } from "@/lib/boleto";
 import { clearRef, getRef } from "@/lib/affiliate-ref";
 import { CarrinhoGuardado } from "@/components/carrinho-guardado";
 import { comOrigemGuardada, useCartYouShopCheckout } from "@/lib/youshop";
+import { appmaxNoSite } from "@/lib/appmax-no-site";
+import { PagamentoYouShop } from "@/components/pagamento-youshop";
 import { EQUIPE_KEY, codigoVisitante, marcarLink, registrarPasso } from "@/lib/jornada";
 import { foneLimpo } from "@/lib/recuperar";
 import { registerCartLead } from "@/lib/leads.functions";
@@ -1058,6 +1060,10 @@ function Checkout() {
         </div>
       </Shell>
     );
+
+  // Sem a Appmax, o formulário só volta para quem já tem um pagamento dela esperando resposta.
+  if (!appmaxNoSite.ligada && !esperaGuardada() && !semResposta)
+    return <PagamentoYouShop lines={c.lines} link={youshopCheckout ? marcarLink(comOrigemGuardada(youshopCheckout)) : undefined} />;
 
   const cardTotal = tCard.net + shipping;
   const cardMax = installments(cardTotal);
