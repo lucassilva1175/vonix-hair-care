@@ -6,6 +6,7 @@ import { CarrinhoGuardado } from "@/components/carrinho-guardado";
 import { CartFreeShipping } from "@/components/cart-free-shipping";
 import { brl, useCart } from "@/lib/store";
 import { useCartYouShopCheckout } from "@/lib/youshop";
+import { appmaxNoSite } from "@/lib/appmax-no-site";
 
 /** Gaveta da sacola: abre do lado direito quando a pessoa adiciona um produto. */
 let isOpen = false;
@@ -35,7 +36,8 @@ export function CartDrawer() {
   const open = useDrawerOpen();
   const c = useCart();
   const nav = useNavigate();
-  const youshop = Boolean(useCartYouShopCheckout(c.lines, open));
+  const linkYouShop = useCartYouShopCheckout(c.lines, open);
+  const youshop = !appmaxNoSite.ligada || Boolean(linkYouShop);
 
   useEffect(() => {
     if (!open) return;

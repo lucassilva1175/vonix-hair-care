@@ -20,7 +20,8 @@ import { FaqSection } from "@/components/faq";
 import { AvisoSoEste } from "@/components/carrinho-guardado";
 import { jaTraz } from "@/components/order-bump";
 import { FAQ_LOJA } from "@/lib/faq";
-import { DIRECT_BUY_FROM_PRODUCT, useYouShopCheckout } from "@/lib/youshop";
+import { DIRECT_BUY_FROM_PRODUCT, temLinkPronto, useYouShopCheckout } from "@/lib/youshop";
+import { appmaxNoSite } from "@/lib/appmax-no-site";
 import { useServerFn } from "@tanstack/react-start";
 import { lookupAddress } from "@/lib/address.functions";
 import { quoteShipping } from "@/lib/checkout.functions";
@@ -489,7 +490,7 @@ function ProductPage() {
             </p>
             <ComboDestaque slug={p.slug} />
             {!anuncio && selo}
-            <ShippingCalc subtotal={sel.net} slug={p.slug} variant={v.label} qty={qty} />
+            {appmaxNoSite.ligada ? <ShippingCalc subtotal={sel.net} slug={p.slug} variant={v.label} qty={qty} /> : <p className="mt-4 text-body text-muted-foreground">Frete grátis a partir de R$ 179,90. O valor do frete aparece no pagamento.</p>}
             <div className="mt-3">
               <ShareButton
                 compact
@@ -572,7 +573,8 @@ function ProductPage() {
                 <button
                   aria-label="Aumentar"
                   className="p-3"
-                  onClick={() => setQty((q) => Math.min(99, q + 1))}
+                  // Sem a Appmax, só dá para escolher a quantidade que tem link de pagamento.
+                  onClick={() => setQty((q) => (appmaxNoSite.ligada || temLinkPronto([{ slug: p.slug, variant: v.label, ...lineTotals(v.price, q + 1, undefined, p.slug), qty: q + 1 }]) ? Math.min(99, q + 1) : q))}
                 >
                   <Plus className="h-4 w-4" />
                 </button>

@@ -353,6 +353,12 @@ export function useCart() {
       if (resto.length || guardadoStore.get().length) guardadoStore.set((g) => ficaDeFora(juntarSemSomar(g, resto), novo));
       cartStore.set(() => [novo]);
     },
+    /** Paga só parte de uma linha: o resto dela, e o resto do carrinho, fica guardado. */
+    comprarParte: (slug: string, variant: string, qty: number) => {
+      const resto = cartStore.get().flatMap((i) => (i.slug !== slug || i.variant !== variant ? [i] : i.qty > qty ? [{ ...i, qty: i.qty - qty }] : []));
+      if (resto.length || guardadoStore.get().length) guardadoStore.set((g) => juntarSemSomar(g.filter((i) => i.slug !== slug || i.variant !== variant), resto));
+      cartStore.set(() => [{ slug, variant, qty }]);
+    },
     /** Compra paga: tira o que foi pago (por padrão, o carrinho todo) daqui e dos guardados. */
     clear: (pagos: CartItem[] = cartStore.get()) => {
       const pago = (i: CartItem) => pagos.some((p) => p.slug === i.slug && p.variant === i.variant);

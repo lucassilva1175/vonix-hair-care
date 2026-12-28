@@ -231,6 +231,13 @@ const YOUSHOP_OFFERS: Readonly<
  */
 const COMBOS_NA_YOUSHOP: ReadonlySet<string> = new Set(["combo-fio-de-luz-shampoo-anti-residuo", "combo-botox-vonix-anti-residuo"]);
 
+/** Sem a Appmax, estes combos também precisam pagar na YouShop (ofertas ativas, conferidas em 28/12/2026). Fora: os com formol e o SOS Queratina (link quebrado). */
+const COMBOS_SEM_APPMAX: ReadonlySet<string> = new Set([
+  "combo-fio-de-luz-completo", "combo-fio-de-luz-serum", "combo-lift-em-gel-shampoo", "combo-lift-em-gel-serum",
+  "combo-special-matizadora-shampoo", "combo-special-matizadora-reparador", "combo-botox-vonix-nutri-repair",
+  "combo-teia-coco-nutri-shampoo", "combo-teia-anabolizante-shampoo", "combo-queratina-em-massa-shampoo", "combo-finalizacao-serum",
+]);
+
 type LinhaCarrinho = { slug: string; variant: string; net: number; qty: number; gross?: number; offer?: string | undefined };
 
 /** Chave do carrinho para youshop-carrinhos.ts: "slug|variante*qtd", em ordem, unidos por "+". */
@@ -246,7 +253,7 @@ export function chaveCarrinho(lines: readonly Pick<LinhaCarrinho, "slug" | "vari
  * Linha com oferta ou desconto (complemento, promoção) não tem link igual na YouShop, menos os combos de COMBOS_NA_YOUSHOP.
  */
 export function ofertaDoCarrinho(lines: readonly LinhaCarrinho[]): YouShopOffer | undefined {
-  const comboPronto = (l: LinhaCarrinho) => lines.length === 1 && l.qty === 1 && COMBOS_NA_YOUSHOP.has(l.slug);
+  const comboPronto = (l: LinhaCarrinho) => lines.length === 1 && l.qty === 1 && (COMBOS_NA_YOUSHOP.has(l.slug) || (!appmaxNoSite.ligada && COMBOS_SEM_APPMAX.has(l.slug)));
   if (!lines.length || lines.some((l) => l.offer || (l.gross !== undefined && l.net < l.gross && !comboPronto(l)))) return undefined;
   const chaves = new Set(lines.map((l) => `${l.slug}|${l.variant}`));
   if (chaves.size !== lines.length) return undefined;
@@ -254,6 +261,12 @@ export function ofertaDoCarrinho(lines: readonly LinhaCarrinho[]): YouShopOffer 
   if (combinacao) return combinacao;
   const [unica] = lines;
   return lines.length === 1 && unica && unica.qty === 1 ? YOUSHOP_OFFERS[unica.slug]?.[unica.variant] : undefined;
+}
+
+/** O carrinho inteiro tem link na YouShop pelo mesmo preço? */
+export function temLinkPronto(lines: readonly LinhaCarrinho[]): boolean {
+  const oferta = ofertaDoCarrinho(lines);
+  return !!oferta && oferta.priceCents === Math.round(lines.reduce((s, l) => s + l.net, 0) * 100);
 }
 
 /** Carrinho com link pronto na YouShop (1 unidade ou uma combinação criada): o /checkout sai para lá. Mesma regra no carrinho, na sacola e no checkout. */

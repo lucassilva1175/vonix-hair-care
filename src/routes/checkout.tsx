@@ -579,6 +579,7 @@ function Checkout() {
   // Compra não concluída: guarda nome e WhatsApp digitados (a tela avisa embaixo do campo). Aparelho da equipe não conta.
   const contatoEnviado = useRef("");
   useEffect(() => {
+    if (!appmaxNoSite.ligada && !esperaGuardada()) return; // a YouShop coleta os dados lá
     if (!formulariosNaTela || f.nome.trim().length < 3 || !foneLimpo(f.whatsapp)) return;
     const espera = setTimeout(() => {
       try {
@@ -732,6 +733,7 @@ function Checkout() {
     ...(f.uf ? { uf: f.uf.slice(0, 2) } : {}),
   });
   useEffect(() => {
+    if (!appmaxNoSite.ligada && !esperaGuardada()) return; // a YouShop coleta os dados lá
     if (pix || boleto || cardDone || cardWait || !hasLines) return;
     if (f.nome.trim().length < 2 || f.whatsapp.replace(/\D/g, "").length < 10) return;
     const body = { ...leadPayload(), status: "preencheu" as const };

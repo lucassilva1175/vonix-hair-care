@@ -20,6 +20,7 @@ import { Summary } from "@/components/cart-summary";
 import { CarrinhoGuardado } from "@/components/carrinho-guardado";
 import { CartFreeShipping } from "@/components/cart-free-shipping";
 import { useCartYouShopCheckout } from "@/lib/youshop";
+import { appmaxNoSite } from "@/lib/appmax-no-site";
 
 export const Route = createFileRoute("/carrinho")({
   head: () => ({
@@ -134,7 +135,8 @@ function CartShipping({
 function Cart() {
   const c = useCart();
   const hydrated = useHydrated();
-  const youshop = Boolean(useCartYouShopCheckout(c.lines, hydrated));
+  const linkYouShop = useCartYouShopCheckout(c.lines, hydrated);
+  const youshop = !appmaxNoSite.ligada || Boolean(linkYouShop);
   const seen = useRef("");
   useEffect(() => {
     if (!hydrated || !c.lines.length) return;

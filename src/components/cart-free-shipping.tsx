@@ -11,7 +11,8 @@ import {
   type Product,
   type Variant,
 } from "@/lib/store";
-import { ofertaDoCarrinho } from "@/lib/youshop";
+import { ofertaDoCarrinho, temLinkPronto } from "@/lib/youshop";
+import { appmaxNoSite } from "@/lib/appmax-no-site";
 
 type CartLine = Parameters<typeof checkoutTotals>[0][number];
 type Suggestion = { product: Product; variant: Variant; net: number };
@@ -78,6 +79,13 @@ export function CartFreeShipping({ youshop = false }: { youshop?: boolean }) {
   // Carrinho que paga na YouShop só recebe sugestão que continua com link pronto lá (pedido do dono, 28/12/2026).
   const sugestao = sugestaoFreteGratis(c.lines, vitrine, youshop ? (s) => mantemNaYouShop(c.lines, s) : undefined);
   const percentual = Math.min(100, Math.max(0, (total / FREE_SHIPPING_MIN) * 100));
+  // Sem a Appmax, carrinho sem link pronto é pago um item por vez: a soma não vale para o frete grátis.
+  if (!appmaxNoSite.ligada && c.lines.length > 0 && !temLinkPronto(c.lines))
+    return (
+      <section aria-label="Frete" data-testid="frete-por-compra" className="rounded-xl border border-border bg-card p-4">
+        <p className="text-body">Esses itens são pagos um de cada vez, e o frete é calculado em cada compra.</p>
+      </section>
+    );
   return (
     <section aria-label="Frete grátis" data-testid="free-shipping-progress" className="rounded-xl border border-border bg-card p-4">
       <p aria-live="polite" className="text-body font-semibold">

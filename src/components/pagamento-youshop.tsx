@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Shell } from "@/components/site";
-import { brl, lineTotals, useCart, WHATSAPP } from "@/lib/store";
+import { brl, lineTotals, useCart } from "@/lib/store";
+import { WHATSAPP_NUMERO } from "@/lib/whatsapp-lead";
 import { ofertaDoCarrinho } from "@/lib/youshop";
 
 type Linha = ReturnType<typeof useCart>["lines"][number];
@@ -35,13 +36,18 @@ export function PagamentoYouShop({ lines, link }: { lines: Linha[]; link: string
     <Shell>
       <div className="container-site max-w-xl py-10" data-testid="um-por-vez">
         <h1 className="font-display text-h2">Pagamento</h1>
-        <p className="mt-2 text-body">Esses itens são pagos um de cada vez. O que você não pagar agora fica guardado.</p>
+        <p className="mt-2 text-body">
+          {lines.some((l) => unidadesComLink(l).qty > 0)
+            ? "Esses itens são pagos um de cada vez, e o frete é calculado em cada compra. O que você não pagar agora fica guardado."
+            : "O pagamento deste pedido é combinado pelo WhatsApp."}
+        </p>
         <ul className="mt-6 space-y-3">
           {lines.map((l) => {
             const pode = unidadesComLink(l);
             return (
               <li key={`${l.slug}|${l.variant}|${l.offer ?? ""}`} className="rounded-xl border p-4">
                 <p className="text-body font-bold">{l.product.name}</p>
+                {l.offer && <p className="text-small text-muted-foreground">O desconto antigo deste item não vale mais.</p>}
                 {pode.qty > 0 ? (
                   <>
                     <p className="text-small text-muted-foreground">
@@ -49,14 +55,17 @@ export function PagamentoYouShop({ lines, link }: { lines: Linha[]; link: string
                     </p>
                     <button
                       type="button"
-                      onClick={() => cart.comprarSo(l.slug, l.variant, pode.qty)}
+                      onClick={() => cart.comprarParte(l.slug, l.variant, pode.qty)}
                       className="mt-3 flex min-h-11 w-full items-center justify-center rounded-full bg-[#5a0e4d] px-4 font-bold text-white"
                     >
                       Pagar {pode.qty > 1 ? `as ${pode.qty} unidades` : "1 unidade"}
                     </button>
                   </>
                 ) : (
-                  <a href={WHATSAPP} className="mt-2 inline-block underline">
+                  <a
+                    href={`https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(`Olá! Quero comprar pelo site: ${l.product.name}`)}`}
+                    className="mt-2 inline-block underline"
+                  >
                     Pedir este pelo WhatsApp
                   </a>
                 )}
