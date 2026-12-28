@@ -15,7 +15,7 @@ export const FAQ_LOJA: FaqItem[] = [
   },
   {
     q: "Como funcionam os combos?",
-    a: "Cada combo já sai com 5% OFF no preço e, no Pix, você ganha mais 5% por cima (o Pix não soma com cupom). Na página \"Monte seu combo\" você escolhe os produtos do seu salão e o desconto também vale.",
+    a: "Cada combo já sai com 5% OFF no preço e, no Pix, você ganha mais 5% por cima (o Pix não soma com cupom).",
   },
   {
     q: "Para onde vocês entregam?",

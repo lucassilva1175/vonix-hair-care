@@ -17,7 +17,6 @@ import { ShareButton } from "@/components/share-button";
 import { Grid, PaymentMethods, SecuritySeal, Shell, Stars } from "@/components/site";
 import { toItem, track } from "@/lib/analytics";
 import { FaqSection } from "@/components/faq";
-import { openCartDrawer } from "@/components/cart-drawer";
 import { AvisoSoEste } from "@/components/carrinho-guardado";
 import { jaTraz } from "@/components/order-bump";
 import { FAQ_LOJA } from "@/lib/faq";
@@ -397,10 +396,6 @@ function ProductPage() {
       value: unitPrice * sel.units,
       items: [toItem(p, v.label, unitPrice, sel.units)],
     });
-  const add = () => {
-    cart.add(p.slug, v.label, qty);
-    registrarAdd();
-  };
   const galleryVideos = productGalleryVideosFor(p.slug);
   const isComboLine = sel.combo;
   const total = sel.net;
@@ -591,7 +586,7 @@ function ProductPage() {
                 <Heart className={`h-4 w-4 ${fav.has(p.slug) ? "fill-foreground" : ""}`} />
               </button>
             </div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="mt-4 grid gap-3">
               {youshopCheckout ? (
                 <a href={youshopCheckout} data-testid="youshop-buy-now" className="btn-compra rounded-md font-bold shadow-[0_10px_22px_-12px_rgba(0,0,0,0.6)] flex items-center justify-center py-3.5 text-center">
                   Comprar agora na YouShop
@@ -604,15 +599,6 @@ function ProductPage() {
                   Comprar agora
                 </button>
               )}
-              <button
-                className="rounded-md border-2 border-foreground py-3.5 font-medium"
-                onClick={() => {
-                  add();
-                  openCartDrawer();
-                }}
-              >
-                Adicionar ao carrinho
-              </button>
             </div>
             <AvisoSoEste item={escolhido} />
             {youshopCheckout && (

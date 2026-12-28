@@ -104,23 +104,10 @@ function Home() {
         <section className="container-site mt-16" data-testid="home-kits">
           <Title a="Combos para o" b="seu salão" to={{ tiposProduto: "Kits" }} />
           <p className="-mt-4 mb-4 text-body text-muted-foreground">Progressiva já com o shampoo anti-resíduo certo: você compra uma vez e atende sem improviso.</p>
-          <Link to="/monte-seu-combo" className="mb-4 inline-flex h-11 items-center rounded-full border border-foreground px-5 text-small font-semibold">Monte o seu próprio combo</Link>
           <Grid carousel items={kits} />
         </section>
       )}
 
-      {/* Monte o seu kit: progressiva + shampoo anti-resíduo + o que ela quiser */}
-      <section className="container-site mt-10" data-testid="home-monte-kit" aria-label="Monte o seu kit de progressiva">
-        <div className="flex flex-col items-start gap-4 rounded-2xl border border-border bg-muted p-6 md:flex-row md:items-center md:justify-between md:p-8">
-          <div className="max-w-xl">
-            <h2 className="font-display text-h2">Monte o kit de progressiva do seu salão</h2>
-            <p className="mt-2 text-body text-muted-foreground">Escolha a progressiva, o shampoo anti-resíduo, o defrizante e o perfume, na quantidade que o seu salão precisa. Tudo em um só pedido, com frete grátis acima de R$ 179,90.</p>
-          </div>
-          <Link to="/monte-seu-combo" search={{ cat: "quimica" }} className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-foreground px-6 font-medium text-background">
-            Montar meu kit <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
 
       {/* 3) Hidratação */}
       {hidratacao.length > 0 && (

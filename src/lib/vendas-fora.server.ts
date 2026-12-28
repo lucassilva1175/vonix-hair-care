@@ -167,7 +167,8 @@ const precoNoSite = (slug: string) =>
 export function frascosDoLink(slug: string | null, quantidade: number, valor: number): number {
   const preco = slug ? precoNoSite(slug) : undefined;
   if (quantidade !== 1 || !preco || !(valor > preco)) return quantidade;
-  for (const unidade of [preco, preco * 0.95]) {
+  // Link criado antes do aumento de R$ 8 (28/12/2026) continua cobrando o preço de antes.
+  for (const unidade of [preco, preco * 0.95, preco - 8, (preco - 8) * 0.95]) {
     const vezes = Math.round(valor / unidade);
     if (vezes >= 2 && Math.abs(valor - vezes * unidade) < 0.01) return vezes;
   }

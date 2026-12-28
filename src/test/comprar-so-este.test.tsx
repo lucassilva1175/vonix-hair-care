@@ -129,13 +129,9 @@ describe("Comprar leva só o produto da tela", () => {
     expect(l.current.guardado.itens).toEqual([]);
   });
 
-  it("Adicionar ao carrinho continua somando", () => {
-    deAntes();
+  it("a página do produto não tem mais Adicionar ao carrinho (dono, 28/12/2026)", () => {
     abrir("progressiva-fio-de-luz");
-    fireEvent.click(screen.getByRole("button", { name: "Adicionar ao carrinho" }));
-    fireEvent.click(screen.getByRole("button", { name: "Adicionar ao carrinho" }));
-    expect(itens(l.current.carrinho.lines)).toEqual(["1x shampoo-diamond-anti-residuo", "1x perfume-capilar-vonix-rubi", "2x progressiva-fio-de-luz"]);
-    expect(l.current.guardado.itens).toEqual([]);
+    expect(screen.queryByRole("button", { name: "Adicionar ao carrinho" })).toBeNull();
   });
 
   it("Levar o combo vai sozinho para a YouShop, e não guarda o avulso que o combo já traz", () => {

@@ -11,6 +11,7 @@ import {
   type Product,
   type Variant,
 } from "@/lib/store";
+import { ofertaDoCarrinho } from "@/lib/youshop";
 
 type CartLine = Parameters<typeof checkoutTotals>[0][number];
 type Suggestion = { product: Product; variant: Variant; net: number };
@@ -31,8 +32,20 @@ export function foraDaSugestao(p: Product): boolean {
   return false;
 }
 
+/** Com a sugestão dentro, o carrinho continua com link pronto na YouShop, pelo mesmo preço? */
+function mantemNaYouShop(lines: ReturnType<typeof useCart>["lines"], s: Suggestion): boolean {
+  const { slug } = s.product;
+  const variant = s.variant.label;
+  const atual = lines.find((l) => l.slug === slug && l.variant === variant && !l.offer);
+  const qty = (atual?.qty ?? 0) + 1;
+  const nova = { slug, variant, qty, ...lineTotals(s.variant.price, qty, undefined, slug) };
+  const novas = [...lines.filter((l) => l !== atual), nova];
+  const oferta = ofertaDoCarrinho(novas);
+  return !!oferta && oferta.priceCents === Math.round(novas.reduce((t, l) => t + l.net, 0) * 100);
+}
+
 /** Prefere a menor variante que alcança o mínimo; se nenhuma alcançar, mostra a mais barata. */
-export function sugestaoFreteGratis(lines: CartLine[], catalogo: Product[] = vitrine): Suggestion | null {
+export function sugestaoFreteGratis(lines: CartLine[], catalogo: Product[] = vitrine, aceita: (s: Suggestion) => boolean = () => true): Suggestion | null {
   const total = checkoutTotals(lines, "card").net;
   if (temFreteGratis(total)) return null;
   const candidatos = catalogo
@@ -44,6 +57,7 @@ export function sugestaoFreteGratis(lines: CartLine[], catalogo: Product[] = vit
         net: lineTotals(variant.price, 1, undefined, product.slug).net,
       })),
     )
+    .filter(aceita)
     .sort((a, b) => a.net - b.net);
   return (
     candidatos.find((c) => Math.round((total + c.net) * 100) >= Math.round(FREE_SHIPPING_MIN * 100)) ??
@@ -61,7 +75,8 @@ export function CartFreeShipping({ youshop = false }: { youshop?: boolean }) {
   const total = checkoutTotals(c.lines, "card").net;
   const ganhou = temFreteGratis(total);
   const falta = Math.max(0, Math.round((FREE_SHIPPING_MIN - total) * 100) / 100);
-  const sugestao = sugestaoFreteGratis(c.lines);
+  // Carrinho que paga na YouShop só recebe sugestão que continua com link pronto lá (pedido do dono, 28/12/2026).
+  const sugestao = sugestaoFreteGratis(c.lines, vitrine, youshop ? (s) => mantemNaYouShop(c.lines, s) : undefined);
   const percentual = Math.min(100, Math.max(0, (total / FREE_SHIPPING_MIN) * 100));
   return (
     <section aria-label="Frete grátis" data-testid="free-shipping-progress" className="rounded-xl border border-border bg-card p-4">
