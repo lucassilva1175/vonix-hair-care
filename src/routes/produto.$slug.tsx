@@ -644,7 +644,7 @@ function ProductPage() {
         {p.description && (
           <section className="mt-16 grid overflow-hidden rounded-2xl border border-border bg-card lg:grid-cols-2" data-testid="product-description-block">
             <div className="hidden bg-muted lg:block">
-              <img src={webp(p.images[1] ?? p.images[0]!)} alt={p.name} loading="lazy" decoding="async" className="sticky top-24 h-auto max-h-[560px] w-full object-contain" />
+              <img src={webp(productGalleryImagesFor(p.images).at(-1) ?? p.images[0]!)} alt={p.name} loading="lazy" decoding="async" className="sticky top-24 h-auto max-h-[560px] w-full object-contain" />
             </div>
             <div className="p-4 md:p-8">
               <ProductDetails p={p} />

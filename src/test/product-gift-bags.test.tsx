@@ -15,17 +15,19 @@ const noDisco = (src: string) => existsSync(resolve("public", src.slice(1)));
 /** Tem formol: fica sem arte nova e sem vídeo até o dono decidir se ela continua no site. */
 const SEM_ARTE_NOVA = new Set(["progressiva-diamond"]);
 
-describe("cada produto da vitrine: 2 fotos e 1 vídeo", () => {
-  it("mostra o fundo branco, depois os benefícios, depois o vídeo do próprio produto", () => {
+// 28/12/2026: o dono pediu uma foto nova em 2º lugar; a de benefícios passou a ser a 3ª.
+describe("cada produto da vitrine: fundo branco, foto nova, benefícios e 1 vídeo", () => {
+  it("mostra o fundo branco, a foto nova, os benefícios e o vídeo do próprio produto", () => {
     for (const p of vitrine) {
       const fotos = productGalleryImagesFor(p.images);
-      expect(fotos, p.slug).toHaveLength(2);
+      expect(fotos, p.slug).toHaveLength(3);
       if (SEM_ARTE_NOVA.has(p.slug)) {
         expect(productGalleryVideosFor(p.slug)).toBeUndefined();
         continue;
       }
       expect(fotos).toEqual([
         `/images/products/${p.slug}-1-fundo-branco.jpg`,
+        `/images/products/${p.slug}-foto-segunda.jpg`,
         `/images/products/${p.slug}-2-beneficios.jpg`,
       ]);
       expect(p.images).toEqual(fotos);
@@ -49,8 +51,8 @@ describe("cada produto da vitrine: 2 fotos e 1 vídeo", () => {
     }
   });
 
-  it("nenhum produto, nem os que estão fora da vitrine, passa de 2 fotos na galeria", () => {
-    for (const p of catalog) expect(productGalleryImagesFor(p.images).length).toBeLessThanOrEqual(2);
+  it("nenhum produto, nem os que estão fora da vitrine, passa de 3 fotos na galeria", () => {
+    for (const p of catalog) expect(productGalleryImagesFor(p.images).length).toBeLessThanOrEqual(3);
   });
 
   it("troca de foto para vídeo e volta com um clique", () => {

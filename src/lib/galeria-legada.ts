@@ -72,7 +72,7 @@ export function itensDaGaleriaAntiga(): ItemLegado[] {
       : p.slug;
     // Se o produto de destino também saiu da vitrine (ex.: Botox Line com formol, 14/12/2026), a foto sai junto.
     if (foraDaVitrine(destino)) continue;
-    (FOTOS_DE_SALAO[p.slug] ?? p.images.slice(1)).forEach((img, i) => {
+    (FOTOS_DE_SALAO[p.slug] ?? p.images.slice(1).filter((i) => !i.includes("-foto-segunda"))).forEach((img, i) => {
       fotos.push({
         tipo: "foto",
         id: `${p.slug}-${i}`,
